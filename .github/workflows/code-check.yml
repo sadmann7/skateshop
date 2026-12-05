@@ -2,7 +2,7 @@ name: Code check
 
 on:
   pull_request:
-    branches: ["*"]
+    branches: ["**"]
   push:
     branches: ["main"]
 
