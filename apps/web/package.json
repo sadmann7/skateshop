@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test",
-    "users:sync": "node --env-file-if-exists=.env.local scripts/sync-clerk-users.ts"
+    "users:sync": "node --env-file-if-exists=.env.local scripts/sync-clerk-users.ts",
+    "webhooks:clerk": "pnpm dlx clerk@4.6.0 webhooks listen --forward-to http://localhost:3000/api/webhooks/clerk"
   },
   "dependencies": {
     "@clerk/backend": "^3.36.0",
