@@ -1,0 +1,39 @@
+import { sql } from "drizzle-orm";
+import { boolean, check, index, pgTable, text } from "drizzle-orm/pg-core";
+
+import { id, timestamps } from "./columns.ts";
+
+export const stores = pgTable(
+  "stores",
+  {
+    id: id(),
+    slug: text().notNull().unique(),
+    name: text().notNull(),
+    description: text(),
+    ownerId: text().notNull(),
+    defaultLocale: text().notNull().default("en"),
+    locales: text()
+      .array()
+      .notNull()
+      .default(sql`'{en}'::text[]`),
+    currency: text().notNull().default("usd"),
+    stripeAccountId: text().unique(),
+    canAcceptPayments: boolean().notNull().default(false),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.ownerId),
+    check(
+      "stores_slug_format",
+      sql`${table.slug} ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$' and ${table.slug} !~ '--'`,
+    ),
+    check(
+      "stores_default_locale_enabled",
+      sql`${table.defaultLocale} = any(${table.locales})`,
+    ),
+    check("stores_currency_format", sql`${table.currency} ~ '^[a-z]{3}$'`),
+  ],
+);
+
+export type Store = typeof stores.$inferSelect;
+export type NewStore = typeof stores.$inferInsert;

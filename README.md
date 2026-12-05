@@ -10,6 +10,7 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
 - **Framework:** [Next.js](https://nextjs.org) in a [Turborepo](https://turborepo.com)
 - **Components:** [shadcn/ui](https://ui.shadcn.com) on [UI SDK](https://ui-sdk.dev)
 - **Styling:** [Tailwind CSS](https://tailwindcss.com)
+- **Database:** [Postgres](https://www.postgresql.org) with [Drizzle ORM](https://orm.drizzle.team)
 - **Auth:** [Clerk](https://clerk.com)
 - **Payments:** [Stripe Connect](https://stripe.com/connect)
 
@@ -29,7 +30,14 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    cp .env.example apps/web/.env.local
    ```
 
-3. Start the dev server.
+3. Point `DATABASE_URL` in the same file at a Postgres database, then create the tables and the demo stores.
+
+   ```bash
+   pnpm db:migrate
+   pnpm db:seed
+   ```
+
+4. Start the dev server.
 
    ```bash
    pnpm dev
@@ -39,6 +47,7 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
 
 - `apps/web`: the Next.js app that serves the landing page, the dashboard and every store.
 - `packages/ui`: the shared shadcn/ui components, built on UI SDK.
+- `packages/db`: the Drizzle schema, migrations and demo seed.
 - `packages/typescript-config`: the shared TypeScript configs.
 
 ## Contributing

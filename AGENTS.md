@@ -24,6 +24,14 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - Shared components go in `packages/ui` with `pnpm dlx shadcn@latest add <name> -c apps/web`. App-only components stay in `apps/web/components`.
 - `apps/web/AGENTS.md` is written by `next dev`; leave it as it is.
 
+## Database
+
+- Change the schema in `packages/db/src/schema`, then run `pnpm db:generate` and commit the migration it writes. Never edit a migration that's already on `main`; add a new one.
+- A product that has been ordered is archived, never deleted: order items keep a reference to its variants.
+- Money is stored as integers in the currency's minor unit, never as floats or decimals.
+- Rows that belong to a store carry `store_id`, and references between them include it, so data can't cross stores. Keep that when adding tables.
+- `packages/db` tests run the real migrations on PGlite, so they need no database server.
+
 ## Auth
 
 Clerk is the auth provider and stays that way. It runs on the platform domain only. Store pages take guest checkout and never need a signed-in buyer.

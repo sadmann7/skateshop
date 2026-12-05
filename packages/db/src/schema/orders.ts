@@ -1,0 +1,100 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+import { id, timestamps } from "./columns.ts";
+import { variants } from "./products.ts";
+import { stores } from "./stores.ts";
+
+export const orderStatus = pgEnum("order_status", [
+  "pending",
+  "paid",
+  "fulfilled",
+  "canceled",
+  "refunded",
+]);
+
+export interface ShippingAddress {
+  name: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  state?: string;
+  postalCode: string;
+  country: string;
+}
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: id(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "restrict" }),
+    status: orderStatus().notNull().default("pending"),
+    email: text().notNull(),
+    locale: text().notNull(),
+    currency: text().notNull(),
+    subtotal: integer().notNull(),
+    applicationFee: integer().notNull().default(0),
+    total: integer().notNull(),
+    stripeCheckoutSessionId: text().notNull().unique(),
+    stripePaymentIntentId: text().unique(),
+    shippingAddress: jsonb().$type<ShippingAddress>(),
+    paidAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.storeId),
+    index().on(table.email),
+    unique().on(table.id, table.storeId),
+    check(
+      "orders_amounts_non_negative",
+      sql`${table.subtotal} >= 0 and ${table.applicationFee} >= 0 and ${table.total} >= 0`,
+    ),
+  ],
+);
+
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: id(),
+    orderId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    variantId: uuid(),
+    productName: text().notNull(),
+    variantName: text().notNull(),
+    unitPrice: integer().notNull(),
+    quantity: integer().notNull(),
+  },
+  (table) => [
+    index().on(table.orderId),
+    index().on(table.variantId),
+    foreignKey({
+      name: "order_items_order_fk",
+      columns: [table.orderId, table.storeId],
+      foreignColumns: [orders.id, orders.storeId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "order_items_variant_fk",
+      columns: [table.variantId, table.storeId],
+      foreignColumns: [variants.id, variants.storeId],
+    }),
+    check("order_items_unit_price_non_negative", sql`${table.unitPrice} >= 0`),
+    check("order_items_quantity_positive", sql`${table.quantity} > 0`),
+  ],
+);
+
+export type Order = typeof orders.$inferSelect;
+export type OrderItem = typeof orderItems.$inferSelect;

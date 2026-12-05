@@ -10,7 +10,12 @@
     "format": "oxfmt --write",
     "format:check": "oxfmt --check",
     "typecheck": "turbo run typecheck",
-    "check": "pnpm lint && pnpm format:check && pnpm typecheck"
+    "test": "turbo run test",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
+    "db:generate": "pnpm -F @skateshop/db db:generate",
+    "db:migrate": "pnpm -F @skateshop/db db:migrate",
+    "db:seed": "pnpm -F @skateshop/db db:seed",
+    "db:studio": "pnpm -F @skateshop/db db:studio"
   },
   "devDependencies": {
     "@skateshop/typescript-config": "workspace:*",
