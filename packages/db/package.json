@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema/index.ts"
+    "./schema": "./src/schema/index.ts",
+    "./users": "./src/users.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",

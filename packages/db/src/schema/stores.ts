@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, index, pgTable, text } from "drizzle-orm/pg-core";
 
 import { id, timestamps } from "./columns.ts";
+import { users } from "./users.ts";
 
 export const stores = pgTable(
   "stores",
@@ -10,7 +11,9 @@ export const stores = pgTable(
     slug: text().notNull().unique(),
     name: text().notNull(),
     description: text(),
-    ownerId: text().notNull(),
+    ownerId: text()
+      .notNull()
+      .references(() => users.id),
     defaultLocale: text().notNull().default("en"),
     locales: text()
       .array()

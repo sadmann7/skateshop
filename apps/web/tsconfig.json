@@ -1,6 +1,7 @@
 {
   "extends": "@skateshop/typescript-config/nextjs.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./*"],
       "@skateshop/ui/*": ["../../packages/ui/src/*"]

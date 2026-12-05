@@ -37,7 +37,13 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm db:seed
    ```
 
-4. Start the dev server.
+4. To keep the `users` table in sync, add a webhook in the Clerk dashboard that points to `/api/webhooks/clerk` with the `user.created`, `user.updated`, `user.deleted` and `user.merged` events. Put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`. Then copy the users who already exist.
+
+   ```bash
+   pnpm users:sync
+   ```
+
+5. Start the dev server.
 
    ```bash
    pnpm dev
