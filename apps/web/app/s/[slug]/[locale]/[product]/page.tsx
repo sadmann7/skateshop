@@ -1,0 +1,93 @@
+import type { Metadata } from "next";
+
+import { getStoreProduct } from "@skateshop/db/storefront";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
+
+import { StoreHeader } from "@/components/store-header";
+import { getDb } from "@/lib/db";
+import { formatPrice } from "@/lib/format";
+import { getTranslator } from "@/lib/i18n";
+import { getStorefront, productPath } from "@/lib/storefront";
+import { decodeSegment } from "@/lib/tenancy";
+
+type ProductPageProps = PageProps<"/s/[slug]/[locale]/[product]">;
+
+async function loadProduct({ params }: ProductPageProps) {
+  const { slug, locale, product } = await params;
+  const productSlug = decodeSegment(product);
+  const storefront = await getStorefront(slug, locale);
+  if (!storefront) notFound();
+
+  const storeProduct = await getStoreProduct(
+    getDb(),
+    storefront.store,
+    storefront.locale,
+    productSlug,
+  );
+  if (!storeProduct) notFound();
+
+  return { storefront, product: storeProduct, requestedSlug: productSlug };
+}
+
+export async function generateMetadata(
+  props: ProductPageProps,
+): Promise<Metadata> {
+  const { product } = await loadProduct(props);
+  return { title: product.name, description: product.description };
+}
+
+export default async function ProductPage(props: ProductPageProps) {
+  const { storefront, product, requestedSlug } = await loadProduct(props);
+  const canonical = storefront.href(productPath(product.slug));
+  if (storefront.isDefaultLocalePrefixed) permanentRedirect(canonical);
+  if (requestedSlug !== product.slug) redirect(canonical);
+
+  const { store } = storefront;
+  const t = getTranslator(storefront.locale);
+  const alternates = Object.fromEntries(
+    Object.entries(product.slugs).map(([locale, slug]) => [
+      locale,
+      storefront.href(productPath(slug), locale as typeof storefront.locale),
+    ]),
+  );
+
+  return (
+    <>
+      <StoreHeader storefront={storefront} alternates={alternates} />
+      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {product.name}
+          </h1>
+          {product.description ? (
+            <p className="max-w-prose text-muted-foreground">
+              {product.description}
+            </p>
+          ) : null}
+        </div>
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-medium">{t("store.variants")}</h2>
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {product.variants.map((variant) => (
+              <li
+                key={variant.id}
+                className="flex items-center justify-between gap-4 px-4 py-3"
+              >
+                <bdi>{variant.name}</bdi>
+                <span className="text-sm text-muted-foreground">
+                  {variant.inventory === 0
+                    ? t("store.soldOut")
+                    : formatPrice(
+                        variant.price,
+                        store.currency,
+                        storefront.locale,
+                      )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </>
+  );
+}

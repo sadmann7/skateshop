@@ -1,19 +1,16 @@
-import { PGlite } from "@electric-sql/pglite";
 import { eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import assert from "node:assert/strict";
-import { after, before, describe, test } from "node:test";
+import { after, describe, test } from "node:test";
 
 import * as schema from "./schema/index.ts";
 import { demoStores } from "./seed-data.ts";
 import { placeholderOwnerId, seed } from "./seed.ts";
+import { createTestDb } from "./testing.ts";
 
 const { orderItems, orders, products, productTranslations, stores, variants } =
   schema;
 
-const client = new PGlite();
-const db = drizzle(client, { schema, casing: "snake_case" });
+const { client, db } = await createTestDb();
 
 async function rejectsWith(promise: Promise<unknown>, constraint: string) {
   await assert.rejects(promise, (error: Error) => {
@@ -43,13 +40,6 @@ function newOrder(storeId: string, stripeCheckoutSessionId: string) {
     stripeCheckoutSessionId,
   };
 }
-
-before(async () => {
-  await migrate(db, {
-    migrationsFolder: new URL("../drizzle", import.meta.url).pathname,
-  });
-  await seed(db, "user_test");
-});
 
 after(async () => {
   await client.close();
@@ -199,6 +189,25 @@ describe("constraints", () => {
       }),
       "order_items_variant_fk",
     );
+  });
+
+  test("a product slug can't hold characters that change its URL", async () => {
+    const kickflip = await storeBySlug("kickflip");
+    const product = kickflip.products[0];
+    assert.ok(product);
+
+    for (const slug of ["a/b", "a?b", "a#b", "a%41", "a b"]) {
+      await rejectsWith(
+        db.insert(productTranslations).values({
+          productId: product.id,
+          storeId: kickflip.id,
+          locale: "fr",
+          name: slug,
+          slug,
+        }),
+        "product_translations_slug_format",
+      );
+    }
   });
 
   test("a store's default locale must be one of its locales", async () => {

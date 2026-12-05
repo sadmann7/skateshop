@@ -1,0 +1,9 @@
+{
+  "store": {
+    "language": "Language",
+    "from": "From {price}",
+    "soldOut": "Sold out",
+    "empty": "No products yet.",
+    "variants": "Options"
+  }
+}

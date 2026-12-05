@@ -1,0 +1,175 @@
+import { eq } from "drizzle-orm";
+import assert from "node:assert/strict";
+import { after, describe, test } from "node:test";
+
+import { products, productTranslations, variants } from "./schema/index.ts";
+import {
+  getStoreBySlug,
+  getStoreProduct,
+  listStoreProducts,
+} from "./storefront.ts";
+import { createTestDb } from "./testing.ts";
+
+const { client, db } = await createTestDb();
+
+after(async () => {
+  await client.close();
+});
+
+async function storeBySlug(slug: string) {
+  const store = await getStoreBySlug(db, slug);
+  assert.ok(store, `Expected the ${slug} store.`);
+  return store;
+}
+
+async function addProduct(
+  storeId: string,
+  status: "draft" | "active",
+  translations: { locale: string; name: string; slug: string }[],
+) {
+  const [product] = await db
+    .insert(products)
+    .values({ storeId, status })
+    .returning();
+  assert.ok(product);
+  await db
+    .insert(productTranslations)
+    .values(
+      translations.map((t) => ({ ...t, productId: product.id, storeId })),
+    );
+  await db
+    .insert(variants)
+    .values({ productId: product.id, storeId, name: "One", price: 100 });
+  return product;
+}
+
+describe("getStoreBySlug", () => {
+  test("finds a store and its locales", async () => {
+    const store = await storeBySlug("rayo");
+    assert.equal(store.defaultLocale, "ar");
+    assert.deepEqual(store.locales, ["ar", "en"]);
+  });
+
+  test("returns nothing for an unknown slug", async () => {
+    assert.equal(await getStoreBySlug(db, "nope"), undefined);
+  });
+});
+
+describe("listStoreProducts", () => {
+  test("names products in the requested locale", async () => {
+    const store = await storeBySlug("kickflip");
+    const list = await listStoreProducts(db, store, "es");
+
+    assert.deepEqual(
+      list.map((product) => product.slug),
+      ["ejes-estandar", "lija", "ruedas-de-calle-52mm", "tabla-clasica"],
+    );
+  });
+
+  test("starts at the cheapest variant and only sells out when every variant has", async (t) => {
+    const store = await storeBySlug("kickflip");
+    const deck = (await listStoreProducts(db, store, "en")).find(
+      (product) => product.slug === "classic-deck",
+    );
+    assert.equal(deck?.price, 5999);
+    assert.equal(deck?.isSoldOut, false);
+
+    const grip = await getStoreProduct(db, store, "en", "grip-tape");
+    assert.ok(grip);
+    await db
+      .update(variants)
+      .set({ inventory: 0 })
+      .where(eq(variants.productId, grip.id));
+    t.after(async () => {
+      await db
+        .update(variants)
+        .set({ inventory: 50 })
+        .where(eq(variants.productId, grip.id));
+    });
+
+    const list = await listStoreProducts(db, store, "en");
+    assert.equal(
+      list.find((product) => product.slug === "grip-tape")?.isSoldOut,
+      true,
+    );
+  });
+
+  test("falls back to the default locale and hides drafts", async (t) => {
+    const store = await storeBySlug("kickflip");
+    const untranslated = await addProduct(store.id, "active", [
+      { locale: "en", name: "Bushings", slug: "bushings" },
+    ]);
+    const draft = await addProduct(store.id, "draft", [
+      { locale: "en", name: "Secret Deck", slug: "secret-deck" },
+      { locale: "es", name: "Tabla secreta", slug: "tabla-secreta" },
+    ]);
+    t.after(async () => {
+      await db.delete(products).where(eq(products.id, untranslated.id));
+      await db.delete(products).where(eq(products.id, draft.id));
+    });
+
+    const slugs = (await listStoreProducts(db, store, "es")).map(
+      (product) => product.slug,
+    );
+    assert.ok(slugs.includes("bushings"));
+    assert.ok(!slugs.includes("tabla-secreta"));
+  });
+});
+
+describe("getStoreProduct", () => {
+  test("finds a product by its slug in the locale", async () => {
+    const store = await storeBySlug("kickflip");
+    const product = await getStoreProduct(db, store, "es", "tabla-clasica");
+
+    assert.equal(product?.name, "Tabla clásica");
+    assert.deepEqual(product?.slugs, {
+      en: "classic-deck",
+      es: "tabla-clasica",
+    });
+    assert.deepEqual(
+      product?.variants.map((variant) => variant.name),
+      ['8.0"', '8.25"', '8.5"'],
+    );
+  });
+
+  test("finds a product by its default-locale slug and gives the localized one", async () => {
+    const store = await storeBySlug("kickflip");
+    const product = await getStoreProduct(db, store, "es", "classic-deck");
+
+    assert.equal(product?.slug, "tabla-clasica");
+  });
+
+  test("finds a product by an Arabic slug", async () => {
+    const store = await storeBySlug("rayo");
+    const product = await getStoreProduct(db, store, "ar", "لوح-البرق");
+
+    assert.equal(product?.slugs.en, "lightning-deck");
+  });
+
+  test("ignores another store's products and drafts", async (t) => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+    assert.equal(
+      await getStoreProduct(db, rayo, "en", "classic-deck"),
+      undefined,
+    );
+
+    const deck = await getStoreProduct(db, kickflip, "en", "classic-deck");
+    assert.ok(deck);
+    await db
+      .update(products)
+      .set({ status: "draft" })
+      .where(eq(products.id, deck.id));
+    t.after(async () => {
+      await db
+        .update(products)
+        .set({ status: "active" })
+        .where(eq(products.id, deck.id));
+    });
+
+    assert.equal(
+      await getStoreProduct(db, kickflip, "en", "classic-deck"),
+      undefined,
+    );
+  });
+});

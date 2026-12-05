@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+  decodeSegment,
+  getStorefrontPath,
+  getStorePathFromPathname,
+  getStoreSlugFromHost,
+} from "./tenancy.ts";
+
+describe("getStoreSlugFromHost", () => {
+  test("reads the store from a subdomain", () => {
+    assert.equal(
+      getStoreSlugFromHost("kickflip.skateshop.dev", "skateshop.dev"),
+      "kickflip",
+    );
+    assert.equal(
+      getStoreSlugFromHost("kickflip.localhost:3000", "localhost"),
+      "kickflip",
+    );
+    assert.equal(
+      getStoreSlugFromHost("KickFlip.Skateshop.dev", "skateshop.dev"),
+      "kickflip",
+    );
+  });
+
+  test("treats the root domain, www and other hosts as the platform", () => {
+    for (const host of [
+      "skateshop.dev",
+      "www.skateshop.dev",
+      "skateshop-git-main.vercel.app",
+      "notskateshop.dev",
+      "",
+      "bad host",
+    ]) {
+      assert.equal(getStoreSlugFromHost(host, "skateshop.dev"), null, host);
+    }
+    assert.equal(getStoreSlugFromHost("localhost:3000", "localhost"), null);
+  });
+
+  test("keeps nested subdomains whole so they match no store", () => {
+    assert.equal(
+      getStoreSlugFromHost("a.kickflip.skateshop.dev", "skateshop.dev"),
+      "a.kickflip",
+    );
+  });
+});
+
+describe("getStorePathFromPathname", () => {
+  test("reads the store from the path fallback", () => {
+    assert.deepEqual(getStorePathFromPathname("/s/kickflip"), {
+      slug: "kickflip",
+      pathname: "/",
+    });
+    assert.deepEqual(getStorePathFromPathname("/s/kickflip/es/lija"), {
+      slug: "kickflip",
+      pathname: "/es/lija",
+    });
+  });
+
+  test("ignores other paths", () => {
+    for (const pathname of ["/", "/s", "/s/", "/sign-in", "/shop/kickflip"]) {
+      assert.equal(getStorePathFromPathname(pathname), null, pathname);
+    }
+  });
+});
+
+describe("getStorefrontPath", () => {
+  test("keeps a locale prefix", () => {
+    assert.equal(getStorefrontPath("kickflip", "/es"), "/s/kickflip/es");
+    assert.equal(
+      getStorefrontPath("kickflip", "/es/tabla-clasica"),
+      "/s/kickflip/es/tabla-clasica",
+    );
+  });
+
+  test("marks paths without a locale for the store's default locale", () => {
+    assert.equal(getStorefrontPath("kickflip", "/"), "/s/kickflip/default");
+    assert.equal(
+      getStorefrontPath("kickflip", "/classic-deck"),
+      "/s/kickflip/default/classic-deck",
+    );
+    assert.equal(
+      getStorefrontPath("rayo", "/%D9%84%D9%88%D8%AD"),
+      "/s/rayo/default/%D9%84%D9%88%D8%AD",
+    );
+  });
+
+  test("never lets a path pick the default locale marker itself", () => {
+    assert.equal(
+      getStorefrontPath("kickflip", "/default"),
+      "/s/kickflip/default/default",
+    );
+  });
+});
+
+describe("decodeSegment", () => {
+  test("gives the same slug for encoded and decoded params", () => {
+    assert.equal(decodeSegment("%D9%84%D9%88%D8%AD"), "لوح");
+    assert.equal(decodeSegment("لوح"), "لوح");
+    assert.equal(decodeSegment("tabla-clasica"), "tabla-clasica");
+  });
+
+  test("leaves a malformed segment as it is", () => {
+    assert.equal(decodeSegment("%E0%A4%A"), "%E0%A4%A");
+  });
+});
