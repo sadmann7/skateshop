@@ -7,6 +7,7 @@ import {
   getStoreOrigin,
   getStorePathFromPathname,
   getStoreSlugFromHost,
+  getStoreUrl,
 } from "./tenancy.ts";
 
 describe("getStoreSlugFromHost", () => {
@@ -138,5 +139,30 @@ describe("getStoreOrigin", () => {
     assert.equal(origin("evil.example@skateshop.dev"), null);
     assert.equal(origin("skateshop.dev/evil"), null);
     assert.equal(origin(""), null);
+  });
+});
+
+describe("getStoreUrl", () => {
+  test("links to the store's subdomain from the platform domain", () => {
+    assert.equal(
+      getStoreUrl("kickflip", "skateshop.dev", "skateshop.dev"),
+      "https://kickflip.skateshop.dev",
+    );
+    assert.equal(
+      getStoreUrl("kickflip", "www.skateshop.dev", "skateshop.dev"),
+      "https://kickflip.skateshop.dev",
+    );
+    assert.equal(
+      getStoreUrl("kickflip", "localhost:3000", "localhost"),
+      "http://kickflip.localhost:3000",
+    );
+  });
+
+  test("falls back to the store path on any other host", () => {
+    assert.equal(
+      getStoreUrl("kickflip", "skateshop-git-main.vercel.app", "skateshop.dev"),
+      "/s/kickflip",
+    );
+    assert.equal(getStoreUrl("kickflip", "", "skateshop.dev"), "/s/kickflip");
   });
 });

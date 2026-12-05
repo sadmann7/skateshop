@@ -54,11 +54,28 @@ export function getStoreOrigin(
       deploymentHostnames.includes(url.hostname);
   if (!isServedHost) return null;
 
-  const protocol =
-    loopbackHostnames.has(url.hostname) || url.hostname.endsWith(".localhost")
-      ? "http"
-      : "https";
-  return `${protocol}://${url.host}`;
+  return `${getProtocol(url.hostname)}://${url.host}`;
+}
+
+function getProtocol(hostname: string) {
+  return loopbackHostnames.has(hostname) || hostname.endsWith(".localhost")
+    ? "http"
+    : "https";
+}
+
+export function getStoreUrl(slug: string, host: string, rootDomain: string) {
+  let url: URL;
+  try {
+    url = new URL(`http://${host}`);
+  } catch {
+    return `/s/${slug}`;
+  }
+  if (url.hostname !== rootDomain && url.hostname !== `www.${rootDomain}`) {
+    return `/s/${slug}`;
+  }
+
+  const port = url.port ? `:${url.port}` : "";
+  return `${getProtocol(rootDomain)}://${slug}.${rootDomain}${port}`;
 }
 
 export function getStorePathFromPathname(pathname: string) {
