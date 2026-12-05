@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@skateshop/ui/components/select";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import { toSlug } from "@/lib/slug";
 
@@ -37,6 +37,10 @@ interface CreateStoreFormProps {
 }
 
 const initialState: CreateStoreState = {};
+
+function describedBy(...ids: (string | false | undefined)[]) {
+  return ids.filter(Boolean).join(" ") || undefined;
+}
 
 export function CreateStoreForm({
   rootDomain,
@@ -59,6 +63,20 @@ export function CreateStoreForm({
     chosenLocales.includes(language.value),
   );
 
+  useEffect(() => {
+    const fieldIds = {
+      name: "store-name",
+      slug: "store-slug",
+      country: "store-country",
+      locales: `store-locale-${languages[0]?.value}`,
+      defaultLocale: "store-default-locale",
+    };
+    const invalid = (Object.keys(fieldIds) as (keyof typeof fieldIds)[]).find(
+      (field) => state.errors?.[field],
+    );
+    if (invalid) document.getElementById(fieldIds[invalid])?.focus();
+  }, [state, languages]);
+
   function toggleLocale(locale: string, isChecked: boolean) {
     const next = isChecked
       ? [...chosenLocales, locale]
@@ -80,12 +98,13 @@ export function CreateStoreForm({
             autoComplete="organization"
             value={name}
             aria-invalid={errors.name ? true : undefined}
+            aria-describedby={describedBy(errors.name && "store-name-error")}
             onChange={(event) => {
               setName(event.target.value);
               if (!hasEditedSlug) setSlug(toSlug(event.target.value));
             }}
           />
-          <FieldError>{errors.name}</FieldError>
+          <FieldError id="store-name-error">{errors.name}</FieldError>
         </Field>
 
         <Field data-invalid={errors.slug ? true : undefined}>
@@ -102,7 +121,11 @@ export function CreateStoreForm({
               dir="ltr"
               value={slug}
               aria-invalid={errors.slug ? true : undefined}
-              aria-describedby="store-slug-host"
+              aria-describedby={describedBy(
+                "store-slug-host",
+                "store-slug-description",
+                errors.slug && "store-slug-error",
+              )}
               onChange={(event) => {
                 setHasEditedSlug(true);
                 setSlug(event.target.value.toLowerCase());
@@ -116,10 +139,10 @@ export function CreateStoreForm({
               .{rootDomain}
             </span>
           </div>
-          <FieldDescription>
+          <FieldDescription id="store-slug-description">
             Lowercase letters, numbers and hyphens. It can't be changed later.
           </FieldDescription>
-          <FieldError>{errors.slug}</FieldError>
+          <FieldError id="store-slug-error">{errors.slug}</FieldError>
         </Field>
 
         <Field data-invalid={errors.country ? true : undefined}>
@@ -128,6 +151,7 @@ export function CreateStoreForm({
             name="country"
             required
             placeholder="Choose a country"
+            items={countries}
             value={country}
             onValueChange={(value) => {
               if (typeof value === "string") setCountry(value);
@@ -137,6 +161,10 @@ export function CreateStoreForm({
               id="store-country"
               className="w-full"
               aria-invalid={errors.country ? true : undefined}
+              aria-describedby={describedBy(
+                "store-country-description",
+                errors.country && "store-country-error",
+              )}
             >
               <SelectValue />
             </SelectTrigger>
@@ -148,11 +176,11 @@ export function CreateStoreForm({
               ))}
             </SelectContent>
           </Select>
-          <FieldDescription>
+          <FieldDescription id="store-country-description">
             Where the store sells from. It sets the currency and where orders
             ship.
           </FieldDescription>
-          <FieldError>{errors.country}</FieldError>
+          <FieldError id="store-country-error">{errors.country}</FieldError>
         </Field>
 
         <FieldSet data-invalid={errors.locales ? true : undefined}>
@@ -165,6 +193,10 @@ export function CreateStoreForm({
                   name="locales"
                   value={language.value}
                   checked={chosenLocales.includes(language.value)}
+                  aria-invalid={errors.locales ? true : undefined}
+                  aria-describedby={describedBy(
+                    errors.locales && "store-locales-error",
+                  )}
                   onCheckedChange={(checked) =>
                     toggleLocale(language.value, checked === true)
                   }
@@ -186,7 +218,7 @@ export function CreateStoreForm({
               </Field>
             ))}
           </FieldGroup>
-          <FieldError>{errors.locales}</FieldError>
+          <FieldError id="store-locales-error">{errors.locales}</FieldError>
         </FieldSet>
 
         <Field data-invalid={errors.defaultLocale ? true : undefined}>
@@ -197,11 +229,20 @@ export function CreateStoreForm({
             name="defaultLocale"
             required
             value={defaultLocale}
+            items={chosenLanguages}
             onValueChange={(value) => {
               if (typeof value === "string") setDefaultLocale(value);
             }}
           >
-            <SelectTrigger id="store-default-locale" className="w-full">
+            <SelectTrigger
+              id="store-default-locale"
+              className="w-full"
+              aria-invalid={errors.defaultLocale ? true : undefined}
+              aria-describedby={describedBy(
+                "store-default-locale-description",
+                errors.defaultLocale && "store-default-locale-error",
+              )}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -212,10 +253,12 @@ export function CreateStoreForm({
               ))}
             </SelectContent>
           </Select>
-          <FieldDescription>
+          <FieldDescription id="store-default-locale-description">
             Served at the store's address without a language in the path.
           </FieldDescription>
-          <FieldError>{errors.defaultLocale}</FieldError>
+          <FieldError id="store-default-locale-error">
+            {errors.defaultLocale}
+          </FieldError>
         </Field>
 
         <Field orientation="horizontal">
