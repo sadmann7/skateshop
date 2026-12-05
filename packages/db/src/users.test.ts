@@ -1,4 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -9,7 +10,7 @@ import { join } from "node:path";
 import { after, describe, test } from "node:test";
 
 import * as schema from "./schema/index.ts";
-import { seed } from "./seed.ts";
+import { createTestDb } from "./testing.ts";
 import {
   type ClerkUserJson,
   deleteClerkUser,
@@ -22,10 +23,7 @@ const { stores, users } = schema;
 
 const migrationsFolder = new URL("../drizzle", import.meta.url).pathname;
 
-const client = new PGlite();
-const db = drizzle(client, { schema, casing: "snake_case" });
-await migrate(db, { migrationsFolder });
-await seed(db, "user_test");
+const { client, db } = await createTestDb();
 
 after(async () => {
   await client.close();
@@ -183,7 +181,7 @@ describe("mergeClerkUsers", () => {
 describe("users migration", () => {
   test("gives the owners of existing stores a user row", async (t) => {
     const folder = await mkdtemp(join(tmpdir(), "skateshop-migrations-"));
-    const upgraded = new PGlite();
+    const upgraded = new PGlite({ extensions: { btree_gist } });
     t.after(async () => {
       await upgraded.close();
       await rm(folder, { recursive: true });

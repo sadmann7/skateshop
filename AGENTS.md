@@ -32,6 +32,14 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - Rows that belong to a store carry `store_id`, and references between them include it, so data can't cross stores. Keep that when adding tables.
 - `packages/db` tests run the real migrations on PGlite, so they need no database server.
 
+## Stores and languages
+
+- `apps/web/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, or the `/s/<slug>` path fallback, to `app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
+- On a store host, every path except `/_next` and `/favicon.ico` goes to the store. A file in `public/` or a root metadata file a store page needs has to be let through in `proxy.ts` too.
+- A store's default locale has no URL prefix. Its other locales are the first path segment.
+- The interface languages are `apps/web/lib/locales.ts` and one file per language in `apps/web/messages`. Add both together, and only offer stores a locale that has messages.
+- Store content comes from `product_translations`, falling back to the store's default locale.
+
 ## Auth
 
 Clerk is the auth provider and stays that way. It runs on the platform domain only. Store pages take guest checkout and never need a signed-in buyer.

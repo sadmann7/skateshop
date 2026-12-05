@@ -54,10 +54,11 @@ export const productTranslations = pgTable(
       columns: [table.productId, table.storeId],
       foreignColumns: [products.id, products.storeId],
     }).onDelete("cascade"),
+    // Migration 0003 also keeps each slug to one product per store, across locales.
     unique().on(table.storeId, table.locale, table.slug),
     check(
       "product_translations_slug_format",
-      sql`${table.slug} ~ '^[^/?#[:space:]]+$'`,
+      sql`${table.slug} ~ '^[^/?#%[:space:]]+$' and ${table.slug} not in ('.', '..')`,
     ),
   ],
 );

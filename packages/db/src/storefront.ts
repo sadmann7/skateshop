@@ -1,0 +1,148 @@
+import { and, asc, eq, inArray } from "drizzle-orm";
+
+import type { Database } from "./index.ts";
+
+import { products, productTranslations, stores } from "./schema/index.ts";
+
+/** Loads the public fields of a store by its slug. */
+export async function getStoreBySlug(db: Database, slug: string) {
+  return db.query.stores.findFirst({
+    columns: {
+      id: true,
+      slug: true,
+      name: true,
+      description: true,
+      defaultLocale: true,
+      locales: true,
+      currency: true,
+    },
+    where: eq(stores.slug, slug),
+  });
+}
+
+export type StorefrontStore = NonNullable<
+  Awaited<ReturnType<typeof getStoreBySlug>>
+>;
+
+function pickTranslation<T extends { locale: string }>(
+  translations: T[],
+  locale: string,
+  defaultLocale: string,
+) {
+  return (
+    translations.find((translation) => translation.locale === locale) ??
+    translations.find((translation) => translation.locale === defaultLocale)
+  );
+}
+
+/** Lists a store's active products in a locale, falling back to the store's default locale. */
+export async function listStoreProducts(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+) {
+  const rows = await db.query.products.findMany({
+    columns: { id: true },
+    where: and(eq(products.storeId, store.id), eq(products.status, "active")),
+    with: {
+      translations: {
+        columns: { locale: true, name: true, slug: true },
+        where: inArray(productTranslations.locale, [
+          locale,
+          store.defaultLocale,
+        ]),
+      },
+      variants: { columns: { price: true, inventory: true } },
+    },
+  });
+
+  const collator = new Intl.Collator(locale);
+
+  return rows
+    .flatMap((row) => {
+      const translation = pickTranslation(
+        row.translations,
+        locale,
+        store.defaultLocale,
+      );
+      if (!translation || row.variants.length === 0) return [];
+
+      return [
+        {
+          id: row.id,
+          name: translation.name,
+          slug: translation.slug,
+          price: Math.min(...row.variants.map((variant) => variant.price)),
+          isSoldOut: row.variants.every((variant) => variant.inventory === 0),
+        },
+      ];
+    })
+    .sort((a, b) => collator.compare(a.name, b.name));
+}
+
+/** Finds an active product by its slug in a locale or the store's default locale, with its slug in each of the store's locales. */
+export async function getStoreProduct(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+  slug: string,
+) {
+  const matches = await db
+    .select({
+      productId: productTranslations.productId,
+      locale: productTranslations.locale,
+    })
+    .from(productTranslations)
+    .innerJoin(products, eq(products.id, productTranslations.productId))
+    .where(
+      and(
+        eq(productTranslations.storeId, store.id),
+        eq(productTranslations.slug, slug),
+        inArray(productTranslations.locale, [locale, store.defaultLocale]),
+        eq(products.status, "active"),
+      ),
+    );
+  const match = pickTranslation(matches, locale, store.defaultLocale);
+  if (!match) return undefined;
+
+  const product = await db.query.products.findFirst({
+    columns: { id: true },
+    where: eq(products.id, match.productId),
+    with: {
+      translations: {
+        columns: { locale: true, name: true, description: true, slug: true },
+      },
+      variants: {
+        columns: { id: true, name: true, price: true, inventory: true },
+        orderBy: (variants) => [asc(variants.position)],
+      },
+    },
+  });
+  if (!product) return undefined;
+
+  const translation = pickTranslation(
+    product.translations,
+    locale,
+    store.defaultLocale,
+  );
+  if (!translation) return undefined;
+
+  const slugs: Record<string, string> = {};
+  for (const storeLocale of store.locales) {
+    const localized = pickTranslation(
+      product.translations,
+      storeLocale,
+      store.defaultLocale,
+    );
+    if (localized) slugs[storeLocale] = localized.slug;
+  }
+
+  return {
+    id: product.id,
+    name: translation.name,
+    description: translation.description,
+    slug: translation.slug,
+    slugs,
+    variants: product.variants,
+  };
+}
