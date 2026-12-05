@@ -120,6 +120,7 @@ describe("getStoreOrigin", () => {
       "https://kickflip.skateshop.dev",
     );
     assert.equal(origin("skateshop.dev"), "https://skateshop.dev");
+    assert.equal(origin("www.skateshop.dev"), "https://www.skateshop.dev");
     assert.equal(
       origin("skateshop-git-main.vercel.app"),
       "https://skateshop-git-main.vercel.app",
