@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
 import {
   defaultLocaleSegment,
+  getDeploymentHostnames,
   getRootDomain,
   getStoreSlugFromHost,
 } from "@/lib/tenancy";
@@ -32,7 +33,10 @@ export const getStorefront = cache(
 
     const host = (await headers()).get("host") ?? "";
     const basePath =
-      getStoreSlugFromHost(host, getRootDomain()) === slug ? "" : `/s/${slug}`;
+      getStoreSlugFromHost(host, getRootDomain(), getDeploymentHostnames()) ===
+      slug
+        ? ""
+        : `/s/${slug}`;
 
     return {
       store,

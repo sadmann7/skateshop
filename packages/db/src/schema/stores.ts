@@ -5,6 +5,34 @@ import { id, timestamps } from "./columns.ts";
 import { skateshop } from "./pg-schema.ts";
 import { users } from "./users.ts";
 
+export const reservedStoreSlugs = [
+  "accounts",
+  "admin",
+  "api",
+  "app",
+  "assets",
+  "auth",
+  "blog",
+  "cdn",
+  "clerk",
+  "clkmail",
+  "dashboard",
+  "docs",
+  "help",
+  "mail",
+  "preview",
+  "shop",
+  "static",
+  "status",
+  "store",
+  "support",
+  "www",
+];
+
+const reservedStoreSlugList = sql.raw(
+  reservedStoreSlugs.map((slug) => `'${slug}'`).join(", "),
+);
+
 export const stores = skateshop.table(
   "stores",
   {
@@ -30,7 +58,7 @@ export const stores = skateshop.table(
     index().on(table.ownerId),
     check(
       "stores_slug_format",
-      sql`${table.slug} ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$' and ${table.slug} !~ '--'`,
+      sql`${table.slug} ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$' and ${table.slug} !~ '--' and ${table.slug} not in (${reservedStoreSlugList})`,
     ),
     check(
       "stores_default_locale_enabled",

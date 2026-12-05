@@ -52,7 +52,7 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm dev
    ```
 
-   The landing page is at `localhost:3000`, and each store is on its own subdomain, such as `kickflip.localhost:3000` and `rayo.localhost:3000`. `localhost:3000/s/kickflip` serves the same store where subdomains aren't available, as on Vercel previews.
+   The landing page is at `localhost:3000`, and each store is on its own subdomain, such as `kickflip.localhost:3000` and `rayo.localhost:3000`. `localhost:3000/s/kickflip` serves the same store where subdomains aren't available. On a Vercel preview, the store is at `kickflip---<preview host>`.
 
 ## Project structure
 

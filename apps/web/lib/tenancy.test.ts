@@ -39,6 +39,29 @@ describe("getStoreSlugFromHost", () => {
     assert.equal(getStoreSlugFromHost("localhost:3000", "localhost"), null);
   });
 
+  test("reads the store from a preview deployment of this project", () => {
+    const deployments = ["skateshop-git-main-team.vercel.app"];
+    assert.equal(
+      getStoreSlugFromHost(
+        "kickflip---skateshop-git-main-team.vercel.app",
+        "skateshop.dev",
+        deployments,
+      ),
+      "kickflip",
+    );
+    for (const host of [
+      "kickflip---other-project.vercel.app",
+      "kickflip---skateshop-git-main-team.vercel.app.evil.example",
+      "---skateshop-git-main-team.vercel.app",
+    ]) {
+      assert.equal(
+        getStoreSlugFromHost(host, "skateshop.dev", deployments),
+        null,
+        host,
+      );
+    }
+  });
+
   test("keeps nested subdomains whole so they match no store", () => {
     assert.equal(
       getStoreSlugFromHost("a.kickflip.skateshop.dev", "skateshop.dev"),
@@ -126,6 +149,10 @@ describe("getStoreOrigin", () => {
       "https://skateshop-git-main.vercel.app",
     );
     assert.equal(
+      origin("kickflip---skateshop-git-main.vercel.app"),
+      "https://kickflip---skateshop-git-main.vercel.app",
+    );
+    assert.equal(
       getStoreOrigin("localhost:3402", "kickflip", "localhost", []),
       "http://localhost:3402",
     );
@@ -135,6 +162,8 @@ describe("getStoreOrigin", () => {
     assert.equal(origin("evil.example"), null);
     assert.equal(origin("skateshop.dev.evil.example"), null);
     assert.equal(origin("rayo.skateshop.dev"), null);
+    assert.equal(origin("kickflip---other-project.vercel.app"), null);
+    assert.equal(origin("rayo---skateshop-git-main.vercel.app"), null);
     assert.equal(origin("evil.example@skateshop.dev"), null);
     assert.equal(origin("skateshop.dev/evil"), null);
     assert.equal(origin(""), null);
