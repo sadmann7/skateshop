@@ -24,7 +24,7 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm install
    ```
 
-2. Copy `.env.example` to `apps/web/.env.local` and add your Clerk keys. Without a Clerk account, `pnpm dlx clerk@latest init --accountless` in `apps/web` writes temporary development keys.
+2. Copy `.env.example` to `apps/web/.env.local` and add your Clerk keys. Without a Clerk account, `pnpm dlx clerk@latest init --accountless` in `apps/web` writes temporary development keys. If you use `clerk env pull`, copy its `CLERK_PUBLISHABLE_KEY` into `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, which is the name Next.js reads.
 
    ```bash
    cp .env.example apps/web/.env.local
