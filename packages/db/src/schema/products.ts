@@ -5,8 +5,6 @@ import {
   index,
   integer,
   jsonb,
-  pgEnum,
-  pgTable,
   primaryKey,
   text,
   unique,
@@ -15,15 +13,16 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { id, timestamps } from "./columns.ts";
+import { skateshop } from "./pg-schema.ts";
 import { stores } from "./stores.ts";
 
-export const productStatus = pgEnum("product_status", [
+export const productStatus = skateshop.enum("product_status", [
   "draft",
   "active",
   "archived",
 ]);
 
-export const products = pgTable(
+export const products = skateshop.table(
   "products",
   {
     id: id(),
@@ -36,7 +35,7 @@ export const products = pgTable(
   (table) => [index().on(table.storeId), unique().on(table.id, table.storeId)],
 );
 
-export const productTranslations = pgTable(
+export const productTranslations = skateshop.table(
   "product_translations",
   {
     productId: uuid().notNull(),
@@ -63,7 +62,7 @@ export const productTranslations = pgTable(
   ],
 );
 
-export const variants = pgTable(
+export const variants = skateshop.table(
   "variants",
   {
     id: id(),

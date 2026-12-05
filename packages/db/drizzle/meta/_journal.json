@@ -33,15 +33,22 @@
     {
       "idx": 4,
       "version": "7",
-      "when": 1796495634567,
-      "tag": "0004_store_country",
+      "when": 1796501960542,
+      "tag": "0004_skateshop_schema",
       "breakpoints": true
     },
     {
       "idx": 5,
       "version": "7",
-      "when": 1796499459067,
-      "tag": "0005_checkout",
+      "when": 1796502411668,
+      "tag": "0005_store_country",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796502458444,
+      "tag": "0006_checkout",
       "breakpoints": true
     }
   ]
