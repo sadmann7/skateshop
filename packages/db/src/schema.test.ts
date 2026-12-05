@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
@@ -196,7 +196,7 @@ describe("constraints", () => {
     const product = kickflip.products[0];
     assert.ok(product);
 
-    for (const slug of ["a/b", "a?b", "a#b", "a%41", "a b"]) {
+    for (const slug of ["a/b", "a?b", "a#b", "a%41", "a b", ".", ".."]) {
       await rejectsWith(
         db.insert(productTranslations).values({
           productId: product.id,
@@ -208,6 +208,49 @@ describe("constraints", () => {
         "product_translations_slug_format",
       );
     }
+  });
+
+  test("a slug belongs to one product in a store, whatever the locale", async () => {
+    const kickflip = await storeBySlug("kickflip");
+    const [deck, wheels] = kickflip.products;
+    assert.ok(deck && wheels);
+    const [deckSpanish] = await db
+      .select({ slug: productTranslations.slug })
+      .from(productTranslations)
+      .where(
+        and(
+          eq(productTranslations.productId, deck.id),
+          eq(productTranslations.locale, "es"),
+        ),
+      );
+    assert.ok(deckSpanish);
+
+    await rejectsWith(
+      db.insert(productTranslations).values({
+        productId: wheels.id,
+        storeId: kickflip.id,
+        locale: "fr",
+        name: "Roues",
+        slug: deckSpanish.slug,
+      }),
+      "product_translations_slug_one_product",
+    );
+
+    await db.insert(productTranslations).values({
+      productId: deck.id,
+      storeId: kickflip.id,
+      locale: "fr",
+      name: "Planche",
+      slug: deckSpanish.slug,
+    });
+    await db
+      .delete(productTranslations)
+      .where(
+        and(
+          eq(productTranslations.productId, deck.id),
+          eq(productTranslations.locale, "fr"),
+        ),
+      );
   });
 
   test("a store's default locale must be one of its locales", async () => {

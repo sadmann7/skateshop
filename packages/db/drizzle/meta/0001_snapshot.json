@@ -1,5 +1,5 @@
 {
-  "id": "64dad30f-7e5e-4e96-9e40-2433f6edccb3",
+  "id": "f9d8abd6-ce2b-46c4-909e-56e718a0a5c6",
   "prevId": "28e6da5d-17c8-421a-b9cf-4dca145541fc",
   "version": "7",
   "dialect": "postgresql",
@@ -380,7 +380,7 @@
       "checkConstraints": {
         "product_translations_slug_format": {
           "name": "product_translations_slug_format",
-          "value": "\"product_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$'"
+          "value": "\"product_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$' and \"product_translations\".\"slug\" not in ('.', '..')"
         }
       },
       "isRLSEnabled": false

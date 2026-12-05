@@ -12,8 +12,15 @@
     {
       "idx": 1,
       "version": "7",
-      "when": 1796491473159,
-      "tag": "0001_product_slug_no_percent",
+      "when": 1796491982980,
+      "tag": "0001_product_slug_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796491994718,
+      "tag": "0002_product_slug_one_product",
       "breakpoints": true
     }
   ]

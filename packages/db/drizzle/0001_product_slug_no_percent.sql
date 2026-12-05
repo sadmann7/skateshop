@@ -1,2 +1,0 @@
-ALTER TABLE "product_translations" DROP CONSTRAINT "product_translations_slug_format";--> statement-breakpoint
-ALTER TABLE "product_translations" ADD CONSTRAINT "product_translations_slug_format" CHECK ("product_translations"."slug" ~ '^[^/?#%[:space:]]+$');
