@@ -35,7 +35,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 
 ## Stores and languages
 
-- `apps/web/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, a Vercel deployment host of this project as `<slug>---<deployment host>`, or the `/s/<slug>` path fallback, to `app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
+- `apps/web/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, or the `/s/<slug>` path fallback, to `app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
 - `reservedStoreSlugs` in `packages/db/src/schema/stores.ts` lists the subdomains the platform keeps, and the slug check rejects them. Add a subdomain there before using it for anything else, with a migration.
 - On a store host, every path except `/_next` and `/favicon.ico` goes to the store. A file in `public/` or a root metadata file a store page needs has to be let through in `proxy.ts` too.
 - A store's default locale has no URL prefix. Its other locales are the first path segment.

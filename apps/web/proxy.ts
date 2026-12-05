@@ -6,7 +6,6 @@ import {
 } from "next/server";
 
 import {
-  getDeploymentHostnames,
   getRootDomain,
   getStorefrontPath,
   getStorePathFromPathname,
@@ -31,7 +30,6 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
   const slug = getStoreSlugFromHost(
     request.headers.get("host") ?? "",
     getRootDomain(),
-    getDeploymentHostnames(),
   );
   if (slug) return rewrite(request, getStorefrontPath(slug, pathname));
 

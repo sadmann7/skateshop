@@ -44,6 +44,14 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm users:sync
    ```
 
+   Locally, Clerk can't reach `localhost`, so relay its events instead. Generate a relay token once with `pnpm dlx clerk@4.6.0 webhooks token`, then run the relay alongside `pnpm dev`:
+
+   ```bash
+   pnpm webhooks:clerk --token <your-token>
+   ```
+
+   Add the relay URL it prints as an endpoint on your Clerk development instance, with the same events, and put that endpoint's signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`. The token keeps the URL the same between runs.
+
 5. To take payments, add the keys of a Stripe [sandbox](https://docs.stripe.com/sandboxes) with [Connect](https://dashboard.stripe.com/settings/connect) and Accounts v2 enabled. For account status updates, add an event destination for `/api/webhooks/stripe` with "Your account" events, a thin payload and the `v2.core.account` events, and put its signing secret in `STRIPE_WEBHOOK_SECRET`. For orders, add a second destination for `/api/webhooks/stripe/connect` with "Connected accounts" events, a snapshot payload and the `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired` events, and put its signing secret in `STRIPE_CONNECT_WEBHOOK_SECRET`.
 
 6. Start the dev server.
@@ -52,7 +60,7 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm dev
    ```
 
-   The landing page is at `localhost:3000`, and each store is on its own subdomain, such as `kickflip.localhost:3000` and `rayo.localhost:3000`. `localhost:3000/s/kickflip` serves the same store where subdomains aren't available. On a Vercel preview, the store is at `kickflip---<preview host>`.
+   The landing page is at `localhost:3000`, and each store is on its own subdomain, such as `kickflip.localhost:3000` and `rayo.localhost:3000`. `localhost:3000/s/kickflip` serves the same store where subdomains aren't available, as on Vercel previews.
 
 ## Project structure
 

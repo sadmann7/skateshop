@@ -14,22 +14,8 @@ export function getHostname(host: string) {
   }
 }
 
-const previewSeparator = "---";
-
-export function getStoreSlugFromHost(
-  host: string,
-  rootDomain: string,
-  deploymentHostnames: string[] = [],
-) {
+export function getStoreSlugFromHost(host: string, rootDomain: string) {
   const hostname = getHostname(host);
-  const separatorIndex = hostname.indexOf(previewSeparator);
-  if (separatorIndex > 0) {
-    const deployment = hostname.slice(separatorIndex + previewSeparator.length);
-    return deploymentHostnames.includes(deployment)
-      ? hostname.slice(0, separatorIndex)
-      : null;
-  }
-
   const suffix = `.${rootDomain}`;
   if (!hostname.endsWith(suffix) || hostname === `www${suffix}`) return null;
 
@@ -60,11 +46,7 @@ export function getStoreOrigin(
   }
   if (url.username || url.password || url.pathname !== "/") return null;
 
-  const hostSlug = getStoreSlugFromHost(
-    url.host,
-    rootDomain,
-    deploymentHostnames,
-  );
+  const hostSlug = getStoreSlugFromHost(url.host, rootDomain);
   const isServedHost = hostSlug
     ? hostSlug === slug
     : url.hostname === rootDomain ||
