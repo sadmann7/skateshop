@@ -22,6 +22,7 @@ import {
 const { stores, users } = schema;
 
 const migrationsFolder = new URL("../drizzle", import.meta.url).pathname;
+const migrationsSchema = "skateshop";
 
 const { client, db } = await createTestDb();
 
@@ -196,12 +197,12 @@ describe("users migration", () => {
     );
 
     const upgradedDb = drizzle(upgraded, { schema, casing: "snake_case" });
-    await migrate(upgradedDb, { migrationsFolder: folder });
+    await migrate(upgradedDb, { migrationsFolder: folder, migrationsSchema });
     await upgraded.exec(
       "insert into stores (slug, name, owner_id) values ('legacy', 'Legacy', 'user_legacy')",
     );
     await writeFile(journalPath, journal);
-    await migrate(upgradedDb, { migrationsFolder: folder });
+    await migrate(upgradedDb, { migrationsFolder: folder, migrationsSchema });
 
     const [owner] = await upgradedDb
       .select()

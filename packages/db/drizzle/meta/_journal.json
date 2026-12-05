@@ -29,6 +29,13 @@
       "when": 1796493448996,
       "tag": "0003_product_slug_one_product",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796501960542,
+      "tag": "0004_skateshop_schema",
+      "breakpoints": true
     }
   ]
 }
