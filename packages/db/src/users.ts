@@ -1,0 +1,73 @@
+import { and, isNull, lte, or, sql } from "drizzle-orm";
+
+import type { Database } from "./index.ts";
+
+import { users } from "./schema/index.ts";
+
+/** The fields of a Clerk user JSON object that the database keeps. */
+export interface ClerkUserJson {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  image_url: string;
+  primary_email_address_id: string | null;
+  email_addresses: { id: string; email_address: string }[];
+  updated_at: number;
+}
+
+function toUserRow(user: ClerkUserJson) {
+  const email = user.email_addresses.find(
+    (address) => address.id === user.primary_email_address_id,
+  );
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ");
+
+  return {
+    id: user.id,
+    email: email?.email_address ?? null,
+    name: name || null,
+    imageUrl: user.image_url || null,
+    clerkUpdatedAt: new Date(user.updated_at),
+  };
+}
+
+/** Saves a Clerk user, ignoring it when the stored copy is newer or the user was deleted. */
+export async function upsertClerkUser(db: Database, user: ClerkUserJson) {
+  const row = toUserRow(user);
+
+  await db
+    .insert(users)
+    .values(row)
+    .onConflictDoUpdate({
+      target: users.id,
+      set: {
+        email: row.email,
+        name: row.name,
+        imageUrl: row.imageUrl,
+        clerkUpdatedAt: row.clerkUpdatedAt,
+      },
+      setWhere: and(
+        isNull(users.deletedAt),
+        or(
+          isNull(users.clerkUpdatedAt),
+          lte(users.clerkUpdatedAt, row.clerkUpdatedAt),
+        ),
+      ),
+    });
+}
+
+/** Marks a Clerk user deleted and clears their personal details, keeping the row for the stores and orders that point to it. */
+export async function deleteClerkUser(db: Database, id: string) {
+  await db
+    .insert(users)
+    .values({ id, deletedAt: sql`now()` })
+    .onConflictDoUpdate({
+      target: users.id,
+      set: { email: null, name: null, imageUrl: null, deletedAt: sql`now()` },
+      setWhere: isNull(users.deletedAt),
+    });
+}
+
+/** Creates a placeholder row for a user ID that Clerk hasn't sent yet. */
+export async function ensureUser(db: Database, id: string) {
+  await db.insert(users).values({ id }).onConflictDoNothing();
+}

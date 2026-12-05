@@ -10,4 +10,5 @@ export function createDb(url: string) {
   return drizzle(url, { schema, casing: "snake_case" });
 }
 
+export { getDatabaseUrl } from "./env.ts";
 export { schema };
