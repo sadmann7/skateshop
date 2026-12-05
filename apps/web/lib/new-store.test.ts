@@ -42,7 +42,7 @@ describe("parseNewStore", () => {
         defaultLocale: "es",
       }),
     );
-    assert.deepEqual(Object.keys(errors ?? {}).toSorted(), [
+    assert.deepEqual(Object.keys(errors ?? {}).sort(), [
       "country",
       "defaultLocale",
       "name",

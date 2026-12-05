@@ -82,11 +82,7 @@ export function parseNewStore(
     errors.defaultLocale = "Pick a default language from the ones chosen.";
   }
 
-  if (
-    Object.keys(errors).length > 0 ||
-    !country ||
-    !isLocale(defaultLocale)
-  ) {
+  if (Object.keys(errors).length > 0 || !country || !isLocale(defaultLocale)) {
     return { errors };
   }
   return {

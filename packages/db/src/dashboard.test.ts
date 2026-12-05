@@ -129,6 +129,9 @@ describe("createStore", () => {
       ownerId: "user_other_owner",
     });
     assert.equal(slug, null);
-    assert.equal(await getOwnerStore(db, "user_other_owner", "ollie"), undefined);
+    assert.equal(
+      await getOwnerStore(db, "user_other_owner", "ollie"),
+      undefined,
+    );
   });
 });
