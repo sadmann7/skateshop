@@ -21,6 +21,22 @@ export async function getStoreBySlug(db: Database, slug: string) {
   });
 }
 
+/** Lists the name and description of the stores with these slugs, in the order given. */
+export async function listStoresBySlugs(db: Database, slugs: string[]) {
+  if (slugs.length === 0) return [];
+
+  const rows = await db
+    .select({
+      id: stores.id,
+      slug: stores.slug,
+      name: stores.name,
+      description: stores.description,
+    })
+    .from(stores)
+    .where(inArray(stores.slug, slugs));
+  return rows.sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug));
+}
+
 export type StorefrontStore = NonNullable<
   Awaited<ReturnType<typeof getStoreBySlug>>
 >;
