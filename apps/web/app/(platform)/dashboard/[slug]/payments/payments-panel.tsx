@@ -31,9 +31,23 @@ export function PaymentsPanel({
     }),
   );
 
+  const [hasLoadError, setHasLoadError] = React.useState(false);
+
+  function onLoadError() {
+    setHasLoadError(true);
+  }
+
   async function onOnboardingExit() {
     await refreshPaymentsStatus(slug);
     router.refresh();
+  }
+
+  if (hasLoadError) {
+    return (
+      <p role="alert" className="text-destructive">
+        Stripe couldn't load your payment settings. Try again in a moment.
+      </p>
+    );
   }
 
   return (
@@ -41,9 +55,12 @@ export function PaymentsPanel({
       <div className="flex flex-col gap-6">
         <ConnectNotificationBanner />
         {canAcceptPayments ? (
-          <ConnectAccountManagement />
+          <ConnectAccountManagement onLoadError={onLoadError} />
         ) : (
-          <ConnectAccountOnboarding onExit={onOnboardingExit} />
+          <ConnectAccountOnboarding
+            onExit={onOnboardingExit}
+            onLoadError={onLoadError}
+          />
         )}
       </div>
     </ConnectComponentsProvider>
