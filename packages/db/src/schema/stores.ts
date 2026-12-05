@@ -20,6 +20,7 @@ export const stores = skateshop.table(
       .array()
       .notNull()
       .default(sql`'{en}'::text[]`),
+    country: text().notNull().default("us"),
     currency: text().notNull().default("usd"),
     stripeAccountId: text().unique(),
     canAcceptPayments: boolean().notNull().default(false),
@@ -35,6 +36,7 @@ export const stores = skateshop.table(
       "stores_default_locale_enabled",
       sql`${table.defaultLocale} = any(${table.locales})`,
     ),
+    check("stores_country_format", sql`${table.country} ~ '^[a-z]{2}$'`),
     check("stores_currency_format", sql`${table.currency} ~ '^[a-z]{3}$'`),
   ],
 );

@@ -16,11 +16,14 @@
     "@clerk/nextjs": "^7.11.0",
     "@skateshop/db": "workspace:*",
     "@skateshop/ui": "workspace:*",
+    "@stripe/connect-js": "3.5.1",
+    "@stripe/react-connect-js": "3.5.2",
     "lucide-react": "^1.87.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "stripe": "23.2.0",
     "use-intl": "^4.15.1"
   },
   "devDependencies": {

@@ -93,3 +93,12 @@ export async function mergeClerkUsers(
 export async function ensureUser(db: Database, id: string) {
   await db.insert(users).values({ id }).onConflictDoNothing();
 }
+
+/** Reads the email kept for a user, if any. */
+export async function getUserEmail(db: Database, id: string) {
+  const [user] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, id));
+  return user?.email ?? null;
+}
