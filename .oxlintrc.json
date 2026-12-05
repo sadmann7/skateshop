@@ -58,6 +58,11 @@
             "from": "package",
             "name": "test",
             "package": "node:test"
+          },
+          {
+            "from": "package",
+            "name": "describe",
+            "package": "node:test"
           }
         ]
       }

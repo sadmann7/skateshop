@@ -4,7 +4,8 @@ Skateshop is an open source multi-store commerce app that people read to learn t
 
 ## Checks
 
-- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`.
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`.
+- `pnpm db:generate` when anything under `packages/db/src/schema` changes; it must write no new migration beyond the one in the PR.
 - `pnpm build` when anything under `apps/web` or `packages/ui` changes, or a dependency does.
 
 ## What to look for
@@ -19,7 +20,7 @@ Skateshop is an open source multi-store commerce app that people read to learn t
 ## Skip
 
 - Formatting and lint-enforced style.
-- `pnpm-lock.yaml`, `apps/web/AGENTS.md` and `next-env.d.ts`.
+- `pnpm-lock.yaml`, `apps/web/AGENTS.md`, `next-env.d.ts` and `packages/db/drizzle/meta`.
 
 ## Format
 

@@ -1,0 +1,46 @@
+import { relations } from "drizzle-orm";
+
+import { orderItems, orders } from "./orders.ts";
+import { products, productTranslations, variants } from "./products.ts";
+import { stores } from "./stores.ts";
+
+export const storesRelations = relations(stores, ({ many }) => ({
+  products: many(products),
+  orders: many(orders),
+}));
+
+export const productsRelations = relations(products, ({ one, many }) => ({
+  store: one(stores, { fields: [products.storeId], references: [stores.id] }),
+  translations: many(productTranslations),
+  variants: many(variants),
+}));
+
+export const productTranslationsRelations = relations(
+  productTranslations,
+  ({ one }) => ({
+    product: one(products, {
+      fields: [productTranslations.productId],
+      references: [products.id],
+    }),
+  }),
+);
+
+export const variantsRelations = relations(variants, ({ one }) => ({
+  product: one(products, {
+    fields: [variants.productId],
+    references: [products.id],
+  }),
+}));
+
+export const ordersRelations = relations(orders, ({ one, many }) => ({
+  store: one(stores, { fields: [orders.storeId], references: [stores.id] }),
+  items: many(orderItems),
+}));
+
+export const orderItemsRelations = relations(orderItems, ({ one }) => ({
+  order: one(orders, { fields: [orderItems.orderId], references: [orders.id] }),
+  variant: one(variants, {
+    fields: [orderItems.variantId],
+    references: [variants.id],
+  }),
+}));

@@ -1,0 +1,97 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+import { id, timestamps } from "./columns.ts";
+import { stores } from "./stores.ts";
+
+export const productStatus = pgEnum("product_status", [
+  "draft",
+  "active",
+  "archived",
+]);
+
+export const products = pgTable(
+  "products",
+  {
+    id: id(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    status: productStatus().notNull().default("draft"),
+    ...timestamps,
+  },
+  (table) => [index().on(table.storeId), unique().on(table.id, table.storeId)],
+);
+
+export const productTranslations = pgTable(
+  "product_translations",
+  {
+    productId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    locale: text().notNull(),
+    name: text().notNull(),
+    description: text(),
+    slug: text().notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.productId, table.locale] }),
+    foreignKey({
+      name: "product_translations_product_fk",
+      columns: [table.productId, table.storeId],
+      foreignColumns: [products.id, products.storeId],
+    }).onDelete("cascade"),
+    unique().on(table.storeId, table.locale, table.slug),
+    check(
+      "product_translations_slug_format",
+      sql`${table.slug} ~ '^[^/?#[:space:]]+$'`,
+    ),
+  ],
+);
+
+export const variants = pgTable(
+  "variants",
+  {
+    id: id(),
+    productId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    name: text().notNull(),
+    options: jsonb().$type<Record<string, string>>().notNull().default({}),
+    sku: text(),
+    price: integer().notNull(),
+    inventory: integer().notNull().default(0),
+    position: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.productId),
+    unique().on(table.id, table.storeId),
+    foreignKey({
+      name: "variants_product_fk",
+      columns: [table.productId, table.storeId],
+      foreignColumns: [products.id, products.storeId],
+    }).onDelete("cascade"),
+    uniqueIndex()
+      .on(table.storeId, table.sku)
+      .where(sql`${table.sku} is not null`),
+    check("variants_price_non_negative", sql`${table.price} >= 0`),
+    check("variants_inventory_non_negative", sql`${table.inventory} >= 0`),
+  ],
+);
+
+export type Product = typeof products.$inferSelect;
+export type ProductTranslation = typeof productTranslations.$inferSelect;
+export type Variant = typeof variants.$inferSelect;
