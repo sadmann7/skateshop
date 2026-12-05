@@ -72,3 +72,28 @@ describe("setCanAcceptPayments", () => {
     assert.deepEqual(rows, [{ slug: "kickflip", canAcceptPayments: true }]);
   });
 });
+
+describe("replacing a closed account", () => {
+  test("swaps in the new account only for the closed one it names", async () => {
+    const store = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(store?.stripeAccountId);
+    const closed = store.stripeAccountId;
+    await setCanAcceptPayments(db, closed, true);
+
+    assert.equal(
+      await claimStripeAccount(db, store.id, "acct_stale", "acct_not_linked"),
+      closed,
+    );
+    assert.equal(
+      await claimStripeAccount(db, store.id, "acct_new", closed),
+      "acct_new",
+    );
+    assert.equal(
+      await claimStripeAccount(db, store.id, "acct_again", closed),
+      "acct_new",
+    );
+
+    const replaced = await getOwnerStore(db, "user_test", "kickflip");
+    assert.equal(replaced?.canAcceptPayments, false);
+  });
+});

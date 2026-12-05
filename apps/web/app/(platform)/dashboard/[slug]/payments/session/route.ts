@@ -21,6 +21,15 @@ export async function POST(
   const stripe = getStripe();
 
   let accountId = store.stripeAccountId;
+  let closedAccountId: string | null = null;
+  if (accountId) {
+    const account = await stripe.v2.core.accounts.retrieve(accountId);
+    if (account.closed) {
+      closedAccountId = accountId;
+      accountId = null;
+    }
+  }
+
   if (!accountId) {
     const account = await stripe.v2.core.accounts.create(
       getAccountCreateParams({
@@ -29,9 +38,18 @@ export async function POST(
         currency: store.currency,
         contactEmail: await getSignedInUserEmail(userId),
       }),
-      { idempotencyKey: `store-account-${store.id}` },
+      {
+        idempotencyKey: closedAccountId
+          ? `store-account-${store.id}-after-${closedAccountId}`
+          : `store-account-${store.id}`,
+      },
     );
-    accountId = await claimStripeAccount(getDb(), store.id, account.id);
+    accountId = await claimStripeAccount(
+      getDb(),
+      store.id,
+      account.id,
+      closedAccountId,
+    );
     if (!accountId) throw new Error("Could not link the Stripe account.");
   }
 
