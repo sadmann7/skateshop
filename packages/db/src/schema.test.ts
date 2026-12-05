@@ -291,4 +291,13 @@ describe("constraints", () => {
       );
     }
   });
+
+  test("a store can't take a subdomain the platform keeps", async () => {
+    for (const slug of schema.reservedStoreSlugs) {
+      await rejectsWith(
+        db.insert(stores).values({ slug, name: slug, ownerId: "user_test" }),
+        "stores_slug_format",
+      );
+    }
+  });
 });
