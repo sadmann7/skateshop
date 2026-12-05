@@ -24,7 +24,7 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm install
    ```
 
-2. Copy `.env.example` to `apps/web/.env.local` and add your Clerk keys. Without a Clerk account, `pnpm dlx clerk@latest init --accountless` in `apps/web` writes temporary development keys.
+2. Copy `.env.example` to `apps/web/.env.local` and add your Clerk keys. Without a Clerk account, `pnpm dlx clerk@latest init --accountless` in `apps/web` writes temporary development keys. If you use `clerk env pull`, copy its `CLERK_PUBLISHABLE_KEY` into `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, which is the name Next.js reads.
 
    ```bash
    cp .env.example apps/web/.env.local
@@ -37,7 +37,13 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm db:seed
    ```
 
-4. Start the dev server.
+4. To keep the `users` table in sync, add a webhook in the Clerk dashboard that points to `/api/webhooks/clerk` with the `user.created`, `user.updated`, `user.deleted` and `user.merged` events. Put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`. Then copy the users who already exist.
+
+   ```bash
+   pnpm users:sync
+   ```
+
+5. Start the dev server.
 
    ```bash
    pnpm dev

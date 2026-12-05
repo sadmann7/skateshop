@@ -15,7 +15,8 @@
     "db:generate": "pnpm -F @skateshop/db db:generate",
     "db:migrate": "pnpm -F @skateshop/db db:migrate",
     "db:seed": "pnpm -F @skateshop/db db:seed",
-    "db:studio": "pnpm -F @skateshop/db db:studio"
+    "db:studio": "pnpm -F @skateshop/db db:studio",
+    "users:sync": "pnpm -F web users:sync"
   },
   "devDependencies": {
     "@skateshop/typescript-config": "workspace:*",

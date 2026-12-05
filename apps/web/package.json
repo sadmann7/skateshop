@@ -8,9 +8,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test"
+    "test": "node --test",
+    "users:sync": "node --env-file-if-exists=.env.local scripts/sync-clerk-users.ts"
   },
   "dependencies": {
+    "@clerk/backend": "^3.36.0",
     "@clerk/nextjs": "^7.11.0",
     "@skateshop/db": "workspace:*",
     "@skateshop/ui": "workspace:*",

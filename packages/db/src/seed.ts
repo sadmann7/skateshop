@@ -10,6 +10,7 @@ import {
   variants,
 } from "./schema/index.ts";
 import { demoStores } from "./seed-data.ts";
+import { ensureUser } from "./users.ts";
 
 export const placeholderOwnerId = "user_seed";
 
@@ -41,6 +42,8 @@ export async function seed(db: Database, ownerId: string) {
       await tx.delete(orders).where(inArray(orders.storeId, existingIds));
       await tx.delete(stores).where(inArray(stores.id, existingIds));
     }
+
+    await ensureUser(tx, ownerId);
 
     for (const { products: storeProducts, ...storeValues } of demoStores) {
       const [store] = await tx

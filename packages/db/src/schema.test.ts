@@ -6,6 +6,7 @@ import * as schema from "./schema/index.ts";
 import { demoStores } from "./seed-data.ts";
 import { placeholderOwnerId, seed } from "./seed.ts";
 import { createTestDb } from "./testing.ts";
+import { ensureUser } from "./users.ts";
 
 const { orderItems, orders, products, productTranslations, stores, variants } =
   schema;
@@ -78,6 +79,7 @@ describe("seed", () => {
   });
 
   test("hands the demo stores from the placeholder owner to a real one", async () => {
+    await ensureUser(db, placeholderOwnerId);
     await db.update(stores).set({ ownerId: placeholderOwnerId });
     await seed(db, "user_test");
 
@@ -87,6 +89,7 @@ describe("seed", () => {
 
   test("leaves a store alone when another owner has its demo slug", async (t) => {
     const rayo = await storeBySlug("rayo");
+    await ensureUser(db, "user_merchant");
     await db
       .update(stores)
       .set({ ownerId: "user_merchant" })

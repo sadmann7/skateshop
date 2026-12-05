@@ -43,3 +43,8 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 ## Auth
 
 Clerk is the auth provider and stays that way. It runs on the platform domain only. Store pages take guest checkout and never need a signed-in buyer.
+
+- The `users` table mirrors Clerk users, keyed by the Clerk user ID. Clerk stays the source of truth, so write to it only through `@skateshop/db/users`.
+- The Clerk webhook at `/api/webhooks/clerk` keeps it in sync, and `pnpm users:sync` copies every existing Clerk user.
+- A deleted user keeps their row, with their personal details cleared, because stores and orders point to it.
+- Before writing a row that points to a user, such as a new store, call `ensureUser` for the signed-in user, since the webhook can arrive later.

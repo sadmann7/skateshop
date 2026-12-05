@@ -12,15 +12,22 @@
     {
       "idx": 1,
       "version": "7",
-      "when": 1796491982980,
-      "tag": "0001_product_slug_rules",
+      "when": 1796492774514,
+      "tag": "0001_users",
       "breakpoints": true
     },
     {
       "idx": 2,
       "version": "7",
-      "when": 1796491994718,
-      "tag": "0002_product_slug_one_product",
+      "when": 1796493448329,
+      "tag": "0002_product_slug_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796493448996,
+      "tag": "0003_product_slug_one_product",
       "breakpoints": true
     }
   ]

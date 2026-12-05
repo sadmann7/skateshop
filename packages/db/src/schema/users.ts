@@ -1,0 +1,15 @@
+import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+
+import { timestamps } from "./columns.ts";
+
+export const users = pgTable("users", {
+  id: text().primaryKey(),
+  email: text(),
+  name: text(),
+  imageUrl: text(),
+  clerkUpdatedAt: timestamp({ withTimezone: true }),
+  deletedAt: timestamp({ withTimezone: true }),
+  ...timestamps,
+});
+
+export type User = typeof users.$inferSelect;

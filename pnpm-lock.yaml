@@ -187,6 +187,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@clerk/backend':
+        specifier: ^3.36.0
+        version: 3.36.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@clerk/nextjs':
         specifier: ^7.11.0
         version: 7.11.0(next@16.4.6(@babel/core@7.29.17)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
