@@ -1,13 +1,13 @@
-# [Skateshop](https://skateshop.sadmn.com/)
+# Skateshop
 
-This is an open source e-commerce skateshop build with everything new in Next.js 14. It is bootstrapped with `create-t3-app`.
-
-[![Skateshop](./public/images/screenshot.png)](https://skateshop.sadmn.com/)
-
-> **Warning**
-> This project is still in development and is not ready for production use.
+> [!WARNING]
+> This version (v1) is no longer maintained. Skateshop is being rebuilt as a multi-store app where every store gets its own subdomain on [skateshop.dev](https://skateshop.dev), with payments through Stripe Connect.
 >
-> It uses new technologies (drizzle ORM) which are subject to change and may break your application.
+> The v1 code stays here and is tagged [`v1`](https://github.com/sadmann7/skateshop/tree/v1). It runs on Next.js 14 with old dependencies, its demo is offline, and issues and pull requests against it won't be merged. To run a real store today, use a hosted platform such as Shopify or a maintained commerce engine such as Medusa or Saleor.
+
+This is an open source e-commerce skateshop built with Next.js 14. It is bootstrapped with `create-t3-app`.
+
+![Skateshop](./public/images/screenshot.png)
 
 ## Tech Stack
 
