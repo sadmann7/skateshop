@@ -10,7 +10,17 @@ import {
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
-import { createAccountSession, refreshPaymentsStatus } from "./actions";
+import { refreshPaymentsStatus } from "./actions";
+
+async function fetchClientSecret(slug: string) {
+  const response = await fetch(
+    `/dashboard/${encodeURIComponent(slug)}/payments/session`,
+    { method: "POST" },
+  );
+  if (!response.ok) throw new Error("Could not start a Stripe session.");
+  const { clientSecret } = (await response.json()) as { clientSecret: string };
+  return clientSecret;
+}
 
 export interface PaymentsPanelProps {
   slug: string;
@@ -27,7 +37,7 @@ export function PaymentsPanel({
   const [connectInstance] = React.useState(() =>
     loadConnectAndInitialize({
       publishableKey,
-      fetchClientSecret: () => createAccountSession(slug),
+      fetchClientSecret: () => fetchClientSecret(slug),
     }),
   );
 

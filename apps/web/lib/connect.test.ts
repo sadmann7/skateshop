@@ -36,6 +36,7 @@ describe("getAccountCreateParams", () => {
   test("asks for card payments with Stripe owning fees and losses", () => {
     const params = getAccountCreateParams({
       name: "Kickflip Supply",
+      country: "us",
       currency: "usd",
       contactEmail: "owner@example.com",
     });
@@ -43,6 +44,8 @@ describe("getAccountCreateParams", () => {
     assert.equal(params.display_name, "Kickflip Supply");
     assert.equal(params.contact_email, "owner@example.com");
     assert.equal(params.dashboard, "full");
+    assert.equal(params.identity?.country, "us");
+    assert.equal(params.defaults?.currency, "usd");
     assert.deepEqual(params.configuration?.merchant?.capabilities, {
       card_payments: { requested: true },
     });
@@ -55,6 +58,7 @@ describe("getAccountCreateParams", () => {
   test("leaves out a missing contact email", () => {
     const params = getAccountCreateParams({
       name: "Rayo Skate",
+      country: "ae",
       currency: "aed",
       contactEmail: null,
     });

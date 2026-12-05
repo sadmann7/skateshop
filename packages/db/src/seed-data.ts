@@ -28,6 +28,7 @@ export const demoStores: SeedStore[] = [
     description: "Decks, wheels and hardware for street skating.",
     defaultLocale: "en",
     locales: ["en", "es"],
+    country: "us",
     currency: "usd",
     products: [
       {
@@ -160,6 +161,7 @@ export const demoStores: SeedStore[] = [
     description: "متجر سكيت صغير في دبي.",
     defaultLocale: "ar",
     locales: ["ar", "en"],
+    country: "ae",
     currency: "aed",
     products: [
       {

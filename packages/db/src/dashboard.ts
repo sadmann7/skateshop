@@ -8,6 +8,7 @@ const ownerStoreColumns = {
   id: stores.id,
   slug: stores.slug,
   name: stores.name,
+  country: stores.country,
   currency: stores.currency,
   stripeAccountId: stores.stripeAccountId,
   canAcceptPayments: stores.canAcceptPayments,

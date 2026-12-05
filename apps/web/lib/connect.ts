@@ -12,6 +12,7 @@ export function canAccountAcceptPayments(account: Account) {
 
 export function getAccountCreateParams(store: {
   name: string;
+  country: string;
   currency: string;
   contactEmail: string | null;
 }): Stripe.V2.Core.AccountCreateParams {
@@ -19,6 +20,7 @@ export function getAccountCreateParams(store: {
     display_name: store.name,
     ...(store.contactEmail ? { contact_email: store.contactEmail } : {}),
     dashboard: "full",
+    identity: { country: store.country },
     configuration: {
       merchant: { capabilities: { card_payments: { requested: true } } },
     },
