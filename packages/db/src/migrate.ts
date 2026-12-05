@@ -8,6 +8,7 @@ const db = drizzle(getDatabaseUrl());
 try {
   await migrate(db, {
     migrationsFolder: new URL("../drizzle", import.meta.url).pathname,
+    migrationsSchema: "skateshop",
   });
   console.log("Migrations applied.");
 } finally {

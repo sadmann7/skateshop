@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, pgTable, text } from "drizzle-orm/pg-core";
+import { boolean, check, index, text } from "drizzle-orm/pg-core";
 
 import { id, timestamps } from "./columns.ts";
+import { skateshop } from "./pg-schema.ts";
 import { users } from "./users.ts";
 
-export const stores = pgTable(
+export const stores = skateshop.table(
   "stores",
   {
     id: id(),

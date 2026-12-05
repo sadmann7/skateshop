@@ -9,5 +9,7 @@ export default defineConfig({
   schema: "./src/schema/index.ts",
   out: "./drizzle",
   casing: "snake_case",
+  schemaFilter: ["skateshop"],
+  migrations: { schema: "skateshop" },
   dbCredentials: { url: process.env.DATABASE_URL ?? "" },
 });

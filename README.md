@@ -30,9 +30,10 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    cp .env.example apps/web/.env.local
    ```
 
-3. Point `DATABASE_URL` in the same file at a Postgres database, then create the tables and the demo stores.
+3. Start Postgres in Docker, then create the tables and the demo stores. The `DATABASE_URL` in `.env.example` already points at it. To use another Postgres database, change `DATABASE_URL` and skip `pnpm db:up`.
 
    ```bash
+   pnpm db:up
    pnpm db:migrate
    pnpm db:seed
    ```

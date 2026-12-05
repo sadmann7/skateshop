@@ -11,6 +11,7 @@ export async function createTestDb() {
   const db = drizzle(client, { schema, casing: "snake_case" });
   await migrate(db, {
     migrationsFolder: new URL("../drizzle", import.meta.url).pathname,
+    migrationsSchema: "skateshop",
   });
   await seed(db, "user_test");
   return { client, db };

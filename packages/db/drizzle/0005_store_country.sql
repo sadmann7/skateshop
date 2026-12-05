@@ -1,0 +1,2 @@
+ALTER TABLE "skateshop"."stores" ADD COLUMN "country" text DEFAULT 'us' NOT NULL;--> statement-breakpoint
+ALTER TABLE "skateshop"."stores" ADD CONSTRAINT "stores_country_format" CHECK ("skateshop"."stores"."country" ~ '^[a-z]{2}$');

@@ -6,11 +6,13 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { getSiteUrl } from "@/lib/site";
 
 const fontSans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const fontMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
+  metadataBase: getSiteUrl(),
   title: { default: "Skateshop", template: "%s · Skateshop" },
   description: "Open source multi-store commerce on Next.js and Stripe.",
 };

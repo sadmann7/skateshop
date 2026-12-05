@@ -1,8 +1,9 @@
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { text, timestamp } from "drizzle-orm/pg-core";
 
 import { timestamps } from "./columns.ts";
+import { skateshop } from "./pg-schema.ts";
 
-export const users = pgTable("users", {
+export const users = skateshop.table("users", {
   id: text().primaryKey(),
   email: text(),
   name: text(),
