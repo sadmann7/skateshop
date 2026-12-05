@@ -13,6 +13,8 @@
     "test": "turbo run test",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "db:generate": "pnpm -F @skateshop/db db:generate",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
     "db:migrate": "pnpm -F @skateshop/db db:migrate",
     "db:seed": "pnpm -F @skateshop/db db:seed",
     "db:studio": "pnpm -F @skateshop/db db:studio",
