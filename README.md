@@ -1,101 +1,50 @@
-# [Skateshop](https://skateshop.sadmn.com/)
+# Skateshop
 
-This is an open source e-commerce skateshop build with everything new in Next.js 14. It is bootstrapped with `create-t3-app`.
+Open source multi-store commerce built with Next.js. Every store gets its own subdomain on [skateshop.dev](https://skateshop.dev) and its own Stripe account through Stripe Connect.
 
-[![Skateshop](./public/images/screenshot.png)](https://skateshop.sadmn.com/)
+> [!WARNING]
+> Skateshop is being rebuilt from scratch, and this version isn't usable yet. The previous app is tagged [`v1`](https://github.com/sadmann7/skateshop/tree/v1) and is no longer maintained.
 
-> **Warning**
-> This project is still in development and is not ready for production use.
->
-> It uses new technologies (drizzle ORM) which are subject to change and may break your application.
+## Tech stack
 
-## Tech Stack
-
-- **Framework:** [Next.js](https://nextjs.org)
+- **Framework:** [Next.js](https://nextjs.org) in a [Turborepo](https://turborepo.com)
+- **Components:** [shadcn/ui](https://ui.shadcn.com) on [UI SDK](https://ui-sdk.dev)
 - **Styling:** [Tailwind CSS](https://tailwindcss.com)
-- **User Management:** [Clerk](https://clerk.com)
-- **ORM:** [Drizzle ORM](https://orm.drizzle.team)
-- **UI Components:** [shadcn/ui](https://ui.shadcn.com)
-- **Email:** [React Email](https://react.email)
-- **Content Management:** [Contentlayer](https://www.contentlayer.dev)
-- **File Uploads:** [uploadthing](https://uploadthing.com)
-- **Payments infrastructure:** [Stripe](https://stripe.com)
+- **Auth:** [Clerk](https://clerk.com)
+- **Payments:** [Stripe Connect](https://stripe.com/connect)
 
-## Features to be implemented
+## Running locally
 
-- [x] Authentication with **Clerk**
-- [x] File uploads with **uploadthing**
-- [x] Newsletter subscription with **React Email** and **Resend**
-- [x] Blog using **MDX** and **Contentlayer**
-- [x] ORM using **Drizzle ORM**
-- [x] Database on **PlanetScale**
-- [x] Validation with **Zod**
-- [x] Storefront with products, categories, and subcategories
-- [x] Seller and customer workflows
-- [x] User subscriptions with **Stripe**
-- [ ] Checkout with **Stripe Checkout**
-- [ ] Admin dashboard with stores, products, orders, subscriptions, and payments
-
-## Running Locally
-
-1. Clone the repository
+1. Clone the repository and install dependencies. It needs Node.js 24 and pnpm.
 
    ```bash
    git clone https://github.com/sadmann7/skateshop.git
-   ```
-
-2. Install dependencies using pnpm
-
-   ```bash
+   cd skateshop
    pnpm install
    ```
 
-3. Copy the `.env.example` to `.env` and update the variables.
+2. Copy `.env.example` to `apps/web/.env.local` and add your Clerk keys. Without a Clerk account, `pnpm dlx clerk@latest init --accountless` in `apps/web` writes temporary development keys.
 
    ```bash
-   cp .env.example .env
+   cp .env.example apps/web/.env.local
    ```
 
-4. Start the development server
+3. Start the dev server.
 
    ```bash
-   pnpm run dev
+   pnpm dev
    ```
 
-5. Push the database schema
+## Project structure
 
-   ```bash
-   pnpm run db:push
-   ```
-
-6. Start the Stripe webhook listener
-
-   ```bash
-   pnpm run stripe:listen
-   ```
-
-## How do I deploy this?
-
-Follow the deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
+- `apps/web`: the Next.js app that serves the landing page, the dashboard and every store.
+- `packages/ui`: the shared shadcn/ui components, built on UI SDK.
+- `packages/typescript-config`: the shared TypeScript configs.
 
 ## Contributing
 
-Contributions are welcome! Please open an issue if you have any questions or suggestions. Your contributions will be acknowledged. See the [contributing guide](./CONTRIBUTING.md) for more information.
-
-## Contributors
-
-Thanks goes to these wonderful people for their contributions:
-
-<p align="center">
- <a href="https://github.com/sadmann7/skateshop/graphs/contributors">
-   <img src="https://contrib.rocks/image?repo=sadmann7/skateshop" />
- </a>
-</p>
-
-<p align="center">
- Made with <a rel="noopener noreferrer" target="_blank" href="https://contrib.rocks">contrib.rocks</a>
-</p>
+See the [contributing guide](./CONTRIBUTING.md).
 
 ## License
 
-Licensed under the MIT License. Check the [LICENSE](./LICENSE.md) file for details.
+Licensed under the MIT License. See [LICENSE](./LICENSE.md) for more information.

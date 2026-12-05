@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  sharp: true
+minimumReleaseAge: 1440
