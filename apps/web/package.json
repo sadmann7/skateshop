@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "node --test",
     "users:sync": "node --env-file-if-exists=.env.local scripts/sync-clerk-users.ts"
   },
   "dependencies": {
