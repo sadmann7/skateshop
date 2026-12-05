@@ -1,0 +1,53 @@
+import type { NextRequest } from "next/server";
+import type Stripe from "stripe";
+
+import { isGoneStripeError } from "@/lib/checkout";
+import {
+  cancelCheckoutSession,
+  syncCheckoutSession,
+} from "@/lib/checkout-sync";
+import { getStripe } from "@/lib/stripe";
+
+const syncedEvents = new Set<Stripe.Event.Type>([
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.expired",
+]);
+
+export async function POST(request: NextRequest) {
+  const secret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+  if (!secret) {
+    console.error("STRIPE_CONNECT_WEBHOOK_SECRET is not set.");
+    return new Response("Webhook not configured", { status: 500 });
+  }
+
+  let event: Stripe.Event;
+  try {
+    event = getStripe().webhooks.constructEvent(
+      await request.text(),
+      request.headers.get("stripe-signature") ?? "",
+      secret,
+    );
+  } catch (error) {
+    console.error("Stripe Connect webhook verification failed", error);
+    return new Response("Invalid signature", { status: 400 });
+  }
+
+  if (!event.account || !event.type.startsWith("checkout.session.")) {
+    return new Response(null, { status: 204 });
+  }
+  const session = event.data.object as Stripe.Checkout.Session;
+
+  if (event.type === "checkout.session.async_payment_failed") {
+    await cancelCheckoutSession(event.account, session.id);
+  } else if (syncedEvents.has(event.type)) {
+    try {
+      await syncCheckoutSession(event.account, session.id);
+    } catch (error) {
+      if (!isGoneStripeError(error)) throw error;
+      console.error("Stripe no longer has this checkout session", error);
+    }
+  }
+
+  return new Response(null, { status: 204 });
+}

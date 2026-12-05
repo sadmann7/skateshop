@@ -10,6 +10,8 @@ import { getTranslator } from "@/lib/i18n";
 import { getStorefront, productPath } from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
+import { BuyButton } from "./buy-button";
+
 type ProductPageProps = PageProps<"/s/[slug]/[locale]/[product]">;
 
 async function loadProduct({ params }: ProductPageProps) {
@@ -26,7 +28,13 @@ async function loadProduct({ params }: ProductPageProps) {
   );
   if (!storeProduct) notFound();
 
-  return { storefront, product: storeProduct, requestedSlug: productSlug };
+  return {
+    storefront,
+    product: storeProduct,
+    requestedSlug: productSlug,
+    slug,
+    localeSegment: locale,
+  };
 }
 
 export async function generateMetadata(
@@ -37,7 +45,8 @@ export async function generateMetadata(
 }
 
 export default async function ProductPage(props: ProductPageProps) {
-  const { storefront, product, requestedSlug } = await loadProduct(props);
+  const { storefront, product, requestedSlug, slug, localeSegment } =
+    await loadProduct(props);
   const canonical = storefront.href(productPath(product.slug));
   if (storefront.isDefaultLocalePrefixed) permanentRedirect(canonical);
   if (requestedSlug !== product.slug) redirect(canonical);
@@ -73,16 +82,32 @@ export default async function ProductPage(props: ProductPageProps) {
                 key={variant.id}
                 className="flex items-center justify-between gap-4 px-4 py-3"
               >
-                <bdi>{variant.name}</bdi>
-                <span className="text-sm text-muted-foreground">
-                  {variant.inventory === 0
-                    ? t("store.soldOut")
-                    : formatPrice(
-                        variant.price,
-                        store.currency,
-                        storefront.locale,
-                      )}
-                </span>
+                <div className="flex flex-col gap-0.5">
+                  <bdi>{variant.name}</bdi>
+                  <span className="text-sm text-muted-foreground">
+                    {variant.inventory === 0
+                      ? t("store.soldOut")
+                      : formatPrice(
+                          variant.price,
+                          store.currency,
+                          storefront.locale,
+                        )}
+                  </span>
+                </div>
+                {variant.inventory > 0 && store.canAcceptPayments ? (
+                  <BuyButton
+                    slug={slug}
+                    locale={localeSegment}
+                    product={product.slug}
+                    variantId={variant.id}
+                    label={t("store.buy")}
+                    errors={{
+                      soldOut: t("checkout.soldOut"),
+                      unavailable: t("checkout.unavailable"),
+                      failed: t("checkout.failed"),
+                    }}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

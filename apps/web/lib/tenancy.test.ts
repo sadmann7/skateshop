@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   decodeSegment,
   getStorefrontPath,
+  getStoreOrigin,
   getStorePathFromPathname,
   getStoreSlugFromHost,
 } from "./tenancy.ts";
@@ -103,5 +104,39 @@ describe("decodeSegment", () => {
 
   test("leaves a malformed segment as it is", () => {
     assert.equal(decodeSegment("%E0%A4%A"), "%E0%A4%A");
+  });
+});
+
+function origin(host: string, slug = "kickflip") {
+  return getStoreOrigin(host, slug, "skateshop.dev", [
+    "skateshop-git-main.vercel.app",
+  ]);
+}
+
+describe("getStoreOrigin", () => {
+  test("returns the origin of a host that serves the store", () => {
+    assert.equal(
+      origin("kickflip.skateshop.dev"),
+      "https://kickflip.skateshop.dev",
+    );
+    assert.equal(origin("skateshop.dev"), "https://skateshop.dev");
+    assert.equal(origin("www.skateshop.dev"), "https://www.skateshop.dev");
+    assert.equal(
+      origin("skateshop-git-main.vercel.app"),
+      "https://skateshop-git-main.vercel.app",
+    );
+    assert.equal(
+      getStoreOrigin("localhost:3402", "kickflip", "localhost", []),
+      "http://localhost:3402",
+    );
+  });
+
+  test("refuses hosts the app doesn't serve, and other stores' hosts", () => {
+    assert.equal(origin("evil.example"), null);
+    assert.equal(origin("skateshop.dev.evil.example"), null);
+    assert.equal(origin("rayo.skateshop.dev"), null);
+    assert.equal(origin("evil.example@skateshop.dev"), null);
+    assert.equal(origin("skateshop.dev/evil"), null);
+    assert.equal(origin(""), null);
   });
 });

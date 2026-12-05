@@ -47,6 +47,8 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - Stripe needs `stores.country` before it accepts the merchant configuration or a default currency, so every store has one.
 - Sellers onboard and manage their account through Stripe's embedded components on `/dashboard/<slug>/payments`. Never build onboarding forms by hand.
 - `stores.can_accept_payments` follows the account's `card_payments` capability. `/api/webhooks/stripe` and the onboarding exit both update it, and only through `syncStripeAccount`.
+- Checkout holds stock when it creates the Checkout Session, on the store's account, and records a pending order in the same transaction. Orders change state only through `apps/web/lib/checkout-sync.ts`, from `/api/webhooks/stripe/connect` or the checkout page: paid once, or canceled with the stock put back. Prices always come from the database, never from the client.
+- `checkout` is a reserved product slug, since `/checkout` is the store's order confirmation page.
 
 ## Auth
 
