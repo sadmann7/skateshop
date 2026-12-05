@@ -45,6 +45,16 @@ jobs:
 
       - run: pnpm typecheck
 
+  test:
+    runs-on: ubuntu-latest
+    name: Test
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+      - uses: ./.github/setup
+
+      - run: pnpm test
+
   build:
     runs-on: ubuntu-latest
     name: Build
