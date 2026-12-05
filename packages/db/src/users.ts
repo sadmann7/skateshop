@@ -1,8 +1,8 @@
-import { and, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { users } from "./schema/index.ts";
+import { stores, users } from "./schema/index.ts";
 
 /** The fields of a Clerk user JSON object that the database keeps. */
 export interface ClerkUserJson {
@@ -44,6 +44,7 @@ export async function upsertClerkUser(db: Database, user: ClerkUserJson) {
         name: row.name,
         imageUrl: row.imageUrl,
         clerkUpdatedAt: row.clerkUpdatedAt,
+        updatedAt: sql`now()`,
       },
       setWhere: and(
         isNull(users.deletedAt),
@@ -62,9 +63,30 @@ export async function deleteClerkUser(db: Database, id: string) {
     .values({ id, deletedAt: sql`now()` })
     .onConflictDoUpdate({
       target: users.id,
-      set: { email: null, name: null, imageUrl: null, deletedAt: sql`now()` },
+      set: {
+        email: null,
+        name: null,
+        imageUrl: null,
+        deletedAt: sql`now()`,
+        updatedAt: sql`now()`,
+      },
       setWhere: isNull(users.deletedAt),
     });
+}
+
+/** Applies a Clerk user merge: the remaining user takes over the merged user's stores, and the merged user is deleted. */
+export async function mergeClerkUsers(
+  db: Database,
+  merge: { user: ClerkUserJson; deleted_user: ClerkUserJson },
+) {
+  await db.transaction(async (tx) => {
+    await upsertClerkUser(tx, merge.user);
+    await tx
+      .update(stores)
+      .set({ ownerId: merge.user.id })
+      .where(eq(stores.ownerId, merge.deleted_user.id));
+    await deleteClerkUser(tx, merge.deleted_user.id);
+  });
 }
 
 /** Creates a placeholder row for a user ID that Clerk hasn't sent yet. */

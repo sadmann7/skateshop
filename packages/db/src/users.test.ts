@@ -3,6 +3,9 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import assert from "node:assert/strict";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, describe, test } from "node:test";
 
 import * as schema from "./schema/index.ts";
@@ -11,16 +14,17 @@ import {
   type ClerkUserJson,
   deleteClerkUser,
   ensureUser,
+  mergeClerkUsers,
   upsertClerkUser,
 } from "./users.ts";
 
-const { users } = schema;
+const { stores, users } = schema;
+
+const migrationsFolder = new URL("../drizzle", import.meta.url).pathname;
 
 const client = new PGlite();
 const db = drizzle(client, { schema, casing: "snake_case" });
-await migrate(db, {
-  migrationsFolder: new URL("../drizzle", import.meta.url).pathname,
-});
+await migrate(db, { migrationsFolder });
 await seed(db, "user_test");
 
 after(async () => {
@@ -142,5 +146,69 @@ describe("deleteClerkUser", () => {
     });
     assert.ok(owner?.deletedAt);
     assert.ok(owner.stores.some((ownedStore) => ownedStore.id === store.id));
+  });
+});
+
+describe("mergeClerkUsers", () => {
+  test("hands the merged user's stores to the remaining user", async () => {
+    await upsertClerkUser(
+      db,
+      clerkUser("user_old", 1000, {
+        email_addresses: [{ id: "idn_2", email_address: "old@example.com" }],
+      }),
+    );
+    const [store] = await db
+      .insert(stores)
+      .values({ slug: "merge-me", name: "Merge Me", ownerId: "user_old" })
+      .returning();
+    assert.ok(store);
+
+    await mergeClerkUsers(db, {
+      user: clerkUser("user_new", 2000),
+      deleted_user: clerkUser("user_old", 1500),
+    });
+
+    const [merged] = await db
+      .select()
+      .from(stores)
+      .where(eq(stores.id, store.id));
+    assert.equal(merged?.ownerId, "user_new");
+    assert.equal((await userById("user_new")).email, "ada@example.com");
+    const old = await userById("user_old");
+    assert.ok(old.deletedAt);
+    assert.equal(old.email, null);
+  });
+});
+
+describe("users migration", () => {
+  test("gives the owners of existing stores a user row", async (t) => {
+    const folder = await mkdtemp(join(tmpdir(), "skateshop-migrations-"));
+    const upgraded = new PGlite();
+    t.after(async () => {
+      await upgraded.close();
+      await rm(folder, { recursive: true });
+    });
+    await cp(migrationsFolder, folder, { recursive: true });
+    const journalPath = join(folder, "meta/_journal.json");
+    const journal = await readFile(journalPath, "utf8");
+    const parsed = JSON.parse(journal) as { entries: unknown[] };
+    await writeFile(
+      journalPath,
+      JSON.stringify({ ...parsed, entries: parsed.entries.slice(0, 1) }),
+    );
+
+    const upgradedDb = drizzle(upgraded, { schema, casing: "snake_case" });
+    await migrate(upgradedDb, { migrationsFolder: folder });
+    await upgraded.exec(
+      "insert into stores (slug, name, owner_id) values ('legacy', 'Legacy', 'user_legacy')",
+    );
+    await writeFile(journalPath, journal);
+    await migrate(upgradedDb, { migrationsFolder: folder });
+
+    const [owner] = await upgradedDb
+      .select()
+      .from(users)
+      .where(eq(users.id, "user_legacy"));
+    assert.ok(owner);
   });
 });

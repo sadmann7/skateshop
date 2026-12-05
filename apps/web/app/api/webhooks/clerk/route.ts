@@ -1,7 +1,11 @@
 import type { NextRequest } from "next/server";
 
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
-import { deleteClerkUser, upsertClerkUser } from "@skateshop/db/users";
+import {
+  deleteClerkUser,
+  mergeClerkUsers,
+  upsertClerkUser,
+} from "@skateshop/db/users";
 
 import { getDb } from "@/lib/db";
 
@@ -9,7 +13,8 @@ export async function POST(request: NextRequest) {
   let event: Awaited<ReturnType<typeof verifyWebhook>>;
   try {
     event = await verifyWebhook(request);
-  } catch {
+  } catch (error) {
+    console.error("Clerk webhook verification failed", error);
     return new Response("Invalid signature", { status: 400 });
   }
 
@@ -20,6 +25,9 @@ export async function POST(request: NextRequest) {
       break;
     case "user.deleted":
       if (event.data.id) await deleteClerkUser(getDb(), event.data.id);
+      break;
+    case "user.merged":
+      await mergeClerkUsers(getDb(), event.data);
       break;
   }
 
