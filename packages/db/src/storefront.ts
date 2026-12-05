@@ -15,6 +15,7 @@ export async function getStoreBySlug(db: Database, slug: string) {
       defaultLocale: true,
       locales: true,
       currency: true,
+      canAcceptPayments: true,
     },
     where: eq(stores.slug, slug),
   });

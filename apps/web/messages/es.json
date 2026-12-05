@@ -4,6 +4,28 @@
     "from": "Desde {price}",
     "soldOut": "Agotado",
     "empty": "Todavía no hay productos.",
-    "variants": "Opciones"
+    "variants": "Opciones",
+    "buy": "Comprar"
+  },
+  "checkout": {
+    "soldOut": "Se acaba de agotar.",
+    "unavailable": "Esta tienda no acepta pedidos en este momento.",
+    "failed": "No se pudo iniciar el pago. Inténtalo de nuevo en un momento.",
+    "summary": "Resumen del pedido",
+    "total": "Total",
+    "backToStore": "Volver a la tienda",
+    "paid": {
+      "title": "Gracias por tu pedido",
+      "body": "El pago se completó y tu pedido está confirmado.",
+      "bodyWithEmail": "El pago se completó y tu pedido está confirmado. La tienda usará {email} para informarte sobre él."
+    },
+    "pending": {
+      "title": "Tu pago se está procesando",
+      "body": "Confirmaremos tu pedido en cuanto se acredite el pago."
+    },
+    "canceled": {
+      "title": "Este pago caducó",
+      "body": "No se hizo ningún cargo. Los productos vuelven a estar disponibles si quieres intentarlo de nuevo."
+    }
   }
 }

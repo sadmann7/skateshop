@@ -58,7 +58,7 @@ export const productTranslations = pgTable(
     unique().on(table.storeId, table.locale, table.slug),
     check(
       "product_translations_slug_format",
-      sql`${table.slug} ~ '^[^/?#%[:space:]]+$' and ${table.slug} not in ('.', '..')`,
+      sql`${table.slug} ~ '^[^/?#%[:space:]]+$' and ${table.slug} not in ('.', '..', 'checkout')`,
     ),
   ],
 );

@@ -43,7 +43,7 @@ export const orders = pgTable(
       .notNull()
       .references(() => stores.id, { onDelete: "restrict" }),
     status: orderStatus().notNull().default("pending"),
-    email: text().notNull(),
+    email: text(),
     locale: text().notNull(),
     currency: text().notNull(),
     subtotal: integer().notNull(),

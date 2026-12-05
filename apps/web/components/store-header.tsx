@@ -19,7 +19,7 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
       <Link href={storefront.href()} className="font-semibold tracking-tight">
         {storefront.store.name}
       </Link>
-      {storefront.locales.length > 1 ? (
+      {Object.keys(alternates).length > 1 ? (
         <nav aria-label={t("store.language")}>
           <ul className="flex gap-3 text-sm">
             {storefront.locales.map((locale) => {

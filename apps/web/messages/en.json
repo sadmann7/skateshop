@@ -4,6 +4,28 @@
     "from": "From {price}",
     "soldOut": "Sold out",
     "empty": "No products yet.",
-    "variants": "Options"
+    "variants": "Options",
+    "buy": "Buy"
+  },
+  "checkout": {
+    "soldOut": "This just sold out.",
+    "unavailable": "This store isn't taking orders right now.",
+    "failed": "Checkout couldn't start. Try again in a moment.",
+    "summary": "Order summary",
+    "total": "Total",
+    "backToStore": "Back to the store",
+    "paid": {
+      "title": "Thanks for your order",
+      "body": "Your payment went through and your order is confirmed.",
+      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use {email} for updates about it."
+    },
+    "pending": {
+      "title": "Your payment is processing",
+      "body": "We'll confirm your order as soon as the payment clears."
+    },
+    "canceled": {
+      "title": "This checkout expired",
+      "body": "Nothing was charged. The items are back in stock if you'd like to try again."
+    }
   }
 }

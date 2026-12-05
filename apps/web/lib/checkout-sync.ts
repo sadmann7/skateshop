@@ -1,0 +1,41 @@
+import { cancelOrder, markOrderPaid } from "@skateshop/db/checkout";
+
+import {
+  getCheckoutOutcome,
+  getPaymentIntentId,
+  getShippingAddress,
+} from "@/lib/checkout";
+import { getDb } from "@/lib/db";
+import { getStripe } from "@/lib/stripe";
+
+export async function syncCheckoutSession(
+  stripeAccountId: string,
+  sessionId: string,
+) {
+  const session = await getStripe().checkout.sessions.retrieve(
+    sessionId,
+    {},
+    { stripeAccount: stripeAccountId },
+  );
+  const outcome = getCheckoutOutcome(session);
+
+  if (outcome === "paid") {
+    await markOrderPaid(getDb(), stripeAccountId, {
+      sessionId: session.id,
+      email: session.customer_details?.email ?? null,
+      total: session.amount_total ?? 0,
+      stripePaymentIntentId: getPaymentIntentId(session),
+      shippingAddress: getShippingAddress(session),
+    });
+  } else if (outcome === "canceled") {
+    await cancelOrder(getDb(), stripeAccountId, session.id);
+  }
+  return outcome;
+}
+
+export async function cancelCheckoutSession(
+  stripeAccountId: string,
+  sessionId: string,
+) {
+  return cancelOrder(getDb(), stripeAccountId, sessionId);
+}
