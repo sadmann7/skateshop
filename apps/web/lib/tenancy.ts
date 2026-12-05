@@ -49,7 +49,9 @@ export function getStoreOrigin(
   const hostSlug = getStoreSlugFromHost(url.host, rootDomain);
   const isServedHost = hostSlug
     ? hostSlug === slug
-    : url.hostname === rootDomain || deploymentHostnames.includes(url.hostname);
+    : url.hostname === rootDomain ||
+      url.hostname === `www.${rootDomain}` ||
+      deploymentHostnames.includes(url.hostname);
   if (!isServedHost) return null;
 
   const protocol =
