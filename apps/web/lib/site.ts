@@ -4,3 +4,5 @@ export function getSiteUrl(rootDomain = process.env.ROOT_DOMAIN) {
   }
   return new URL(`https://${rootDomain}`);
 }
+
+export const demoStoreSlugs = ["kickflip", "rayo"];

@@ -7,6 +7,7 @@ import {
   getStoreBySlug,
   getStoreProduct,
   listStoreProducts,
+  listStoresBySlugs,
 } from "./storefront.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -52,6 +53,21 @@ describe("getStoreBySlug", () => {
 
   test("returns nothing for an unknown slug", async () => {
     assert.equal(await getStoreBySlug(db, "nope"), undefined);
+  });
+});
+
+describe("listStoresBySlugs", () => {
+  test("lists the stores in the order of the slugs, skipping unknown ones", async () => {
+    const stores = await listStoresBySlugs(db, ["rayo", "missing", "kickflip"]);
+    assert.deepEqual(
+      stores.map((store) => store.slug),
+      ["rayo", "kickflip"],
+    );
+    assert.equal(stores[1]?.name, "Kickflip Supply");
+  });
+
+  test("returns nothing for no slugs", async () => {
+    assert.deepEqual(await listStoresBySlugs(db, []), []);
   });
 });
 

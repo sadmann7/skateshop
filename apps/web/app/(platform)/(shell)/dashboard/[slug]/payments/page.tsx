@@ -24,7 +24,7 @@ export default async function PaymentsPage({
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
+    <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
       <div className="flex flex-col gap-2">
         <Link href="/dashboard" className="text-sm text-muted-foreground">
           Your stores

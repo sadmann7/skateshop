@@ -7,7 +7,10 @@ export const metadata: Metadata = { title: "Sign in" };
 export default function SignInPage() {
   return (
     <main className="flex min-h-svh items-center justify-center p-6">
-      <SignIn />
+      <SignIn
+        fallbackRedirectUrl="/dashboard"
+        signUpFallbackRedirectUrl="/dashboard"
+      />
     </main>
   );
 }
