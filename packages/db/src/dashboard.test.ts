@@ -4,6 +4,7 @@ import { after, describe, test } from "node:test";
 
 import {
   claimStripeAccount,
+  createStore,
   getOwnerStore,
   listOwnerStores,
   setCanAcceptPayments,
@@ -95,5 +96,39 @@ describe("replacing a closed account", () => {
 
     const replaced = await getOwnerStore(db, "user_test", "kickflip");
     assert.equal(replaced?.canAcceptPayments, false);
+  });
+});
+
+describe("createStore", () => {
+  const newStore = {
+    name: "Ollie Supply",
+    slug: "ollie",
+    country: "ca",
+    currency: "cad",
+    locales: ["en", "es"],
+    defaultLocale: "en",
+  };
+
+  test("creates the store and the owner's user row", async () => {
+    const slug = await createStore(db, {
+      ...newStore,
+      ownerId: "user_new_owner",
+    });
+    assert.equal(slug, "ollie");
+
+    const store = await getOwnerStore(db, "user_new_owner", "ollie");
+    assert.equal(store?.name, "Ollie Supply");
+    assert.equal(store?.currency, "cad");
+    assert.equal(store?.canAcceptPayments, false);
+  });
+
+  test("returns null when another store has the slug", async () => {
+    const slug = await createStore(db, {
+      ...newStore,
+      name: "Another Ollie",
+      ownerId: "user_other_owner",
+    });
+    assert.equal(slug, null);
+    assert.equal(await getOwnerStore(db, "user_other_owner", "ollie"), undefined);
   });
 });
