@@ -40,6 +40,12 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - The interface languages are `apps/web/lib/locales.ts` and one file per language in `apps/web/messages`. Add both together, and only offer stores a locale that has messages.
 - Store content comes from `product_translations`, falling back to the store's default locale.
 
+## Payments
+
+- Each store sells through its own Stripe account, created with the Accounts v2 API and the `merchant` configuration. The account owns its fees and losses and has the full Stripe Dashboard. Charges are direct charges on that account.
+- Sellers onboard and manage their account through Stripe's embedded components on `/dashboard/<slug>/payments`. Never build onboarding forms by hand.
+- `stores.can_accept_payments` follows the account's `card_payments` capability. `/api/webhooks/stripe` and the onboarding exit both update it, and only through `syncStripeAccount`.
+
 ## Auth
 
 Clerk is the auth provider and stays that way. It runs on the platform domain only. Store pages take guest checkout and never need a signed-in buyer.

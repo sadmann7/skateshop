@@ -43,7 +43,9 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm users:sync
    ```
 
-5. Start the dev server.
+5. To take payments, add Stripe test-mode keys from an account with [Connect](https://dashboard.stripe.com/settings/connect) set up. For account status updates, add an event destination for `/api/webhooks/stripe` with "Your account" events, a thin payload and the `v2.core.account` events, and put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+
+6. Start the dev server.
 
    ```bash
    pnpm dev
