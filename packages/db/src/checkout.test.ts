@@ -64,6 +64,7 @@ async function reserve(
   return reserveOrder(db, {
     id: randomUUID(),
     storeId,
+    stripeAccountId: "acct_kickflip",
     stripeCheckoutSessionId: sessionId,
     locale: "en",
     currency: "usd",
@@ -238,5 +239,29 @@ describe("cancelOrder", () => {
       .from(orders)
       .where(eq(orders.stripeCheckoutSessionId, "cs_paid_then_expired"));
     assert.equal(order?.status, "paid");
+  });
+});
+
+describe("an order after the store's account is replaced", () => {
+  test("still settles on the account its session was created on", async () => {
+    const store = await storeBySlug("kickflip");
+    const variant = (await storeVariants(store.id)).at(-1);
+    assert.ok(variant);
+    const before = await inventoryOf(variant.id);
+    await reserve(store.id, "cs_old_account", [item(variant.id, 1)]);
+    await db
+      .update(stores)
+      .set({ stripeAccountId: "acct_kickflip_new" })
+      .where(eq(stores.id, store.id));
+
+    assert.equal(
+      await cancelOrder(db, "acct_kickflip_new", "cs_old_account"),
+      false,
+    );
+    assert.equal(
+      await cancelOrder(db, "acct_kickflip", "cs_old_account"),
+      true,
+    );
+    assert.equal(await inventoryOf(variant.id), before);
   });
 });

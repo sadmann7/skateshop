@@ -38,6 +38,7 @@ function newOrder(storeId: string, stripeCheckoutSessionId: string) {
     currency: "usd",
     subtotal: 999,
     total: 999,
+    stripeAccountId: "acct_test",
     stripeCheckoutSessionId,
   };
 }

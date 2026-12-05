@@ -8,7 +8,7 @@ const checkoutLocales: Partial<
   Record<Locale, Stripe.Checkout.SessionCreateParams.Locale>
 > = { en: "en", es: "es" };
 
-export const checkoutExpiresInSeconds = 30 * 60;
+export const checkoutExpiresInSeconds = 31 * 60;
 
 export function getCheckoutSessionParams(checkout: {
   orderId: string;

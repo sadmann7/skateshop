@@ -1,5 +1,5 @@
 {
-  "id": "9c016298-46d5-446d-a33c-b7088c587ab4",
+  "id": "f1936451-a660-4623-a798-72bafd633c96",
   "prevId": "14171515-eec8-4299-94dd-3f7d11a7514c",
   "version": "7",
   "dialect": "postgresql",
@@ -184,6 +184,12 @@
         "total": {
           "name": "total",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stripe_account_id": {
+          "name": "stripe_account_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },

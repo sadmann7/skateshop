@@ -22,6 +22,43 @@ export function getStoreSlugFromHost(host: string, rootDomain: string) {
   return hostname.slice(0, -suffix.length);
 }
 
+const loopbackHostnames = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export function getDeploymentHostnames() {
+  return [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ].filter((hostname): hostname is string => Boolean(hostname));
+}
+
+export function getStoreOrigin(
+  host: string,
+  slug: string,
+  rootDomain: string,
+  deploymentHostnames: string[],
+) {
+  let url: URL;
+  try {
+    url = new URL(`http://${host}`);
+  } catch {
+    return null;
+  }
+  if (url.username || url.password || url.pathname !== "/") return null;
+
+  const hostSlug = getStoreSlugFromHost(url.host, rootDomain);
+  const isServedHost = hostSlug
+    ? hostSlug === slug
+    : url.hostname === rootDomain || deploymentHostnames.includes(url.hostname);
+  if (!isServedHost) return null;
+
+  const protocol =
+    loopbackHostnames.has(url.hostname) || url.hostname.endsWith(".localhost")
+      ? "http"
+      : "https";
+  return `${protocol}://${url.host}`;
+}
+
 export function getStorePathFromPathname(pathname: string) {
   const match = /^\/s\/([^/]+)(\/.*)?$/.exec(pathname);
   if (!match?.[1]) return null;

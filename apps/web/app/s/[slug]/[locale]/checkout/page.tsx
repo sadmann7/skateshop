@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getCheckoutStore, getOrderBySession } from "@skateshop/db/checkout";
+import { getOrderBySession } from "@skateshop/db/checkout";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -29,10 +29,8 @@ async function loadOrder(storeId: string, sessionId: string) {
   const order = await getOrderBySession(db, storeId, sessionId);
   if (order?.status !== "pending") return order;
 
-  const store = await getCheckoutStore(db, storeId);
-  if (!store?.stripeAccountId) return order;
   try {
-    await syncCheckoutSession(store.stripeAccountId, sessionId);
+    await syncCheckoutSession(order.stripeAccountId, sessionId);
   } catch (error) {
     console.error("Could not check the checkout session with Stripe", error);
     return order;
@@ -72,7 +70,9 @@ export default async function CheckoutPage({
           </h1>
           <p className="max-w-prose text-muted-foreground">
             {status === "paid" && order.email
-              ? t("checkout.paid.bodyWithEmail", { email: order.email })
+              ? t("checkout.paid.bodyWithEmail", {
+                  email: `\u2068${order.email}\u2069`,
+                })
               : t(`checkout.${status}.body`)}
           </p>
         </div>

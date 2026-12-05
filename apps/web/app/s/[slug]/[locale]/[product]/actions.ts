@@ -13,6 +13,11 @@ import { getCheckoutSessionParams } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { getStorefront, productPath } from "@/lib/storefront";
 import { getStripe } from "@/lib/stripe";
+import {
+  getDeploymentHostnames,
+  getRootDomain,
+  getStoreOrigin,
+} from "@/lib/tenancy";
 
 export interface BuyState {
   error: "soldOut" | "unavailable" | "failed";
@@ -26,13 +31,6 @@ function getField(formData: FormData, name: string) {
   return typeof value === "string" ? value : "";
 }
 
-async function getOrigin() {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("host") ?? "";
-  const protocol = requestHeaders.get("x-forwarded-proto") ?? "http";
-  return `${protocol}://${host}`;
-}
-
 export async function buyVariant(
   _state: BuyState | null,
   formData: FormData,
@@ -43,7 +41,13 @@ export async function buyVariant(
   const variantId = getField(formData, "variantId");
   if (!uuidPattern.test(variantId)) return { error: "unavailable" };
 
-  const storefront = await getStorefront(slug, localeSegment);
+  const origin = getStoreOrigin(
+    (await headers()).get("host") ?? "",
+    slug,
+    getRootDomain(),
+    getDeploymentHostnames(),
+  );
+  const storefront = origin && (await getStorefront(slug, localeSegment));
   if (!storefront) return { error: "unavailable" };
 
   const db = getDb();
@@ -71,7 +75,6 @@ export async function buyVariant(
       quantity: 1,
     },
   ];
-  const origin = await getOrigin();
   const stripe = getStripe();
   const stripeAccount = store.stripeAccountId;
 
@@ -98,6 +101,7 @@ export async function buyVariant(
   const isReserved = await reserveOrder(db, {
     id: orderId,
     storeId: store.id,
+    stripeAccountId: stripeAccount,
     stripeCheckoutSessionId: session.id,
     locale: storefront.locale,
     currency: store.currency,

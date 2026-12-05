@@ -49,6 +49,7 @@ export const orders = pgTable(
     subtotal: integer().notNull(),
     applicationFee: integer().notNull().default(0),
     total: integer().notNull(),
+    stripeAccountId: text().notNull(),
     stripeCheckoutSessionId: text().notNull().unique(),
     stripePaymentIntentId: text().unique(),
     shippingAddress: jsonb().$type<ShippingAddress>(),

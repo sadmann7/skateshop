@@ -94,6 +94,7 @@ export async function reserveOrder(
   order: {
     id: string;
     storeId: string;
+    stripeAccountId: string;
     stripeCheckoutSessionId: string;
     locale: string;
     currency: string;
@@ -125,6 +126,7 @@ export async function reserveOrder(
       await tx.insert(orders).values({
         id: order.id,
         storeId: order.storeId,
+        stripeAccountId: order.stripeAccountId,
         stripeCheckoutSessionId: order.stripeCheckoutSessionId,
         locale: order.locale,
         currency: order.currency,
@@ -149,11 +151,11 @@ export async function reserveOrder(
 function orderForAccount(stripeAccountId: string, sessionId: string) {
   return and(
     eq(orders.stripeCheckoutSessionId, sessionId),
-    sql`${orders.storeId} in (select ${stores.id} from ${stores} where ${stores.stripeAccountId} = ${stripeAccountId})`,
+    eq(orders.stripeAccountId, stripeAccountId),
   );
 }
 
-/** Marks a pending order paid once, and only for a checkout session of the store linked to the account. */
+/** Marks a pending order paid once, and only for the account its checkout session was created on. */
 export async function markOrderPaid(
   db: Database,
   stripeAccountId: string,
@@ -185,7 +187,7 @@ export async function markOrderPaid(
   return updated.length > 0;
 }
 
-/** Cancels a pending order once and puts its stock back, only for a checkout session of the store linked to the account. */
+/** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. */
 export async function cancelOrder(
   db: Database,
   stripeAccountId: string,
@@ -237,6 +239,7 @@ export async function getOrderBySession(
     columns: {
       id: true,
       status: true,
+      stripeAccountId: true,
       email: true,
       currency: true,
       total: true,
