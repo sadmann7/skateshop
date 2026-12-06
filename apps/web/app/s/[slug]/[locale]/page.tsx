@@ -1,16 +1,44 @@
+import type { Metadata } from "next";
+
 import { listStoreProducts } from "@skateshop/db/storefront";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
+import { getAlternates } from "@/lib/alternates";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getStorefront, productPath } from "@/lib/storefront";
+import {
+  getStorefront,
+  mapLocalePaths,
+  productPath,
+  type Storefront,
+} from "@/lib/storefront";
 
-export default async function StorePage({
+type StorePageProps = PageProps<"/s/[slug]/[locale]">;
+
+function getHomePaths(storefront: Storefront) {
+  return Object.fromEntries(storefront.locales.map((locale) => [locale, ""]));
+}
+
+export async function generateMetadata({
   params,
-}: PageProps<"/s/[slug]/[locale]">) {
+}: StorePageProps): Promise<Metadata> {
+  const { slug, locale } = await params;
+  const storefront = await getStorefront(slug, locale);
+  if (!storefront) return {};
+
+  return {
+    alternates: getAlternates(
+      mapLocalePaths(getHomePaths(storefront), storefront.canonicalHref),
+      storefront.locale,
+      storefront.store.defaultLocale,
+    ),
+  };
+}
+
+export default async function StorePage({ params }: StorePageProps) {
   const { slug, locale } = await params;
   const storefront = await getStorefront(slug, locale);
   if (!storefront) notFound();
@@ -19,9 +47,7 @@ export default async function StorePage({
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
   const products = await listStoreProducts(getDb(), store, storefront.locale);
-  const alternates = Object.fromEntries(
-    storefront.locales.map((locale) => [locale, storefront.href("", locale)]),
-  );
+  const alternates = mapLocalePaths(getHomePaths(storefront), storefront.href);
 
   return (
     <>
