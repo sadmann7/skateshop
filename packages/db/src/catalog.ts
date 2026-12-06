@@ -509,6 +509,50 @@ export async function reorderProductImages(
   });
 }
 
+/** Moves the given images of a product after its other images, in the given order, skipping any that are gone. */
+export async function placeProductImagesLast(
+  db: Database,
+  storeId: string,
+  productId: string,
+  imageIds: string[],
+) {
+  return db.transaction(async (tx) => {
+    const [product] = await tx
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
+      .for("update");
+    if (!product) return false;
+
+    const current = await tx
+      .select({ id: productImages.id })
+      .from(productImages)
+      .where(
+        and(
+          eq(productImages.productId, productId),
+          eq(productImages.storeId, storeId),
+        ),
+      )
+      .orderBy(asc(productImages.position), asc(productImages.createdAt));
+    const currentIds = new Set(current.map((image) => image.id));
+    const last = imageIds.filter((id) => currentIds.has(id));
+    const order = [
+      ...current.map((image) => image.id).filter((id) => !last.includes(id)),
+      ...last,
+    ];
+
+    for (const [position, id] of order.entries()) {
+      await tx
+        .update(productImages)
+        .set({ position })
+        .where(
+          and(eq(productImages.id, id), eq(productImages.storeId, storeId)),
+        );
+    }
+    return true;
+  });
+}
+
 /** Removes an image from a product and returns its file key, so the caller can delete the file. */
 export async function removeProductImage(
   db: Database,

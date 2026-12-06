@@ -8,6 +8,7 @@ import {
   getOwnerProduct,
   listOwnerProducts,
   maxProductImages,
+  placeProductImagesLast,
   type ProductInput,
   removeProductImage,
   reorderProductImages,
@@ -449,6 +450,30 @@ describe("product images", () => {
       false,
     );
     assert.deepEqual(await imageKeys(otherId), ["theirs"]);
+  });
+
+  test("puts uploaded images last in the order picked, keeping moves made meanwhile", async () => {
+    const productId = await createTruck({ slug: "photos-uploaded" });
+    const [a, b, late, early] = await addImages(
+      productId,
+      "up-a",
+      "up-b",
+      "up-late",
+      "up-early",
+    );
+    assert.ok(a && b && late && early);
+    await reorderProductImages(db, kickflipId, productId, [b, a, late, early]);
+    await removeProductImage(db, kickflipId, productId, late);
+
+    assert.equal(
+      await placeProductImagesLast(db, kickflipId, productId, [early, late]),
+      true,
+    );
+    assert.deepEqual(await imageKeys(productId), ["up-b", "up-a", "up-early"]);
+    assert.equal(
+      await placeProductImagesLast(db, rayoId, productId, [a]),
+      false,
+    );
   });
 
   test("sets and clears alt text", async () => {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreProduct } from "@skateshop/db/storefront";
+import { cn } from "@skateshop/ui/lib/utils";
 import Image from "next/image";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
@@ -108,11 +109,14 @@ export default async function ProductPage(props: ProductPageProps) {
         }
       >
         {hasImages ? (
-          <div className="flex flex-col gap-3">
+          <div className="contents md:flex md:flex-col md:gap-3">
             {product.images.map((image, index) => (
               <div
                 key={image.id}
-                className="relative aspect-square overflow-hidden rounded-lg bg-muted"
+                className={cn(
+                  "relative aspect-square overflow-hidden rounded-lg bg-muted",
+                  index > 0 && "order-2 md:order-none",
+                )}
               >
                 <Image
                   src={image.url}
@@ -126,7 +130,7 @@ export default async function ProductPage(props: ProductPageProps) {
             ))}
           </div>
         ) : null}
-        <div className="flex flex-col gap-8 md:sticky md:top-10 md:self-start">
+        <div className="order-1 flex flex-col gap-8 md:sticky md:top-10 md:order-none md:self-start">
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">
               {product.name}

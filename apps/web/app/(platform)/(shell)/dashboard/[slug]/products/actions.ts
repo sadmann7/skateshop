@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  placeProductImagesLast,
   removeProductImage,
   reorderProductImages,
   saveProduct,
@@ -118,6 +119,30 @@ export async function reorderProductImagesAction(
   }
 
   const isSaved = await reorderProductImages(
+    getDb(),
+    store.id,
+    productId,
+    imageIds,
+  );
+  revalidatePath(`/dashboard/${slug}/products`, "layout");
+  return isSaved;
+}
+
+export async function placeUploadedImagesAction(
+  slug: string,
+  productId: string,
+  imageIds: string[],
+) {
+  const store = await requireOwnerStore(slug);
+  if (
+    !isProductId(productId) ||
+    !Array.isArray(imageIds) ||
+    !imageIds.every((id) => typeof id === "string" && isProductId(id))
+  ) {
+    return false;
+  }
+
+  const isSaved = await placeProductImagesLast(
     getDb(),
     store.id,
     productId,

@@ -33,6 +33,7 @@ import {
 import { useUploadThing } from "@/lib/uploadthing";
 
 import {
+  placeUploadedImagesAction,
   removeProductImageAction,
   reorderProductImagesAction,
   setProductImageAltAction,
@@ -113,9 +114,20 @@ export function ProductImages({
     setError("");
     setStatus("");
     setProgress(0);
+    const hadFocus = triggerRef.current === document.activeElement;
     const uploaded = await startUpload(files, { storeSlug, productId });
     setProgress(null);
-    if (!uploaded) return;
+    if (hadFocus) {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) {
+          triggerRef.current?.focus();
+        }
+      });
+    }
+    if (!uploaded) {
+      router.refresh();
+      return;
+    }
 
     const failed = uploaded.filter((file) => file.serverData.error);
     if (failed.length > 0) {
@@ -130,10 +142,7 @@ export function ProductImages({
     );
     if (addedIds.length > 1) {
       // Each file takes the next position as its upload finishes, which can differ from the order picked.
-      await reorderProductImagesAction(storeSlug, productId, [
-        ...images.map((image) => image.id),
-        ...addedIds,
-      ]);
+      await placeUploadedImagesAction(storeSlug, productId, addedIds);
     }
     if (addedIds.length > 0) {
       setStatus(
@@ -217,6 +226,7 @@ export function ProductImages({
           {optimisticImages.map((image, index) => (
             <li
               key={image.id}
+              role="group"
               aria-label={`Image ${index + 1} of ${optimisticImages.length}`}
               className="flex flex-col gap-3 rounded-lg border p-3"
             >
@@ -235,7 +245,7 @@ export function ProductImages({
                 )}
               </div>
               <ImageAltField
-                key={image.alt ?? ""}
+                key={image.id}
                 inputId={controlId(image.id, "alt")}
                 index={index}
                 productName={productName}
@@ -325,9 +335,11 @@ export function ProductImages({
               className="size-6 text-muted-foreground"
             />
             <p>
-              {isUploading
-                ? `Uploading… ${progress ?? 0}%`
-                : "Drop images here, or paste them."}
+              {!isUploading
+                ? "Drop images here, or paste them."
+                : progress === 100
+                  ? "Saving images…"
+                  : `Uploading… ${progress ?? 0}%`}
             </p>
             <FileInputTrigger ref={triggerRef}>Choose images</FileInputTrigger>
             <p className="text-muted-foreground">
@@ -369,6 +381,11 @@ function ImageAltField({
   onSave: (alt: string) => void;
 }) {
   const [alt, setAlt] = useState(savedAlt);
+  const [lastSavedAlt, setLastSavedAlt] = useState(savedAlt);
+  if (savedAlt !== lastSavedAlt) {
+    setLastSavedAlt(savedAlt);
+    setAlt(savedAlt);
+  }
 
   function save() {
     if (alt.trim() !== savedAlt) onSave(alt);
