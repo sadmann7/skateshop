@@ -1,11 +1,11 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-import { seedConnectedDemoStores, setShippingRates } from "./helpers";
+import { connectDemoStore, setShippingRates } from "./helpers";
 
 const store = "/s/kickflip";
 
 test.beforeAll(async () => {
-  await seedConnectedDemoStores();
+  await connectDemoStore();
 });
 
 async function addToCart(page: Page, product: string, variant: string) {

@@ -1,6 +1,7 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
 import {
+  connectDemoStore,
   createE2eStripe,
   deliverSignedConnectWebhook,
   getHreflangMap,
@@ -9,7 +10,6 @@ import {
   getPlatformUrl,
   getStoreSubdomainUrl,
   getVariantInventory,
-  seedConnectedDemoStores,
 } from "./helpers";
 
 interface SeedState {
@@ -85,7 +85,7 @@ async function completeStripeCheckout(page: Page, email: string) {
 
 test.describe("storefront and checkout end-to-end", () => {
   test.beforeAll(async () => {
-    state = await seedConnectedDemoStores();
+    state = await connectDemoStore();
   });
 
   test("serves stores via subdomain and /s/<slug> with locales and hreflang links", async ({
