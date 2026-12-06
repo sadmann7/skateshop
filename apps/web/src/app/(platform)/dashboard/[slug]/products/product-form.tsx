@@ -10,6 +10,14 @@ import {
   FieldLegend,
   FieldSet,
 } from "@skateshop/ui/components/field";
+import {
+  FileInput,
+  FileInputDropzone,
+  FileInputItem,
+  FileInputItemRemove,
+  FileInputList,
+  FileInputTrigger,
+} from "@skateshop/ui/components/file-input";
 import { Input } from "@skateshop/ui/components/input";
 import {
   Select,
@@ -19,6 +27,9 @@ import {
   SelectValue,
 } from "@skateshop/ui/components/select";
 import { Textarea } from "@skateshop/ui/components/textarea";
+import { ImageUpIcon, XIcon } from "lucide-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   type ReactNode,
   useActionState,
@@ -28,9 +39,14 @@ import {
   useState,
 } from "react";
 
+import { maxProductImageBytes, productImageTypes } from "@/lib/product-images";
 import { toSlug } from "@/lib/slug";
 
 import { type ProductFormState, saveProductAction } from "./actions";
+import {
+  describeRejectedImages,
+  useProductImageUpload,
+} from "./product-images";
 
 export interface ProductFormVariant {
   key: string;
@@ -57,6 +73,7 @@ interface ProductFormProps {
   currency: string;
   productUrlPrefix: string;
   initialValues: ProductFormValues;
+  maxImages: number;
   images?: ReactNode;
 }
 
@@ -77,9 +94,18 @@ export function ProductForm({
   currency,
   productUrlPrefix,
   initialValues,
+  maxImages,
   images,
 }: ProductFormProps) {
+  const router = useRouter();
   const [variants, setVariants] = useState(initialValues.variants);
+  const [newImages, setNewImages] = useState<File[]>([]);
+  const [imageError, setImageError] = useState("");
+  const {
+    upload: uploadImages,
+    isUploading,
+    progress,
+  } = useProductImageUpload(storeSlug, maxImages);
   const [state, formAction, isPending] = useActionState(
     async (previous: ProductFormState, formData: FormData) => {
       const result = await saveProductAction(
@@ -88,6 +114,16 @@ export function ProductForm({
         previous,
         formData,
       );
+      if (result.createdId) {
+        const upload =
+          newImages.length > 0
+            ? await uploadImages(result.createdId, newImages)
+            : null;
+        router.replace(
+          `/dashboard/${storeSlug}/products/${result.createdId}${upload?.error ? "?images=failed" : ""}`,
+        );
+        return result;
+      }
       const submittedKeys = formData.getAll("variantKey");
       const submittedInventories = formData.getAll("variantInventory");
       const saved = new Map(
@@ -299,8 +335,65 @@ export function ProductForm({
         <FieldSet>
           <FieldLegend>Images</FieldLegend>
           <FieldDescription>
-            You can add images once the product is created.
+            The first image shows in the store's product list. They upload when
+            you create the product.
           </FieldDescription>
+          <FileInput
+            multiple
+            className="flex flex-col gap-4"
+            value={newImages}
+            accept={[...productImageTypes]}
+            maxSize={maxProductImageBytes}
+            maxFiles={maxImages}
+            disabled={isPending}
+            onValueChange={(files) => {
+              setNewImages(files);
+              setImageError("");
+            }}
+            onReject={(rejected) =>
+              setImageError(describeRejectedImages(rejected))
+            }
+          >
+            <FileInputList
+              aria-label="Images to upload"
+              className="grid grid-cols-2 gap-4 empty:hidden sm:grid-cols-3"
+            >
+              <FileInputItem className="relative aspect-square overflow-hidden rounded-xl border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring">
+                {({ file, index }) => (
+                  <>
+                    <PendingImagePreview file={file} />
+                    {index === 0 && (
+                      <span className="absolute start-2 top-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium">
+                        Main
+                      </span>
+                    )}
+                    <FileInputItemRemove className="absolute end-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                      <XIcon aria-hidden="true" className="size-4" />
+                    </FileInputItemRemove>
+                  </>
+                )}
+              </FileInputItem>
+            </FileInputList>
+            <FileInputDropzone>
+              <ImageUpIcon
+                aria-hidden="true"
+                className="size-6 text-muted-foreground"
+              />
+              <p>Drop images here.</p>
+              <FileInputTrigger>Choose images</FileInputTrigger>
+              <p className="text-muted-foreground">
+                JPEG, PNG, WebP or AVIF, up to 4 MB each.{" "}
+                <span className="whitespace-nowrap">
+                  {maxImages - newImages.length} of {maxImages} left.
+                </span>
+              </p>
+            </FileInputDropzone>
+          </FileInput>
+          {imageError && (
+            <p role="alert" className="text-sm text-destructive">
+              {imageError}
+            </p>
+          )}
         </FieldSet>
       )}
 
@@ -433,11 +526,15 @@ export function ProductForm({
 
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={isPending}>
-          {isPending
-            ? "Saving…"
-            : productId
-              ? "Save changes"
-              : "Create product"}
+          {isUploading
+            ? progress === 100
+              ? "Saving images…"
+              : `Uploading images… ${progress ?? 0}%`
+            : isPending
+              ? "Saving…"
+              : productId
+                ? "Save changes"
+                : "Create product"}
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
           {!isPending && state.savedAt ? "Saved." : null}
@@ -445,4 +542,20 @@ export function ProductForm({
       </div>
     </form>
   );
+}
+
+function PendingImagePreview({ file }: { file: File }) {
+  const [url, setUrl] = useState<string>();
+
+  useEffect(() => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      if (typeof reader.result === "string") setUrl(reader.result);
+    });
+    reader.readAsDataURL(file);
+    return () => reader.abort();
+  }, [file]);
+
+  if (!url) return null;
+  return <Image src={url} alt="" fill unoptimized className="object-cover" />;
 }

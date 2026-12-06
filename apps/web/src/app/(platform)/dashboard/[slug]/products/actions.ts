@@ -9,7 +9,6 @@ import {
   setProductImageAlt,
 } from "@skateshop/db/catalog";
 import { revalidatePath, updateTag } from "next/cache";
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { UTApi } from "uploadthing/server";
 
@@ -23,6 +22,7 @@ import { maxImageAltLength } from "@/lib/product-images";
 export interface ProductFormState {
   errors?: ProductFormErrors;
   savedAt?: number;
+  createdId?: string;
   variants?: { id: string; inventory: number }[];
 }
 
@@ -68,7 +68,7 @@ export async function saveProductAction(
 
   revalidatePath(`/dashboard/${slug}`, "layout");
   updateTag(cacheTags.store(store.id));
-  if (!productId) redirect(`/dashboard/${slug}/products/${result.productId}`);
+  if (!productId) return { createdId: result.productId };
   return { savedAt: Date.now(), variants: result.variants };
 }
 
