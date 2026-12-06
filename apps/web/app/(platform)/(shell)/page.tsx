@@ -1,15 +1,12 @@
 import { Show } from "@clerk/nextjs";
-import { getStoreBySlug, listStoreProducts } from "@skateshop/db/storefront";
+import { getStoreBySlug } from "@skateshop/db/storefront";
 import { Button } from "@skateshop/ui/components/button";
 import { headers } from "next/headers";
 import Link from "next/link";
 
 import { PlyEdge } from "@/components/ply-edge";
 import { getDb } from "@/lib/db";
-import { formatPrice, getLanguageName } from "@/lib/format";
-import { getTranslator } from "@/lib/i18n";
-import { getDirection, isLocale } from "@/lib/locales";
-import { demoStoreSlugs } from "@/lib/site";
+import { demoStoreSlug } from "@/lib/site";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 const facts = [
@@ -27,30 +24,9 @@ const facts = [
   },
 ];
 
-async function loadDemoStores() {
-  const db = getDb();
-  const stores = await Promise.all(
-    demoStoreSlugs.map((slug) => getStoreBySlug(db, slug)),
-  );
-
-  return Promise.all(
-    stores.flatMap((store) => {
-      if (!store || !isLocale(store.defaultLocale)) return [];
-      const locale = store.defaultLocale;
-      return [
-        listStoreProducts(db, store, locale).then((products) => ({
-          store,
-          locale,
-          products: products.slice(0, 4),
-        })),
-      ];
-    }),
-  );
-}
-
 export default async function Page() {
   const host = (await headers()).get("host") ?? "";
-  const demoStores = await loadDemoStores();
+  const demoStore = await getStoreBySlug(getDb(), demoStoreSlug);
 
   return (
     <main>
@@ -74,9 +50,20 @@ export default async function Page() {
               Go to your stores
             </Button>
           </Show>
+          {demoStore && (
+            <Button
+              size="lg"
+              variant="outline"
+              render={
+                <a href={getStoreUrl(demoStore.slug, host, getRootDomain())} />
+              }
+            >
+              See a demo store
+            </Button>
+          )}
           <Button
             size="lg"
-            variant="outline"
+            variant="ghost"
             render={<a href="https://github.com/sadmann7/skateshop" />}
           >
             View on GitHub
@@ -84,92 +71,7 @@ export default async function Page() {
         </div>
       </section>
       <PlyEdge className="h-9 sm:h-12" />
-      {demoStores.length > 0 && (
-        <section
-          aria-labelledby="demo-stores"
-          className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:px-6 sm:py-20"
-        >
-          <div className="flex flex-col gap-2">
-            <h2
-              id="demo-stores"
-              className="text-2xl font-bold tracking-tight font-stretch-semi-expanded"
-            >
-              Demo stores
-            </h2>
-            <p className="max-w-xl text-muted-foreground">
-              They run on this deployment, each in its own languages and
-              currency.
-            </p>
-          </div>
-          <ul className="grid gap-5 md:grid-cols-2">
-            {demoStores.map(({ store, locale, products }) => {
-              const href = getStoreUrl(store.slug, host, getRootDomain());
-              const address = href.replace(/^https?:\/\//, "");
-              const t = getTranslator(locale);
-
-              return (
-                <li key={store.id}>
-                  <a
-                    href={href}
-                    className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    <div className="flex items-center justify-between gap-3 border-b bg-muted/60 px-4 py-2.5 text-xs text-muted-foreground">
-                      <span className="truncate font-medium text-foreground">
-                        {address}
-                      </span>
-                      <span className="shrink-0">
-                        {store.locales
-                          .filter(isLocale)
-                          .map((code) => getLanguageName(code))
-                          .join(", ")}{" "}
-                        / {store.currency.toUpperCase()}
-                      </span>
-                    </div>
-                    <div
-                      lang={locale}
-                      dir={getDirection(locale)}
-                      className="flex flex-1 flex-col gap-5 p-5 sm:p-6"
-                    >
-                      <div className="flex flex-col gap-1">
-                        <span className="text-2xl font-extrabold tracking-tight font-stretch-expanded">
-                          {store.name}
-                        </span>
-                        {store.description && (
-                          <span className="text-sm text-muted-foreground">
-                            {store.description}
-                          </span>
-                        )}
-                      </div>
-                      <ul className="flex flex-col divide-y border-y">
-                        {products.map((product) => (
-                          <li
-                            key={product.id}
-                            className="flex items-baseline justify-between gap-4 py-2.5 text-sm"
-                          >
-                            <span className="truncate">{product.name}</span>
-                            <span className="shrink-0 font-medium tabular-nums">
-                              {product.isSoldOut
-                                ? t("store.soldOut")
-                                : t("store.from", {
-                                    price: formatPrice(
-                                      product.price,
-                                      store.currency,
-                                      locale,
-                                    ),
-                                  })}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-      <section aria-labelledby="how-it-works" className="border-t bg-card/60">
+      <section aria-labelledby="how-it-works" className="bg-card/60">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-14 sm:px-6 sm:py-20">
           <h2
             id="how-it-works"
