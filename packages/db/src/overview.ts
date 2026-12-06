@@ -221,9 +221,7 @@ export async function getStoreOverview(
 
   const recentOrderIds = recentOrderRows.map((row) => row.id);
   const lowStockVariantIds = lowStockRows.map((row) => row.variantId);
-  const secondaryLocales = store.locales.filter(
-    (locale) => locale !== store.defaultLocale,
-  );
+  const checkedLocales = store.locales;
 
   const [recentItemRows, lowStockSoldRows, activeProducts] = await Promise.all([
     recentOrderIds.length === 0
@@ -265,7 +263,7 @@ export async function getStoreOverview(
             ),
           )
           .groupBy(orderItems.variantId),
-    secondaryLocales.length === 0
+    checkedLocales.length === 0
       ? Promise.resolve([])
       : db.query.products.findMany({
           columns: { id: true },
@@ -277,6 +275,7 @@ export async function getStoreOverview(
           with: {
             translations: {
               columns: { locale: true, name: true },
+              orderBy: [asc(productTranslations.locale)],
             },
           },
         }),
@@ -316,6 +315,7 @@ export async function getStoreOverview(
     if (row.variantId) soldByVariant.set(row.variantId, row.sold);
   }
 
+  const fallbackNameByProduct = new Map<string, string>();
   const missingTranslations: {
     productId: string;
     productName: string;
@@ -331,7 +331,9 @@ export async function getStoreOverview(
       )?.name ??
       product.translations[0]?.name ??
       "Untitled product";
-    for (const locale of secondaryLocales) {
+    fallbackNameByProduct.set(product.id, defaultName);
+    if (missingTranslations.length >= 3) continue;
+    for (const locale of checkedLocales) {
       if (!present.has(locale)) {
         missingTranslations.push({
           productId: product.id,
@@ -341,7 +343,6 @@ export async function getStoreOverview(
         break;
       }
     }
-    if (missingTranslations.length >= 3) break;
   }
 
   return {
@@ -363,7 +364,10 @@ export async function getStoreOverview(
     lowStockVariants: lowStockRows.map((row) => ({
       variantId: row.variantId,
       productId: row.productId,
-      productName: row.productName ?? "Untitled product",
+      productName:
+        row.productName ??
+        fallbackNameByProduct.get(row.productId) ??
+        "Untitled product",
       variantName: row.variantName,
       inventory: row.inventory,
       sold30d: soldByVariant.get(row.variantId) ?? 0,

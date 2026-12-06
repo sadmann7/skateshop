@@ -85,6 +85,13 @@
       "when": 1796540311933,
       "tag": "0011_shipping",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796570617930,
+      "tag": "0012_archive_stores",
+      "breakpoints": true
     }
   ]
 }

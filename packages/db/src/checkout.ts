@@ -4,6 +4,7 @@ import {
   eq,
   gte,
   inArray,
+  isNull,
   sql,
   TransactionRollbackError,
 } from "drizzle-orm";
@@ -32,11 +33,11 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       canAcceptPayments: stores.canAcceptPayments,
     })
     .from(stores)
-    .where(eq(stores.id, storeId));
+    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
   return store;
 }
 
-/** Loads the variants of active products in a store that checkout can sell, named in a locale or the store's default locale. */
+/** Loads the variants of active products in a store that checkout can sell, named in a locale, the store's default locale, or any saved translation. */
 export async function listCheckoutVariants(
   db: Database,
   store: { id: string; defaultLocale: string },
@@ -67,9 +68,9 @@ export async function listCheckoutVariants(
         inArray(variants.id, variantIds),
         eq(variants.storeId, store.id),
         eq(products.status, "active"),
-        inArray(productTranslations.locale, [locale, store.defaultLocale]),
       ),
-    );
+    )
+    .orderBy(asc(productTranslations.locale));
 
   const productIds = [...new Set(rows.map((row) => row.productId))];
   const images =
@@ -94,7 +95,8 @@ export async function listCheckoutVariants(
     const matches = rows.filter((row) => row.id === variantId);
     const row =
       matches.find((candidate) => candidate.locale === locale) ??
-      matches.find((candidate) => candidate.locale === store.defaultLocale);
+      matches.find((candidate) => candidate.locale === store.defaultLocale) ??
+      matches[0];
     if (!row) return [];
 
     return [
@@ -124,7 +126,7 @@ export interface CheckoutItem {
   quantity: number;
 }
 
-/** Holds stock for each item and records a pending order, or returns false and holds nothing when an item is short. */
+/** Holds stock for each item and records a pending order, or returns false and holds nothing when an item is short or the store is archived. */
 export async function reserveOrder(
   db: Database,
   order: {
@@ -144,6 +146,13 @@ export async function reserveOrder(
 
   return db
     .transaction(async (tx) => {
+      const [store] = await tx
+        .select({ id: stores.id })
+        .from(stores)
+        .where(and(eq(stores.id, order.storeId), isNull(stores.archivedAt)))
+        .for("share");
+      if (!store) tx.rollback();
+
       // Locking variants in one order keeps concurrent checkouts from deadlocking.
       const byVariant = [...order.items].sort((a, b) =>
         a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0,
@@ -279,6 +288,17 @@ export async function cancelOrder(
     await restockOrder(tx, order);
     return true;
   });
+}
+
+/** Lists the checkout sessions of a store's pending orders with the account each was created on. */
+export async function listPendingCheckouts(db: Database, storeId: string) {
+  return db
+    .select({
+      stripeAccountId: orders.stripeAccountId,
+      sessionId: orders.stripeCheckoutSessionId,
+    })
+    .from(orders)
+    .where(and(eq(orders.storeId, storeId), eq(orders.status, "pending")));
 }
 
 /** Marks a store's paid order shipped, or updates the tracking number of one already shipped. */

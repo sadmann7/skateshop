@@ -93,7 +93,10 @@ export function OverviewDashboard({
       key: `i18n-${missing.productId}-${missing.missingLocale}`,
       href: `/dashboard/${store.slug}/products/${missing.productId}`,
       title: `\u2068${missing.productName}\u2069 has no ${missingLanguage} copy`,
-      detail: `${missingLanguage} shoppers see the ${defaultLanguageName} one.`,
+      detail:
+        missing.missingLocale === store.defaultLocale
+          ? "Shoppers see another saved language."
+          : `${missingLanguage} shoppers see the ${defaultLanguageName} one.`,
     });
   }
 
