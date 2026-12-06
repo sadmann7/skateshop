@@ -95,7 +95,9 @@ export async function archiveStoreAction(
       error: "Couldn't archive this store. Reload the page and try again.",
     };
   }
-  await expireStoreCheckouts(store.id);
+  await expireStoreCheckouts(store.id).catch((error: unknown) => {
+    console.error("Could not close the archived store's checkouts", error);
+  });
 
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/${slug}`, "layout");

@@ -46,18 +46,35 @@ export async function cancelCheckoutSession(
 
 export async function expireStoreCheckouts(storeId: string) {
   const checkouts = await listPendingCheckouts(getDb(), storeId);
+  if (checkouts.length === 0) return;
   const stripe = getStripe();
 
-  await Promise.all(
-    checkouts.map(async ({ stripeAccountId, sessionId }) => {
-      try {
-        await stripe.checkout.sessions
-          .expire(sessionId, {}, { stripeAccount: stripeAccountId })
-          .catch(() => undefined);
-        await syncCheckoutSession(stripeAccountId, sessionId);
-      } catch (error) {
-        console.error("Could not close an open checkout", error);
-      }
-    }),
-  );
+  for (let index = 0; index < checkouts.length; index += 10) {
+    await Promise.all(
+      checkouts
+        .slice(index, index + 10)
+        .map(async ({ stripeAccountId, sessionId }) => {
+          let expireError: unknown;
+          await stripe.checkout.sessions
+            .expire(sessionId, {}, { stripeAccount: stripeAccountId })
+            .catch((error: unknown) => {
+              expireError = error;
+            });
+          try {
+            const outcome = await syncCheckoutSession(
+              stripeAccountId,
+              sessionId,
+            );
+            if (outcome === "pending") {
+              console.error(
+                `Checkout ${sessionId} is still pending after its store was archived`,
+                expireError,
+              );
+            }
+          } catch (error) {
+            console.error(`Could not settle checkout ${sessionId}`, error);
+          }
+        }),
+    );
+  }
 }
