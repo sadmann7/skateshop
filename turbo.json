@@ -20,7 +20,18 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["PORT"]
+    },
+    "webhooks:clerk": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["PORT"]
+    },
+    "webhooks:stripe": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["PORT"]
     },
     "test": {
       "dependsOn": ["^test"]
