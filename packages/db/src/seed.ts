@@ -140,13 +140,11 @@ export async function seed(
             (translation) => translation.locale === summary.defaultLocale,
           )?.name ?? defaultSlug;
 
-        await tx
-          .insert(products)
-          .values({
-            id: productId,
-            storeId,
-            status: product.status ?? "active",
-          });
+        await tx.insert(products).values({
+          id: productId,
+          storeId,
+          status: product.status ?? "active",
+        });
         await tx.insert(productTranslations).values(
           product.translations.map((translation) => ({
             ...translation,
