@@ -95,7 +95,7 @@ test.describe("storefront and checkout end-to-end", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Kickflip Supply" }),
+      page.getByRole("banner").getByRole("link", { name: "Kickflip Supply" }),
     ).toBeVisible();
 
     await expect
@@ -136,7 +136,7 @@ test.describe("storefront and checkout end-to-end", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(
-      page.getByRole("heading", { level: 1, name: "Rayo Skate" }),
+      page.getByRole("banner").getByRole("link", { name: "Rayo Skate" }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: /لوح البرق/ })).toBeVisible();
     await expect
@@ -156,7 +156,7 @@ test.describe("storefront and checkout end-to-end", () => {
 
     await page.goto(getPlatformUrl("/s/kickflip"));
     await expect(
-      page.getByRole("heading", { level: 1, name: "Kickflip Supply" }),
+      page.getByRole("banner").getByRole("link", { name: "Kickflip Supply" }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: /Classic Deck/ }),
@@ -192,7 +192,7 @@ test.describe("storefront and checkout end-to-end", () => {
       getStoreSubdomainUrl("kickflip", "/classic-deck"),
     );
 
-    await page.getByText('8.25"', { exact: true }).click();
+    await page.getByRole("radio", { name: '8.25"' }).check();
     await page.getByRole("button", { name: "Add to cart" }).click();
     await page.getByRole("link", { name: "View cart" }).click();
     await page.getByRole("button", { name: "Check out" }).click();
@@ -249,7 +249,7 @@ test.describe("storefront and checkout end-to-end", () => {
     await page.getByRole("link", { name: /Classic Deck/ }).click();
     await expect(page).toHaveURL(getPlatformUrl("/s/kickflip/classic-deck"));
 
-    await page.getByText('8.0"', { exact: true }).click();
+    await page.getByRole("radio", { name: '8.0"' }).check();
     await page.getByRole("button", { name: "Add to cart" }).click();
     await page.getByRole("link", { name: "View cart" }).click();
     await page.getByRole("button", { name: "Check out" }).click();
