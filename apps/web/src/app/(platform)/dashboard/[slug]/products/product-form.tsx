@@ -363,11 +363,11 @@ export function ProductForm({
                   <>
                     <PendingImagePreview file={file} />
                     {index === 0 && (
-                      <span className="absolute start-2 top-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium">
+                      <span className="absolute inset-s-2 top-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium">
                         Main
                       </span>
                     )}
-                    <FileInputItemRemove className="absolute end-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                    <FileInputItemRemove className="absolute inset-e-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                       <XIcon aria-hidden="true" className="size-4" />
                     </FileInputItemRemove>
                   </>
