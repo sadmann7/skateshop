@@ -31,9 +31,9 @@ export default async function NewProductPage({
           />
           Products
         </Link>
-        <h2 className="text-xl font-bold tracking-tight font-stretch-semi-expanded">
+        <h1 className="text-2xl leading-[1.875rem] font-semibold tracking-[-0.025em]">
           New product
-        </h2>
+        </h1>
       </div>
       <ProductForm
         storeSlug={store.slug}

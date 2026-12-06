@@ -4,11 +4,14 @@ import { listOwnerProducts } from "@skateshop/db/catalog";
 import { Badge } from "@skateshop/ui/components/badge";
 import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
+import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { requireOwnerStore } from "@/lib/owner-store";
+
+import { PageHeader } from "../page-header";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -39,31 +42,56 @@ export default async function ProductsPage({
 
   if (products.length === 0) {
     return (
-      <main className="flex flex-col items-start gap-4 rounded-xl border border-dashed p-8">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">No products yet</h2>
-          <p className="text-muted-foreground">
-            Add a product with its price and stock. It stays a draft until you
-            make it active.
-          </p>
+      <main className="flex flex-col gap-6 md:gap-8">
+        <PageHeader
+          title="Products"
+          description={`Everything ${store.name} sells, with its sizes, stock and photos.`}
+        />
+        <div className="flex flex-col items-center gap-5 rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center sm:px-8 sm:py-18">
+          <div aria-hidden="true" className="flex items-center gap-2">
+            <span className="flex h-[70px] w-14 items-center justify-center rounded-[10px] bg-muted">
+              <span className="h-11 w-2 rounded-full bg-foreground" />
+            </span>
+            <span className="flex h-[70px] w-14 items-center justify-center rounded-[10px] bg-muted">
+              <span className="h-4.5 w-7.5 rounded-md bg-coping" />
+            </span>
+            <span className="flex h-[70px] w-14 items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-border text-muted-foreground">
+              <PlusIcon className="size-5" />
+            </span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="text-lg leading-6 font-semibold text-foreground">
+              Add your first product
+            </h2>
+            <p className="max-w-[380px] text-sm leading-5 text-muted-foreground">
+              Give it a name, a price and its sizes. Photos are optional, and
+              you can save it as a draft until it's ready.
+            </p>
+          </div>
+          <Button render={<Link href={`/dashboard/${slug}/products/new`} />}>
+            Add product
+          </Button>
         </div>
-        <Button render={<Link href={`/dashboard/${slug}/products/new`} />}>
-          Add your first product
-        </Button>
       </main>
     );
   }
 
   return (
-    <main className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="font-semibold">
-          {products.length === 1 ? "1 product" : `${products.length} products`}
-        </h2>
-        <Button render={<Link href={`/dashboard/${slug}/products/new`} />}>
-          New product
-        </Button>
-      </div>
+    <main className="flex flex-col gap-6 md:gap-8">
+      <PageHeader
+        title="Products"
+        description={
+          products.length === 1 ? "1 product" : `${products.length} products`
+        }
+        actions={
+          <Button
+            size="sm"
+            render={<Link href={`/dashboard/${slug}/products/new`} />}
+          >
+            Add product
+          </Button>
+        }
+      />
       <div className="overflow-hidden rounded-xl border bg-card">
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/50 text-start text-muted-foreground">

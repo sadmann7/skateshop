@@ -8,6 +8,8 @@
     "./catalog": "./src/catalog.ts",
     "./checkout": "./src/checkout.ts",
     "./dashboard": "./src/dashboard.ts",
+    "./orders": "./src/orders.ts",
+    "./overview": "./src/overview.ts",
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",
     "./seed-images": "./src/seed-images.ts",

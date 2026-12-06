@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { requireOwnerStore } from "@/lib/owner-store";
 
+import { PageHeader } from "../page-header";
 import { removeShippingRateAction } from "./actions";
 import { ShippingRateForm } from "./shipping-rate-form";
 
@@ -20,11 +21,11 @@ export default async function ShippingPage({
   const rates = await listShippingRates(getDb(), store.id);
 
   return (
-    <main className="flex max-w-2xl flex-col gap-8">
-      <p className="text-muted-foreground">
-        Buyers pick one of these rates at checkout, and pay it with their order.
-        Without a rate, shipping is free.
-      </p>
+    <main className="flex max-w-2xl flex-col gap-6 md:gap-8">
+      <PageHeader
+        title="Shipping"
+        description="Buyers pick one of these rates at checkout, and pay it with their order. Without a rate, shipping is free."
+      />
       {rates.length > 0 ? (
         <section aria-labelledby="shipping-rates">
           <h2 id="shipping-rates" className="sr-only">

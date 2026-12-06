@@ -2,16 +2,24 @@ import { and, asc, count, eq, isNull } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { type NewStore, stores, users } from "./schema/index.ts";
+import {
+  type NewStore,
+  orders,
+  products,
+  stores,
+  users,
+} from "./schema/index.ts";
 import { ensureUser } from "./users.ts";
 
 const ownerStoreColumns = {
   id: stores.id,
   slug: stores.slug,
   name: stores.name,
+  description: stores.description,
   country: stores.country,
   currency: stores.currency,
   defaultLocale: stores.defaultLocale,
+  locales: stores.locales,
   stripeAccountId: stores.stripeAccountId,
   canAcceptPayments: stores.canAcceptPayments,
 };
@@ -39,6 +47,30 @@ export async function getOwnerStore(
 }
 
 export type OwnerStore = NonNullable<Awaited<ReturnType<typeof getOwnerStore>>>;
+
+/** Counts products, published products and paid orders for a store's dashboard navigation and setup state. */
+export async function getStoreSidebarCounts(db: Database, storeId: string) {
+  const [[productRow], [activeProductRow], [paidOrderRow]] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(products)
+      .where(eq(products.storeId, storeId)),
+    db
+      .select({ count: count() })
+      .from(products)
+      .where(and(eq(products.storeId, storeId), eq(products.status, "active"))),
+    db
+      .select({ count: count() })
+      .from(orders)
+      .where(and(eq(orders.storeId, storeId), eq(orders.status, "paid"))),
+  ]);
+
+  return {
+    productCount: productRow?.count ?? 0,
+    activeProductCount: activeProductRow?.count ?? 0,
+    paidOrderCount: paidOrderRow?.count ?? 0,
+  };
+}
 
 /** Links a Stripe account to a store that has none, or in place of the closed account it names, and returns the account the store ends up with. */
 export async function claimStripeAccount(
