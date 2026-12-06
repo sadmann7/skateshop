@@ -1,11 +1,19 @@
 {
   "store": {
     "language": "Sprache",
+    "catalogTitle": "Alles im Shop",
+    "productCountOne": "{count} Produkt",
+    "productCountMany": "{count} Produkte",
     "from": "Ab {price}",
+    "fromLabel": "Ab",
+    "lowStock": "Noch {count}",
+    "inStock": "{count} auf Lager",
     "soldOut": "Ausverkauft",
     "empty": "Noch keine Produkte.",
     "variants": "Optionen",
-    "buy": "Kaufen"
+    "buy": "Kaufen",
+    "stripeNote": "Sicherer Checkout über Stripe. Kein Konto nötig.",
+    "runsOn": "Läuft auf skateshop"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",

@@ -1,11 +1,19 @@
 {
   "store": {
     "language": "اللغة",
-    "from": "ابتداءً من {price}",
+    "catalogTitle": "المنتجات",
+    "productCountOne": "منتج واحد",
+    "productCountMany": "{count} منتجات",
+    "from": "من {price}",
+    "fromLabel": "من",
+    "lowStock": "بقي {count}",
+    "inStock": "{count} متوفر",
     "soldOut": "نفدت الكمية",
     "empty": "لا توجد منتجات بعد.",
     "variants": "الخيارات",
-    "buy": "شراء"
+    "buy": "اشترِ",
+    "stripeNote": "دفع آمن عبر Stripe. لا حاجة إلى حساب.",
+    "runsOn": "يعمل على Skateshop"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",

@@ -8,6 +8,7 @@ export function StoreNav({ slug }: { slug: string }) {
   const links = [
     { href: `/dashboard/${slug}/products`, label: "Products" },
     { href: `/dashboard/${slug}/payments`, label: "Payments" },
+    { href: `/dashboard/${slug}/appearance`, label: "Appearance" },
   ];
 
   return (

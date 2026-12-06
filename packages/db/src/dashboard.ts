@@ -9,11 +9,20 @@ const ownerStoreColumns = {
   id: stores.id,
   slug: stores.slug,
   name: stores.name,
+  description: stores.description,
   country: stores.country,
   currency: stores.currency,
   defaultLocale: stores.defaultLocale,
+  locales: stores.locales,
   stripeAccountId: stores.stripeAccountId,
   canAcceptPayments: stores.canAcceptPayments,
+  logo: stores.logo,
+  logoKey: stores.logoKey,
+  accentColor: stores.accentColor,
+  coverImage: stores.coverImage,
+  coverImageKey: stores.coverImageKey,
+  coverHeadline: stores.coverHeadline,
+  coverTagline: stores.coverTagline,
 };
 
 /** Lists the stores a user owns. */
@@ -125,5 +134,109 @@ export async function createStore(
       .onConflictDoNothing({ target: stores.slug })
       .returning({ slug: stores.slug });
     return created ? { slug: created.slug } : { error: "slug-taken" };
+  });
+}
+
+export interface StoreAppearanceInput {
+  accentColor: string | null;
+  coverHeadline: Record<string, string> | null;
+  coverTagline: Record<string, string> | null;
+}
+
+/** Updates a store's accent color and localized cover text. */
+export async function updateStoreAppearance(
+  db: Database,
+  storeId: string,
+  appearance: StoreAppearanceInput,
+) {
+  const [updated] = await db
+    .update(stores)
+    .set({
+      accentColor: appearance.accentColor,
+      coverHeadline: appearance.coverHeadline,
+      coverTagline: appearance.coverTagline,
+    })
+    .where(eq(stores.id, storeId))
+    .returning({ id: stores.id });
+  return Boolean(updated);
+}
+
+/** Replaces a store's logo and returns the previous Uploadthing file key, if any. */
+export async function setStoreLogo(
+  db: Database,
+  storeId: string,
+  image: { key: string; url: string },
+) {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ logoKey: stores.logoKey })
+      .from(stores)
+      .where(eq(stores.id, storeId))
+      .for("update");
+    if (!existing) return null;
+
+    await tx
+      .update(stores)
+      .set({ logo: image.url, logoKey: image.key })
+      .where(eq(stores.id, storeId));
+    return { previousKey: existing.logoKey };
+  });
+}
+
+/** Clears a store's logo and returns the removed Uploadthing file key, if any. */
+export async function removeStoreLogo(db: Database, storeId: string) {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ logoKey: stores.logoKey })
+      .from(stores)
+      .where(eq(stores.id, storeId))
+      .for("update");
+    if (!existing) return null;
+
+    await tx
+      .update(stores)
+      .set({ logo: null, logoKey: null })
+      .where(eq(stores.id, storeId));
+    return existing.logoKey;
+  });
+}
+
+/** Replaces a store's cover image and returns the previous Uploadthing file key, if any. */
+export async function setStoreCoverImage(
+  db: Database,
+  storeId: string,
+  image: { key: string; url: string },
+) {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ coverImageKey: stores.coverImageKey })
+      .from(stores)
+      .where(eq(stores.id, storeId))
+      .for("update");
+    if (!existing) return null;
+
+    await tx
+      .update(stores)
+      .set({ coverImage: image.url, coverImageKey: image.key })
+      .where(eq(stores.id, storeId));
+    return { previousKey: existing.coverImageKey };
+  });
+}
+
+/** Clears a store's cover image and returns the removed Uploadthing file key, if any. */
+export async function removeStoreCoverImage(db: Database, storeId: string) {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ coverImageKey: stores.coverImageKey })
+      .from(stores)
+      .where(eq(stores.id, storeId))
+      .for("update");
+    if (!existing) return null;
+
+    await tx
+      .update(stores)
+      .set({ coverImage: null, coverImageKey: null })
+      .where(eq(stores.id, storeId));
+    return existing.coverImageKey;
   });
 }

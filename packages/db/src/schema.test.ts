@@ -300,4 +300,18 @@ describe("constraints", () => {
       );
     }
   });
+
+  test("a store accent color must be uppercase six-digit hex or null", async () => {
+    for (const accentColor of ["#ffc800", "FFC800", "#FFF", "yellow", ""]) {
+      await rejectsWith(
+        db.insert(stores).values({
+          slug: "bad-color",
+          name: "Bad Color",
+          ownerId: "user_test",
+          accentColor,
+        }),
+        "stores_accent_color_format",
+      );
+    }
+  });
 });

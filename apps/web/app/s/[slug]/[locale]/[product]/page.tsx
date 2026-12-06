@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { getStoreProduct } from "@skateshop/db/storefront";
+import { ImageIcon } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
@@ -88,36 +88,50 @@ export default async function ProductPage(props: ProductPageProps) {
         storefront={storefront}
         alternates={mapLocalePaths(localePaths, storefront.href)}
       />
-      <main className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16">
-        <div className="flex flex-col gap-4">
-          <Link
-            href={storefront.href()}
-            className="self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {store.name}
-          </Link>
-          <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance font-stretch-expanded sm:text-6xl">
-            {product.name}
-          </h1>
-          {product.description ? (
-            <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-              {product.description}
-            </p>
+      <main className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-6 px-4 pb-12 sm:px-10 sm:py-10 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)] lg:gap-x-14 lg:pb-18">
+        <div className="-mx-4 flex flex-col gap-3 sm:mx-0">
+          <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-muted sm:rounded-[14px]">
+            {firstImage ? (
+              <Image
+                src={firstImage.url}
+                alt={firstImage.alt ?? product.name}
+                fill
+                preload
+                sizes="(min-width: 1024px) 640px, 100vw"
+                className="object-cover"
+              />
+            ) : (
+              <ImageIcon
+                aria-hidden="true"
+                className="size-12 text-muted-foreground/35"
+              />
+            )}
+          </div>
+          {otherImages.length > 0 ? (
+            <div className="flex gap-3 overflow-x-auto px-4 sm:px-0">
+              {otherImages.map((image) => (
+                <div
+                  key={image.id}
+                  className="relative size-20 shrink-0 overflow-hidden rounded-[10px] border bg-muted"
+                >
+                  <Image
+                    src={image.url}
+                    alt={image.alt ?? ""}
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
           ) : null}
         </div>
-        {firstImage ? (
-          <div className="relative aspect-square overflow-hidden rounded-xl border bg-muted">
-            <Image
-              src={firstImage.url}
-              alt={firstImage.alt ?? product.name}
-              fill
-              preload
-              sizes="(min-width: 1152px) 704px, (min-width: 1024px) 60vw, 100vw"
-              className="object-cover"
-            />
-          </div>
-        ) : null}
-        <section className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+
+        <div className="flex flex-col gap-5 lg:sticky lg:top-24">
+          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.035em] text-balance sm:text-[40px] sm:leading-[1.1] rtl:tracking-normal">
+            {product.name}
+          </h1>
+
           <BuyForm
             slug={slug}
             locale={localeSegment}
@@ -131,12 +145,15 @@ export default async function ProductPage(props: ProductPageProps) {
                 store.currency,
                 storefront.locale,
               ),
+              stock: variant.inventory,
               isSoldOut: variant.inventory === 0,
             }))}
             labels={{
               options: t("store.variants"),
               buy: t("store.buy"),
               soldOut: t("store.soldOut"),
+              inStock: t("store.inStock", { count: "{count}" }),
+              stripeNote: t("store.stripeNote"),
             }}
             errors={{
               soldOut: t("checkout.soldOut"),
@@ -144,25 +161,13 @@ export default async function ProductPage(props: ProductPageProps) {
               failed: t("checkout.failed"),
             }}
           />
-        </section>
-        {otherImages.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4">
-            {otherImages.map((image) => (
-              <div
-                key={image.id}
-                className="relative aspect-square overflow-hidden rounded-xl border bg-muted"
-              >
-                <Image
-                  src={image.url}
-                  alt={image.alt ?? ""}
-                  fill
-                  sizes="(min-width: 1152px) 344px, (min-width: 1024px) 30vw, 50vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        ) : null}
+
+          {product.description ? (
+            <p className="max-w-xl text-[15px] leading-relaxed text-pretty text-muted-foreground sm:text-base">
+              {product.description}
+            </p>
+          ) : null}
+        </div>
       </main>
     </>
   );
