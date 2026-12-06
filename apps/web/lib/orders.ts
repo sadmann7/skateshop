@@ -69,7 +69,7 @@ export function getOrderStatusLabel(status: OrderStatus) {
   return statusLabels[status];
 }
 
-function getDayParts(date: Date, timeZone: string) {
+function getCalendarDay(date: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
     year: "numeric",
     month: "numeric",
@@ -77,11 +77,8 @@ function getDayParts(date: Date, timeZone: string) {
     timeZone,
   }).formatToParts(date);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  return {
-    year: part("year"),
-    day: `${part("year")}-${part("month")}-${part("day")}`,
-  };
+    Number(parts.find((p) => p.type === type)?.value);
+  return Date.UTC(part("year"), part("month") - 1, part("day"));
 }
 
 function formatClock(date: Date, timeZone: string) {
@@ -96,18 +93,17 @@ function formatClock(date: Date, timeZone: string) {
 }
 
 function getRelativeDay(date: Date, now: Date, timeZone: string) {
-  const day = getDayParts(date, timeZone);
-  const today = getDayParts(now, timeZone);
-  if (day.day === today.day) return "today";
-  const yesterday = getDayParts(
-    new Date(now.getTime() - 24 * 60 * 60 * 1000),
-    timeZone,
-  );
-  if (day.day === yesterday.day) return "yesterday";
+  const day = getCalendarDay(date, timeZone);
+  const today = getCalendarDay(now, timeZone);
+  if (day === today) return "today";
+  if (day === today - 24 * 60 * 60 * 1000) return "yesterday";
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
-    year: day.year === today.year ? undefined : "numeric",
+    year:
+      new Date(day).getUTCFullYear() === new Date(today).getUTCFullYear()
+        ? undefined
+        : "numeric",
     timeZone,
   }).format(date);
 }

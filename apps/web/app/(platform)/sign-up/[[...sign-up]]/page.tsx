@@ -6,8 +6,10 @@ export default async function SignUpPage({
   params,
   searchParams,
 }: PageProps<"/sign-up/[[...sign-up]]">) {
-  const [{ "sign-up": steps = [] }, { redirect_url: redirectUrl }] =
-    await Promise.all([params, searchParams]);
+  const [{ "sign-up": steps = [] }, query] = await Promise.all([
+    params,
+    searchParams,
+  ]);
 
-  redirect(getSignUpRedirect(steps, redirectUrl));
+  redirect(getSignUpRedirect(steps, query));
 }

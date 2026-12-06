@@ -68,6 +68,17 @@ describe("orders helpers", () => {
     );
   });
 
+  test("finds yesterday by calendar day across a DST change", () => {
+    assert.equal(
+      formatOrderDate(
+        new Date("2027-03-14T15:00:00Z"),
+        new Date("2027-03-15T04:30:00Z"),
+        "America/New_York",
+      ),
+      "Yesterday",
+    );
+  });
+
   test("formats order dates in the given time zone", () => {
     const now = new Date("2026-12-06T18:00:00Z");
     const orderedAt = new Date("2026-12-06T01:30:00Z");
