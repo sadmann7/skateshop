@@ -102,6 +102,12 @@ export function OgStoreTile({
   );
 }
 
+function isRtlToken(token: string | undefined) {
+  return (
+    hasArabicScript(token) || Boolean(token && /^[.!؟،؛,:;]+$/.test(token))
+  );
+}
+
 export function OgText({
   text,
   fontSize,
@@ -171,7 +177,7 @@ export function OgText({
         const next = tokens[index + 1];
         const isPunctuationBefore = Boolean(next && /^[.!؟،,:;]+$/.test(next));
         // Satori already pads Arabic words, so only a Latin neighbour needs a gap.
-        const isArabicPair = hasArabicScript(token) && hasArabicScript(next);
+        const isArabicPair = isRtlToken(token) && isRtlToken(next);
         const hasGap = next && !isPunctuationBefore && !isArabicPair;
         return (
           <span
