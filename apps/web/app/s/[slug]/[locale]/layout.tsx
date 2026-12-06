@@ -2,6 +2,7 @@ import "@skateshop/ui/globals.css";
 import type { Metadata } from "next";
 
 import { cn } from "@skateshop/ui/lib/utils";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
@@ -74,6 +75,7 @@ export default async function StoreLayout({
             <StoreFooter storefront={storefront} />
           </div>
         </ThemeProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
