@@ -129,7 +129,10 @@ function MobileNavDialog({
             </a>
           </div>
           <div className="border-t border-border pt-3">
-            <AccountMenu account={account} />
+            <AccountMenu
+              account={account}
+              onManageAccount={() => setIsOpen(false)}
+            />
           </div>
         </div>
       </DialogContent>

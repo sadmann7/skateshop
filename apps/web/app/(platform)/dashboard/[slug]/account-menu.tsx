@@ -25,10 +25,10 @@ const themes = [
 
 interface AccountMenuProps {
   account: DashboardAccount;
-  side?: "top" | "bottom";
+  onManageAccount?: () => void;
 }
 
-export function AccountMenu({ account, side = "top" }: AccountMenuProps) {
+export function AccountMenu({ account, onManageAccount }: AccountMenuProps) {
   const { theme, setTheme } = useTheme();
   const clerk = useClerk();
 
@@ -56,7 +56,7 @@ export function AccountMenu({ account, side = "top" }: AccountMenuProps) {
           className="size-4 shrink-0 text-muted-foreground"
         />
       </MenuTrigger>
-      <MenuContent side={side} className="w-(--anchor-width)">
+      <MenuContent side="top" className="w-(--anchor-width)">
         <MenuRadioGroup
           name="theme"
           value={theme ?? "system"}
@@ -73,7 +73,12 @@ export function AccountMenu({ account, side = "top" }: AccountMenuProps) {
           ))}
         </MenuRadioGroup>
         <MenuSeparator />
-        <MenuItem onSelect={() => clerk.openUserProfile()}>
+        <MenuItem
+          onSelect={() => {
+            onManageAccount?.();
+            clerk.openUserProfile();
+          }}
+        >
           Manage account
         </MenuItem>
         <MenuItem onSelect={() => clerk.signOut({ redirectUrl: "/" })}>
