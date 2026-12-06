@@ -74,11 +74,21 @@ export async function releaseCheckoutSession(
       console.error("Could not settle an earlier checkout session", error);
       return null;
     }
-    await cancelOrder(getDb(), stripeAccountId, sessionId);
-    return "released";
+    return cancelOrder(getDb(), stripeAccountId, sessionId).then(
+      () => "released" as const,
+      (cancelError: unknown) => {
+        console.error("Could not cancel an earlier order", cancelError);
+        return null;
+      },
+    );
   }
 
-  await settleCheckoutSession(stripeAccountId, session);
+  try {
+    await settleCheckoutSession(stripeAccountId, session);
+  } catch (error) {
+    console.error("Could not settle an earlier checkout session", error);
+    return null;
+  }
   if (session.status === "open") return "open";
   return session.status === "complete" ? "completed" : "released";
 }
