@@ -10,19 +10,13 @@ import { getCurrentStorefront } from "@/lib/current-storefront";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
-import { demoStoreSlug } from "@/lib/site";
 import { placeholderStoreSlug } from "@/lib/storefront";
 import { defaultLocaleSegment, getStoreBaseUrl } from "@/lib/tenancy";
 
+// Real stores stay unlisted, so their first visit renders before streaming
+// and a missing product or an old slug can still answer 404 or 308.
 export function generateStaticParams() {
-  // Builds without a database, such as CI, prerender a placeholder that never reads it.
-  const slugs = process.env.DATABASE_URL
-    ? [demoStoreSlug, "rayo"]
-    : [placeholderStoreSlug];
-  return slugs.map((slug) => ({
-    slug,
-    locale: defaultLocaleSegment,
-  }));
+  return [{ slug: placeholderStoreSlug, locale: defaultLocaleSegment }];
 }
 
 export async function generateMetadata(): Promise<Metadata> {

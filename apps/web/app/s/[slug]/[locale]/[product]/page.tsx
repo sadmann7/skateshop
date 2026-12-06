@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { StoreHeader } from "@/components/store-header";
@@ -15,7 +15,6 @@ import {
   getStoreProductBySlug,
   mapLocalePaths,
   productPath,
-  type Storefront,
 } from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
@@ -68,49 +67,22 @@ export async function generateMetadata({
   };
 }
 
+export const instant = false;
+
+const placeholderProductSlug = "_placeholder";
+
+// A listed product lets the page read params outside Suspense, so other
+// products render on request and can still answer 404 or 308.
+export function generateStaticParams() {
+  return [{ product: placeholderProductSlug }];
+}
+
 export default async function ProductPage({ params }: ProductPageProps) {
-  const storefront = await getCurrentStorefront();
-  if (!storefront) notFound();
-
-  return (
-    <Suspense fallback={<ProductSkeleton storefront={storefront} />}>
-      <ProductDetails params={params} />
-    </Suspense>
-  );
-}
-
-function ProductSkeleton({ storefront }: { storefront: Storefront }) {
-  const homePaths = Object.fromEntries(
-    storefront.locales.map((locale) => [locale, ""]),
-  );
-
-  return (
-    <>
-      <StoreHeader
-        storefront={storefront}
-        alternates={mapLocalePaths(homePaths, storefront.href)}
-      />
-      <main
-        aria-busy="true"
-        className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16"
-      >
-        <div className="flex flex-col gap-4">
-          <div className="h-5 w-24 animate-pulse rounded bg-muted" />
-          <div className="h-12 w-3/4 animate-pulse rounded-lg bg-muted sm:h-16" />
-        </div>
-        <div className="aspect-square animate-pulse rounded-xl bg-muted" />
-        <div className="h-64 animate-pulse rounded-xl border bg-card lg:col-start-2 lg:row-span-3 lg:row-start-1" />
-      </main>
-    </>
-  );
-}
-
-async function ProductDetails({ params }: Pick<ProductPageProps, "params">) {
   const { storefront, product, localePaths, requestedSlug } =
     await loadProduct(params);
-  const canonical = storefront.href(productPath(product.slug));
-  if (storefront.isDefaultLocalePrefixed) permanentRedirect(canonical);
-  if (requestedSlug !== product.slug) redirect(canonical);
+  if (storefront.isDefaultLocalePrefixed || requestedSlug !== product.slug) {
+    permanentRedirect(storefront.href(productPath(product.slug)));
+  }
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
