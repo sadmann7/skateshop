@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .tile { fill: #18191c; }
+    .deck { fill: #f2f3f0; }
+    .wheel { fill: #e14c2f; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #ebebe9; }
+      .deck { fill: #151618; }
+      .wheel { fill: #eb5e43; }
+    }
+  </style>
+  <rect class="tile" width="32" height="32" rx="8" />
+  <rect class="deck" x="6" y="9.25" width="20" height="8" rx="4" />
+  <circle class="wheel" cx="11" cy="20.75" r="2" />
+  <circle class="wheel" cx="21" cy="20.75" r="2" />
+</svg>

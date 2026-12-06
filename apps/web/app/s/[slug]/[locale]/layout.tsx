@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { ThemeProvider } from "@/components/theme-provider";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
+import { ogSize } from "@/lib/og";
 import { getStorefront } from "@/lib/storefront";
 import {
   getDeploymentHostnames,
@@ -33,6 +34,13 @@ export async function generateMetadata({
     metadataBase: origin ? new URL(origin) : undefined,
     title: { default: name, template: `%s · ${name}` },
     description,
+    icons: { icon: storefront.href("/meta/icon") },
+    openGraph: {
+      siteName: name,
+      type: "website",
+      images: { url: storefront.href("/meta/og"), ...ogSize },
+    },
+    twitter: { card: "summary_large_image" },
   };
 }
 

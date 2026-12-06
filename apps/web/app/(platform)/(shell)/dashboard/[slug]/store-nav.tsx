@@ -20,7 +20,7 @@ export function StoreNav({ slug }: { slug: string }) {
             key={link.href}
             href={link.href}
             aria-current={isCurrent ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent pb-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground"
+            className="-mb-px border-b-2 border-transparent pb-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:border-cobalt aria-[current=page]:text-foreground"
           >
             {link.label}
           </Link>

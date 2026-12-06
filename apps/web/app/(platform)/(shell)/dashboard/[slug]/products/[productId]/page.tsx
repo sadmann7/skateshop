@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { getOwnerProduct, maxProductImages } from "@skateshop/db/catalog";
 import { Button } from "@skateshop/ui/components/button";
+import { ChevronLeftIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -38,19 +39,23 @@ export default async function EditProductPage({
 
   return (
     <main className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <Link
           href={`/dashboard/${slug}/products`}
-          className="text-sm text-muted-foreground"
+          className="inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
+          <ChevronLeftIcon
+            aria-hidden="true"
+            className="size-4 rtl:rotate-180"
+          />
           Products
         </Link>
-        <h2 className="text-lg font-semibold">
+        <h2 className="text-xl font-bold tracking-tight font-stretch-semi-expanded">
           {product.name || "Untitled product"}
         </h2>
       </div>
       {isArchived && (
-        <div className="flex max-w-2xl flex-wrap items-center justify-between gap-4 rounded-lg border border-dashed p-4">
+        <div className="flex max-w-2xl flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed p-4">
           <p className="text-sm text-muted-foreground">
             This product is archived, so the store doesn't show it.
           </p>

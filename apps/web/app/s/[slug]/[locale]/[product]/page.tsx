@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 import { getStoreProduct } from "@skateshop/db/storefront";
-import { cn } from "@skateshop/ui/lib/utils";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
@@ -13,7 +13,7 @@ import { getTranslator } from "@/lib/i18n";
 import { getStorefront, mapLocalePaths, productPath } from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
-import { BuyButton } from "./buy-button";
+import { BuyForm } from "./buy-form";
 
 type ProductPageProps = PageProps<"/s/[slug]/[locale]/[product]">;
 
@@ -54,7 +54,6 @@ export async function generateMetadata(
   props: ProductPageProps,
 ): Promise<Metadata> {
   const { storefront, product, localePaths } = await loadProduct(props);
-  const [image] = product.images;
   return {
     title: product.name,
     description: product.description,
@@ -63,18 +62,6 @@ export async function generateMetadata(
       storefront.locale,
       storefront.store.defaultLocale,
     ),
-    openGraph: image
-      ? {
-          images: [
-            {
-              url: image.url,
-              width: image.width ?? undefined,
-              height: image.height ?? undefined,
-              alt: image.alt ?? product.name,
-            },
-          ],
-        }
-      : undefined,
   };
 }
 
@@ -93,7 +80,7 @@ export default async function ProductPage(props: ProductPageProps) {
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
-  const hasImages = product.images.length > 0;
+  const [firstImage, ...otherImages] = product.images;
 
   return (
     <>
@@ -101,91 +88,81 @@ export default async function ProductPage(props: ProductPageProps) {
         storefront={storefront}
         alternates={mapLocalePaths(localePaths, storefront.href)}
       />
-      <main
-        className={
-          hasImages
-            ? "mx-auto grid max-w-5xl gap-8 px-6 py-10 md:grid-cols-2 md:gap-10"
-            : "mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10"
-        }
-      >
-        {hasImages ? (
-          <div className="contents md:flex md:flex-col md:gap-3">
-            {product.images.map((image, index) => (
+      <main className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16">
+        <div className="flex flex-col gap-4">
+          <Link
+            href={storefront.href()}
+            className="self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {store.name}
+          </Link>
+          <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance font-stretch-expanded sm:text-6xl">
+            {product.name}
+          </h1>
+          {product.description ? (
+            <p className="max-w-xl text-lg text-pretty text-muted-foreground">
+              {product.description}
+            </p>
+          ) : null}
+        </div>
+        {firstImage ? (
+          <div className="relative aspect-square overflow-hidden rounded-xl border bg-muted">
+            <Image
+              src={firstImage.url}
+              alt={firstImage.alt ?? product.name}
+              fill
+              preload
+              sizes="(min-width: 1152px) 704px, (min-width: 1024px) 60vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+        ) : null}
+        <section className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <BuyForm
+            slug={slug}
+            locale={localeSegment}
+            product={product.slug}
+            canAcceptPayments={store.canAcceptPayments}
+            variants={product.variants.map((variant) => ({
+              id: variant.id,
+              name: variant.name,
+              price: formatPrice(
+                variant.price,
+                store.currency,
+                storefront.locale,
+              ),
+              isSoldOut: variant.inventory === 0,
+            }))}
+            labels={{
+              options: t("store.variants"),
+              buy: t("store.buy"),
+              soldOut: t("store.soldOut"),
+            }}
+            errors={{
+              soldOut: t("checkout.soldOut"),
+              unavailable: t("checkout.unavailable"),
+              failed: t("checkout.failed"),
+            }}
+          />
+        </section>
+        {otherImages.length > 0 ? (
+          <div className="grid grid-cols-2 gap-4">
+            {otherImages.map((image) => (
               <div
                 key={image.id}
-                className={cn(
-                  "relative aspect-square overflow-hidden rounded-lg bg-muted",
-                  index > 0 && "order-2 md:order-none",
-                )}
+                className="relative aspect-square overflow-hidden rounded-xl border bg-muted"
               >
                 <Image
                   src={image.url}
-                  alt={image.alt ?? (index === 0 ? product.name : "")}
+                  alt={image.alt ?? ""}
                   fill
-                  preload={index === 0}
-                  sizes="(min-width: 1024px) 480px, (min-width: 768px) 50vw, 100vw"
+                  sizes="(min-width: 1152px) 344px, (min-width: 1024px) 30vw, 50vw"
                   className="object-cover"
                 />
               </div>
             ))}
           </div>
         ) : null}
-        <div
-          className={cn(
-            "flex flex-col gap-8",
-            hasImages &&
-              "order-1 md:sticky md:top-10 md:order-none md:self-start",
-          )}
-        >
-          <div className="flex flex-col gap-2">
-            <h1 className="text-3xl font-semibold tracking-tight">
-              {product.name}
-            </h1>
-            {product.description ? (
-              <p className="max-w-prose text-muted-foreground">
-                {product.description}
-              </p>
-            ) : null}
-          </div>
-          <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium">{t("store.variants")}</h2>
-            <ul className="flex flex-col divide-y rounded-lg border">
-              {product.variants.map((variant) => (
-                <li
-                  key={variant.id}
-                  className="flex items-center justify-between gap-4 px-4 py-3"
-                >
-                  <div className="flex flex-col gap-0.5">
-                    <bdi>{variant.name}</bdi>
-                    <span className="text-sm text-muted-foreground">
-                      {variant.inventory === 0
-                        ? t("store.soldOut")
-                        : formatPrice(
-                            variant.price,
-                            store.currency,
-                            storefront.locale,
-                          )}
-                    </span>
-                  </div>
-                  {variant.inventory > 0 && store.canAcceptPayments ? (
-                    <BuyButton
-                      slug={slug}
-                      locale={localeSegment}
-                      product={product.slug}
-                      variantId={variant.id}
-                      label={t("store.buy")}
-                      errors={{
-                        soldOut: t("checkout.soldOut"),
-                        unavailable: t("checkout.unavailable"),
-                        failed: t("checkout.failed"),
-                      }}
-                    />
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
       </main>
     </>
   );

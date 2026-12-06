@@ -2,14 +2,20 @@ import { Show, UserButton } from "@clerk/nextjs";
 import { Button } from "@skateshop/ui/components/button";
 import Link from "next/link";
 
+import { LogoMark } from "@/components/logo-mark";
+
 export function PlatformHeader() {
   return (
-    <header className="border-b">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-6">
-        <Link href="/" className="font-semibold tracking-tight">
-          Skateshop
+    <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link
+          href="/"
+          className="flex items-center gap-2 rounded-sm text-xl font-extrabold tracking-[-0.035em] font-stretch-expanded focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <LogoMark className="size-6" />
+          skateshop
         </Link>
-        <nav aria-label="Account" className="flex items-center gap-4">
+        <nav aria-label="Account" className="flex items-center gap-5">
           <Show when="signed-in">
             <Link
               href="/dashboard"
@@ -28,9 +34,7 @@ export function PlatformHeader() {
             >
               Sign in
             </Link>
-            <Button size="sm" render={<Link href="/sign-up" />}>
-              Get started
-            </Button>
+            <Button render={<Link href="/sign-up" />}>Get started</Button>
           </Show>
         </nav>
       </div>

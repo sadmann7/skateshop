@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { listOwnerProducts } from "@skateshop/db/catalog";
 import { Badge } from "@skateshop/ui/components/badge";
 import { Button } from "@skateshop/ui/components/button";
+import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 
 import { getDb } from "@/lib/db";
@@ -38,10 +39,10 @@ export default async function ProductsPage({
 
   if (products.length === 0) {
     return (
-      <main className="flex flex-col items-start gap-4 rounded-lg border border-dashed p-6">
+      <main className="flex flex-col items-start gap-4 rounded-xl border border-dashed p-8">
         <div className="flex flex-col gap-1">
-          <h2 className="font-medium">No products yet</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-lg font-semibold">No products yet</h2>
+          <p className="text-muted-foreground">
             Add a product with its price and stock. It stays a draft until you
             make it active.
           </p>
@@ -56,41 +57,82 @@ export default async function ProductsPage({
   return (
     <main className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="font-medium">
+        <h2 className="font-semibold">
           {products.length === 1 ? "1 product" : `${products.length} products`}
         </h2>
         <Button render={<Link href={`/dashboard/${slug}/products/new`} />}>
           New product
         </Button>
       </div>
-      <ul className="flex flex-col divide-y rounded-lg border">
-        {products.map((product) => (
-          <li
-            key={product.id}
-            className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/50"
-          >
-            <div className="flex min-w-0 flex-col">
-              <Link
-                href={`/dashboard/${slug}/products/${product.id}`}
-                className="truncate font-medium after:absolute after:inset-0"
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <table className="w-full text-sm">
+          <thead className="border-b bg-muted/50 text-start text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-4 py-2.5 text-start font-medium">
+                Product
+              </th>
+              <th scope="col" className="px-4 py-2.5 text-start font-medium">
+                Status
+              </th>
+              <th
+                scope="col"
+                className="hidden px-4 py-2.5 text-end font-medium sm:table-cell"
               >
-                {product.name ?? "Untitled product"}
-              </Link>
-              <span className="text-sm text-muted-foreground">
-                {formatRange(product.minPrice, product.maxPrice)} ·{" "}
-                {product.inventory} in stock
-                {product.variantCount > 1 &&
-                  ` · ${product.variantCount} variants`}
-              </span>
-            </div>
-            <Badge
-              variant={product.status === "active" ? "secondary" : "outline"}
-            >
-              {statusLabels[product.status]}
-            </Badge>
-          </li>
-        ))}
-      </ul>
+                Price
+              </th>
+              <th scope="col" className="px-4 py-2.5 text-end font-medium">
+                Stock
+              </th>
+              <th
+                scope="col"
+                className="hidden px-4 py-2.5 text-end font-medium md:table-cell"
+              >
+                Variants
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {products.map((product) => (
+              <tr
+                key={product.id}
+                className="relative transition-colors hover:bg-muted/50"
+              >
+                <td className="w-full max-w-0 px-4 py-3.5">
+                  <Link
+                    href={`/dashboard/${slug}/products/${product.id}`}
+                    className="block truncate font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+                  >
+                    {product.name ?? "Untitled product"}
+                  </Link>
+                </td>
+                <td className="px-4 py-3.5">
+                  <Badge
+                    variant={
+                      product.status === "active" ? "secondary" : "outline"
+                    }
+                  >
+                    {statusLabels[product.status]}
+                  </Badge>
+                </td>
+                <td className="hidden px-4 py-3.5 text-end whitespace-nowrap tabular-nums sm:table-cell">
+                  {formatRange(product.minPrice, product.maxPrice)}
+                </td>
+                <td
+                  className={cn(
+                    "px-4 py-3.5 text-end tabular-nums",
+                    product.inventory === 0 && "text-destructive",
+                  )}
+                >
+                  {product.inventory}
+                </td>
+                <td className="hidden px-4 py-3.5 text-end text-muted-foreground tabular-nums md:table-cell">
+                  {product.variantCount}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   );
 }
