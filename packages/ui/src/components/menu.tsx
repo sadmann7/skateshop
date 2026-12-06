@@ -2,6 +2,7 @@
 
 import * as MenuPrimitive from "@ui-sdk/react/menu";
 import { cn } from "cn";
+import { CheckIcon } from "lucide-react";
 import * as React from "react";
 
 const Menu = MenuPrimitive.Menu;
@@ -70,6 +71,30 @@ function MenuItem({
   );
 }
 
+function MenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: Omit<
+  React.ComponentProps<typeof MenuPrimitive.MenuCheckboxItem>,
+  "children"
+> & { children?: React.ReactNode }) {
+  return (
+    <MenuPrimitive.MenuCheckboxItem
+      className={cn(
+        "relative flex cursor-default items-center gap-2.5 rounded-md py-2 ps-2 pe-8 text-sm text-foreground outline-none select-none focus:bg-muted data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <MenuPrimitive.MenuItemIndicator className="absolute end-2 flex size-4 items-center justify-center">
+        <CheckIcon aria-hidden="true" className="size-4" />
+      </MenuPrimitive.MenuItemIndicator>
+    </MenuPrimitive.MenuCheckboxItem>
+  );
+}
+
 function MenuSeparator({
   className,
   ...props
@@ -84,6 +109,7 @@ function MenuSeparator({
 
 export {
   Menu,
+  MenuCheckboxItem,
   MenuContent,
   MenuGroup,
   MenuGroupLabel,
