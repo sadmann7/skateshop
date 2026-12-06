@@ -10,6 +10,7 @@ import {
   FileInput,
   FileInputDropzone,
   FileInputTrigger,
+  type FileRejection,
 } from "@skateshop/ui/components/file-input";
 import { Input } from "@skateshop/ui/components/input";
 import { Label } from "@skateshop/ui/components/label";
@@ -51,6 +52,7 @@ interface ProductImagesProps {
   productName: string;
   maxImages: number;
   images: ProductImageItem[];
+  hasFailedUpload?: boolean;
 }
 
 interface FocusTarget {
@@ -67,11 +69,76 @@ async function attempt<T>(action: () => Promise<T>) {
   }
 }
 
-const rejectionMessages: Record<string, string> = {
+export const rejectionMessages: Record<string, string> = {
   "file-type": "isn't a JPEG, PNG, WebP or AVIF image",
   "file-too-large": "is larger than 4 MB",
   "too-many-files": "would go over the image limit",
 };
+
+export function describeRejectedImages(rejected: FileRejection[]) {
+  return rejected
+    .map(
+      ({ file, reasons }) =>
+        `${file.name} ${rejectionMessages[reasons[0] ?? ""] ?? "can't be added"}.`,
+    )
+    .join(" ");
+}
+
+export function useProductImageUpload(storeSlug: string, maxImages: number) {
+  const [progress, setProgress] = useState<number | null>(null);
+  const uploadError = useRef("");
+  const { startUpload, isUploading } = useUploadThing("productImage", {
+    onUploadProgress: setProgress,
+    onUploadError: (error) => {
+      const isOurs =
+        error.code !== "INTERNAL_CLIENT_ERROR" &&
+        !error.message.includes("UploadThing");
+      uploadError.current =
+        isOurs && error.message
+          ? error.message
+          : "The upload failed. Check your connection and try again.";
+    },
+  });
+
+  async function upload(productId: string, files: File[]) {
+    uploadError.current = "";
+    setProgress(0);
+    const uploaded = await startUpload(files, { storeSlug, productId });
+    setProgress(null);
+    if (!uploaded) {
+      return {
+        error:
+          uploadError.current ||
+          "The upload failed. Check your connection and try again.",
+        addedCount: 0,
+      };
+    }
+
+    const errors = uploaded.map((file) =>
+      file.serverData ? file.serverData.error : "not-saved",
+    );
+    let error = "";
+    if (errors.includes("too-many")) {
+      error = `A product can have up to ${maxImages} images, so some weren't added.`;
+    } else if (errors.includes("not-found")) {
+      error = "This product changed or was removed. Reload the page.";
+    } else if (errors.includes("not-saved")) {
+      error = "Some images didn't finish saving. Try adding them again.";
+    }
+    const addedIds = uploaded.flatMap((file) =>
+      file.serverData?.imageId ? [file.serverData.imageId] : [],
+    );
+    if (addedIds.length > 1) {
+      // Each file takes the next position as its upload finishes, which can differ from the order picked.
+      await attempt(() =>
+        placeUploadedImagesAction(storeSlug, productId, addedIds),
+      );
+    }
+    return { error, addedCount: addedIds.length };
+  }
+
+  return { upload, isUploading, progress };
+}
 
 export function ProductImages({
   storeSlug,
@@ -79,32 +146,33 @@ export function ProductImages({
   productName,
   maxImages,
   images,
+  hasFailedUpload = false,
 }: ProductImagesProps) {
   const router = useRouter();
   const id = useId();
   const [optimisticImages, setOptimisticImages] = useOptimistic(images);
   const [, startTransition] = useTransition();
   const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
-  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState(
+    hasFailedUpload
+      ? "Some images didn't upload with the new product. Add them again."
+      : "",
+  );
   const focusTarget = useRef<FocusTarget | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const restoreTriggerFocus = useRef(false);
   const wasUploading = useRef(false);
+  const {
+    upload: uploadImages,
+    isUploading,
+    progress,
+  } = useProductImageUpload(storeSlug, maxImages);
 
-  const { startUpload, isUploading } = useUploadThing("productImage", {
-    onUploadProgress: setProgress,
-    onUploadError: (uploadError) => {
-      const isOurs =
-        uploadError.code !== "INTERNAL_CLIENT_ERROR" &&
-        !uploadError.message.includes("UploadThing");
-      setError(
-        isOurs && uploadError.message
-          ? uploadError.message
-          : "The upload failed. Check your connection and try again.",
-      );
-    },
-  });
+  useEffect(() => {
+    if (hasFailedUpload) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [hasFailedUpload]);
 
   const remaining = maxImages - optimisticImages.length;
   const controlId = (imageId: string, control: string) =>
@@ -137,41 +205,14 @@ export function ProductImages({
     if (files.length === 0) return;
     setError("");
     setStatus("");
-    setProgress(0);
     restoreTriggerFocus.current = triggerRef.current === document.activeElement;
-    const uploaded = await startUpload(files, { storeSlug, productId });
-    setProgress(null);
-    if (!uploaded) {
-      router.refresh();
-      return;
-    }
-
-    const errors = uploaded.map((file) =>
-      file.serverData ? file.serverData.error : "not-saved",
-    );
-    if (errors.includes("too-many")) {
-      setError(
-        `A product can have up to ${maxImages} images, so some weren't added.`,
-      );
-    } else if (errors.includes("not-found")) {
-      setError("This product changed or was removed. Reload the page.");
-    } else if (errors.includes("not-saved")) {
-      setError("Some images didn't finish saving. Try adding them again.");
-    }
-    const addedIds = uploaded.flatMap((file) =>
-      file.serverData?.imageId ? [file.serverData.imageId] : [],
-    );
-    if (addedIds.length > 1) {
-      // Each file takes the next position as its upload finishes, which can differ from the order picked.
-      await attempt(() =>
-        placeUploadedImagesAction(storeSlug, productId, addedIds),
-      );
-    }
-    if (addedIds.length > 0) {
+    const result = await uploadImages(productId, files);
+    if (result.error) setError(result.error);
+    if (result.addedCount > 0) {
       setStatus(
-        addedIds.length === 1
+        result.addedCount === 1
           ? "Image added."
-          : `${addedIds.length} images added.`,
+          : `${result.addedCount} images added.`,
       );
     }
     router.refresh();
@@ -341,16 +382,7 @@ export function ProductImages({
           disabled={isUploading}
           announcement={() => null}
           onValueChange={(files) => void upload(files)}
-          onReject={(rejected) => {
-            setError(
-              rejected
-                .map(
-                  ({ file, reasons }) =>
-                    `${file.name} ${rejectionMessages[reasons[0] ?? ""] ?? "can't be added"}.`,
-                )
-                .join(" "),
-            );
-          }}
+          onReject={(rejected) => setError(describeRejectedImages(rejected))}
         >
           <FileInputDropzone>
             <ImageUpIcon

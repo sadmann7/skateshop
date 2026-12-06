@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { maxProductImages } from "@skateshop/db/catalog";
 import { ChevronLeftIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -39,6 +40,7 @@ export default async function NewProductPage({
         storeSlug={store.slug}
         productId={null}
         currency={store.currency}
+        maxImages={maxProductImages}
         productUrlPrefix={getStoreUrl(store.slug, host, getRootDomain())}
         initialValues={{
           status: "draft",
