@@ -18,11 +18,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
-import {
-  removeStoreCoverAction,
-  removeStoreLogoAction,
-  saveStoreAppearanceAction,
-} from "@/app/(platform)/(shell)/dashboard/[slug]/appearance/actions";
 import { getLanguageName } from "@/lib/format";
 import { getDirection, type Locale } from "@/lib/locales";
 import {
@@ -40,6 +35,12 @@ import {
   storeLogoTypes,
 } from "@/lib/store-branding";
 import { useUploadThing } from "@/lib/uploadthing";
+
+import {
+  removeStoreCoverAction,
+  removeStoreLogoAction,
+  saveStoreAppearanceAction,
+} from "./appearance-actions";
 
 export interface StoreAppearanceData {
   slug: string;
@@ -326,11 +327,15 @@ export function StoreAppearanceForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-2xl divide-y rounded-[14px] border bg-card"
+      className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
     >
-      <div className="flex flex-col gap-1 px-5 py-5 sm:px-6">
-        <h2 className="text-base leading-5 font-semibold">Appearance</h2>
-        <p className="text-sm text-muted-foreground">Shown on {displayHost}.</p>
+      <div className="px-5 py-4">
+        <h2 className="text-sm leading-[1.125rem] font-semibold text-foreground">
+          Appearance
+        </h2>
+        <p className="mt-0.5 text-[0.8125rem] leading-[1.125rem] text-muted-foreground">
+          Shown on {displayHost}.
+        </p>
       </div>
 
       <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">

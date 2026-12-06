@@ -25,7 +25,7 @@ export interface AppearanceSaveResult {
 }
 
 function revalidateStore(slug: string) {
-  revalidatePath(`/dashboard/${slug}/appearance`);
+  revalidatePath(`/dashboard/${slug}/settings`);
   revalidatePath(`/s/${slug}`, "layout");
 }
 
