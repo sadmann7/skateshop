@@ -125,9 +125,22 @@ export function ProductImages({
           : "This product changed or was removed. Reload the page.",
       );
     }
-    const added = uploaded.length - failed.length;
-    if (added > 0) {
-      setStatus(added === 1 ? "Image added." : `${added} images added.`);
+    const addedIds = uploaded.flatMap((file) =>
+      file.serverData.imageId ? [file.serverData.imageId] : [],
+    );
+    if (addedIds.length > 1) {
+      // Each file takes the next position as its upload finishes, which can differ from the order picked.
+      await reorderProductImagesAction(storeSlug, productId, [
+        ...images.map((image) => image.id),
+        ...addedIds,
+      ]);
+    }
+    if (addedIds.length > 0) {
+      setStatus(
+        addedIds.length === 1
+          ? "Image added."
+          : `${addedIds.length} images added.`,
+      );
     }
     router.refresh();
   }
