@@ -28,7 +28,7 @@
     "use-intl": "^4.15.1"
   },
   "devDependencies": {
-    "@skateshop/typescript-config": "workspace:*",
+    "@skateshop/config": "workspace:*",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24",
     "@types/react": "^19",

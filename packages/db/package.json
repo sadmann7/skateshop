@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
-    "@skateshop/typescript-config": "workspace:*",
+    "@skateshop/config": "workspace:*",
     "@types/node": "^24",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",

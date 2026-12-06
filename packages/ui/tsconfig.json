@@ -1,5 +1,5 @@
 {
-  "extends": "@skateshop/typescript-config/react-library.json",
+  "extends": "@skateshop/config/tsconfig.react-library.json",
   "compilerOptions": {
     "paths": {
       "@skateshop/ui/*": ["./src/*"]
