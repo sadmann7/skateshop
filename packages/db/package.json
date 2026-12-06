@@ -9,6 +9,7 @@
     "./checkout": "./src/checkout.ts",
     "./dashboard": "./src/dashboard.ts",
     "./orders": "./src/orders.ts",
+    "./overview": "./src/overview.ts",
     "./schema": "./src/schema/index.ts",
     "./storefront": "./src/storefront.ts",
     "./users": "./src/users.ts"
