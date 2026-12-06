@@ -6,4 +6,3 @@ export function getSiteUrl(rootDomain = process.env.ROOT_DOMAIN) {
 }
 
 export const demoStoreSlug = "kickflip";
-export const previewStoreSlugs = [demoStoreSlug, "rayo"];

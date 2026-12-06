@@ -5,8 +5,9 @@ import { after, before, describe, test } from "node:test";
 
 import {
   cancelOrder,
-  getCheckoutVariant,
   getOrderBySession,
+  listCheckoutVariants,
+  listPendingHold,
   markOrderPaid,
   reserveOrder,
 } from "./checkout.ts";
@@ -91,37 +92,49 @@ before(async () => {
     .where(eq(stores.slug, "rayo"));
 });
 
-describe("getCheckoutVariant", () => {
-  test("names the variant in the requested locale, falling back to the default", async () => {
+describe("listCheckoutVariants", () => {
+  test("names each variant in the requested locale, falling back to the default", async () => {
     const store = await storeBySlug("kickflip");
-    const [variant] = await storeVariants(store.id);
-    assert.ok(variant);
+    const [first, second] = await storeVariants(store.id);
+    assert.ok(first && second);
+    const ids = [second.id, first.id];
 
-    const english = await getCheckoutVariant(db, store, "en", variant.id);
-    const spanish = await getCheckoutVariant(db, store, "es", variant.id);
-    const french = await getCheckoutVariant(db, store, "fr", variant.id);
-    assert.ok(english && spanish && french);
-    assert.notEqual(spanish.productName, english.productName);
-    assert.equal(french.productName, english.productName);
+    const english = await listCheckoutVariants(db, store, "en", ids);
+    const spanish = await listCheckoutVariants(db, store, "es", ids);
+    const french = await listCheckoutVariants(db, store, "fr", ids);
+    assert.deepEqual(
+      english.map((variant) => variant.id),
+      ids,
+    );
+    assert.equal(spanish.length, 2);
+    assert.notEqual(spanish[0]?.productName, english[0]?.productName);
+    assert.notEqual(spanish[0]?.productSlug, english[0]?.productSlug);
+    assert.equal(french[0]?.productName, english[0]?.productName);
   });
 
-  test("won't sell another store's variant or a draft product", async () => {
+  test("leaves out another store's variant and a draft product's", async () => {
     const kickflip = await storeBySlug("kickflip");
     const rayo = await storeBySlug("rayo");
+    const [kickflipVariant] = await storeVariants(kickflip.id);
     const [rayoVariant] = await storeVariants(rayo.id);
-    assert.ok(rayoVariant);
-    assert.equal(
-      await getCheckoutVariant(db, kickflip, "en", rayoVariant.id),
-      undefined,
+    assert.ok(kickflipVariant && rayoVariant);
+
+    const mixed = await listCheckoutVariants(db, kickflip, "en", [
+      rayoVariant.id,
+      kickflipVariant.id,
+    ]);
+    assert.deepEqual(
+      mixed.map((variant) => variant.id),
+      [kickflipVariant.id],
     );
 
     await db
       .update(products)
       .set({ status: "draft" })
       .where(eq(products.id, rayoVariant.productId));
-    assert.equal(
-      await getCheckoutVariant(db, rayo, "en", rayoVariant.id),
-      undefined,
+    assert.deepEqual(
+      await listCheckoutVariants(db, rayo, "en", [rayoVariant.id]),
+      [],
     );
     await db
       .update(products)
@@ -164,6 +177,52 @@ describe("reserveOrder", () => {
     );
     assert.equal(await inventoryOf(inStock.id), inStock.inventory);
     assert.equal(await getOrderBySession(db, store.id, "cs_short"), undefined);
+  });
+
+  test("holds several variants in one order", async () => {
+    const store = await storeBySlug("kickflip");
+    const [, first, second] = (await storeVariants(store.id)).filter(
+      (variant) => variant.inventory >= 2,
+    );
+    assert.ok(first && second);
+
+    assert.equal(
+      await reserve(store.id, "cs_cart", [
+        item(second.id, 2),
+        item(first.id, 1),
+      ]),
+      true,
+    );
+    assert.equal(await inventoryOf(first.id), first.inventory - 1);
+    assert.equal(await inventoryOf(second.id), second.inventory - 2);
+    const order = await getOrderBySession(db, store.id, "cs_cart");
+    assert.equal(order?.items.length, 2);
+    assert.equal(order?.total, 18000);
+
+    assert.equal(await cancelOrder(db, "acct_kickflip", "cs_cart"), true);
+    assert.equal(await cancelOrder(db, "acct_kickflip", "cs_cart"), false);
+    assert.equal(await inventoryOf(first.id), first.inventory);
+    assert.equal(await inventoryOf(second.id), second.inventory);
+  });
+
+  test("lets only one of two checkouts take the last unit", async () => {
+    const store = await storeBySlug("kickflip");
+    const variant = (await storeVariants(store.id)).find(
+      (candidate) => candidate.inventory > 0,
+    );
+    assert.ok(variant);
+    const stock = variant.inventory;
+
+    const results = await Promise.all([
+      reserve(store.id, "cs_race_a", [item(variant.id, stock)]),
+      reserve(store.id, "cs_race_b", [item(variant.id, stock)]),
+    ]);
+    assert.equal(results.filter(Boolean).length, 1);
+    assert.equal(await inventoryOf(variant.id), 0);
+
+    const winner = results[0] ? "cs_race_a" : "cs_race_b";
+    await cancelOrder(db, "acct_kickflip", winner);
+    assert.equal(await inventoryOf(variant.id), stock);
   });
 
   test("won't hold another store's stock", async () => {
@@ -239,6 +298,34 @@ describe("cancelOrder", () => {
       .from(orders)
       .where(eq(orders.stripeCheckoutSessionId, "cs_paid_then_expired"));
     assert.equal(order?.status, "paid");
+  });
+});
+
+describe("listPendingHold", () => {
+  test("lists only a pending order's stock, in its own store", async () => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+    const variant = (await storeVariants(kickflip.id)).at(-1);
+    assert.ok(variant);
+    await reserve(kickflip.id, "cs_held", [item(variant.id, 2)]);
+    const order = await getOrderBySession(db, kickflip.id, "cs_held");
+    assert.ok(order);
+    const checkout = { orderId: order.id, sessionId: "cs_held" };
+
+    assert.deepEqual(await listPendingHold(db, kickflip.id, checkout), [
+      { variantId: variant.id, quantity: 2 },
+    ]);
+    assert.deepEqual(await listPendingHold(db, rayo.id, checkout), []);
+    assert.deepEqual(
+      await listPendingHold(db, kickflip.id, {
+        orderId: randomUUID(),
+        sessionId: "cs_held",
+      }),
+      [],
+    );
+
+    await markOrderPaid(db, "acct_kickflip", payment("cs_held"));
+    assert.deepEqual(await listPendingHold(db, kickflip.id, checkout), []);
   });
 });
 

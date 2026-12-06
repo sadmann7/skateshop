@@ -4,8 +4,7 @@
     "from": "Desde {price}",
     "soldOut": "Agotado",
     "empty": "Todavía no hay productos.",
-    "variants": "Opciones",
-    "buy": "Comprar"
+    "variants": "Opciones"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",
@@ -27,5 +26,27 @@
       "title": "Este pago caducó",
       "body": "No se hizo ningún cargo. Los productos vuelven a estar disponibles si quieres intentarlo de nuevo."
     }
+  },
+  "cart": {
+    "label": "Carrito",
+    "add": "Añadir al carrito",
+    "added": "Añadido a tu carrito.",
+    "view": "Ver carrito",
+    "title": "Tu carrito",
+    "empty": "Tu carrito está vacío.",
+    "keepShopping": "Seguir comprando",
+    "quantity": "Cantidad",
+    "decrease": "Reducir cantidad",
+    "increase": "Aumentar cantidad",
+    "remove": "Quitar",
+    "onlyLeft": "Solo quedan {count}",
+    "soldOut": "Agotado",
+    "subtotal": "Subtotal",
+    "checkout": "Pagar",
+    "secure": "Pago seguro con Stripe. Sin necesidad de cuenta.",
+    "limit": "Tu carrito ya tiene todas las existencias.",
+    "full": "Tu carrito está lleno. Paga o quita algo primero.",
+    "changed": "Algo de tu carrito se acaba de agotar. Revisa las cantidades e inténtalo de nuevo.",
+    "emptyError": "Tu carrito está vacío."
   }
 }
