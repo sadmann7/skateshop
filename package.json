@@ -18,6 +18,7 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "pnpm -F @skateshop/db db:migrate",
+    "db:reset": "pnpm -F @skateshop/db db:reset",
     "db:seed": "pnpm -F @skateshop/db db:seed",
     "db:studio": "pnpm -F @skateshop/db db:studio",
     "users:sync": "pnpm -F web users:sync",

@@ -16,9 +16,19 @@ const uploadthingAppId = getUploadthingAppId();
 const nextConfig: NextConfig = {
   transpilePackages: ["@skateshop/db", "@skateshop/ui"],
   images: {
-    remotePatterns: uploadthingAppId
-      ? [new URL(`https://${uploadthingAppId}.ufs.sh/f/**`)]
-      : [],
+    remotePatterns: [
+      ...(uploadthingAppId
+        ? [new URL(`https://${uploadthingAppId}.ufs.sh/f/**`)]
+        : []),
+      // The demo stores from `pnpm db:seed` use these images.
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/photo-*",
+        search: "?w=1600&q=80",
+      },
+      new URL("https://upload.wikimedia.org/wikipedia/commons/**"),
+    ],
   },
 };
 
