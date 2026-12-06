@@ -4,7 +4,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ui:add": "shadcn add"
   },
   "dependencies": {
     "@tanstack/react-table": "^9.3.1",
