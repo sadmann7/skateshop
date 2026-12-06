@@ -14,6 +14,14 @@ const pillStyles: Record<OrderStatus, string> = {
   refunded: "bg-muted text-muted-foreground",
 };
 
+const dotStyles: Record<OrderStatus, string> = {
+  pending: "bg-warning",
+  paid: "bg-success",
+  fulfilled: "bg-success",
+  canceled: "bg-muted-foreground",
+  refunded: "bg-muted-foreground",
+};
+
 export function OrderStatusPill({
   status,
   className,
@@ -29,6 +37,18 @@ export function OrderStatusPill({
         className,
       )}
     >
+      {getOrderStatusLabel(status)}
+    </span>
+  );
+}
+
+export function OrderStatusDot({ status }: { status: OrderStatus }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground">
+      <span
+        aria-hidden="true"
+        className={cn("size-1.5 shrink-0 rounded-full", dotStyles[status])}
+      />
       {getOrderStatusLabel(status)}
     </span>
   );
