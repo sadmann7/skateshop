@@ -1,7 +1,12 @@
 import { relations } from "drizzle-orm";
 
 import { orderItems, orders } from "./orders.ts";
-import { products, productTranslations, variants } from "./products.ts";
+import {
+  productImages,
+  products,
+  productTranslations,
+  variants,
+} from "./products.ts";
 import { stores } from "./stores.ts";
 import { users } from "./users.ts";
 
@@ -19,6 +24,7 @@ export const productsRelations = relations(products, ({ one, many }) => ({
   store: one(stores, { fields: [products.storeId], references: [stores.id] }),
   translations: many(productTranslations),
   variants: many(variants),
+  images: many(productImages),
 }));
 
 export const productTranslationsRelations = relations(
@@ -34,6 +40,13 @@ export const productTranslationsRelations = relations(
 export const variantsRelations = relations(variants, ({ one }) => ({
   product: one(products, {
     fields: [variants.productId],
+    references: [products.id],
+  }),
+}));
+
+export const productImagesRelations = relations(productImages, ({ one }) => ({
+  product: one(products, {
+    fields: [productImages.productId],
     references: [products.id],
   }),
 }));

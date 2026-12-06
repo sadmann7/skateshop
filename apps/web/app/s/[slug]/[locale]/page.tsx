@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { listStoreProducts } from "@skateshop/db/storefront";
+import { ImageIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
@@ -69,26 +71,44 @@ export default async function StorePage({ params }: StorePageProps) {
               <li key={product.id}>
                 <Link
                   href={storefront.href(productPath(product.slug))}
-                  className="group flex h-full min-h-36 flex-col justify-between gap-6 rounded-xl border bg-card p-5 transition-colors hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-40 sm:p-6"
+                  className="group flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
-                  <span className="text-xl leading-tight font-bold tracking-tight text-balance font-stretch-semi-expanded">
-                    {product.name}
-                  </span>
-                  {product.isSoldOut ? (
-                    <span className="self-start rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium text-muted-foreground">
-                      {t("store.soldOut")}
+                  <div className="relative flex aspect-square items-center justify-center overflow-hidden border-b bg-muted">
+                    {product.image ? (
+                      <Image
+                        src={product.image.url}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw"
+                        className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <ImageIcon
+                        aria-hidden="true"
+                        className="size-8 text-muted-foreground/40"
+                      />
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between gap-6 p-5 sm:p-6">
+                    <span className="text-xl leading-tight font-bold tracking-tight text-balance font-stretch-semi-expanded">
+                      {product.name}
                     </span>
-                  ) : (
-                    <span className="font-medium tabular-nums">
-                      {t("store.from", {
-                        price: formatPrice(
-                          product.price,
-                          store.currency,
-                          storefront.locale,
-                        ),
-                      })}
-                    </span>
-                  )}
+                    {product.isSoldOut ? (
+                      <span className="self-start rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium text-muted-foreground">
+                        {t("store.soldOut")}
+                      </span>
+                    ) : (
+                      <span className="font-medium tabular-nums">
+                        {t("store.from", {
+                          price: formatPrice(
+                            product.price,
+                            store.currency,
+                            storefront.locale,
+                          ),
+                        })}
+                      </span>
+                    )}
+                  </div>
                 </Link>
               </li>
             ))}

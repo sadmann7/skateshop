@@ -3,5 +3,6 @@ packages:
   - packages/*
 allowBuilds:
   esbuild: true
+  msgpackr-extract: false
   sharp: true
 minimumReleaseAge: 1440
