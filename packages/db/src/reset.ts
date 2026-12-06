@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-import { getDatabaseUrl } from "./env.ts";
+import { getUnpooledDatabaseUrl } from "./env.ts";
 import { createDb } from "./index.ts";
 import { isLocalDatabaseUrl } from "./local-database.ts";
 import { runSeed } from "./seed.ts";
 
-const url = getDatabaseUrl();
+const url = getUnpooledDatabaseUrl();
 if (!isLocalDatabaseUrl(url)) {
   throw new Error(
     "db:reset drops the whole skateshop schema, so it only runs against a local database.",

@@ -38,6 +38,6 @@ export function assertLocalDatabase(
     host = new URL(url).host || host;
   } catch {}
   throw new Error(
-    `${command} only runs against a local database, and DATABASE_URL points at ${host}. Pass ${allowRemoteFlag} if you mean to change that database.`,
+    `${command} only runs against a local database, and the database URL points at ${host}. Pass ${allowRemoteFlag} if you mean to change that database.`,
   );
 }

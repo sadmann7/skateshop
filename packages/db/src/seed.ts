@@ -1,6 +1,6 @@
 import { eq, inArray, or } from "drizzle-orm";
 
-import { getDatabaseUrl } from "./env.ts";
+import { getUnpooledDatabaseUrl } from "./env.ts";
 import { createDb, type Database } from "./index.ts";
 import { assertLocalDatabase } from "./local-database.ts";
 import {
@@ -281,7 +281,7 @@ export async function runSeed(db: Database) {
 }
 
 if (import.meta.main) {
-  const url = getDatabaseUrl();
+  const url = getUnpooledDatabaseUrl();
   assertLocalDatabase(url, "db:seed");
   const db = createDb(url);
   try {

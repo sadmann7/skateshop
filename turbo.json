@@ -8,7 +8,7 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": ["ROOT_DOMAIN", "UPLOADTHING_TOKEN", "VERCEL_ENV"],
-      "passThroughEnv": ["DATABASE_URL"],
+      "passThroughEnv": ["DATABASE_URL", "DATABASE_URL_UNPOOLED"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "lint": {
