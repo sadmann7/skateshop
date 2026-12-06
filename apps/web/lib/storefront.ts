@@ -25,7 +25,7 @@ export interface Storefront {
 
 export const placeholderStoreSlug = "_placeholder";
 
-async function loadStore(slug: string) {
+export async function loadStore(slug: string) {
   "use cache";
   cacheLife("days");
   cacheTag(cacheTags.storeSlug(slug));
