@@ -5,6 +5,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { notFound } from "next/navigation";
 
+import { CartProvider } from "@/components/cart-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
@@ -57,7 +58,9 @@ export default async function StoreLayout({
       )}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <CartProvider>{children}</CartProvider>
+        </ThemeProvider>
         <SpeedInsights />
       </body>
     </html>

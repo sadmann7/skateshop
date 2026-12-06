@@ -1,3 +1,5 @@
+import type Stripe from "stripe";
+
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
@@ -7,12 +9,16 @@ import {
   getCheckoutSessionParams,
   getPaymentIntentId,
   getShippingAddress,
+  getShippingCost,
   isGoneStripeError,
 } from "./checkout.ts";
 
 const now = new Date("2026-12-05T12:00:00Z");
 
-function params(locale: "en" | "es" | "ar") {
+function params(
+  locale: "en" | "es" | "ar",
+  shippingRates: { name: string; amount: number }[] = [],
+) {
   return getCheckoutSessionParams({
     orderId: "order_1",
     currency: "aed",
@@ -27,6 +33,7 @@ function params(locale: "en" | "es" | "ar") {
         quantity: 2,
       },
     ],
+    shippingRates,
     successUrl: "https://rayo.skateshop.dev/checkout",
     cancelUrl: "https://rayo.skateshop.dev/rayo-deck",
     now,
@@ -62,6 +69,22 @@ describe("getCheckoutSessionParams", () => {
     );
   });
 
+  test("offers the store's shipping rates in its currency, or none", () => {
+    assert.equal(params("en").shipping_options, undefined);
+    const options = params("en", [
+      { name: "Standard", amount: 2500 },
+      { name: "Express", amount: 6000 },
+    ]).shipping_options;
+    assert.deepEqual(
+      options?.map((option) => option.shipping_rate_data?.fixed_amount),
+      [
+        { amount: 2500, currency: "aed" },
+        { amount: 6000, currency: "aed" },
+      ],
+    );
+    assert.equal(options?.[1]?.shipping_rate_data?.display_name, "Express");
+  });
+
   test("lets Stripe pick a language it doesn't offer", () => {
     assert.equal(params("es").locale, "es");
     assert.equal(params("ar").locale, "auto");
@@ -86,6 +109,24 @@ describe("getCheckoutOutcome", () => {
       getCheckoutOutcome({ status: "expired", payment_status: "unpaid" }),
       "canceled",
     );
+  });
+});
+
+describe("getShippingCost", () => {
+  test("reads the chosen rate, or no shipping", () => {
+    assert.deepEqual(getShippingCost({ shipping_cost: null }), {
+      total: 0,
+      rateName: null,
+    });
+    const cost = getShippingCost({
+      shipping_cost: {
+        amount_subtotal: 2500,
+        amount_tax: 0,
+        amount_total: 2500,
+        shipping_rate: { display_name: "Standard" } as Stripe.ShippingRate,
+      },
+    });
+    assert.deepEqual(cost, { total: 2500, rateName: "Standard" });
   });
 });
 

@@ -7,6 +7,7 @@ export function StoreNav({ slug }: { slug: string }) {
   const pathname = usePathname();
   const links = [
     { href: `/dashboard/${slug}/products`, label: "Products" },
+    { href: `/dashboard/${slug}/shipping`, label: "Shipping" },
     { href: `/dashboard/${slug}/payments`, label: "Payments" },
   ];
 
