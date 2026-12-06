@@ -145,7 +145,9 @@ export function OgText({
   // Satori shapes Arabic letters inside each word but lays words out left-to-right, so row-reverse restores RTL reading order.
   const tokens = splitRtlTokens(text);
   const gap = Math.round(fontSize * 0.18);
-  const maxHeight = Math.ceil(fontSize * lineHeight * maxLines);
+  // IBM Plex Sans Arabic dots sit well below the baseline and the box clips them.
+  const arabicLineHeight = Math.max(lineHeight, 1.6);
+  const maxHeight = Math.ceil(fontSize * arabicLineHeight * maxLines);
   return (
     <div
       style={{
@@ -160,20 +162,20 @@ export function OgText({
         overflow: "hidden",
         fontFamily: ogFonts.arabic.family,
         fontSize,
-        lineHeight,
+        lineHeight: arabicLineHeight,
         fontWeight: 700,
       }}
     >
       {tokens.map((token, index) => {
         const next = tokens[index + 1];
         const isPunctuationBefore = Boolean(next && /^[.!؟،,:;]+$/.test(next));
+        // Satori already pads Arabic words, so only a Latin neighbour needs a gap.
+        const isArabicPair = hasArabicScript(token) && hasArabicScript(next);
+        const hasGap = next && !isPunctuationBefore && !isArabicPair;
         return (
           <span
             key={`${index}-${token}`}
-            style={{
-              marginLeft:
-                index < tokens.length - 1 && !isPunctuationBefore ? gap : 0,
-            }}
+            style={{ marginLeft: hasGap ? gap : 0 }}
           >
             {token}
           </span>
