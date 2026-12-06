@@ -1,0 +1,242 @@
+import type { Page } from "@playwright/test";
+
+import { createDb, getDatabaseUrl } from "@skateshop/db";
+import {
+  getCheckoutStore,
+  getOrderBySession,
+  listCheckoutVariants,
+} from "@skateshop/db/checkout";
+import {
+  claimStripeAccount,
+  setCanAcceptPayments,
+} from "@skateshop/db/dashboard";
+import { placeholderOwnerId, seed } from "@skateshop/db/seed";
+import {
+  addShippingRate,
+  listShippingRates,
+  removeShippingRate,
+} from "@skateshop/db/shipping";
+import { getStoreBySlug, getStoreProduct } from "@skateshop/db/storefront";
+import { Stripe } from "stripe";
+
+export function getE2ePort() {
+  return Number(process.env.E2E_PORT ?? "3100");
+}
+
+export function getStoreSubdomainUrl(slug: string, path = "") {
+  return `http://${slug}.localhost:${getE2ePort()}${path}`;
+}
+
+export function getPlatformUrl(path = "") {
+  return `http://localhost:${getE2ePort()}${path}`;
+}
+
+function createE2eDb() {
+  return createDb(getDatabaseUrl());
+}
+
+export function createE2eStripe() {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error("STRIPE_SECRET_KEY is not set.");
+  return new Stripe(key);
+}
+
+export async function findActiveConnectedAccount(
+  stripe: Stripe,
+  country: string,
+) {
+  const pinned = process.env.E2E_STRIPE_ACCOUNT_ID;
+  if (pinned) return pinned;
+
+  const expectedCountry = country.toUpperCase();
+  for await (const item of stripe.v2.core.accounts.list({ limit: 20 })) {
+    const account = await stripe.v2.core.accounts.retrieve(item.id, {
+      include: ["configuration.merchant", "identity"],
+    });
+    const isActive =
+      !account.closed &&
+      account.configuration?.merchant?.capabilities?.card_payments?.status ===
+        "active";
+    if (isActive && account.identity?.country === expectedCountry) {
+      return account.id;
+    }
+  }
+
+  throw new Error(
+    `No active ${expectedCountry} connected account found in the Stripe sandbox. Set E2E_STRIPE_ACCOUNT_ID or onboard a test account with card_payments active.`,
+  );
+}
+
+export async function seedConnectedDemoStores() {
+  const db = createE2eDb();
+  const stripe = createE2eStripe();
+  try {
+    await seed(db, placeholderOwnerId);
+
+    const store = await getStoreBySlug(db, "kickflip");
+    if (!store) throw new Error("Seeded kickflip store was not found.");
+
+    const checkoutStore = await getCheckoutStore(db, store.id);
+    if (!checkoutStore) throw new Error("Seeded checkout store was not found.");
+
+    const stripeAccountId = await findActiveConnectedAccount(
+      stripe,
+      checkoutStore.country,
+    );
+    await claimStripeAccount(db, store.id, stripeAccountId);
+    await setCanAcceptPayments(db, stripeAccountId, true);
+
+    const classicDeck = await getStoreProduct(db, store, "en", "classic-deck");
+    if (!classicDeck) throw new Error("Seeded classic-deck product not found.");
+
+    return {
+      storeId: store.id,
+      defaultLocale: store.defaultLocale,
+      stripeAccountId,
+      variants: classicDeck.variants,
+    };
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function setShippingRates(
+  slug: string,
+  rates: { name: string; amount: number }[],
+) {
+  const db = createE2eDb();
+  try {
+    const store = await getStoreBySlug(db, slug);
+    if (!store) throw new Error(`Store ${slug} not found.`);
+    for (const rate of await listShippingRates(db, store.id)) {
+      await removeShippingRate(db, store.id, rate.id);
+    }
+    for (const rate of rates) await addShippingRate(db, store.id, rate);
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getVariantInventory(
+  store: { id: string; defaultLocale: string },
+  variantId: string,
+) {
+  const db = createE2eDb();
+  try {
+    const [variant] = await listCheckoutVariants(
+      db,
+      store,
+      store.defaultLocale,
+      [variantId],
+    );
+    if (!variant) throw new Error(`Variant ${variantId} not found.`);
+    return variant.inventory;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getLatestOrderForStore(storeId: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      id: string;
+      status: string;
+      stripeAccountId: string;
+      stripeCheckoutSessionId: string;
+      stripePaymentIntentId: string | null;
+      paidAt: Date | null;
+    }>(
+      `select id, status, stripe_account_id as "stripeAccountId", stripe_checkout_session_id as "stripeCheckoutSessionId", stripe_payment_intent_id as "stripePaymentIntentId", paid_at as "paidAt"
+       from skateshop.orders
+       where store_id = $1
+       order by created_at desc
+       limit 1`,
+      [storeId],
+    );
+    return result.rows[0] ?? null;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getOrderDetails(storeId: string, sessionId: string) {
+  const db = createE2eDb();
+  try {
+    const summary = await getOrderBySession(db, storeId, sessionId);
+    const meta = await db.$client.query<{
+      stripePaymentIntentId: string | null;
+      paidAt: Date | null;
+    }>(
+      `select stripe_payment_intent_id as "stripePaymentIntentId", paid_at as "paidAt"
+       from skateshop.orders
+       where store_id = $1 and stripe_checkout_session_id = $2
+       limit 1`,
+      [storeId, sessionId],
+    );
+    const row = meta.rows[0];
+    if (!summary || !row) return null;
+    return { ...summary, ...row };
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getHreflangMap(page: Page) {
+  return page
+    .locator('head link[rel="alternate"][hreflang]')
+    .evaluateAll((links) =>
+      Object.fromEntries(
+        links.map((link) => [
+          link.getAttribute("hreflang") ?? "",
+          link.getAttribute("href") ?? "",
+        ]),
+      ),
+    );
+}
+
+export async function deliverSignedConnectWebhook(
+  stripe: Stripe,
+  options: {
+    accountId: string;
+    sessionId: string;
+    type: "checkout.session.completed" | "checkout.session.expired";
+  },
+) {
+  const secret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+  if (!secret) throw new Error("STRIPE_CONNECT_WEBHOOK_SECRET is not set.");
+
+  const payload = JSON.stringify({
+    id: `evt_e2e_${Date.now()}`,
+    object: "event",
+    api_version: "2026-03-25.dahlia",
+    created: Math.floor(Date.now() / 1000),
+    type: options.type,
+    account: options.accountId,
+    livemode: false,
+    data: {
+      object: {
+        id: options.sessionId,
+        object: "checkout.session",
+      },
+    },
+  });
+  const signature = stripe.webhooks.generateTestHeaderString({
+    payload,
+    secret,
+  });
+
+  const response = await fetch(getPlatformUrl("/api/webhooks/stripe/connect"), {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "stripe-signature": signature,
+    },
+    body: payload,
+  });
+  if (response.status !== 204) {
+    throw new Error(
+      `Webhook ${options.type} returned ${response.status}: ${await response.text()}`,
+    );
+  }
+}

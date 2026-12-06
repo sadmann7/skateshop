@@ -1,12 +1,24 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
+import { seedConnectedDemoStores, setShippingRates } from "./helpers";
+
 const store = "/s/kickflip";
+
+test.beforeAll(async () => {
+  await seedConnectedDemoStores();
+});
 
 async function addToCart(page: Page, product: string, variant: string) {
   await page.goto(`${store}/${product}`);
   await page.getByRole("radio", { name: variant }).check();
   await page.getByRole("button", { name: "Add to cart" }).click();
   await expect(page.getByRole("status")).toContainText("Added to your cart.");
+}
+
+function waitForSave(page: Page) {
+  return page.waitForResponse(
+    (response) => response.request().method() === "POST",
+  );
 }
 
 function cartLink(page: Page) {
@@ -34,16 +46,17 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
     "$129.97",
   );
 
-  await page.getByRole("button", { name: "Increase quantity" }).first().click();
+  await Promise.all([
+    waitForSave(page),
+    page.getByRole("button", { name: "Increase quantity" }).first().click(),
+  ]);
   await expect(deckQuantity).toHaveValue("3");
   await expect(cartLink(page)).toHaveAccessibleName("Cart 4");
-  await page
-    .getByRole("button", { name: "Remove Grip Tape, Standard" })
-    .click();
+  await Promise.all([
+    waitForSave(page),
+    page.getByRole("button", { name: "Remove Grip Tape, Standard" }).click(),
+  ]);
   await expect(page.getByRole("link", { name: "Grip Tape" })).toHaveCount(0);
-  await page.waitForResponse(
-    (response) => response.request().method() === "POST",
-  );
 
   await page.reload();
   await expect(deckQuantity).toHaveValue("3");
@@ -58,11 +71,6 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
 test("a buyer checks out a cart of several items in one Stripe Checkout Session", async ({
   page,
 }) => {
-  test.skip(
-    !process.env.E2E_STRIPE,
-    "Needs the kickflip store on a Stripe sandbox account that takes cards.",
-  );
-
   await addToCart(page, "classic-deck", '8.25"');
   await addToCart(page, "street-wheels-52mm", "99A");
   await addToCart(page, "street-wheels-52mm", "99A");
@@ -88,37 +96,32 @@ test("a buyer checks out a cart of several items in one Stripe Checkout Session"
 test("a buyer pays the store's shipping rate and sees it on the order", async ({
   page,
 }) => {
-  test.skip(
-    !process.env.E2E_STRIPE,
-    "Needs the kickflip store on a Stripe sandbox account that takes cards, with a Standard rate of $5.00.",
-  );
+  await setShippingRates("kickflip", [{ name: "Standard", amount: 500 }]);
+  try {
+    await addToCart(page, "grip-tape", "Standard");
+    await cartLink(page).click();
+    await expect(page.getByRole("region", { name: "Subtotal" })).toContainText(
+      "Shipping from $5.00 is added at checkout.",
+    );
+    await page.getByRole("button", { name: "Check out" }).click();
 
-  await addToCart(page, "grip-tape", "Standard");
-  await cartLink(page).click();
-  await expect(page.getByRole("region", { name: "Subtotal" })).toContainText(
-    "Shipping from $5.00 is added at checkout.",
-  );
-  await page.getByRole("button", { name: "Check out" }).click();
+    await page.waitForURL(/checkout\.stripe\.com/);
+    await payOnStripe(page);
 
-  await page.waitForURL(/checkout\.stripe\.com/);
-  await payOnStripe(page);
-
-  await page.waitForURL(/\/checkout\?session_id=/);
-  const summary = page.getByRole("region", { name: "Order summary" });
-  await expect(summary).toContainText("Shipping");
-  await expect(summary).toContainText("Standard");
-  await expect(summary).toContainText("$5.00");
-  await expect(summary).toContainText("$14.99");
+    await page.waitForURL(/\/checkout\?session_id=/);
+    const summary = page.getByRole("region", { name: "Order summary" });
+    await expect(summary).toContainText("Shipping");
+    await expect(summary).toContainText("Standard");
+    await expect(summary).toContainText("$5.00");
+    await expect(summary).toContainText("$14.99");
+  } finally {
+    await setShippingRates("kickflip", []);
+  }
 });
 
 test("a buyer who goes back from Stripe, by either back control, can check out again without being blocked by their own hold", async ({
   page,
 }) => {
-  test.skip(
-    !process.env.E2E_STRIPE,
-    "Needs the kickflip store on a Stripe sandbox account that takes cards.",
-  );
-
   await addToCart(page, "standard-trucks", "149");
   await cartLink(page).click();
   const quantity = page.getByRole("textbox", {
@@ -147,7 +150,9 @@ test("a buyer who goes back from Stripe, by either back control, can check out a
 
   await page.waitForURL(/\/cart\?checkout=canceled$/);
   await expect(quantity).toHaveValue(allOfThem);
-  await page.getByRole("button", { name: "Check out" }).click();
+  const checkOut = page.getByRole("button", { name: "Check out" });
+  await expect(checkOut).toBeInViewport();
+  await checkOut.click();
   await page.waitForURL(/checkout\.stripe\.com/);
 });
 
