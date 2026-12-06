@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getOwnerProduct } from "@skateshop/db/catalog";
+import { getOwnerProduct, maxProductImages } from "@skateshop/db/catalog";
 import { Button } from "@skateshop/ui/components/button";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -14,6 +14,7 @@ import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { setProductArchivedAction } from "../actions";
 import { ProductForm } from "../product-form";
+import { ProductImages } from "../product-images";
 
 export const metadata: Metadata = { title: "Edit product" };
 
@@ -73,6 +74,15 @@ export default async function EditProductPage({
         productId={product.id}
         currency={store.currency}
         productUrlPrefix={getStoreUrl(store.slug, host, getRootDomain())}
+        images={
+          <ProductImages
+            storeSlug={store.slug}
+            productId={product.id}
+            productName={product.name}
+            maxImages={maxProductImages}
+            images={product.images}
+          />
+        }
         initialValues={{
           status: product.status,
           name: product.name,
