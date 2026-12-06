@@ -1,8 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
+  "agentGuidance": true,
   "tasks": {
     "build": {
+      "description": "Builds the Next.js app for production, running the database migrations first on Vercel production deploys",
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": ["ROOT_DOMAIN", "UPLOADTHING_TOKEN", "VERCEL_ENV"],
@@ -10,30 +12,37 @@
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "lint": {
+      "description": "Runs any package's own lint script; `pnpm lint` lints the whole repo with oxlint",
       "dependsOn": ["^lint"]
     },
     "format": {
+      "description": "Runs any package's own format script; `pnpm format` formats the whole repo with oxfmt",
       "dependsOn": ["^format"]
     },
     "typecheck": {
+      "description": "Generates Next.js route types and type-checks each package",
       "dependsOn": ["^typecheck"]
     },
     "dev": {
+      "description": "Starts the Next.js dev server",
       "cache": false,
       "persistent": true,
       "passThroughEnv": ["PORT"]
     },
     "webhooks:clerk": {
+      "description": "Forwards Clerk webhooks to the local dev server",
       "cache": false,
       "persistent": true,
       "passThroughEnv": ["PORT"]
     },
     "webhooks:stripe": {
+      "description": "Forwards Stripe webhooks to the local dev server",
       "cache": false,
       "persistent": true,
       "passThroughEnv": ["PORT"]
     },
     "test": {
+      "description": "Runs the Node test suites in the app and the database package",
       "dependsOn": ["^test"]
     }
   }
