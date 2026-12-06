@@ -27,6 +27,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 ## Database
 
 - Change the schema in `packages/db/src/schema`, then run `pnpm db:generate` and commit the migration it writes. Never edit a migration that's already on `main`; add a new one.
+- Production deploys run the migrations before `next build`, through `db:deploy`, so don't run them against production by hand. A migration lands before the code that uses it and can stay applied if the build then fails, so a migration must keep the code already on `main` working: add first, drop in a later deploy.
 - Production shares its Postgres database with tablecn, so every table, enum and the migrations log live in the `skateshop` schema. Declare tables with `skateshop.table` and enums with `skateshop.enum` from `pg-schema.ts`, never `pgTable` or `pgEnum`, and pass `migrationsSchema: "skateshop"` to every `migrate` call.
 - A product that has been ordered is archived, never deleted: order items keep a reference to its variants.
 - Money is stored as integers in the currency's minor unit, never as floats or decimals.

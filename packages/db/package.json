@@ -12,6 +12,7 @@
     "./users": "./src/users.ts"
   },
   "scripts": {
+    "db:deploy": "node src/deploy.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../apps/web/.env.local src/migrate.ts",
     "db:seed": "node --env-file-if-exists=../../apps/web/.env.local src/seed.ts",
