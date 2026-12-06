@@ -1,0 +1,85 @@
+import type { ListStoreOrdersOptions, OrderStatus } from "@skateshop/db/orders";
+
+import {
+  createDataTableConfig,
+  type InferDataTableQuery,
+} from "@skateshop/ui/lib/data-table-config";
+import { parseFilterDate } from "@skateshop/ui/lib/data-table-utils";
+
+export const orderStatuses = [
+  "paid",
+  "pending",
+  "fulfilled",
+  "canceled",
+  "refunded",
+] as const satisfies readonly OrderStatus[];
+
+export const ordersTableConfig = createDataTableConfig({
+  columns: {
+    number: { enableSorting: false },
+    date: { variant: "date" },
+    buyer: {},
+    status: { variant: "select" },
+    total: {},
+  },
+  defaultSorting: [{ id: "date", desc: true }],
+  defaultPageSize: 20,
+});
+
+const dayMs = 24 * 60 * 60 * 1000;
+
+export function getOrdersListOptions(
+  query: InferDataTableQuery<typeof ordersTableConfig>,
+): ListStoreOrdersOptions {
+  const options: ListStoreOrdersOptions = {
+    page: query.page,
+    perPage: query.perPage,
+    sorting: query.sorting,
+    query: query.globalFilter,
+  };
+
+  for (const filter of query.filters) {
+    if (
+      filter.id === "status" &&
+      (filter.operator === "inArray" || filter.operator === "eq")
+    ) {
+      const values = Array.isArray(filter.value)
+        ? filter.value
+        : [filter.value];
+      options.statuses = orderStatuses.filter((status) =>
+        values.includes(status),
+      );
+    }
+    if (filter.id === "date") {
+      const range = getDateRange(filter.operator, filter.value);
+      if (range) Object.assign(options, range);
+    }
+  }
+
+  return options;
+}
+
+function getDateRange(operator: string, value: string | string[]) {
+  const [first, last] = Array.isArray(value) ? value : [value, value];
+  const start = getUtcDay(first);
+  const end = getUtcDay(last);
+  if (operator === "eq" && start !== undefined) {
+    return { from: new Date(start), to: new Date(start + dayMs) };
+  }
+  if (operator === "isBetween" && (start !== undefined || end !== undefined)) {
+    const from = start ?? end;
+    const to = end ?? start;
+    if (from === undefined || to === undefined) return undefined;
+    return {
+      from: new Date(Math.min(from, to)),
+      to: new Date(Math.max(from, to) + dayMs),
+    };
+  }
+  return undefined;
+}
+
+function getUtcDay(value: string | undefined) {
+  const date = parseFilterDate(value);
+  if (!date) return undefined;
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+}

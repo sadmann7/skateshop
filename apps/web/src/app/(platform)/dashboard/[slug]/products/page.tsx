@@ -1,46 +1,40 @@
 import type { Metadata } from "next";
 
 import { listOwnerProducts } from "@skateshop/db/catalog";
-import { Badge } from "@skateshop/ui/components/badge";
 import { Button } from "@skateshop/ui/components/button";
-import { cn } from "@skateshop/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 
 import { getDb } from "@/lib/db";
-import { formatPrice } from "@/lib/format";
 import { requireOwnerStore } from "@/lib/owner-store";
 
 import { PageHeader } from "../page-header";
+import { ProductsTable } from "./products-table";
+import {
+  getProductsListOptions,
+  productsTableConfig,
+} from "./products-table-config";
 
 export const metadata: Metadata = { title: "Products" };
 
-const statusLabels = {
-  active: "Active",
-  draft: "Draft",
-  archived: "Archived",
-} as const;
-
 export default async function ProductsPage({
   params,
+  searchParams,
 }: PageProps<"/dashboard/[slug]/products">) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
-  const products = await listOwnerProducts(
+  const query = productsTableConfig.parse(await searchParams);
+  const result = await listOwnerProducts(
     getDb(),
     store.id,
-    store.defaultLocale,
+    getProductsListOptions(query, store.defaultLocale),
+  );
+  const productCount = Object.values(result.statusCounts).reduce(
+    (total, count) => total + count,
+    0,
   );
 
-  function formatRange(min: number | null, max: number | null) {
-    if (min === null || max === null) return "No variants";
-    const low = formatPrice(min, store.currency, "en");
-    return min === max
-      ? low
-      : `${low} – ${formatPrice(max, store.currency, "en")}`;
-  }
-
-  if (products.length === 0) {
+  if (productCount === 0) {
     return (
       <main className="flex flex-col gap-6 md:gap-8">
         <PageHeader
@@ -81,7 +75,7 @@ export default async function ProductsPage({
       <PageHeader
         title="Products"
         description={
-          products.length === 1 ? "1 product" : `${products.length} products`
+          productCount === 1 ? "1 product" : `${productCount} products`
         }
         actions={
           <Button
@@ -92,75 +86,7 @@ export default async function ProductsPage({
           </Button>
         }
       />
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/50 text-start text-muted-foreground">
-            <tr>
-              <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                Product
-              </th>
-              <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                Status
-              </th>
-              <th
-                scope="col"
-                className="hidden px-4 py-2.5 text-end font-medium sm:table-cell"
-              >
-                Price
-              </th>
-              <th scope="col" className="px-4 py-2.5 text-end font-medium">
-                Stock
-              </th>
-              <th
-                scope="col"
-                className="hidden px-4 py-2.5 text-end font-medium md:table-cell"
-              >
-                Variants
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {products.map((product) => (
-              <tr
-                key={product.id}
-                className="relative transition-colors hover:bg-muted/50"
-              >
-                <td className="w-full max-w-0 px-4 py-3.5">
-                  <Link
-                    href={`/dashboard/${slug}/products/${product.id}`}
-                    className="block truncate font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
-                  >
-                    {product.name ?? "Untitled product"}
-                  </Link>
-                </td>
-                <td className="px-4 py-3.5">
-                  <Badge
-                    variant={
-                      product.status === "active" ? "secondary" : "outline"
-                    }
-                  >
-                    {statusLabels[product.status]}
-                  </Badge>
-                </td>
-                <td className="hidden px-4 py-3.5 text-end whitespace-nowrap tabular-nums sm:table-cell">
-                  {formatRange(product.minPrice, product.maxPrice)}
-                </td>
-                <td
-                  className={cn(
-                    "px-4 py-3.5 text-end tabular-nums",
-                    product.inventory === 0 && "text-destructive",
-                  )}
-                >
-                  {product.inventory}
-                </td>
-                <td className="hidden px-4 py-3.5 text-end text-muted-foreground tabular-nums md:table-cell">
-                  {product.variantCount}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ProductsTable slug={slug} currency={store.currency} result={result} />
     </main>
   );
 }

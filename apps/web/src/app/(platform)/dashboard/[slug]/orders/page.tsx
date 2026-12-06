@@ -2,69 +2,32 @@ import type { Metadata } from "next";
 
 import { listStoreOrders } from "@skateshop/db/orders";
 import { Button } from "@skateshop/ui/components/button";
-import { cn } from "@skateshop/ui/lib/utils";
 import { ReceiptIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
-import {
-  formatOrderNumber,
-  type OrderStatusFilter,
-  parseOrderStatusFilter,
-} from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { PageHeader } from "../page-header";
 import { CopyStoreLinkButton } from "./copy-store-link-button";
-import { OrderDate } from "./order-date";
-import { OrderStatusPill } from "./order-status-pill";
-import { OrdersToolbar } from "./orders-toolbar";
+import { OrdersTable } from "./orders-table";
+import { getOrdersListOptions, ordersTableConfig } from "./orders-table-config";
 
 export const metadata: Metadata = { title: "Orders" };
-
-function buildPageHref(
-  slug: string,
-  status: OrderStatusFilter,
-  query: string,
-  page: number,
-) {
-  const params = new URLSearchParams();
-  if (status !== "all") params.set("status", status);
-  if (query) params.set("q", query);
-  if (page > 1) params.set("page", String(page));
-  const search = params.toString();
-  return `/dashboard/${slug}/orders${search ? `?${search}` : ""}`;
-}
 
 export default async function OrdersPage({
   params,
   searchParams,
 }: PageProps<"/dashboard/[slug]/orders">) {
   const { slug } = await params;
-  const resolvedSearch = await searchParams;
   const store = await requireOwnerStore(slug);
-
-  const statusFilter = parseOrderStatusFilter(resolvedSearch.status);
-  const rawQuery = Array.isArray(resolvedSearch.q)
-    ? (resolvedSearch.q[0] ?? "")
-    : (resolvedSearch.q ?? "");
-  const query = rawQuery.trim();
-  const rawPage = Array.isArray(resolvedSearch.page)
-    ? resolvedSearch.page[0]
-    : resolvedSearch.page;
-  const parsedPage = Number.parseInt(rawPage ?? "1", 10);
-  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const query = ordersTableConfig.parse(await searchParams);
 
   const [result, requestHeaders] = await Promise.all([
-    listStoreOrders(getDb(), store.id, {
-      status: statusFilter === "all" ? undefined : statusFilter,
-      query,
-      page,
-      pageSize: 20,
-    }),
+    listStoreOrders(getDb(), store.id, getOrdersListOptions(query)),
     headers(),
   ]);
 
@@ -131,13 +94,6 @@ export default async function OrdersPage({
     );
   }
 
-  const now = new Date();
-  const start =
-    result.filteredTotal === 0 ? 0 : (result.page - 1) * result.pageSize + 1;
-  const end = Math.min(result.page * result.pageSize, result.filteredTotal);
-  const hasPrevious = result.page > 1;
-  const hasNext = end < result.filteredTotal;
-
   return (
     <main className="flex flex-col gap-4 md:gap-6">
       <PageHeader
@@ -152,241 +108,7 @@ export default async function OrdersPage({
           </span>
         }
       />
-
-      <OrdersToolbar
-        slug={store.slug}
-        status={statusFilter}
-        query={query}
-        counts={result.counts}
-      />
-
-      {result.orders.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 border-t border-border py-10">
-          <p className="text-sm text-muted-foreground">
-            No orders match this filter.
-          </p>
-          <Button
-            size="sm"
-            variant="outline"
-            render={<Link href={`/dashboard/${store.slug}/orders`} />}
-          >
-            Clear filters
-          </Button>
-        </div>
-      ) : (
-        <>
-          <div className="hidden md:block">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="h-9 border-b border-border text-start text-[0.8125rem] leading-4 text-muted-foreground">
-                  <th scope="col" className="w-28 pe-3 text-start font-normal">
-                    Order
-                  </th>
-                  <th scope="col" className="w-36 pe-3 text-start font-normal">
-                    Date
-                  </th>
-                  <th scope="col" className="pe-3 text-start font-normal">
-                    Customer
-                  </th>
-                  <th scope="col" className="w-28 pe-3 text-start font-normal">
-                    Items
-                  </th>
-                  <th scope="col" className="w-28 pe-3 text-start font-normal">
-                    Status
-                  </th>
-                  <th scope="col" className="w-28 text-end font-normal">
-                    Total
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.orders.map((order) => {
-                  const isCanceled = order.status === "canceled";
-                  const customerLabel = order.email ?? "No email";
-
-                  return (
-                    <tr
-                      key={order.id}
-                      className="relative h-12 border-b border-border transition-colors hover:bg-muted/60"
-                    >
-                      <td className="pe-3 font-mono text-[0.8125rem] leading-4 font-medium whitespace-nowrap">
-                        <Link
-                          href={`/dashboard/${store.slug}/orders/${order.id}`}
-                          className={cn(
-                            "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset",
-                            isCanceled
-                              ? "text-muted-foreground"
-                              : "text-foreground",
-                          )}
-                        >
-                          {formatOrderNumber(order.id)}
-                        </Link>
-                      </td>
-                      <td className="pe-3 whitespace-nowrap text-muted-foreground">
-                        <OrderDate
-                          date={order.paidAt ?? order.createdAt}
-                          now={now}
-                        />
-                      </td>
-                      <td
-                        className={cn(
-                          "max-w-0 truncate pe-3",
-                          isCanceled || !order.email
-                            ? "text-muted-foreground"
-                            : "text-foreground",
-                        )}
-                      >
-                        {customerLabel}
-                      </td>
-                      <td
-                        className={cn(
-                          "pe-3 whitespace-nowrap",
-                          isCanceled
-                            ? "text-muted-foreground"
-                            : "text-foreground",
-                        )}
-                      >
-                        {order.itemCount === 1
-                          ? "1 item"
-                          : `${order.itemCount} items`}
-                      </td>
-                      <td className="pe-3">
-                        <OrderStatusPill status={order.status} />
-                      </td>
-                      <td
-                        className={cn(
-                          "text-end font-mono text-[0.8125rem] leading-4 whitespace-nowrap tabular-nums",
-                          isCanceled
-                            ? "text-muted-foreground"
-                            : "text-foreground",
-                        )}
-                      >
-                        {formatPrice(order.total, order.currency, "en")}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <ul className="flex flex-col md:hidden">
-            {result.orders.map((order) => {
-              const isCanceled = order.status === "canceled";
-              const metaLeft = order.email ?? "No email";
-
-              return (
-                <li
-                  key={order.id}
-                  className="relative border-b border-border py-3"
-                >
-                  <Link
-                    href={`/dashboard/${store.slug}/orders/${order.id}`}
-                    className="flex flex-col gap-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span
-                        className={cn(
-                          "font-mono text-sm leading-4.5 font-medium",
-                          isCanceled
-                            ? "text-muted-foreground"
-                            : "text-foreground",
-                        )}
-                      >
-                        {formatOrderNumber(order.id)}
-                      </span>
-                      <span
-                        className={cn(
-                          "font-mono text-sm leading-4.5 tabular-nums",
-                          isCanceled
-                            ? "text-muted-foreground"
-                            : "text-foreground",
-                        )}
-                      >
-                        {formatPrice(order.total, order.currency, "en")}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="min-w-0 truncate text-[0.8125rem] leading-4 text-muted-foreground">
-                        {metaLeft} ·{" "}
-                        <OrderDate
-                          date={order.paidAt ?? order.createdAt}
-                          now={now}
-                        />
-                      </span>
-                      <OrderStatusPill status={order.status} />
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="flex items-center justify-between gap-4 pt-2">
-            <p className="text-[0.8125rem] leading-4 text-muted-foreground">
-              Showing {start}–{end} of {result.filteredTotal}
-            </p>
-            <div className="flex items-center gap-2">
-              {hasPrevious ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2.5 text-[0.8125rem]"
-                  render={
-                    <Link
-                      href={buildPageHref(
-                        store.slug,
-                        statusFilter,
-                        query,
-                        result.page - 1,
-                      )}
-                    />
-                  }
-                >
-                  Previous
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled
-                  className="h-7 px-2.5 text-[0.8125rem]"
-                >
-                  Previous
-                </Button>
-              )}
-              {hasNext ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2.5 text-[0.8125rem]"
-                  render={
-                    <Link
-                      href={buildPageHref(
-                        store.slug,
-                        statusFilter,
-                        query,
-                        result.page + 1,
-                      )}
-                    />
-                  }
-                >
-                  Next
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled
-                  className="h-7 px-2.5 text-[0.8125rem]"
-                >
-                  Next
-                </Button>
-              )}
-            </div>
-          </div>
-        </>
-      )}
+      <OrdersTable slug={store.slug} result={result} />
     </main>
   );
 }
