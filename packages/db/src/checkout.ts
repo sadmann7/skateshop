@@ -89,7 +89,7 @@ export interface CheckoutItem {
   quantity: number;
 }
 
-/** Holds stock for each item and records a pending order, or returns false and holds nothing when an item is short. */
+/** Holds stock for each item and records a pending order, or returns false and holds nothing when an item is short or the store is archived. */
 export async function reserveOrder(
   db: Database,
   order: {
@@ -109,6 +109,13 @@ export async function reserveOrder(
 
   return db
     .transaction(async (tx) => {
+      const [store] = await tx
+        .select({ id: stores.id })
+        .from(stores)
+        .where(and(eq(stores.id, order.storeId), isNull(stores.archivedAt)))
+        .for("share");
+      if (!store) tx.rollback();
+
       for (const item of order.items) {
         const held = await tx
           .update(variants)

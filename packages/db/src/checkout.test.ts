@@ -312,6 +312,34 @@ describe("archived store checkout", () => {
     assert.equal(await getCheckoutStore(db, store.id), undefined);
   });
 
+  test("refuses to reserve stock once a store is archived", async (t) => {
+    const store = await storeBySlug("rayo");
+    const variant = (await storeVariants(store.id)).at(-1);
+    assert.ok(variant);
+    const before = await inventoryOf(variant.id);
+    await db
+      .update(stores)
+      .set({ archivedAt: new Date() })
+      .where(eq(stores.id, store.id));
+    t.after(async () => {
+      await db
+        .update(stores)
+        .set({ archivedAt: null })
+        .where(eq(stores.id, store.id));
+    });
+
+    assert.equal(
+      await reserve(store.id, "cs_after_archive", [item(variant.id, 1)]),
+      false,
+    );
+    assert.equal(await inventoryOf(variant.id), before);
+    assert.ok(
+      !(await listPendingCheckouts(db, store.id)).some(
+        (checkout) => checkout.sessionId === "cs_after_archive",
+      ),
+    );
+  });
+
   test("falls back to any saved translation when the default locale has none", async () => {
     const store = await storeBySlug("kickflip");
     const [variant] = await storeVariants(store.id);
