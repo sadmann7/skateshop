@@ -2,7 +2,12 @@ import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
-import { products, productTranslations, variants } from "./schema/index.ts";
+import {
+  productImages,
+  products,
+  productTranslations,
+  variants,
+} from "./schema/index.ts";
 import {
   getStoreBySlug,
   getStoreProduct,
@@ -129,6 +134,58 @@ describe("listStoreProducts", () => {
     );
     assert.ok(slugs.includes("bushings"));
     assert.ok(!slugs.includes("tabla-secreta"));
+  });
+});
+
+describe("product images on the storefront", () => {
+  test("lists a product with its first image, and one without with none", async (t) => {
+    const store = await storeBySlug("kickflip");
+    const deck = await getStoreProduct(db, store, "en", "classic-deck");
+    assert.ok(deck);
+    await db.insert(productImages).values([
+      {
+        productId: deck.id,
+        storeId: store.id,
+        key: "deck-side",
+        url: "https://app.ufs.sh/f/deck-side",
+        position: 1,
+      },
+      {
+        productId: deck.id,
+        storeId: store.id,
+        key: "deck-top",
+        url: "https://app.ufs.sh/f/deck-top",
+        alt: "Top of the deck",
+        position: 0,
+        width: 800,
+        height: 1200,
+      },
+    ]);
+    t.after(async () => {
+      await db
+        .delete(productImages)
+        .where(eq(productImages.productId, deck.id));
+    });
+
+    const list = await listStoreProducts(db, store, "en");
+    const listed = list.find((product) => product.id === deck.id);
+    assert.deepEqual(listed?.image, {
+      id: listed?.image?.id,
+      url: "https://app.ufs.sh/f/deck-top",
+      alt: "Top of the deck",
+      width: 800,
+      height: 1200,
+    });
+    assert.equal(
+      list.find((product) => product.slug === "grip-tape")?.image,
+      null,
+    );
+
+    const product = await getStoreProduct(db, store, "en", "classic-deck");
+    assert.deepEqual(
+      product?.images.map((image) => image.url),
+      ["https://app.ufs.sh/f/deck-top", "https://app.ufs.sh/f/deck-side"],
+    );
   });
 });
 
