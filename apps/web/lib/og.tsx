@@ -65,20 +65,24 @@ export const ogFonts = {
   },
 } satisfies Record<string, GoogleFont>;
 
+const fontTimeout = 3000;
+
 async function loadGoogleFont(font: GoogleFont, text: string) {
   const query = new URLSearchParams({
     family: `${font.family}:${font.axes}`,
     text,
   });
-  const css = await fetch(`https://fonts.googleapis.com/css2?${query}`).then(
-    (response) => (response.ok ? response.text() : ""),
-  );
+  const css = await fetch(`https://fonts.googleapis.com/css2?${query}`, {
+    signal: AbortSignal.timeout(fontTimeout),
+  }).then((response) => (response.ok ? response.text() : ""));
   const src = /src: url\(([^)]+)\) format\('(?:opentype|truetype)'\)/.exec(
     css,
   )?.[1];
   if (!src) return null;
 
-  const response = await fetch(src);
+  const response = await fetch(src, {
+    signal: AbortSignal.timeout(fontTimeout),
+  });
   if (!response.ok) return null;
   return {
     name: font.family,
@@ -95,10 +99,11 @@ export async function loadOgFonts(fonts: [GoogleFont, string][]) {
   return loaded.filter((font) => font !== null);
 }
 
-const arabicPattern = /\p{Script=Arabic}/u;
+const rtlPattern =
+  /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u;
 
 export function canDrawText(text: string | null | undefined): text is string {
-  return Boolean(text?.trim()) && !arabicPattern.test(text ?? "");
+  return Boolean(text?.trim()) && !rtlPattern.test(text ?? "");
 }
 
 export function loadStoreOgFonts(text: string, monoText?: string) {
@@ -109,7 +114,8 @@ export function loadStoreOgFonts(text: string, monoText?: string) {
 }
 
 export const storeImageHeaders = {
-  "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+  "cache-control":
+    "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
 };
 
 export function getStoreInitial(store: { name: string; slug: string }) {
