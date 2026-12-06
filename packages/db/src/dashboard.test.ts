@@ -4,9 +4,11 @@ import { after, describe, test } from "node:test";
 
 import {
   claimStripeAccount,
+  countOwnerStores,
   createStore,
   getOwnerStore,
   listOwnerStores,
+  maxStoresPerOwner,
   setCanAcceptPayments,
 } from "./dashboard.ts";
 import { stores } from "./schema/index.ts";
@@ -110,11 +112,11 @@ describe("createStore", () => {
   };
 
   test("creates the store and the owner's user row", async () => {
-    const slug = await createStore(db, {
+    const result = await createStore(db, {
       ...newStore,
       ownerId: "user_new_owner",
     });
-    assert.equal(slug, "ollie");
+    assert.deepEqual(result, { slug: "ollie" });
 
     const store = await getOwnerStore(db, "user_new_owner", "ollie");
     assert.equal(store?.name, "Ollie Supply");
@@ -122,16 +124,36 @@ describe("createStore", () => {
     assert.equal(store?.canAcceptPayments, false);
   });
 
-  test("returns null when another store has the slug", async () => {
-    const slug = await createStore(db, {
+  test("refuses a slug another store has", async () => {
+    const result = await createStore(db, {
       ...newStore,
       name: "Another Ollie",
       ownerId: "user_other_owner",
     });
-    assert.equal(slug, null);
+    assert.deepEqual(result, { error: "slug-taken" });
     assert.equal(
       await getOwnerStore(db, "user_other_owner", "ollie"),
       undefined,
     );
+  });
+
+  test("stops an owner at the store limit", async () => {
+    const ownerId = "user_busy_owner";
+    for (let index = 0; index < maxStoresPerOwner; index++) {
+      const result = await createStore(db, {
+        ...newStore,
+        slug: `busy-${index}`,
+        ownerId,
+      });
+      assert.deepEqual(result, { slug: `busy-${index}` });
+    }
+
+    const result = await createStore(db, {
+      ...newStore,
+      slug: "busy-extra",
+      ownerId,
+    });
+    assert.deepEqual(result, { error: "store-limit" });
+    assert.equal(await countOwnerStores(db, ownerId), maxStoresPerOwner);
   });
 });
