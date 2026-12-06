@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 
-import { getDatabaseUrl } from "./env.ts";
+import { getUnpooledDatabaseUrl } from "./env.ts";
 import { createDb, type Database } from "./index.ts";
 import {
   orders,
@@ -80,7 +80,7 @@ export async function seed(db: Database, ownerId: string) {
 }
 
 if (import.meta.main) {
-  const db = createDb(getDatabaseUrl());
+  const db = createDb(getUnpooledDatabaseUrl());
   try {
     await seed(db, process.env.SEED_OWNER_ID || placeholderOwnerId);
     console.log(`Seeded ${demoStores.length} demo stores.`);
