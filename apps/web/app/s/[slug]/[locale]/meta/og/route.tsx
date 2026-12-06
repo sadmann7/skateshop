@@ -1,15 +1,20 @@
 import { ImageResponse } from "next/og";
 
+import { getDirection } from "@/lib/locales";
 import {
-  canDrawText,
+  fetchOgImageDataUri,
   getStoreInitial,
+  getStoreOgFontFamily,
+  getStoreOgPalette,
+  hasArabicScript,
   loadStoreOgFonts,
-  ogColors,
   ogFonts,
   ogSize,
   OgStoreTile,
+  OgText,
   storeImageHeaders,
 } from "@/lib/og";
+import { getStoreCoverText } from "@/lib/store-branding";
 import { getStorefront } from "@/lib/storefront";
 import { getRootDomain } from "@/lib/tenancy";
 
@@ -23,12 +28,25 @@ export async function GET(
 
   const { store } = storefront;
   const address = `${slug}.${getRootDomain()}`;
+  const palette = getStoreOgPalette(store.accentColor);
   const initial = getStoreInitial(store);
-  const name = canDrawText(store.name) ? store.name : null;
-  const headline =
-    (canDrawText(store.description) ? store.description : name) ?? address;
-  const label = headline === name ? null : name;
-  const headlineSize = headline === address ? 72 : headline === name ? 112 : 68;
+  const { headline } = getStoreCoverText(store, storefront.locale);
+  const isRtl = getDirection(storefront.locale) === "rtl";
+  const isArabicHeadline = hasArabicScript(headline);
+  const showNameInHeader = headline !== store.name;
+  const headlineSize = isArabicHeadline
+    ? headline.length > 34
+      ? 68
+      : 84
+    : headline.length > 38
+      ? 72
+      : 92;
+
+  const textForFonts = `${initial}${showNameInHeader ? store.name : ""}${headline}…`;
+  const [logoDataUri, fonts] = await Promise.all([
+    fetchOgImageDataUri(store.logo),
+    loadStoreOgFonts(textForFonts, address),
+  ]);
 
   return new ImageResponse(
     <div
@@ -36,63 +54,63 @@ export async function GET(
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
+        alignItems: isRtl ? "flex-end" : "flex-start",
         width: "100%",
         height: "100%",
         padding: 72,
-        backgroundColor: ogColors.background,
-        color: ogColors.foreground,
-        fontFamily: ogFonts.wide.family,
+        backgroundColor: palette.background,
+        color: palette.foreground,
+        fontFamily: getStoreOgFontFamily(textForFonts),
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-        <OgStoreTile initial={initial} size={64} />
-        {label ? (
-          <div
-            style={{
-              display: "block",
-              maxWidth: 960,
-              fontSize: 36,
-              fontWeight: 800,
-              letterSpacing: "-0.03em",
-              lineClamp: 1,
-            }}
-          >
-            {label}
-          </div>
-        ) : null}
-      </div>
       <div
         style={{
-          display: "block",
-          fontSize: headlineSize,
-          lineHeight: 1.02,
-          fontWeight: 800,
-          letterSpacing: "-0.035em",
-          lineClamp: 3,
+          display: "flex",
+          flexDirection: isRtl ? "row-reverse" : "row",
+          alignItems: "center",
+          gap: 16,
         }}
       >
-        {headline}
+        <OgStoreTile
+          initial={initial}
+          size={56}
+          backgroundColor={palette.tileBackground}
+          color={palette.tileForeground}
+          logoDataUri={logoDataUri}
+        />
+        {showNameInHeader ? (
+          <OgText
+            text={store.name}
+            fontSize={36}
+            lineHeight={1.2}
+            maxWidth={960}
+            maxLines={1}
+            letterSpacing="-0.03em"
+            isBlock={false}
+          />
+        ) : null}
       </div>
-      {headline === address ? (
-        <div style={{ display: "flex" }} />
-      ) : (
-        <div
-          style={{
-            fontFamily: ogFonts.mono.family,
-            fontSize: 24,
-            color: ogColors.mutedForeground,
-          }}
-        >
-          {address}
-        </div>
-      )}
+
+      <OgText
+        text={headline}
+        fontSize={headlineSize}
+        lineHeight={isArabicHeadline ? 1.2 : 0.98}
+        maxWidth={1056}
+      />
+
+      <div
+        style={{
+          fontFamily: ogFonts.mono.family,
+          fontSize: 24,
+          color: palette.mutedForeground,
+        }}
+      >
+        {address}
+      </div>
     </div>,
     {
       ...ogSize,
-      fonts: await loadStoreOgFonts(
-        `${initial}${label ?? ""}${headline}…`,
-        address,
-      ),
+      fonts,
       headers: storeImageHeaders,
     },
   );

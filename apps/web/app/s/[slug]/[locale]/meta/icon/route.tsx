@@ -1,12 +1,15 @@
 import { ImageResponse } from "next/og";
 
 import {
+  fetchOgImageDataUri,
   getStoreInitial,
+  getStoreOgFontFamily,
   loadStoreOgFonts,
-  ogFonts,
+  ogColors,
   OgStoreTile,
   storeImageHeaders,
 } from "@/lib/og";
+import { resolveAccentContrast } from "@/lib/store-branding";
 import { getStorefront } from "@/lib/storefront";
 
 const size = 64;
@@ -19,22 +22,40 @@ export async function GET(
   const storefront = await getStorefront(slug, locale);
   if (!storefront) return new Response(null, { status: 404 });
 
-  const initial = getStoreInitial(storefront.store);
+  const { store } = storefront;
+  const logoDataUri = await fetchOgImageDataUri(store.logo);
+  const initial = getStoreInitial(store);
+  const contrast = store.accentColor
+    ? resolveAccentContrast(store.accentColor)
+    : null;
+  const backgroundColor = contrast?.isAccessible
+    ? contrast.hex
+    : ogColors.foreground;
+  const color = contrast?.isAccessible
+    ? contrast.foreground
+    : ogColors.background;
+
   return new ImageResponse(
     <div
       style={{
         display: "flex",
         width: "100%",
         height: "100%",
-        fontFamily: ogFonts.wide.family,
+        fontFamily: getStoreOgFontFamily(initial),
       }}
     >
-      <OgStoreTile initial={initial} size={size} />
+      <OgStoreTile
+        initial={initial}
+        size={size}
+        backgroundColor={backgroundColor}
+        color={color}
+        logoDataUri={logoDataUri}
+      />
     </div>,
     {
       width: size,
       height: size,
-      fonts: await loadStoreOgFonts(initial),
+      fonts: logoDataUri ? undefined : await loadStoreOgFonts(initial),
       headers: storeImageHeaders,
     },
   );
