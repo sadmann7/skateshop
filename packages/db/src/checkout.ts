@@ -336,9 +336,8 @@ export async function syncOrderRefund(
       )
       .for("update");
     if (!order) return "missing";
-    if (!["paid", "fulfilled", "refunded"].includes(order.status)) {
-      return "ignored";
-    }
+    if (order.status === "refunded") return "refunded";
+    if (!["paid", "fulfilled"].includes(order.status)) return "ignored";
 
     // The charge can be in another currency than the order, so the refund is kept as a share of the order total.
     const refundedAmount = charge.isFullyRefunded
@@ -350,12 +349,12 @@ export async function syncOrderRefund(
           )
         : 0;
 
-    if (!charge.isFullyRefunded || order.status === "refunded") {
+    if (!charge.isFullyRefunded) {
       await tx
         .update(orders)
         .set({ refundedAmount })
         .where(eq(orders.id, order.id));
-      return order.status === "refunded" ? "refunded" : "partial";
+      return "partial";
     }
 
     await tx

@@ -59,6 +59,7 @@
     "changed": "Something in your cart just sold out. Check the quantities and try again.",
     "emptyError": "Your cart is empty.",
     "shippingFrom": "Shipping from {price} is added at checkout.",
-    "shippingFree": "Shipping is free."
+    "shippingFree": "Shipping is free.",
+    "shippingFreeOption": "Free shipping is available at checkout."
   }
 }

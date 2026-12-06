@@ -375,6 +375,7 @@ async function orderRow(id: string) {
   const [row] = await db
     .select({
       status: orders.status,
+      total: orders.total,
       refundedAmount: orders.refundedAmount,
       refundedAt: orders.refundedAt,
       trackingNumber: orders.trackingNumber,
@@ -473,6 +474,7 @@ describe("syncOrderRefund", () => {
 
     const row = await orderRow(order.id);
     assert.equal(row.status, "refunded");
+    assert.equal(row.refundedAmount, row.total);
     assert.ok(row.refundedAt);
     assert.equal(await inventoryOf(variant.id), stock + 2);
   });

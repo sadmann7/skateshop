@@ -97,15 +97,17 @@ export default async function CartPage({
           increase: t("cart.increase"),
           remove: t("cart.remove"),
           subtotal: t("cart.subtotal"),
-          shipping: cheapestRate
-            ? t("cart.shippingFrom", {
-                price: formatPrice(
-                  cheapestRate.amount,
-                  store.currency,
-                  storefront.locale,
-                ),
-              })
-            : t("cart.shippingFree"),
+          shipping: !cheapestRate
+            ? t("cart.shippingFree")
+            : cheapestRate.amount === 0
+              ? t("cart.shippingFreeOption")
+              : t("cart.shippingFrom", {
+                  price: formatPrice(
+                    cheapestRate.amount,
+                    store.currency,
+                    storefront.locale,
+                  ),
+                }),
           checkout: t("cart.checkout"),
           secure: t("cart.secure"),
         }}

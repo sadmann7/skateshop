@@ -59,6 +59,7 @@
     "changed": "Etwas in deinem Warenkorb ist gerade ausverkauft. Prüfe die Mengen und versuch es noch einmal.",
     "emptyError": "Dein Warenkorb ist leer.",
     "shippingFrom": "Versand ab {price} kommt an der Kasse dazu.",
-    "shippingFree": "Der Versand ist kostenlos."
+    "shippingFree": "Der Versand ist kostenlos.",
+    "shippingFreeOption": "An der Kasse ist kostenloser Versand möglich."
   }
 }

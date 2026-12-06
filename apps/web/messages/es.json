@@ -59,6 +59,7 @@
     "changed": "Algo de tu carrito se acaba de agotar. Revisa las cantidades e inténtalo de nuevo.",
     "emptyError": "Tu carrito está vacío.",
     "shippingFrom": "El envío, desde {price}, se añade al pagar.",
-    "shippingFree": "El envío es gratis."
+    "shippingFree": "El envío es gratis.",
+    "shippingFreeOption": "El envío gratis está disponible al pagar."
   }
 }
