@@ -5,7 +5,10 @@
     "soldOut": "Ausverkauft",
     "empty": "Noch keine Produkte.",
     "variants": "Optionen",
-    "buy": "Kaufen"
+    "buy": "Kaufen",
+    "notFound": "Seite nicht gefunden",
+    "notFoundText": "Diese Seite gibt es im Shop nicht, oder sie ist umgezogen.",
+    "backToStore": "Zurück zum Shop"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",

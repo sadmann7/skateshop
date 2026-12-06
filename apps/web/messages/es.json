@@ -5,7 +5,10 @@
     "soldOut": "Agotado",
     "empty": "Todavía no hay productos.",
     "variants": "Opciones",
-    "buy": "Comprar"
+    "buy": "Comprar",
+    "notFound": "Página no encontrada",
+    "notFoundText": "Esta página no está en la tienda o ha cambiado de dirección.",
+    "backToStore": "Volver a la tienda"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",
