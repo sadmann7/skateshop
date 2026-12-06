@@ -4,7 +4,9 @@ import { Button } from "@skateshop/ui/components/button";
 import {
   FileInput,
   FileInputDropzone,
+  FileInputList,
   FileInputTrigger,
+  type FileRejection,
 } from "@skateshop/ui/components/file-input";
 import { Input } from "@skateshop/ui/components/input";
 import { Label } from "@skateshop/ui/components/label";
@@ -18,6 +20,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
+import { FileUploadRow } from "@/components/file-upload-status";
 import { getLanguageName } from "@/lib/format";
 import { getDirection, type Locale } from "@/lib/locales";
 import {
@@ -34,7 +37,12 @@ import {
   storeCoverTypes,
   storeLogoTypes,
 } from "@/lib/store-branding";
-import { useUploadThing } from "@/lib/uploadthing";
+import { uploadFiles } from "@/lib/uploadthing";
+import {
+  cancelFileUpload,
+  startFileUpload,
+  useFileUploads,
+} from "@/lib/use-file-uploads";
 
 import {
   removeStoreCoverAction,
@@ -81,6 +89,18 @@ async function attempt<T>(action: () => Promise<T>) {
   }
 }
 
+function describeRejected(
+  rejected: FileRejection[],
+  messages: Record<string, string>,
+) {
+  return rejected
+    .map(
+      ({ file, reasons }) =>
+        `${file.name} ${messages[reasons[0] ?? ""] ?? "can't be uploaded"}.`,
+    )
+    .join(" ");
+}
+
 function getLocaleTitle(locale: Locale) {
   const name = getLanguageName(locale) ?? locale;
   return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
@@ -114,38 +134,12 @@ export function StoreAppearanceForm({
 
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [logoProgress, setLogoProgress] = useState<number | null>(null);
-  const [coverProgress, setCoverProgress] = useState<number | null>(null);
-
-  const { startUpload: startLogoUpload, isUploading: isUploadingLogo } =
-    useUploadThing("storeLogo", {
-      onUploadProgress: setLogoProgress,
-      onUploadError: (uploadError) => {
-        const isOurs =
-          uploadError.code !== "INTERNAL_CLIENT_ERROR" &&
-          !uploadError.message.includes("UploadThing");
-        setError(
-          isOurs && uploadError.message
-            ? uploadError.message
-            : "The logo upload failed. Check your connection and try again.",
-        );
-      },
-    });
-
-  const { startUpload: startCoverUpload, isUploading: isUploadingCover } =
-    useUploadThing("storeCover", {
-      onUploadProgress: setCoverProgress,
-      onUploadError: (uploadError) => {
-        const isOurs =
-          uploadError.code !== "INTERNAL_CLIENT_ERROR" &&
-          !uploadError.message.includes("UploadThing");
-        setError(
-          isOurs && uploadError.message
-            ? uploadError.message
-            : "The cover upload failed. Check your connection and try again.",
-        );
-      },
-    });
+  const logoScope = `${store.slug}:logo`;
+  const coverScope = `${store.slug}:cover`;
+  const { uploads: logoUploads, isUploading: isUploadingLogo } =
+    useFileUploads(logoScope);
+  const { uploads: coverUploads, isUploading: isUploadingCover } =
+    useFileUploads(coverScope);
 
   const trimmedHex = hexInput.trim();
   const isDefaultAccent = trimmedHex === "";
@@ -188,62 +182,66 @@ export function StoreAppearanceForm({
     hasTaglineDiff ||
     hasCoverModeDiff;
 
-  async function uploadLogo(files: File[]) {
-    const file = files[0];
-    if (!file) return;
+  async function uploadLogo(file: File) {
     setError("");
     setStatus("");
-    setLogoProgress(0);
-    const uploaded = await startLogoUpload([file], { storeSlug: store.slug });
-    setLogoProgress(null);
-    if (!uploaded) {
-      router.refresh();
-      return;
+    const url = await startFileUpload(
+      logoScope,
+      file,
+      async ({ signal, onProgress }) => {
+        const [uploaded] = await uploadFiles("storeLogo", {
+          files: [file],
+          input: { storeSlug: store.slug },
+          signal,
+          onUploadProgress: ({ progress }) => onProgress(progress),
+        });
+        const saved = uploaded?.serverData;
+        if (saved?.url) return { value: saved.url };
+        return {
+          error:
+            saved?.error === "not-found"
+              ? "This store changed or was removed. Reload the page."
+              : "The logo didn't finish saving. Try again.",
+        };
+      },
+      "The logo upload failed. Check your connection and try again.",
+    );
+    if (url) {
+      setLogo(url);
+      setStatus("Logo updated.");
     }
-
-    const saved = uploaded[0]?.serverData;
-    if (!saved || saved.error || !saved.url) {
-      setError(
-        saved?.error === "not-found"
-          ? "This store changed or was removed. Reload the page."
-          : "The logo didn't finish saving. Try uploading it again.",
-      );
-      router.refresh();
-      return;
-    }
-
-    setLogo(saved.url);
-    setStatus("Logo updated.");
     router.refresh();
   }
 
-  async function uploadCover(files: File[]) {
-    const file = files[0];
-    if (!file) return;
+  async function uploadCover(file: File) {
     setError("");
     setStatus("");
-    setCoverProgress(0);
-    const uploaded = await startCoverUpload([file], { storeSlug: store.slug });
-    setCoverProgress(null);
-    if (!uploaded) {
-      router.refresh();
-      return;
+    const url = await startFileUpload(
+      coverScope,
+      file,
+      async ({ signal, onProgress }) => {
+        const [uploaded] = await uploadFiles("storeCover", {
+          files: [file],
+          input: { storeSlug: store.slug },
+          signal,
+          onUploadProgress: ({ progress }) => onProgress(progress),
+        });
+        const saved = uploaded?.serverData;
+        if (saved?.url) return { value: saved.url };
+        return {
+          error:
+            saved?.error === "not-found"
+              ? "This store changed or was removed. Reload the page."
+              : "The cover photo didn't finish saving. Try again.",
+        };
+      },
+      "The cover upload failed. Check your connection and try again.",
+    );
+    if (url) {
+      setCoverImage(url);
+      setCoverMode("photo");
+      setStatus("Cover photo uploaded.");
     }
-
-    const saved = uploaded[0]?.serverData;
-    if (!saved || saved.error || !saved.url) {
-      setError(
-        saved?.error === "not-found"
-          ? "This store changed or was removed. Reload the page."
-          : "The cover photo didn't finish saving. Try uploading it again.",
-      );
-      router.refresh();
-      return;
-    }
-
-    setCoverImage(saved.url);
-    setCoverMode("photo");
-    setStatus("Cover photo uploaded.");
     router.refresh();
   }
 
@@ -349,52 +347,49 @@ export function StoreAppearanceForm({
             initial is used.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {logo ? (
-            <Image
-              src={logo}
-              alt={`${store.name} logo`}
-              width={44}
-              height={44}
-              className="size-11 shrink-0 rounded-[10px] border bg-background object-cover"
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              style={{ backgroundColor: previewAccent, color: previewInk }}
-              className="flex size-11 shrink-0 items-center justify-center rounded-[10px] text-[22px] font-extrabold font-stretch-expanded"
-            >
-              {initial}
-            </div>
-          )}
-          <div className="flex items-center gap-1.5">
-            <FileInput
-              value={[]}
-              accept={[...storeLogoTypes]}
-              maxSize={maxStoreLogoBytes}
-              maxFiles={1}
-              disabled={isUploadingLogo || isPending}
-              announcement={() => null}
-              onValueChange={(files) => void uploadLogo(files)}
-              onReject={(rejected) => {
-                setError(
-                  rejected
-                    .map(
-                      ({ file, reasons }) =>
-                        `${file.name} ${logoRejectionMessages[reasons[0] ?? ""] ?? "can't be uploaded"}.`,
-                    )
-                    .join(" "),
-                );
-              }}
-            >
-              <FileInputTrigger className="h-8 rounded-lg px-3 text-[13px] font-medium">
-                {isUploadingLogo ? (
-                  logoProgress === 100 ? (
-                    "Saving…"
-                  ) : (
-                    `Uploading… ${logoProgress ?? 0}%`
-                  )
-                ) : logo ? (
+        <FileInput
+          value={[...logoUploads.keys()]}
+          accept={[...storeLogoTypes]}
+          maxSize={maxStoreLogoBytes}
+          maxFiles={1}
+          disabled={isPending}
+          announcement={() => null}
+          onValueChange={(_, details) => {
+            for (const file of details.removed) {
+              cancelFileUpload(logoScope, file);
+            }
+            const [file] = details.added;
+            if (file) void uploadLogo(file);
+          }}
+          onReject={(rejected) =>
+            setError(describeRejected(rejected, logoRejectionMessages))
+          }
+          className="flex flex-col gap-2 sm:items-end"
+        >
+          <div className="flex items-center gap-3">
+            {logo ? (
+              <Image
+                src={logo}
+                alt={`${store.name} logo`}
+                width={44}
+                height={44}
+                className="size-11 shrink-0 rounded-[10px] border bg-background object-cover"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                style={{ backgroundColor: previewAccent, color: previewInk }}
+                className="flex size-11 shrink-0 items-center justify-center rounded-[10px] text-[22px] font-extrabold font-stretch-expanded"
+              >
+                {initial}
+              </div>
+            )}
+            <div className="flex items-center gap-1.5">
+              <FileInputTrigger
+                disabled={isUploadingLogo}
+                className="h-8 rounded-lg px-3 text-[13px] font-medium"
+              >
+                {logo ? (
                   <>
                     Replace<span className="sr-only"> logo</span>
                   </>
@@ -404,21 +399,30 @@ export function StoreAppearanceForm({
                   </>
                 )}
               </FileInputTrigger>
-            </FileInput>
-            {logo ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isPending || isUploadingLogo}
-                onClick={handleRemoveLogo}
-                className="h-8 rounded-lg px-2.5 text-[13px]"
-              >
-                Remove<span className="sr-only"> logo</span>
-              </Button>
-            ) : null}
+              {logo ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isPending || isUploadingLogo}
+                  onClick={handleRemoveLogo}
+                  className="h-8 rounded-lg px-2.5 text-[13px]"
+                >
+                  Remove<span className="sr-only"> logo</span>
+                </Button>
+              ) : null}
+            </div>
           </div>
-        </div>
+          <FileInputList
+            aria-label="Logo upload"
+            className="w-full empty:hidden sm:w-72"
+          >
+            <FileUploadRow
+              uploads={logoUploads}
+              onRetry={(file) => void uploadLogo(file)}
+            />
+          </FileInputList>
+        </FileInput>
       </div>
 
       <div className="flex flex-col gap-3.5 p-5">
@@ -565,7 +569,25 @@ export function StoreAppearanceForm({
         </RadioGroup>
 
         {coverMode === "photo" ? (
-          <div className="flex flex-col gap-3">
+          <FileInput
+            value={[...coverUploads.keys()]}
+            accept={[...storeCoverTypes]}
+            maxSize={maxStoreCoverBytes}
+            maxFiles={1}
+            disabled={isPending}
+            announcement={() => null}
+            onValueChange={(_, details) => {
+              for (const file of details.removed) {
+                cancelFileUpload(coverScope, file);
+              }
+              const [file] = details.added;
+              if (file) void uploadCover(file);
+            }}
+            onReject={(rejected) =>
+              setError(describeRejected(rejected, coverRejectionMessages))
+            }
+            className="flex flex-col gap-3"
+          >
             {coverImage ? (
               <div className="relative flex h-36 items-end overflow-hidden rounded-xl border bg-muted p-4">
                 <Image
@@ -587,35 +609,12 @@ export function StoreAppearanceForm({
                     {headlines[activeLocale]?.trim() || store.name}
                   </span>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <FileInput
-                      value={[]}
-                      accept={[...storeCoverTypes]}
-                      maxSize={maxStoreCoverBytes}
-                      maxFiles={1}
-                      disabled={isUploadingCover || isPending}
-                      announcement={() => null}
-                      onValueChange={(files) => void uploadCover(files)}
-                      onReject={(rejected) => {
-                        setError(
-                          rejected
-                            .map(
-                              ({ file, reasons }) =>
-                                `${file.name} ${coverRejectionMessages[reasons[0] ?? ""] ?? "can't be uploaded"}.`,
-                            )
-                            .join(" "),
-                        );
-                      }}
+                    <FileInputTrigger
+                      disabled={isUploadingCover}
+                      className="h-7 rounded-md border-white/25 bg-black/55 px-2.5 text-xs text-white hover:bg-black/70"
                     >
-                      <FileInputTrigger className="h-7 rounded-md border-white/25 bg-black/55 px-2.5 text-xs text-white hover:bg-black/70">
-                        {isUploadingCover ? (
-                          "Uploading…"
-                        ) : (
-                          <>
-                            Replace<span className="sr-only"> cover photo</span>
-                          </>
-                        )}
-                      </FileInputTrigger>
-                    </FileInput>
+                      Replace<span className="sr-only"> cover photo</span>
+                    </FileInputTrigger>
                     <Button
                       type="button"
                       variant="ghost"
@@ -630,48 +629,34 @@ export function StoreAppearanceForm({
                 </div>
               </div>
             ) : (
-              <FileInput
-                value={[]}
-                accept={[...storeCoverTypes]}
-                maxSize={maxStoreCoverBytes}
-                maxFiles={1}
-                disabled={isUploadingCover || isPending}
-                announcement={() => null}
-                onValueChange={(files) => void uploadCover(files)}
-                onReject={(rejected) => {
-                  setError(
-                    rejected
-                      .map(
-                        ({ file, reasons }) =>
-                          `${file.name} ${coverRejectionMessages[reasons[0] ?? ""] ?? "can't be uploaded"}.`,
-                      )
-                      .join(" "),
-                  );
-                }}
-              >
-                <FileInputDropzone className="py-5">
-                  <ImageUpIcon
-                    aria-hidden="true"
-                    className="size-5 text-muted-foreground"
-                  />
-                  <p className="text-sm">
-                    {!isUploadingCover
-                      ? "Drop a cover photo here."
-                      : coverProgress === 100
-                        ? "Saving photo…"
-                        : `Uploading… ${coverProgress ?? 0}%`}
-                  </p>
-                  <FileInputTrigger className="h-8 rounded-lg px-3 text-[13px]">
-                    Choose photo
-                  </FileInputTrigger>
-                  <p className="text-xs text-muted-foreground">
-                    JPEG, PNG, WebP or AVIF, up to 4 MB. A dark scrim keeps
-                    white text readable.
-                  </p>
-                </FileInputDropzone>
-              </FileInput>
+              <FileInputDropzone className="py-5">
+                <ImageUpIcon
+                  aria-hidden="true"
+                  className="size-5 text-muted-foreground"
+                />
+                <p className="text-sm">Drop a cover photo here.</p>
+                <FileInputTrigger
+                  disabled={isUploadingCover}
+                  className="h-8 rounded-lg px-3 text-[13px]"
+                >
+                  Choose photo
+                </FileInputTrigger>
+                <p className="text-xs text-muted-foreground">
+                  JPEG, PNG, WebP or AVIF, up to 4 MB. A dark scrim keeps white
+                  text readable.
+                </p>
+              </FileInputDropzone>
             )}
-          </div>
+            <FileInputList
+              aria-label="Cover photo upload"
+              className="empty:hidden"
+            >
+              <FileUploadRow
+                uploads={coverUploads}
+                onRetry={(file) => void uploadCover(file)}
+              />
+            </FileInputList>
+          </FileInput>
         ) : null}
 
         {store.locales.length > 1 ? (

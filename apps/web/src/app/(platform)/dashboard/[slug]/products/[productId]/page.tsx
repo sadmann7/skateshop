@@ -21,10 +21,8 @@ export const metadata: Metadata = { title: "Edit product" };
 
 export default async function EditProductPage({
   params,
-  searchParams,
 }: PageProps<"/dashboard/[slug]/products/[productId]">) {
   const { slug, productId } = await params;
-  const { images: imagesParam } = await searchParams;
   const store = await requireOwnerStore(slug);
   if (!isProductId(productId)) notFound();
 
@@ -89,7 +87,6 @@ export default async function EditProductPage({
             productName={product.name}
             maxImages={maxProductImages}
             images={product.images}
-            hasFailedUpload={imagesParam === "failed"}
           />
         }
         initialValues={{

@@ -9,12 +9,20 @@ import {
 import {
   FileInput,
   FileInputDropzone,
+  FileInputItem,
+  FileInputItemRemove,
+  FileInputList,
   FileInputTrigger,
   type FileRejection,
 } from "@skateshop/ui/components/file-input";
 import { Input } from "@skateshop/ui/components/input";
 import { Label } from "@skateshop/ui/components/label";
-import { ArrowLeftIcon, ArrowRightIcon, ImageUpIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ImageUpIcon,
+  XIcon,
+} from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -27,11 +35,20 @@ import {
 } from "react";
 
 import {
+  FileUploadStatus,
+  PendingImagePreview,
+} from "@/components/file-upload-status";
+import {
   maxImageAltLength,
   maxProductImageBytes,
   productImageTypes,
 } from "@/lib/product-images";
-import { useUploadThing } from "@/lib/uploadthing";
+import { uploadFiles } from "@/lib/uploadthing";
+import {
+  cancelFileUpload,
+  startFileUpload,
+  useFileUploads,
+} from "@/lib/use-file-uploads";
 
 import {
   placeUploadedImagesAction,
@@ -52,7 +69,6 @@ interface ProductImagesProps {
   productName: string;
   maxImages: number;
   images: ProductImageItem[];
-  hasFailedUpload?: boolean;
 }
 
 interface FocusTarget {
@@ -84,60 +100,58 @@ export function describeRejectedImages(rejected: FileRejection[]) {
     .join(" ");
 }
 
-export function useProductImageUpload(storeSlug: string, maxImages: number) {
-  const [progress, setProgress] = useState<number | null>(null);
-  const uploadError = useRef("");
-  const { startUpload, isUploading } = useUploadThing("productImage", {
-    onUploadProgress: setProgress,
-    onUploadError: (error) => {
-      const isOurs =
-        error.code !== "INTERNAL_CLIENT_ERROR" &&
-        !error.message.includes("UploadThing");
-      uploadError.current =
-        isOurs && error.message
-          ? error.message
-          : "The upload failed. Check your connection and try again.";
-    },
-  });
-
-  async function upload(productId: string, files: File[]) {
-    uploadError.current = "";
-    setProgress(0);
-    const uploaded = await startUpload(files, { storeSlug, productId });
-    setProgress(null);
-    if (!uploaded) {
+function uploadProductImage(
+  storeSlug: string,
+  productId: string,
+  maxImages: number,
+  file: File,
+) {
+  return startFileUpload(
+    productId,
+    file,
+    async ({ signal, onProgress }) => {
+      const [uploaded] = await uploadFiles("productImage", {
+        files: [file],
+        input: { storeSlug, productId },
+        signal,
+        onUploadProgress: ({ progress }) => onProgress(progress),
+      });
+      const saved = uploaded?.serverData;
+      if (saved?.imageId) return { value: saved.imageId };
       return {
         error:
-          uploadError.current ||
-          "The upload failed. Check your connection and try again.",
-        addedCount: 0,
+          saved?.error === "too-many"
+            ? `A product can have up to ${maxImages} images.`
+            : saved?.error === "not-found"
+              ? "This product changed or was removed. Reload the page."
+              : "The image didn't finish saving. Try again.",
       };
-    }
+    },
+    "The upload failed. Check your connection and try again.",
+  );
+}
 
-    const errors = uploaded.map((file) =>
-      file.serverData ? file.serverData.error : "not-saved",
+export async function uploadProductImages(
+  storeSlug: string,
+  productId: string,
+  maxImages: number,
+  files: File[],
+) {
+  const results = await Promise.all(
+    files.map((file) =>
+      uploadProductImage(storeSlug, productId, maxImages, file),
+    ),
+  );
+  const addedIds = results.filter(
+    (imageId): imageId is string => typeof imageId === "string",
+  );
+  if (addedIds.length > 1) {
+    // Each file takes the next position as its upload finishes, which can differ from the order picked.
+    await attempt(() =>
+      placeUploadedImagesAction(storeSlug, productId, addedIds),
     );
-    let error = "";
-    if (errors.includes("too-many")) {
-      error = `A product can have up to ${maxImages} images, so some weren't added.`;
-    } else if (errors.includes("not-found")) {
-      error = "This product changed or was removed. Reload the page.";
-    } else if (errors.includes("not-saved")) {
-      error = "Some images didn't finish saving. Try adding them again.";
-    }
-    const addedIds = uploaded.flatMap((file) =>
-      file.serverData?.imageId ? [file.serverData.imageId] : [],
-    );
-    if (addedIds.length > 1) {
-      // Each file takes the next position as its upload finishes, which can differ from the order picked.
-      await attempt(() =>
-        placeUploadedImagesAction(storeSlug, productId, addedIds),
-      );
-    }
-    return { error, addedCount: addedIds.length };
   }
-
-  return { upload, isUploading, progress };
+  return addedIds.length;
 }
 
 export function ProductImages({
@@ -146,35 +160,21 @@ export function ProductImages({
   productName,
   maxImages,
   images,
-  hasFailedUpload = false,
 }: ProductImagesProps) {
   const router = useRouter();
   const id = useId();
   const [optimisticImages, setOptimisticImages] = useOptimistic(images);
   const [, startTransition] = useTransition();
   const [status, setStatus] = useState("");
-  const [error, setError] = useState(
-    hasFailedUpload
-      ? "Some images didn't upload with the new product. Add them again."
-      : "",
-  );
+  const [error, setError] = useState("");
   const focusTarget = useRef<FocusTarget | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const restoreTriggerFocus = useRef(false);
   const wasUploading = useRef(false);
-  const {
-    upload: uploadImages,
-    isUploading,
-    progress,
-  } = useProductImageUpload(storeSlug, maxImages);
+  const { uploads, isUploading } = useFileUploads(productId);
+  const pendingFiles = [...uploads.keys()];
 
-  useEffect(() => {
-    if (hasFailedUpload) {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-  }, [hasFailedUpload]);
-
-  const remaining = maxImages - optimisticImages.length;
+  const remaining = maxImages - optimisticImages.length - pendingFiles.length;
   const controlId = (imageId: string, control: string) =>
     `${id}-${imageId}-${control}`;
 
@@ -206,13 +206,15 @@ export function ProductImages({
     setError("");
     setStatus("");
     restoreTriggerFocus.current = triggerRef.current === document.activeElement;
-    const result = await uploadImages(productId, files);
-    if (result.error) setError(result.error);
-    if (result.addedCount > 0) {
+    const addedCount = await uploadProductImages(
+      storeSlug,
+      productId,
+      maxImages,
+      files,
+    );
+    if (addedCount > 0) {
       setStatus(
-        result.addedCount === 1
-          ? "Image added."
-          : `${result.addedCount} images added.`,
+        addedCount === 1 ? "Image added." : `${addedCount} images added.`,
       );
     }
     router.refresh();
@@ -372,38 +374,76 @@ export function ProductImages({
         </ol>
       )}
 
-      {remaining > 0 ? (
+      {remaining > 0 || pendingFiles.length > 0 ? (
         <FileInput
           multiple
-          value={[]}
+          className="flex flex-col gap-4"
+          value={pendingFiles}
           accept={[...productImageTypes]}
           maxSize={maxProductImageBytes}
-          maxFiles={remaining}
-          disabled={isUploading}
+          maxFiles={maxImages - optimisticImages.length}
           announcement={() => null}
-          onValueChange={(files) => void upload(files)}
+          onValueChange={(_, details) => {
+            for (const file of details.removed) {
+              cancelFileUpload(productId, file);
+            }
+            void upload(details.added);
+          }}
           onReject={(rejected) => setError(describeRejectedImages(rejected))}
         >
-          <FileInputDropzone>
-            <ImageUpIcon
-              aria-hidden="true"
-              className="size-6 text-muted-foreground"
-            />
-            <p>
-              {!isUploading
-                ? "Drop images here."
-                : progress === 100
-                  ? "Saving images…"
-                  : `Uploading… ${progress ?? 0}%`}
-            </p>
-            <FileInputTrigger ref={triggerRef}>Choose images</FileInputTrigger>
-            <p className="text-muted-foreground">
-              JPEG, PNG, WebP or AVIF, up to 4 MB each.{" "}
-              <span className="whitespace-nowrap">
-                {remaining} of {maxImages} left.
-              </span>
-            </p>
-          </FileInputDropzone>
+          <FileInputList
+            aria-label="Images uploading"
+            className="grid grid-cols-2 gap-4 empty:hidden sm:grid-cols-3"
+          >
+            <FileInputItem className="flex flex-col gap-3 rounded-xl border bg-card p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring">
+              {({ file }) => {
+                const state = uploads.get(file);
+                return (
+                  <>
+                    <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
+                      <PendingImagePreview
+                        file={file}
+                        className={
+                          state?.status === "failed" ? "opacity-50" : undefined
+                        }
+                      />
+                      <FileInputItemRemove className="absolute inset-e-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                        <XIcon aria-hidden="true" className="size-4" />
+                      </FileInputItemRemove>
+                    </div>
+                    <p className="truncate text-xs" dir="auto">
+                      {file.name}
+                    </p>
+                    {state ? (
+                      <FileUploadStatus
+                        state={state}
+                        fileName={file.name}
+                        onRetry={() => void upload([file])}
+                      />
+                    ) : null}
+                  </>
+                );
+              }}
+            </FileInputItem>
+          </FileInputList>
+          {remaining > 0 ? (
+            <FileInputDropzone>
+              <ImageUpIcon
+                aria-hidden="true"
+                className="size-6 text-muted-foreground"
+              />
+              <p>Drop images here.</p>
+              <FileInputTrigger ref={triggerRef}>
+                Choose images
+              </FileInputTrigger>
+              <p className="text-muted-foreground">
+                JPEG, PNG, WebP or AVIF, up to 4 MB each.{" "}
+                <span className="whitespace-nowrap">
+                  {remaining} of {maxImages} left.
+                </span>
+              </p>
+            </FileInputDropzone>
+          ) : null}
         </FileInput>
       ) : (
         <p className="text-sm text-muted-foreground">
