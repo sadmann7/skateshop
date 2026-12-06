@@ -11,7 +11,7 @@ import {
 import { getDb } from "@/lib/db";
 import { fontArabic } from "@/lib/fonts";
 import { formatPrice, getLanguageName } from "@/lib/format";
-import { getDirection, isLocale } from "@/lib/locales";
+import { getDirection, isLocale, type Locale } from "@/lib/locales";
 import { demoStoreSlug, previewStoreSlugs } from "@/lib/site";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
@@ -30,55 +30,75 @@ const facts = [
   },
 ];
 
-async function getPreviewViews(host: string) {
+type Store = NonNullable<Awaited<ReturnType<typeof getStoreBySlug>>>;
+
+async function getPreviewViews(stores: Store[], host: string) {
   const db = getDb();
   const rootDomain = getRootDomain();
-  const stores = await Promise.all(
-    previewStoreSlugs.map((slug) => getStoreBySlug(db, slug)),
-  );
 
-  return Promise.all(
-    stores.flatMap((store) => {
-      if (!store) return [];
+  const views = await Promise.all(
+    stores.map(async (store) => {
+      const locales = store.locales.filter(isLocale);
+      const catalogs = await Promise.all(
+        locales.map((locale) => listStoreProducts(db, store, locale)),
+      );
+      const shownIds = (
+        catalogs[locales.indexOf(store.defaultLocale as Locale)] ??
+        catalogs[0] ??
+        []
+      )
+        .slice(0, 2)
+        .map((product) => product.id);
       const storeUrl = getStoreUrl(store.slug, host, rootDomain);
 
-      return store.locales
-        .filter(isLocale)
-        .map(async (locale): Promise<StorePreviewView> => {
-          const products = await listStoreProducts(db, store, locale);
-          const path = locale === store.defaultLocale ? "" : `/${locale}`;
-          const dir = getDirection(locale);
-          return {
-            id: `${store.slug}-${locale}`,
-            slug: store.slug,
-            name: store.name,
-            locale,
-            languageName: getLanguageName(locale) ?? locale,
-            dir,
-            fontFamily:
-              dir === "rtl"
-                ? `var(--font-sans), ${fontArabic.style.fontFamily}`
-                : undefined,
-            host: `${store.slug}.${rootDomain}`,
-            path,
-            href: `${storeUrl}${path}`,
-            products: products.slice(0, 2).map((product) => ({
-              id: product.id,
-              name: product.name,
-              price: formatPrice(product.price, store.currency, locale),
-            })),
-          };
-        });
+      return locales.map((locale, index): StorePreviewView => {
+        const products = new Map(
+          (catalogs[index] ?? []).map((product) => [product.id, product]),
+        );
+        const path = locale === store.defaultLocale ? "" : `/${locale}`;
+        const dir = getDirection(locale);
+        return {
+          id: `${store.slug}-${locale}`,
+          slug: store.slug,
+          name: store.name,
+          locale,
+          languageName: getLanguageName(locale) ?? locale,
+          dir,
+          fontFamily:
+            dir === "rtl"
+              ? `var(--font-sans), ${fontArabic.style.fontFamily}`
+              : undefined,
+          host: `${store.slug}.${rootDomain}`,
+          path,
+          href: `${storeUrl}${path}`,
+          products: shownIds.flatMap((id) => {
+            const product = products.get(id);
+            return product
+              ? [
+                  {
+                    id,
+                    name: product.name,
+                    price: formatPrice(product.price, store.currency, locale),
+                  },
+                ]
+              : [];
+          }),
+        };
+      });
     }),
   );
+  return views.flat();
 }
 
 export default async function Page() {
   const host = (await headers()).get("host") ?? "";
-  const [demoStore, previewViews] = await Promise.all([
-    getStoreBySlug(getDb(), demoStoreSlug),
-    getPreviewViews(host),
-  ]);
+  const stores = (
+    await Promise.all(
+      previewStoreSlugs.map((slug) => getStoreBySlug(getDb(), slug)),
+    )
+  ).filter((store) => store !== null && store !== undefined);
+  const demoStore = stores.find((store) => store.slug === demoStoreSlug);
+  const previewViews = await getPreviewViews(stores, host);
 
   return (
     <main>

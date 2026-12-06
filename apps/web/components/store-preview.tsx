@@ -1,6 +1,9 @@
 "use client";
 
-import { cn } from "@skateshop/ui/lib/utils";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@skateshop/ui/components/radio-group";
 import { useEffect, useState } from "react";
 
 export interface StorePreviewView {
@@ -26,13 +29,25 @@ export function StorePreview({ views }: { views: StorePreviewView[] }) {
 
   useEffect(() => {
     if (isHovered || hasInteracted || views.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const id = window.setInterval(
-      () => setIndex((current) => (current + 1) % views.length),
-      interval,
-    );
-    return () => window.clearInterval(id);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let id: number | undefined;
+    function sync() {
+      window.clearInterval(id);
+      id = reducedMotion.matches
+        ? undefined
+        : window.setInterval(
+            () => setIndex((current) => (current + 1) % views.length),
+            interval,
+          );
+    }
+
+    sync();
+    reducedMotion.addEventListener("change", sync);
+    return () => {
+      reducedMotion.removeEventListener("change", sync);
+      window.clearInterval(id);
+    };
   }, [isHovered, hasInteracted, views.length]);
 
   const view = views[index];
@@ -95,32 +110,35 @@ export function StorePreview({ views }: { views: StorePreviewView[] }) {
           </ul>
         </div>
       </a>
-      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+      <RadioGroup
+        aria-label="Demo store and language"
+        value={view.id}
+        onValueChange={(value) => {
+          const nextIndex = views.findIndex((item) => item.id === value);
+          if (nextIndex === -1) return;
+          setHasInteracted(true);
+          setIndex(nextIndex);
+        }}
+        className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
+      >
         {[...groups.values()].map((group) => (
-          <div
-            key={group[0]?.slug}
-            role="group"
-            aria-label={group[0]?.name}
-            className="flex items-center gap-1"
-          >
-            <span className="me-1.5 font-mono text-xs text-muted-foreground">
+          <div key={group[0]?.slug} className="flex items-center gap-1">
+            <span
+              aria-hidden="true"
+              className="me-1.5 font-mono text-xs text-muted-foreground"
+            >
               {group[0]?.slug}
             </span>
             {group.map((item) => (
-              <button
+              <label
                 key={item.id}
-                type="button"
-                aria-pressed={item.index === index}
-                onClick={() => {
-                  setHasInteracted(true);
-                  setIndex(item.index);
-                }}
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                  item.index === index &&
-                    "bg-foreground text-background hover:text-background",
-                )}
+                className="relative inline-flex h-6 cursor-pointer items-center rounded-full px-2.5 text-xs leading-none font-medium text-muted-foreground transition-colors hover:text-foreground has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-checked]]:bg-foreground has-[[data-checked]]:text-background"
               >
+                <RadioGroupItem
+                  value={item.id}
+                  className="absolute inset-0 aspect-auto size-auto border-0 opacity-0"
+                />
+                <span className="sr-only">{item.name}, </span>
                 <span
                   lang={item.locale}
                   style={
@@ -131,11 +149,11 @@ export function StorePreview({ views }: { views: StorePreviewView[] }) {
                 >
                   {item.languageName}
                 </span>
-              </button>
+              </label>
             ))}
           </div>
         ))}
-      </div>
+      </RadioGroup>
     </div>
   );
 }
