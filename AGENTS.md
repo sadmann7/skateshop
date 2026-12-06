@@ -21,7 +21,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 ## Layout
 
 - `apps/web` is the only app. Stores, the dashboard and the landing page are one deployment, as Vercel recommends for multi-tenant platforms. Don't split them into separate apps.
-- Shared components go in `packages/ui`, added from the repo root with `pnpm ui:add <name>`, which runs the shadcn CLI against `packages/ui/components.json`. App-only components stay in `apps/web/components`.
+- Shared components go in `packages/ui`, added from the repo root with `pnpm ui:add <name>`, which runs the shadcn CLI against `packages/ui/components.json`. App-only components stay in `apps/web/src/components`.
 - `apps/web/AGENTS.md` is written by `next dev`; leave it as it is.
 
 ## Database
@@ -36,12 +36,12 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 
 ## Stores and languages
 
-- `apps/web/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, or the `/s/<slug>` path fallback, to `app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
+- `apps/web/src/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, or the `/s/<slug>` path fallback, to `src/app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
 - `reservedStoreSlugs` in `packages/db/src/schema/stores.ts` lists the subdomains the platform keeps, and the slug check rejects them. Add a subdomain there before using it for anything else, with a migration.
 - On a store host, every path except `/_next`, `/_vercel` and `/favicon.ico` goes to the store. A file in `public/` or a root metadata file a store page needs has to be let through in `proxy.ts` too.
-- Sellers create stores on `/dashboard/new`. A store's currency follows its country from `storeCountries` in `apps/web/lib/new-store.ts`, since Stripe needs a currency the country supports. Add a country there with its currency.
+- Sellers create stores on `/dashboard/new`. A store's currency follows its country from `storeCountries` in `apps/web/src/lib/new-store.ts`, since Stripe needs a currency the country supports. Add a country there with its currency.
 - A store's default locale has no URL prefix. Its other locales are the first path segment.
-- The interface languages are `apps/web/lib/locales.ts` and one file per language in `apps/web/messages`. Add both together, and only offer stores a locale that has messages.
+- The interface languages are `apps/web/src/lib/locales.ts` and one file per language in `apps/web/src/messages`. Add both together, and only offer stores a locale that has messages.
 - Store content comes from `product_translations`, falling back to the store's default locale.
 
 ## Payments
@@ -50,7 +50,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - Stripe needs `stores.country` before it accepts the merchant configuration or a default currency, so every store has one.
 - Sellers onboard and manage their account through Stripe's embedded components on `/dashboard/<slug>/payments`. Never build onboarding forms by hand.
 - `stores.can_accept_payments` follows the account's `card_payments` capability. `/api/webhooks/stripe` and the onboarding exit both update it, and only through `syncStripeAccount`.
-- Checkout holds stock when it creates the Checkout Session, on the store's account, and records a pending order in the same transaction. Orders change state only through `apps/web/lib/checkout-sync.ts`, from `/api/webhooks/stripe/connect` or the checkout page: paid once, or canceled with the stock put back. Prices always come from the database, never from the client.
+- Checkout holds stock when it creates the Checkout Session, on the store's account, and records a pending order in the same transaction. Orders change state only through `apps/web/src/lib/checkout-sync.ts`, from `/api/webhooks/stripe/connect` or the checkout page: paid once, or canceled with the stock put back. Prices always come from the database, never from the client.
 - `checkout` is a reserved product slug, since `/checkout` is the store's order confirmation page.
 - Owners edit products on `/dashboard/<slug>/products` through `@skateshop/db/catalog`. A stock edit is saved as the change from the stock the editor loaded, never as a fixed number, so it can't undo stock that checkout holds.
 
