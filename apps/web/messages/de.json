@@ -4,8 +4,7 @@
     "from": "Ab {price}",
     "soldOut": "Ausverkauft",
     "empty": "Noch keine Produkte.",
-    "variants": "Optionen",
-    "buy": "Kaufen"
+    "variants": "Optionen"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",
@@ -27,5 +26,27 @@
       "title": "Dieser Bezahlvorgang ist abgelaufen",
       "body": "Es wurde nichts berechnet. Die Artikel sind wieder verfügbar, falls du es noch einmal versuchen möchtest."
     }
+  },
+  "cart": {
+    "label": "Warenkorb",
+    "add": "In den Warenkorb",
+    "added": "Zum Warenkorb hinzugefügt.",
+    "view": "Warenkorb ansehen",
+    "title": "Dein Warenkorb",
+    "empty": "Dein Warenkorb ist leer.",
+    "keepShopping": "Weiter einkaufen",
+    "quantity": "Menge",
+    "decrease": "Menge verringern",
+    "increase": "Menge erhöhen",
+    "remove": "Entfernen",
+    "onlyLeft": "Nur noch {count} da",
+    "soldOut": "Ausverkauft",
+    "subtotal": "Zwischensumme",
+    "checkout": "Zur Kasse",
+    "secure": "Sicher bezahlen mit Stripe. Kein Konto nötig.",
+    "limit": "Dein Warenkorb enthält schon den ganzen Bestand.",
+    "full": "Dein Warenkorb ist voll. Bezahle oder entferne zuerst etwas.",
+    "changed": "Etwas in deinem Warenkorb ist gerade ausverkauft. Prüfe die Mengen und versuch es noch einmal.",
+    "emptyError": "Dein Warenkorb ist leer."
   }
 }

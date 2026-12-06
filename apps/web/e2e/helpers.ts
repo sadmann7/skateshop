@@ -3,8 +3,8 @@ import type { Page } from "@playwright/test";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
 import {
   getCheckoutStore,
-  getCheckoutVariant,
   getOrderBySession,
+  listCheckoutVariants,
 } from "@skateshop/db/checkout";
 import {
   claimStripeAccount,
@@ -101,11 +101,11 @@ export async function getVariantInventory(
 ) {
   const db = createE2eDb();
   try {
-    const variant = await getCheckoutVariant(
+    const [variant] = await listCheckoutVariants(
       db,
       store,
       store.defaultLocale,
-      variantId,
+      [variantId],
     );
     if (!variant) throw new Error(`Variant ${variantId} not found.`);
     return variant.inventory;

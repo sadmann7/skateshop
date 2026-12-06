@@ -12,6 +12,8 @@ import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getStorefront } from "@/lib/storefront";
 
+import { ClearCart } from "./clear-cart";
+
 type CheckoutPageProps = PageProps<"/s/[slug]/[locale]/checkout">;
 
 export async function generateMetadata({
@@ -64,6 +66,9 @@ export default async function CheckoutPage({
   return (
     <>
       <StoreHeader storefront={storefront} alternates={{}} />
+      {status === "canceled" ? null : (
+        <ClearCart slug={slug} locale={locale} sessionId={sessionId} />
+      )}
       <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
         <div className="flex flex-col gap-4">
           <StatusIcon status={status} />
