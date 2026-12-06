@@ -79,10 +79,10 @@ export async function getStoreSidebarCounts(db: Database, storeId: string) {
   };
 }
 
-/** Links a Stripe account to an active store that has none, or in place of the closed account it names, and returns the account the store ends up with. */
+/** Links a Stripe account to an active store that has none, or in place of the closed account it names, while the store keeps the region the account was created for, and returns the account the store ends up with. */
 export async function claimStripeAccount(
   db: Database,
-  storeId: string,
+  store: { id: string; country: string; currency: string },
   stripeAccountId: string,
   closedAccountId: string | null = null,
 ) {
@@ -91,7 +91,9 @@ export async function claimStripeAccount(
     .set({ stripeAccountId, canAcceptPayments: false })
     .where(
       and(
-        eq(stores.id, storeId),
+        eq(stores.id, store.id),
+        eq(stores.country, store.country),
+        eq(stores.currency, store.currency),
         isNull(stores.archivedAt),
         closedAccountId
           ? eq(stores.stripeAccountId, closedAccountId)
@@ -99,11 +101,11 @@ export async function claimStripeAccount(
       ),
     );
 
-  const [store] = await db
+  const [linked] = await db
     .select({ stripeAccountId: stores.stripeAccountId })
     .from(stores)
-    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
-  return store?.stripeAccountId ?? null;
+    .where(and(eq(stores.id, store.id), isNull(stores.archivedAt)));
+  return linked?.stripeAccountId ?? null;
 }
 
 /** Records whether the store linked to a Stripe account can take payments. */

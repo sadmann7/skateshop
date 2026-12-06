@@ -57,12 +57,41 @@ describe("claimStripeAccount", () => {
     assert.ok(store);
 
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_first"),
+      await claimStripeAccount(db, store, "acct_first"),
       "acct_first",
     );
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_second"),
+      await claimStripeAccount(db, store, "acct_second"),
       "acct_first",
+    );
+  });
+});
+
+describe("claimStripeAccount after a region change", () => {
+  test("won't link an account created for the store's old region", async (t) => {
+    const store = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(store);
+    t.after(async () => {
+      await db
+        .update(stores)
+        .set({
+          stripeAccountId: store.stripeAccountId,
+          country: store.country,
+          currency: store.currency,
+        })
+        .where(eq(stores.id, store.id));
+    });
+    const [newer] = await db
+      .update(stores)
+      .set({ stripeAccountId: null, country: "de", currency: "eur" })
+      .where(eq(stores.id, store.id))
+      .returning();
+    assert.ok(newer);
+
+    assert.equal(await claimStripeAccount(db, store, "acct_old_region"), null);
+    assert.equal(
+      await claimStripeAccount(db, newer, "acct_new_region"),
+      "acct_new_region",
     );
   });
 });
@@ -93,15 +122,15 @@ describe("replacing a closed account", () => {
     await setCanAcceptPayments(db, closed, true);
 
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_stale", "acct_not_linked"),
+      await claimStripeAccount(db, store, "acct_stale", "acct_not_linked"),
       closed,
     );
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_new", closed),
+      await claimStripeAccount(db, store, "acct_new", closed),
       "acct_new",
     );
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_again", closed),
+      await claimStripeAccount(db, store, "acct_again", closed),
       "acct_new",
     );
 
@@ -349,7 +378,7 @@ describe("archiveStore", () => {
     assert.equal(await archiveStore(db, first.id, "user_other"), false);
     assert.equal(await archiveStore(db, first.id, ownerId), true);
     assert.equal(await archiveStore(db, first.id, ownerId), false);
-    assert.equal(await claimStripeAccount(db, first.id, "acct_archived"), null);
+    assert.equal(await claimStripeAccount(db, first, "acct_archived"), null);
 
     assert.equal(await getOwnerStore(db, ownerId, "arch-0"), undefined);
     assert.equal(await countOwnerStores(db, ownerId), maxStoresPerOwner - 1);
