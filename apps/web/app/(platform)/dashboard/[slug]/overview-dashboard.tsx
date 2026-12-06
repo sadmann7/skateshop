@@ -6,6 +6,8 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 
+import type { StoreBalance } from "@/lib/stripe-balance";
+
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
 import { getAverageOrderNote, getSalesDelta } from "@/lib/overview";
@@ -17,9 +19,15 @@ interface OverviewDashboardProps {
   store: OwnerStore;
   storeUrl: string;
   overview: StoreOverview;
+  balance: StoreBalance | null;
 }
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+const payoutDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
 const axisDateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -34,6 +42,7 @@ export function OverviewDashboard({
   store,
   storeUrl,
   overview,
+  balance,
 }: OverviewDashboardProps) {
   const salesDelta = getSalesDelta(overview);
   const averageOrder =
@@ -46,20 +55,13 @@ export function OverviewDashboard({
   const firstDay = overview.dailySales[0];
   const todayBucket = overview.dailySales.at(-1);
 
-  const lowOnlyCount = Math.max(
-    0,
-    overview.lowStockCount - overview.soldOutCount,
-  );
-  const activeProductsNote =
-    overview.activeProductCount === 0
-      ? "No active products"
-      : overview.soldOutCount > 0 && lowOnlyCount > 0
-        ? `${overview.soldOutCount} sold out · ${lowOnlyCount} low`
-        : overview.soldOutCount > 0
-          ? `${overview.soldOutCount} sold out`
-          : lowOnlyCount > 0
-            ? `${lowOnlyCount} low on stock`
-            : "All variants stocked";
+  const balanceNote = !store.stripeAccountId
+    ? "Set up payments to get paid"
+    : !balance
+      ? "Couldn't load from Stripe"
+      : balance.nextPayoutAt
+        ? `Next payout ${payoutDateFormatter.format(balance.nextPayoutAt)}`
+        : "No payout scheduled";
 
   const defaultLanguageName =
     languageNames.of(store.defaultLocale) ?? store.defaultLocale;
@@ -206,13 +208,13 @@ export function OverviewDashboard({
 
         <div className="flex flex-col gap-1.5 border-t border-border py-5 sm:border-s sm:px-6 lg:border-t-0 lg:pe-0">
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-            Active products
+            Stripe balance
           </dt>
           <dd className="font-mono text-[1.75rem] leading-[2.125rem] font-medium tracking-[-0.03em] text-foreground tabular-nums">
-            {overview.activeProductCount}
+            {balance ? formatPrice(balance.amount, store.currency, "en") : "—"}
           </dd>
           <dd className="text-xs leading-4 text-muted-foreground">
-            {activeProductsNote}
+            {balanceNote}
           </dd>
         </div>
       </dl>
