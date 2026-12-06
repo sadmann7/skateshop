@@ -71,7 +71,7 @@ export async function seedConnectedDemoStores() {
   const db = createE2eDb();
   const stripe = createE2eStripe();
   try {
-    await seed(db, placeholderOwnerId);
+    await seed(db, placeholderOwnerId, { isMinimal: true });
 
     const store = await getStoreBySlug(db, "kickflip");
     if (!store) throw new Error("Seeded kickflip store was not found.");

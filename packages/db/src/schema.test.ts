@@ -49,7 +49,9 @@ after(async () => {
 
 describe("seed", () => {
   test("creates every demo store, product, translation and variant", async () => {
-    const seeded = demoStores.flatMap((store) => store.products);
+    const seeded = demoStores
+      .flatMap((store) => store.products)
+      .filter((product) => !product.isShowcase);
 
     assert.equal(await db.$count(stores), demoStores.length);
     assert.equal(await db.$count(products), seeded.length);

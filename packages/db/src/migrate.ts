@@ -1,16 +1,18 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-import { getDatabaseUrl } from "./env.ts";
+import { getUnpooledDatabaseUrl } from "./env.ts";
 
-const db = drizzle(getDatabaseUrl());
+const databaseUrl = getUnpooledDatabaseUrl();
+const { hostname, port } = new URL(databaseUrl);
+const db = drizzle(databaseUrl);
 
 try {
   await migrate(db, {
     migrationsFolder: new URL("../drizzle", import.meta.url).pathname,
     migrationsSchema: "skateshop",
   });
-  console.log("Migrations applied.");
+  console.log(`Migrations applied on ${hostname}:${port || "5432"}.`);
 } finally {
   await db.$client.end();
 }

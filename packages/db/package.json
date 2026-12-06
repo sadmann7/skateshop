@@ -12,6 +12,7 @@
     "./overview": "./src/overview.ts",
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",
+    "./seed-images": "./src/seed-images.ts",
     "./shipping": "./src/shipping.ts",
     "./storefront": "./src/storefront.ts",
     "./users": "./src/users.ts"
@@ -20,6 +21,7 @@
     "db:deploy": "node src/deploy.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../apps/web/.env.local src/migrate.ts",
+    "db:reset": "node --env-file-if-exists=../../apps/web/.env.local src/reset.ts",
     "db:seed": "node --env-file-if-exists=../../apps/web/.env.local src/seed.ts",
     "db:studio": "drizzle-kit studio",
     "test": "node --test",

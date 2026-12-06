@@ -38,6 +38,8 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm db:seed
    ```
 
+   The seed fills two demo stores with product images, shipping rates and 45 days of orders, then prints their storefront and dashboard URLs. Set `SEED_OWNER_ID` to your Clerk user ID to see them in the dashboard. `pnpm db:reset` drops the local schema, migrates and seeds again. Both refuse a database that isn't on this machine; `pnpm db:seed --allow-remote` overrides that for the seed only.
+
 4. To keep the `users` table in sync, add a webhook in the Clerk dashboard that points to `/api/webhooks/clerk` with the `user.created`, `user.updated`, `user.deleted` and `user.merged` events. Put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`. Then copy the users who already exist.
 
    ```bash
