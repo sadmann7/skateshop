@@ -1,0 +1,31 @@
+{
+  "store": {
+    "language": "Sprache",
+    "from": "Ab {price}",
+    "soldOut": "Ausverkauft",
+    "empty": "Noch keine Produkte.",
+    "variants": "Optionen",
+    "buy": "Kaufen"
+  },
+  "checkout": {
+    "soldOut": "Das ist gerade ausverkauft.",
+    "unavailable": "Dieser Shop nimmt gerade keine Bestellungen an.",
+    "failed": "Der Bezahlvorgang konnte nicht starten. Versuch es gleich noch einmal.",
+    "summary": "Bestellübersicht",
+    "total": "Gesamt",
+    "backToStore": "Zurück zum Shop",
+    "paid": {
+      "title": "Danke für deine Bestellung",
+      "body": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt.",
+      "bodyWithEmail": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt. Der Shop schreibt dir an {email}, wenn es Neuigkeiten gibt."
+    },
+    "pending": {
+      "title": "Deine Zahlung wird bearbeitet",
+      "body": "Wir bestätigen deine Bestellung, sobald die Zahlung eingegangen ist."
+    },
+    "canceled": {
+      "title": "Dieser Bezahlvorgang ist abgelaufen",
+      "body": "Es wurde nichts berechnet. Die Artikel sind wieder verfügbar, falls du es noch einmal versuchen möchtest."
+    }
+  }
+}
