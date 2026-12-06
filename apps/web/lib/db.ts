@@ -9,10 +9,12 @@ import {
 import { attachDatabasePool } from "@vercel/functions";
 
 // Keeping min at 0 lets pg-pool close the last idle connection before Fluid compute suspends.
+// PgBouncer's 400 client slots are shared with tablecn, so each instance takes at most 5.
 export const dbPoolConfig: DatabasePoolConfig = {
   min: 0,
-  max: 10,
+  max: 5,
   idleTimeoutMillis: 5_000,
+  connectionTimeoutMillis: 5_000,
 };
 
 const globalForDb = globalThis as {
