@@ -13,6 +13,6 @@ export async function createTestDb() {
     migrationsFolder: new URL("../drizzle", import.meta.url).pathname,
     migrationsSchema: "skateshop",
   });
-  await seed(db, "user_test");
+  await seed(db, "user_test", { isMinimal: true });
   return { client, db };
 }

@@ -78,6 +78,60 @@ export function getStoreUrl(slug: string, host: string, rootDomain: string) {
   return `${getProtocol(rootDomain)}://${slug}.${rootDomain}${port}`;
 }
 
+// Cached store pages can't read the request host, so the proxy writes the link
+// form it implies into the slug segment, and each form is cached on its own.
+// Store slugs never contain `--`, which separates the two.
+export function getStoreSegment(
+  slug: string,
+  host: string,
+  rootDomain: string,
+) {
+  let url: URL;
+  try {
+    url = new URL(`http://${host}`);
+  } catch {
+    return `${slug}--path`;
+  }
+  const port = url.port ? `-${url.port}` : "";
+  if (getStoreSlugFromHost(url.host, rootDomain) === slug) {
+    return `${slug}--sub${port}`;
+  }
+  if (url.hostname === rootDomain || url.hostname === `www.${rootDomain}`) {
+    return `${slug}--root${port}`;
+  }
+  return `${slug}--path`;
+}
+
+const storeSegmentPattern =
+  /^([a-z0-9]+(?:-[a-z0-9]+)*)--(sub|root|path)(?:-(\d+))?$/;
+
+export function parseStoreSegment(
+  segment: string,
+  rootDomain = getRootDomain(),
+) {
+  const match = storeSegmentPattern.exec(decodeSegment(segment));
+  if (!match?.[1] || !match[2]) return null;
+
+  const [, slug, form, portNumber] = match;
+  const port = portNumber ? `:${portNumber}` : "";
+  const protocol = getProtocol(rootDomain);
+  const storeOrigin = `${protocol}://${slug}.${rootDomain}${port}`;
+  if (form === "sub") {
+    return { slug, basePath: "", canonicalBase: "", origin: storeOrigin };
+  }
+
+  const basePath = `/s/${slug}`;
+  if (form === "root") {
+    return {
+      slug,
+      basePath,
+      canonicalBase: storeOrigin,
+      origin: `${protocol}://${rootDomain}${port}`,
+    };
+  }
+  return { slug, basePath, canonicalBase: basePath, origin: undefined };
+}
+
 export function getStorePathFromPathname(pathname: string) {
   const match = /^\/s\/([^/]+)(\/.*)?$/.exec(pathname);
   if (!match?.[1]) return null;

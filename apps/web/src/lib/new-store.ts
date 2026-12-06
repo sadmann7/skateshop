@@ -31,6 +31,22 @@ export type NewStoreErrors = Partial<
   Record<"name" | "slug" | "country" | "locales" | "defaultLocale", string>
 >;
 
+export interface StoreSettingsFormInput {
+  name: string;
+  description: string | null;
+  locales: Locale[];
+  defaultLocale: Locale;
+  country?: string;
+  currency?: string;
+}
+
+export type StoreSettingsErrors = Partial<
+  Record<
+    "name" | "description" | "country" | "locales" | "defaultLocale",
+    string
+  >
+>;
+
 const slugPattern = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 const reservedSlugs = new Set(reservedStoreSlugs);
 
@@ -48,26 +64,29 @@ function getText(formData: FormData, name: string) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function parseNewStore(
-  formData: FormData,
-):
-  | { store: NewStoreInput; errors?: undefined }
-  | { store?: undefined; errors: NewStoreErrors } {
-  const errors: NewStoreErrors = {};
-
+function parseStoreName(formData: FormData) {
   const name = getText(formData, "name");
-  if (!name) errors.name = "Name your store.";
-  else if (name.length > 80) errors.name = "Keep the name to 80 characters.";
+  if (!name) return { name, error: "Name your store." };
+  if (name.length > 80) {
+    return { name, error: "Keep the name to 80 characters." };
+  }
+  return { name, error: undefined };
+}
 
-  const slug = getText(formData, "slug").toLowerCase();
-  const slugError = getSlugError(slug);
-  if (slugError) errors.slug = slugError;
-
+function parseStoreCountry(formData: FormData) {
   const country = storeCountries.find(
     (option) => option.code === getText(formData, "country"),
   );
-  if (!country) errors.country = "Choose the country the store sells from.";
+  if (!country) {
+    return {
+      country: undefined,
+      error: "Choose the country the store sells from.",
+    };
+  }
+  return { country, error: undefined };
+}
 
+function parseStoreLocales(formData: FormData) {
   const locales = [
     ...new Set(
       formData
@@ -75,14 +94,47 @@ export function parseNewStore(
         .filter((value): value is string => typeof value === "string"),
     ),
   ].filter(isLocale);
-  if (locales.length === 0) errors.locales = "Choose at least one language.";
+  const localesError =
+    locales.length === 0 ? "Choose at least one language." : undefined;
 
   const defaultLocale = getText(formData, "defaultLocale");
-  if (!isLocale(defaultLocale) || !locales.includes(defaultLocale)) {
-    errors.defaultLocale = "Pick a default language from the ones chosen.";
-  }
+  const isValidDefault =
+    isLocale(defaultLocale) && locales.includes(defaultLocale);
+  const defaultLocaleError = isValidDefault
+    ? undefined
+    : "Pick a default language from the ones chosen.";
 
-  if (Object.keys(errors).length > 0 || !country || !isLocale(defaultLocale)) {
+  return {
+    locales,
+    defaultLocale: isValidDefault ? defaultLocale : undefined,
+    localesError,
+    defaultLocaleError,
+  };
+}
+
+export function parseNewStore(
+  formData: FormData,
+):
+  | { store: NewStoreInput; errors?: undefined }
+  | { store?: undefined; errors: NewStoreErrors } {
+  const errors: NewStoreErrors = {};
+
+  const { name, error: nameError } = parseStoreName(formData);
+  if (nameError) errors.name = nameError;
+
+  const slug = getText(formData, "slug").toLowerCase();
+  const slugError = getSlugError(slug);
+  if (slugError) errors.slug = slugError;
+
+  const { country, error: countryError } = parseStoreCountry(formData);
+  if (countryError) errors.country = countryError;
+
+  const { locales, defaultLocale, localesError, defaultLocaleError } =
+    parseStoreLocales(formData);
+  if (localesError) errors.locales = localesError;
+  if (defaultLocaleError) errors.defaultLocale = defaultLocaleError;
+
+  if (Object.keys(errors).length > 0 || !country || !defaultLocale) {
     return { errors };
   }
   return {
@@ -93,6 +145,57 @@ export function parseNewStore(
       currency: country.currency,
       locales,
       defaultLocale,
+    },
+  };
+}
+
+export function parseStoreSettings(
+  formData: FormData,
+  options: { isCountryLocked: boolean },
+):
+  | { settings: StoreSettingsFormInput; errors?: undefined }
+  | { settings?: undefined; errors: StoreSettingsErrors } {
+  const errors: StoreSettingsErrors = {};
+
+  const { name, error: nameError } = parseStoreName(formData);
+  if (nameError) errors.name = nameError;
+
+  const descriptionText = getText(formData, "description");
+  if (descriptionText.length > 300) {
+    errors.description = "Keep the description to 300 characters.";
+  }
+
+  let countryCode: string | undefined;
+  let currencyCode: string | undefined;
+  if (!options.isCountryLocked) {
+    const { country, error: countryError } = parseStoreCountry(formData);
+    if (countryError || !country) {
+      errors.country =
+        countryError ?? "Choose the country the store sells from.";
+    } else {
+      countryCode = country.code;
+      currencyCode = country.currency;
+    }
+  }
+
+  const { locales, defaultLocale, localesError, defaultLocaleError } =
+    parseStoreLocales(formData);
+  if (localesError) errors.locales = localesError;
+  if (defaultLocaleError) errors.defaultLocale = defaultLocaleError;
+
+  if (Object.keys(errors).length > 0 || !defaultLocale) {
+    return { errors };
+  }
+
+  return {
+    settings: {
+      name,
+      description: descriptionText || null,
+      locales,
+      defaultLocale,
+      ...(countryCode && currencyCode
+        ? { country: countryCode, currency: currencyCode }
+        : {}),
     },
   };
 }

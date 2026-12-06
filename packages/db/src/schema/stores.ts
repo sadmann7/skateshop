@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, text } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  jsonb,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 import { id, timestamps } from "./columns.ts";
 import { skateshop } from "./pg-schema.ts";
@@ -53,6 +60,14 @@ export const stores = skateshop.table(
     currency: text().notNull().default("usd"),
     stripeAccountId: text().unique(),
     canAcceptPayments: boolean().notNull().default(false),
+    logo: text(),
+    logoKey: text(),
+    accentColor: text(),
+    coverImage: text(),
+    coverImageKey: text(),
+    coverHeadline: jsonb().$type<Record<string, string>>(),
+    coverTagline: jsonb().$type<Record<string, string>>(),
+    archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (table) => [
@@ -67,6 +82,10 @@ export const stores = skateshop.table(
     ),
     check("stores_country_format", sql`${table.country} ~ '^[a-z]{2}$'`),
     check("stores_currency_format", sql`${table.currency} ~ '^[a-z]{3}$'`),
+    check(
+      "stores_accent_color_format",
+      sql`${table.accentColor} ~ '^#[0-9A-F]{6}$'`,
+    ),
   ],
 );
 

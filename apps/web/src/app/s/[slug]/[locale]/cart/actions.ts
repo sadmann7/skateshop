@@ -29,6 +29,7 @@ import {
   getDeploymentHostnames,
   getRootDomain,
   getStoreOrigin,
+  getStoreSegment,
 } from "@/lib/tenancy";
 
 export type AddToCartState =
@@ -45,14 +46,19 @@ function getField(formData: FormData, name: string) {
 }
 
 async function resolveStorefront(slug: string, localeSegment: string) {
+  const host = (await headers()).get("host") ?? "";
+  const rootDomain = getRootDomain();
   const origin = getStoreOrigin(
-    (await headers()).get("host") ?? "",
+    host,
     slug,
-    getRootDomain(),
+    rootDomain,
     getDeploymentHostnames(),
   );
   if (!origin) return null;
-  const storefront = await getStorefront(slug, localeSegment);
+  const storefront = await getStorefront(
+    getStoreSegment(slug, host, rootDomain),
+    localeSegment,
+  );
   return storefront ? { origin, storefront } : null;
 }
 
@@ -165,8 +171,11 @@ export async function checkoutCart(
         locale: storefront.locale,
         items,
         shippingRates,
-        successUrl: origin + storefront.href("/checkout"),
-        cancelUrl: `${origin}${storefront.href("/cart")}?checkout=canceled`,
+        successUrl: new URL(storefront.href("/checkout"), origin).href,
+        cancelUrl: new URL(
+          `${storefront.href("/cart")}?checkout=canceled`,
+          origin,
+        ).href,
         now: new Date(),
       }),
       { stripeAccount, idempotencyKey: `checkout-${orderId}` },

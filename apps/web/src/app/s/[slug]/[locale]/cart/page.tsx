@@ -66,7 +66,7 @@ export default async function CartPage({
     <>
       <StoreHeader storefront={storefront} alternates={alternates} />
       <CartView
-        slug={slug}
+        slug={store.slug}
         locale={locale}
         displayLocale={storefront.locale}
         currency={store.currency}

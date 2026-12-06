@@ -5,8 +5,10 @@ import { after, before, describe, test } from "node:test";
 
 import {
   cancelOrder,
+  getCheckoutStore,
   getOrderBySession,
   listCheckoutVariants,
+  listPendingCheckouts,
   listPendingHold,
   markOrderPaid,
   markOrderShipped,
@@ -354,6 +356,94 @@ describe("an order after the store's account is replaced", () => {
       true,
     );
     assert.equal(await inventoryOf(variant.id), before);
+  });
+});
+
+describe("listPendingCheckouts", () => {
+  test("lists only one store's pending sessions", async () => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+    const kickflipVariant = (await storeVariants(kickflip.id)).at(-1);
+    const rayoVariant = (await storeVariants(rayo.id)).at(-1);
+    assert.ok(kickflipVariant && rayoVariant);
+    await reserve(kickflip.id, "cs_open", [item(kickflipVariant.id, 1)]);
+    await reserve(kickflip.id, "cs_open_paid", [item(kickflipVariant.id, 1)]);
+    await markOrderPaid(db, "acct_kickflip", payment("cs_open_paid"));
+    await reserve(rayo.id, "cs_open_rayo", [item(rayoVariant.id, 1)]);
+
+    const sessions = (await listPendingCheckouts(db, kickflip.id)).map(
+      (checkout) => checkout.sessionId,
+    );
+    assert.ok(sessions.includes("cs_open"));
+    assert.ok(!sessions.includes("cs_open_paid"));
+    assert.ok(!sessions.includes("cs_open_rayo"));
+    assert.deepEqual(
+      (await listPendingCheckouts(db, kickflip.id)).find(
+        (checkout) => checkout.sessionId === "cs_open",
+      ),
+      { stripeAccountId: "acct_kickflip", sessionId: "cs_open" },
+    );
+  });
+});
+
+describe("archived store checkout", () => {
+  test("blocks new checkout lookups once a store is archived", async (t) => {
+    const store = await storeBySlug("rayo");
+    await db
+      .update(stores)
+      .set({ archivedAt: new Date() })
+      .where(eq(stores.id, store.id));
+    t.after(async () => {
+      await db
+        .update(stores)
+        .set({ archivedAt: null })
+        .where(eq(stores.id, store.id));
+    });
+
+    assert.equal(await getCheckoutStore(db, store.id), undefined);
+  });
+
+  test("refuses to reserve stock once a store is archived", async (t) => {
+    const store = await storeBySlug("rayo");
+    const variant = (await storeVariants(store.id)).at(-1);
+    assert.ok(variant);
+    const before = await inventoryOf(variant.id);
+    await db
+      .update(stores)
+      .set({ archivedAt: new Date() })
+      .where(eq(stores.id, store.id));
+    t.after(async () => {
+      await db
+        .update(stores)
+        .set({ archivedAt: null })
+        .where(eq(stores.id, store.id));
+    });
+
+    assert.equal(
+      await reserve(store.id, "cs_after_archive", [item(variant.id, 1)]),
+      false,
+    );
+    assert.equal(await inventoryOf(variant.id), before);
+    assert.ok(
+      !(await listPendingCheckouts(db, store.id)).some(
+        (checkout) => checkout.sessionId === "cs_after_archive",
+      ),
+    );
+  });
+
+  test("falls back to any saved translation when the default locale has none", async () => {
+    const store = await storeBySlug("kickflip");
+    const [variant] = await storeVariants(store.id);
+    assert.ok(variant);
+
+    const [loaded] = await listCheckoutVariants(
+      db,
+      { id: store.id, defaultLocale: "de" },
+      "de",
+      [variant.id],
+    );
+    assert.ok(loaded);
+    assert.equal(loaded.id, variant.id);
   });
 });
 

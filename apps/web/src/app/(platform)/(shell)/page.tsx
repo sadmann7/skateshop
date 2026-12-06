@@ -1,5 +1,4 @@
 import { Show } from "@clerk/nextjs";
-import { getStoreBySlug } from "@skateshop/db/storefront";
 import { Button } from "@skateshop/ui/components/button";
 import { ArrowUpRightIcon } from "lucide-react";
 import { headers } from "next/headers";
@@ -8,14 +7,14 @@ import Link from "next/link";
 import { LandingDashboardPeek } from "@/components/landing-dashboard-peek";
 import { LandingSteps } from "@/components/landing-steps";
 import { PlatformFooter } from "@/components/platform-footer";
-import { getDb } from "@/lib/db";
 import { demoStoreSlug } from "@/lib/site";
+import { loadStore } from "@/lib/storefront";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 export default async function Page() {
   const host = (await headers()).get("host") ?? "";
   const rootDomain = getRootDomain();
-  const demoStore = await getStoreBySlug(getDb(), demoStoreSlug);
+  const demoStore = await loadStore(demoStoreSlug);
   const demoStoreUrl = demoStore
     ? getStoreUrl(demoStore.slug, host, rootDomain)
     : undefined;

@@ -1,0 +1,81 @@
+import type { OwnerStore } from "@skateshop/db/dashboard";
+
+import { formatPrice } from "@/lib/format";
+import { getStripe } from "@/lib/stripe";
+import { type StoreBalance, summarizeBalance } from "@/lib/stripe-balance";
+
+const payoutDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+async function getStoreBalance(
+  stripeAccountId: string,
+  currency: string,
+): Promise<StoreBalance | null> {
+  const options = {
+    stripeAccount: stripeAccountId,
+    timeout: 4000,
+    maxNetworkRetries: 0,
+  };
+  try {
+    const stripe = getStripe();
+    const [balance, pending, inTransit] = await Promise.all([
+      stripe.balance.retrieve({}, options),
+      stripe.payouts.list({ status: "pending", limit: 10 }, options),
+      stripe.payouts.list({ status: "in_transit", limit: 10 }, options),
+    ]);
+    return summarizeBalance(
+      balance,
+      [...pending.data, ...inTransit.data],
+      currency,
+    );
+  } catch (error) {
+    console.error("Could not load the Stripe balance", error);
+    return null;
+  }
+}
+
+const amountClassName =
+  "font-mono text-[1.75rem] leading-[2.125rem] font-medium tracking-[-0.03em] text-foreground tabular-nums";
+const noteClassName = "text-xs leading-4 text-muted-foreground";
+
+export async function StripeBalanceStat({ store }: { store: OwnerStore }) {
+  const balance = store.stripeAccountId
+    ? await getStoreBalance(store.stripeAccountId, store.currency)
+    : null;
+  const note = !store.stripeAccountId
+    ? "Set up payments to get paid"
+    : !balance
+      ? "Couldn't load from Stripe"
+      : balance.nextPayoutAt
+        ? `Next payout ${payoutDateFormatter.format(balance.nextPayoutAt)}`
+        : "No payout on the way";
+
+  return (
+    <>
+      <dd className={amountClassName}>
+        {balance ? formatPrice(balance.amount, store.currency, "en") : "—"}
+      </dd>
+      <dd className={noteClassName}>{note}</dd>
+    </>
+  );
+}
+
+export function StripeBalanceStatFallback() {
+  return (
+    <>
+      <dd className={amountClassName}>
+        <span className="sr-only">Loading</span>
+        <span
+          aria-hidden="true"
+          className="inline-block h-6 w-28 animate-pulse rounded-md bg-muted align-middle"
+        />
+      </dd>
+      <dd className={noteClassName} aria-hidden="true">
+        &nbsp;
+      </dd>
+    </>
+  );
+}

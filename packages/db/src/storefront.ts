@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -7,6 +7,7 @@ import {
   products,
   productTranslations,
   stores,
+  variants,
 } from "./schema/index.ts";
 
 const imageOrder = [asc(productImages.position), asc(productImages.createdAt)];
@@ -18,7 +19,7 @@ const imageColumns = {
   height: true,
 } as const;
 
-/** Loads the public fields of a store by its slug. */
+/** Loads the public fields of an active store by its slug. */
 export async function getStoreBySlug(db: Database, slug: string) {
   return db.query.stores.findFirst({
     columns: {
@@ -30,12 +31,17 @@ export async function getStoreBySlug(db: Database, slug: string) {
       locales: true,
       currency: true,
       canAcceptPayments: true,
+      logo: true,
+      accentColor: true,
+      coverImage: true,
+      coverHeadline: true,
+      coverTagline: true,
     },
-    where: eq(stores.slug, slug),
+    where: and(eq(stores.slug, slug), isNull(stores.archivedAt)),
   });
 }
 
-/** Lists the name and description of the stores with these slugs, in the order given. */
+/** Lists the name and description of the active stores with these slugs, in the order given. */
 export async function listStoresBySlugs(db: Database, slugs: string[]) {
   if (slugs.length === 0) return [];
 
@@ -47,7 +53,7 @@ export async function listStoresBySlugs(db: Database, slugs: string[]) {
       description: stores.description,
     })
     .from(stores)
-    .where(inArray(stores.slug, slugs));
+    .where(and(inArray(stores.slug, slugs), isNull(stores.archivedAt)));
   return rows.sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug));
 }
 
@@ -62,11 +68,12 @@ function pickTranslation<T extends { locale: string }>(
 ) {
   return (
     translations.find((translation) => translation.locale === locale) ??
-    translations.find((translation) => translation.locale === defaultLocale)
+    translations.find((translation) => translation.locale === defaultLocale) ??
+    translations[0]
   );
 }
 
-/** Lists a store's active products in a locale, falling back to the store's default locale. */
+/** Lists a store's active products in a locale, falling back to the store's default locale or any saved translation. */
 export async function listStoreProducts(
   db: Database,
   store: StorefrontStore,
@@ -78,10 +85,7 @@ export async function listStoreProducts(
     with: {
       translations: {
         columns: { locale: true, name: true, slug: true },
-        where: inArray(productTranslations.locale, [
-          locale,
-          store.defaultLocale,
-        ]),
+        orderBy: [asc(productTranslations.locale)],
       },
       variants: { columns: { price: true, inventory: true } },
       images: { columns: imageColumns, orderBy: imageOrder, limit: 1 },
@@ -99,13 +103,21 @@ export async function listStoreProducts(
       );
       if (!translation || row.variants.length === 0) return [];
 
+      const prices = row.variants.map((variant) => variant.price);
+      const stock = row.variants.reduce(
+        (sum, variant) => sum + variant.inventory,
+        0,
+      );
+
       return [
         {
           id: row.id,
           name: translation.name,
           slug: translation.slug,
-          price: Math.min(...row.variants.map((variant) => variant.price)),
-          isSoldOut: row.variants.every((variant) => variant.inventory === 0),
+          price: Math.min(...prices),
+          hasMultiplePrices: new Set(prices).size > 1,
+          stock,
+          isSoldOut: stock === 0,
           image: row.images[0] ?? null,
         },
       ];
@@ -131,10 +143,10 @@ export async function getStoreProduct(
       and(
         eq(productTranslations.storeId, store.id),
         eq(productTranslations.slug, slug),
-        inArray(productTranslations.locale, [locale, store.defaultLocale]),
         eq(products.status, "active"),
       ),
-    );
+    )
+    .orderBy(asc(productTranslations.locale));
   const match = pickTranslation(matches, locale, store.defaultLocale);
   if (!match) return undefined;
 
@@ -144,6 +156,7 @@ export async function getStoreProduct(
     with: {
       translations: {
         columns: { locale: true, name: true, description: true, slug: true },
+        orderBy: [asc(productTranslations.locale)],
       },
       variants: {
         columns: { id: true, name: true, price: true, inventory: true },
@@ -179,5 +192,52 @@ export async function getStoreProduct(
     slugs,
     variants: product.variants,
     images: product.images,
+  };
+}
+
+/** Lists the total stock of each of a store's active products. */
+export async function listProductStock(db: Database, storeId: string) {
+  return db
+    .select({
+      id: products.id,
+      stock: sql<number>`coalesce(sum(${variants.inventory}), 0)::int`,
+    })
+    .from(products)
+    .innerJoin(
+      variants,
+      and(
+        eq(variants.productId, products.id),
+        eq(variants.storeId, products.storeId),
+      ),
+    )
+    .where(and(eq(products.storeId, storeId), eq(products.status, "active")))
+    .groupBy(products.id);
+}
+
+/** Loads the stock of each variant of a store's product, and whether the store can take payments. */
+export async function getProductStock(
+  db: Database,
+  storeId: string,
+  productId: string,
+) {
+  const rows = await db
+    .select({
+      canAcceptPayments: stores.canAcceptPayments,
+      variantId: variants.id,
+      inventory: variants.inventory,
+    })
+    .from(stores)
+    .leftJoin(
+      variants,
+      and(eq(variants.storeId, stores.id), eq(variants.productId, productId)),
+    )
+    .where(eq(stores.id, storeId));
+  return {
+    canAcceptPayments: rows[0]?.canAcceptPayments ?? false,
+    inventory: Object.fromEntries(
+      rows.flatMap((row) =>
+        row.variantId === null ? [] : [[row.variantId, row.inventory]],
+      ),
+    ),
   };
 }

@@ -34,7 +34,7 @@ export function PlatformHeader() {
             >
               Sign in
             </Link>
-            <Button render={<Link href="/sign-up" />}>Get started</Button>
+            <Button render={<Link href="/sign-in" />}>Get started</Button>
           </Show>
         </nav>
       </div>
