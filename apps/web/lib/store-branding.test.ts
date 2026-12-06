@@ -65,14 +65,14 @@ describe("resolveAccentContrast", () => {
 });
 
 describe("getStoreThemeStyle", () => {
-  test("falls back to neutral tokens when no accessible accent is set", () => {
+  test("falls back to the theme primary tokens when no accessible accent is set", () => {
     assert.deepEqual(getStoreThemeStyle(null), {
-      "--store-accent": "#18191C",
-      "--store-accent-foreground": "#FAFAF9",
+      "--store-accent": "var(--primary)",
+      "--store-accent-foreground": "var(--primary-foreground)",
     });
     assert.deepEqual(getStoreThemeStyle("#787878"), {
-      "--store-accent": "#18191C",
-      "--store-accent-foreground": "#FAFAF9",
+      "--store-accent": "var(--primary)",
+      "--store-accent-foreground": "var(--primary-foreground)",
     });
   });
 

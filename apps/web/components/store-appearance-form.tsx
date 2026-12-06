@@ -330,9 +330,7 @@ export function StoreAppearanceForm({
     >
       <div className="flex flex-col gap-1 px-5 py-5 sm:px-6">
         <h2 className="text-base leading-5 font-semibold">Appearance</h2>
-        <p className="text-sm text-muted-foreground">
-          Shown on {displayHost} and in Stripe Checkout.
-        </p>
+        <p className="text-sm text-muted-foreground">Shown on {displayHost}.</p>
       </div>
 
       <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">

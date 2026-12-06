@@ -12,8 +12,8 @@ export const storeAccentPresets: readonly AccentPreset[] = [
   { hex: "#0A0A0A", label: "Black" },
 ];
 
-export const defaultStoreAccent = "#18191C";
-export const defaultStoreAccentForeground = "#FAFAF9";
+export const defaultStoreAccent = "var(--primary)";
+export const defaultStoreAccentForeground = "var(--primary-foreground)";
 
 export const storeLogoTypes = ["image/png", "image/jpeg"] as const;
 
