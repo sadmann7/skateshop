@@ -97,15 +97,15 @@ export default async function StorePage({ params }: StorePageProps) {
             <div
               className={
                 hasPhotoCover
-                  ? "relative z-10 flex max-w-2xl flex-col gap-3 text-white"
-                  : "relative z-10 flex max-w-2xl flex-col gap-3"
+                  ? "relative z-10 flex max-w-2xl min-w-0 flex-col gap-3 text-white"
+                  : "relative z-10 flex max-w-2xl min-w-0 flex-col gap-3"
               }
             >
-              <h1 className="text-5xl leading-[0.95] font-extrabold tracking-[-0.055em] text-balance sm:text-[80px] sm:leading-[0.95] rtl:text-[44px] rtl:leading-[1.22] rtl:font-bold rtl:tracking-normal sm:rtl:text-6xl sm:rtl:leading-[1.12]">
+              <h1 className="text-5xl leading-[0.95] font-extrabold tracking-[-0.055em] text-balance wrap-break-word sm:text-[80px] sm:leading-[0.95] rtl:text-[44px] rtl:leading-[1.22] rtl:font-bold rtl:tracking-normal sm:rtl:text-6xl sm:rtl:leading-[1.12]">
                 {headline}
               </h1>
               {tagline ? (
-                <p className="max-w-xl text-[15px] leading-relaxed text-pretty opacity-90 sm:text-[17px]">
+                <p className="max-w-xl text-[15px] leading-relaxed text-pretty wrap-break-word opacity-90 sm:text-[17px]">
                   {tagline}
                 </p>
               ) : null}
