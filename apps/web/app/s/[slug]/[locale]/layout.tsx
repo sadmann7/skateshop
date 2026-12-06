@@ -7,10 +7,12 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { CartProvider } from "@/components/cart-provider";
+import { StoreFooter } from "@/components/store-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
+import { getStoreThemeStyle } from "@/lib/store-branding";
 import { getStorefront } from "@/lib/storefront";
 import {
   getDeploymentHostnames,
@@ -32,17 +34,19 @@ export async function generateMetadata({
     getDeploymentHostnames(),
   );
   const { name, description } = storefront.store;
+  const iconUrl = storefront.href("/meta/icon");
+  const ogUrl = storefront.href("/meta/og");
   return {
     metadataBase: origin ? new URL(origin) : undefined,
     title: { default: name, template: `%s · ${name}` },
     description,
-    icons: { icon: storefront.href("/meta/icon") },
+    icons: { icon: iconUrl, apple: iconUrl },
     openGraph: {
       siteName: name,
       type: "website",
-      images: { url: storefront.href("/meta/og"), ...ogSize },
+      images: { url: ogUrl, ...ogSize, alt: name },
     },
-    twitter: { card: "summary_large_image" },
+    twitter: { card: "summary_large_image", images: [ogUrl] },
   };
 }
 
@@ -53,6 +57,8 @@ export default async function StoreLayout({
   const { slug, locale } = await params;
   const storefront = await getStorefront(slug, locale);
   if (!storefront) notFound();
+
+  const themeStyle = getStoreThemeStyle(storefront.store.accentColor);
 
   return (
     <html
@@ -66,9 +72,14 @@ export default async function StoreLayout({
         fontMono.variable,
       )}
     >
-      <body>
+      <body style={themeStyle}>
         <ThemeProvider>
-          <CartProvider>{children}</CartProvider>
+          <CartProvider>
+            <div className="flex min-h-dvh flex-col">
+              <div className="flex flex-1 flex-col">{children}</div>
+              <StoreFooter storefront={storefront} />
+            </div>
+          </CartProvider>
         </ThemeProvider>
         <SpeedInsights />
       </body>

@@ -1,5 +1,10 @@
+import { getDirection, isLocale } from "./locales.ts";
+
 export function formatPrice(amount: number, currency: string, locale: string) {
-  const format = new Intl.NumberFormat(locale, {
+  // Keep prices in Latin digits in RTL locales so amounts match the store design and stay left-to-right.
+  const numberLocale =
+    isLocale(locale) && getDirection(locale) === "rtl" ? "en-US" : locale;
+  const format = new Intl.NumberFormat(numberLocale, {
     style: "currency",
     currency: currency.toUpperCase(),
   });
