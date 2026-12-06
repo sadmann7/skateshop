@@ -6,6 +6,8 @@ if (!apiKey) {
   process.exit(1);
 }
 
+const port = process.env.PORT || "3000";
+
 const accountEvents = [
   "v2.core.account.created",
   "v2.core.account.updated",
@@ -40,7 +42,7 @@ const listeners = [
       "--events",
       events.join(","),
       "--forward-to",
-      `http://localhost:3000${path}`,
+      `http://localhost:${port}${path}`,
     ],
     { stdio: "inherit", env: { ...process.env, STRIPE_API_KEY: apiKey } },
   ),

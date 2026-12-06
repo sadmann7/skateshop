@@ -70,6 +70,18 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
 
    The landing page is at `localhost:3000`, and each store is on its own subdomain, such as `kickflip.localhost:3000` and `rayo.localhost:3000`. `localhost:3000/s/kickflip` serves the same store where subdomains aren't available, as on Vercel previews.
 
+   To start everything at once, run `pnpm dev:all` instead. It starts Postgres with `pnpm db:up`, then runs the dev server, `webhooks:clerk` and `webhooks:stripe` as panes in Turborepo's terminal UI, and Ctrl-C stops them together. It skips `pnpm db:up` when `DATABASE_URL` points at a Postgres other than the Docker one. The Clerk relay runs without `--token`, so run `pnpm webhooks:clerk --token <your-token>` on its own when you need a pinned URL.
+
+   ```bash
+   pnpm dev:all
+   ```
+
+   Set `PORT` to run on another port. The webhook listeners forward to the same port.
+
+   ```bash
+   PORT=3001 pnpm dev:all
+   ```
+
 ## Project structure
 
 - `apps/web`: the Next.js app that serves the landing page, the dashboard and every store.

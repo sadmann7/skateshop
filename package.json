@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "turbo run dev",
+    "dev:all": "node --env-file-if-exists=apps/web/.env.local apps/web/scripts/start-compose-db.ts && turbo run dev webhooks:clerk webhooks:stripe --filter=web",
     "build": "turbo run build",
     "lint": "oxlint --max-warnings 0 .",
     "lint:fix": "oxlint --fix .",
