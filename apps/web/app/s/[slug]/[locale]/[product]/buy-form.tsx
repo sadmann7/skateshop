@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@skateshop/ui/components/button";
 import {
   RadioGroup,
   RadioGroupItem,
@@ -129,14 +130,15 @@ export function BuyForm({
         <p className="text-sm text-muted-foreground">{labels.soldOut}</p>
       ) : canAcceptPayments ? (
         <div className="flex flex-col gap-2.5 pt-1">
-          <button
+          <Button
             type="submit"
+            size="lg"
             disabled={isPending || !selected || selected.isSoldOut}
             style={{
               backgroundColor: "var(--store-accent)",
               color: "var(--store-accent-foreground)",
             }}
-            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] px-5 text-[15px] font-semibold transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 sm:h-12"
+            className="h-11 w-full gap-1.5 rounded-[10px] px-5 text-[15px] font-semibold hover:opacity-90 sm:h-12"
           >
             <span>{labels.buy}</span>
             {selected ? (
@@ -147,7 +149,7 @@ export function BuyForm({
                 </bdi>
               </>
             ) : null}
-          </button>
+          </Button>
           <p className="text-center text-xs text-muted-foreground sm:text-[13px]">
             {labels.stripeNote}
           </p>
