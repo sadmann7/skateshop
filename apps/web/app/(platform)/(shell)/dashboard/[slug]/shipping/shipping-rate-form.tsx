@@ -3,7 +3,7 @@
 import { Button } from "@skateshop/ui/components/button";
 import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
-import { useActionState, useId } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 
 import { addShippingRateAction, type ShippingRateFormState } from "./actions";
 
@@ -20,9 +20,17 @@ export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
   const id = useId();
   const errors = state.errors ?? {};
 
+  useEffect(() => {
+    const invalid = state.errors?.name
+      ? "name"
+      : state.errors?.amount
+        ? "amount"
+        : null;
+    if (invalid) document.getElementById(`${id}-${invalid}`)?.focus();
+  }, [state, id]);
+
   return (
     <form
-      key={state.savedAt}
       action={formAction}
       aria-labelledby={`${id}-title`}
       className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:p-6"
@@ -30,36 +38,12 @@ export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
       <h2 id={`${id}-title`} className="font-semibold">
         Add a rate
       </h2>
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-        <Field data-invalid={errors.name ? true : undefined}>
-          <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
-          <Input
-            id={`${id}-name`}
-            name="name"
-            required
-            maxLength={60}
-            placeholder="Standard"
-            aria-invalid={errors.name ? true : undefined}
-            aria-describedby={errors.name ? `${id}-name-error` : undefined}
-          />
-          <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>
-        </Field>
-        <Field data-invalid={errors.amount ? true : undefined}>
-          <FieldLabel htmlFor={`${id}-amount`}>
-            Price ({currency.toUpperCase()})
-          </FieldLabel>
-          <Input
-            id={`${id}-amount`}
-            name="amount"
-            required
-            inputMode="decimal"
-            placeholder="4.99"
-            aria-invalid={errors.amount ? true : undefined}
-            aria-describedby={errors.amount ? `${id}-amount-error` : undefined}
-          />
-          <FieldError id={`${id}-amount-error`}>{errors.amount}</FieldError>
-        </Field>
-      </div>
+      <RateFields
+        key={state.savedAt}
+        id={id}
+        currency={currency}
+        errors={errors}
+      />
       {errors.form ? (
         <p role="alert" className="text-sm text-destructive">
           {errors.form}
@@ -69,5 +53,53 @@ export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
         Add rate
       </Button>
     </form>
+  );
+}
+
+interface RateFieldsProps {
+  id: string;
+  currency: string;
+  errors: NonNullable<ShippingRateFormState["errors"]>;
+}
+
+function RateFields({ id, currency, errors }: RateFieldsProps) {
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+      <Field data-invalid={errors.name ? true : undefined}>
+        <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+        <Input
+          id={`${id}-name`}
+          name="name"
+          required
+          maxLength={60}
+          placeholder="Standard"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          aria-invalid={errors.name ? true : undefined}
+          aria-describedby={errors.name ? `${id}-name-error` : undefined}
+        />
+        <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>
+      </Field>
+      <Field data-invalid={errors.amount ? true : undefined}>
+        <FieldLabel htmlFor={`${id}-amount`}>
+          Price ({currency.toUpperCase()})
+        </FieldLabel>
+        <Input
+          id={`${id}-amount`}
+          name="amount"
+          required
+          inputMode="decimal"
+          placeholder="4.99"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          aria-invalid={errors.amount ? true : undefined}
+          aria-describedby={errors.amount ? `${id}-amount-error` : undefined}
+        />
+        <FieldError id={`${id}-amount-error`}>{errors.amount}</FieldError>
+      </Field>
+    </div>
   );
 }
