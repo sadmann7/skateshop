@@ -6,7 +6,7 @@ import { isProductId } from "./product-id.ts";
 export type ProductFormErrors = Partial<Record<string, string>>;
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const reservedProductSlugs = new Set<string>(["checkout", ...locales]);
+const reservedProductSlugs = new Set<string>(["checkout", "cart", ...locales]);
 const productStatuses = new Set(["draft", "active", "archived"]);
 const maxPrice = 100_000_000;
 const maxInventory = 1_000_000;

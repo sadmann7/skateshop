@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
 import {
+  archiveStore,
   claimStripeAccount,
   countOwnerStores,
   createStore,
   getOwnerStore,
+  getStoreSidebarCounts,
+  listMissingStoreTranslations,
   listOwnerStores,
   maxStoresPerOwner,
   removeStoreCoverImage,
@@ -15,8 +18,14 @@ import {
   setStoreCoverImage,
   setStoreLogo,
   updateStoreAppearance,
+  updateStoreSettings,
 } from "./dashboard.ts";
-import { stores } from "./schema/index.ts";
+import {
+  orders,
+  products,
+  productTranslations,
+  stores,
+} from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 import { ensureUser } from "./users.ts";
 
@@ -53,12 +62,41 @@ describe("claimStripeAccount", () => {
     assert.ok(store);
 
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_first"),
+      await claimStripeAccount(db, store, "acct_first"),
       "acct_first",
     );
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_second"),
+      await claimStripeAccount(db, store, "acct_second"),
       "acct_first",
+    );
+  });
+});
+
+describe("claimStripeAccount after a region change", () => {
+  test("won't link an account created for the store's old region", async (t) => {
+    const store = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(store);
+    t.after(async () => {
+      await db
+        .update(stores)
+        .set({
+          stripeAccountId: store.stripeAccountId,
+          country: store.country,
+          currency: store.currency,
+        })
+        .where(eq(stores.id, store.id));
+    });
+    const [newer] = await db
+      .update(stores)
+      .set({ stripeAccountId: null, country: "de", currency: "eur" })
+      .where(eq(stores.id, store.id))
+      .returning();
+    assert.ok(newer);
+
+    assert.equal(await claimStripeAccount(db, store, "acct_old_region"), null);
+    assert.equal(
+      await claimStripeAccount(db, newer, "acct_new_region"),
+      "acct_new_region",
     );
   });
 });
@@ -89,15 +127,15 @@ describe("replacing a closed account", () => {
     await setCanAcceptPayments(db, closed, true);
 
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_stale", "acct_not_linked"),
+      await claimStripeAccount(db, store, "acct_stale", "acct_not_linked"),
       closed,
     );
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_new", closed),
+      await claimStripeAccount(db, store, "acct_new", closed),
       "acct_new",
     );
     assert.equal(
-      await claimStripeAccount(db, store.id, "acct_again", closed),
+      await claimStripeAccount(db, store, "acct_again", closed),
       "acct_new",
     );
 
@@ -224,5 +262,220 @@ describe("store appearance", () => {
     assert.equal(cleared?.logoKey, null);
     assert.equal(cleared?.coverImage, null);
     assert.equal(cleared?.coverImageKey, null);
+  });
+});
+
+describe("getStoreSidebarCounts", () => {
+  test("counts products, active products and paid orders scoped to one store", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(kickflip);
+    assert.ok(rayo);
+
+    await db.insert(products).values({ storeId: kickflip.id, status: "draft" });
+    await db.insert(orders).values([
+      {
+        storeId: kickflip.id,
+        status: "pending",
+        locale: "en",
+        currency: "usd",
+        subtotal: 5999,
+        total: 5999,
+        stripeAccountId: "acct_kickflip",
+        stripeCheckoutSessionId: "cs_sidebar_1",
+      },
+      {
+        storeId: kickflip.id,
+        status: "paid",
+        locale: "en",
+        currency: "usd",
+        subtotal: 3499,
+        total: 3499,
+        stripeAccountId: "acct_kickflip",
+        stripeCheckoutSessionId: "cs_sidebar_2",
+      },
+      {
+        storeId: rayo.id,
+        status: "pending",
+        locale: "ar",
+        currency: "aed",
+        subtotal: 22900,
+        total: 22900,
+        stripeAccountId: "acct_rayo",
+        stripeCheckoutSessionId: "cs_sidebar_3",
+      },
+    ]);
+
+    const kickflipCounts = await getStoreSidebarCounts(db, kickflip.id);
+    assert.equal(kickflipCounts.productCount, 5);
+    assert.equal(kickflipCounts.activeProductCount, 4);
+    assert.equal(kickflipCounts.paidOrderCount, 1);
+
+    const rayoCounts = await getStoreSidebarCounts(db, rayo.id);
+    assert.equal(rayoCounts.productCount, 2);
+    assert.equal(rayoCounts.activeProductCount, 2);
+    assert.equal(rayoCounts.paidOrderCount, 0);
+  });
+});
+
+describe("updateStoreSettings", () => {
+  test("updates store details and region before Stripe is connected", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+    assert.equal(rayo.stripeAccountId, null);
+
+    const updated = await updateStoreSettings(db, rayo.id, "user_test", {
+      name: "Rayo Skate Shop",
+      description: "Decks and wheels shipped from Madrid.",
+      locales: ["es", "en", "ar"],
+      defaultLocale: "es",
+      country: "es",
+      currency: "eur",
+    });
+    assert.equal(updated.error, undefined);
+    assert.equal(updated.store?.name, "Rayo Skate Shop");
+    assert.equal(
+      updated.store?.description,
+      "Decks and wheels shipped from Madrid.",
+    );
+    assert.deepEqual(updated.store?.locales, ["es", "en", "ar"]);
+    assert.equal(updated.store?.defaultLocale, "es");
+    assert.equal(updated.store?.country, "es");
+    assert.equal(updated.store?.currency, "eur");
+  });
+
+  test("refuses country and currency changes once Stripe is connected", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(kickflip?.stripeAccountId);
+
+    const rejected = await updateStoreSettings(db, kickflip.id, "user_test", {
+      name: "Kickflip Supply Co.",
+      description: "Updated street skating gear.",
+      locales: ["en", "es", "de"],
+      defaultLocale: "en",
+      country: "gb",
+      currency: "gbp",
+    });
+    assert.deepEqual(rejected, { error: "region-locked" });
+
+    const updated = await updateStoreSettings(db, kickflip.id, "user_test", {
+      name: "Kickflip Supply Co.",
+      description: "Updated street skating gear.",
+      locales: ["en", "es", "de"],
+      defaultLocale: "en",
+    });
+    assert.equal(updated.error, undefined);
+    assert.equal(updated.store?.name, "Kickflip Supply Co.");
+    assert.equal(updated.store?.country, kickflip.country);
+    assert.equal(updated.store?.currency, kickflip.currency);
+    assert.deepEqual(updated.store?.locales, ["en", "es", "de"]);
+  });
+
+  test("refuses updates from another owner", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(kickflip);
+
+    const result = await updateStoreSettings(db, kickflip.id, "user_other", {
+      name: "Hijacked",
+      description: null,
+      locales: ["en"],
+      defaultLocale: "en",
+    });
+    assert.deepEqual(result, { error: "not-found" });
+  });
+});
+
+describe("listMissingStoreTranslations", () => {
+  test("summarizes active products missing each requested locale", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(kickflip);
+
+    const missing = await listMissingStoreTranslations(db, kickflip);
+    assert.equal(missing.length, 1);
+    const [german] = missing;
+    assert.ok(german);
+    assert.equal(german.locale, "de");
+    assert.equal(german.count, 4);
+
+    await db.insert(productTranslations).values({
+      productId: german.firstProductId,
+      storeId: kickflip.id,
+      locale: "de",
+      name: "Deutsches Produkt",
+      slug: "deutsches-produkt",
+    });
+
+    const after = await listMissingStoreTranslations(db, kickflip);
+    assert.equal(after[0]?.count, 3);
+  });
+});
+
+describe("archiveStore", () => {
+  test("hides archived stores, frees a slot and keeps products and orders", async () => {
+    const ownerId = "user_archive_owner";
+    for (let index = 0; index < maxStoresPerOwner; index++) {
+      const created = await createStore(db, {
+        name: `Shop ${index}`,
+        slug: `arch-${index}`,
+        country: "us",
+        currency: "usd",
+        locales: ["en"],
+        defaultLocale: "en",
+        ownerId,
+      });
+      assert.deepEqual(created, { slug: `arch-${index}` });
+    }
+
+    const first = await getOwnerStore(db, ownerId, "arch-0");
+    assert.ok(first);
+    const [product] = await db
+      .insert(products)
+      .values({ storeId: first.id, status: "active" })
+      .returning({ id: products.id });
+    assert.ok(product);
+    await db.insert(orders).values({
+      storeId: first.id,
+      status: "paid",
+      locale: "en",
+      currency: "usd",
+      subtotal: 2500,
+      total: 2500,
+      stripeAccountId: "acct_arch",
+      stripeCheckoutSessionId: "cs_arch_1",
+    });
+
+    assert.equal(await archiveStore(db, first.id, "user_other"), false);
+    assert.equal(await archiveStore(db, first.id, ownerId), true);
+    assert.equal(await archiveStore(db, first.id, ownerId), false);
+    assert.equal(await claimStripeAccount(db, first, "acct_archived"), null);
+
+    assert.equal(await getOwnerStore(db, ownerId, "arch-0"), undefined);
+    assert.equal(await countOwnerStores(db, ownerId), maxStoresPerOwner - 1);
+    assert.deepEqual(
+      (await listOwnerStores(db, ownerId)).map((store) => store.slug),
+      ["arch-1", "arch-2"],
+    );
+
+    const replacement = await createStore(db, {
+      name: "Fresh Shop",
+      slug: "arch-fresh",
+      country: "us",
+      currency: "usd",
+      locales: ["en"],
+      defaultLocale: "en",
+      ownerId,
+    });
+    assert.deepEqual(replacement, { slug: "arch-fresh" });
+
+    const keptProducts = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.storeId, first.id));
+    const keptOrders = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(eq(orders.storeId, first.id));
+    assert.equal(keptProducts.length, 1);
+    assert.equal(keptOrders.length, 1);
   });
 });

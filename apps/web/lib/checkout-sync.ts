@@ -1,12 +1,23 @@
-import { cancelOrder, markOrderPaid } from "@skateshop/db/checkout";
+import type Stripe from "stripe";
+
+import {
+  cancelOrder,
+  listPendingCheckouts,
+  markOrderPaid,
+  syncOrderRefund,
+} from "@skateshop/db/checkout";
 
 import {
   getCheckoutOutcome,
   getPaymentIntentId,
   getShippingAddress,
+  getShippingCost,
+  isGoneStripeError,
 } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { getStripe } from "@/lib/stripe";
+
+const sessionExpand = { expand: ["shipping_cost.shipping_rate"] };
 
 export async function syncCheckoutSession(
   stripeAccountId: string,
@@ -14,9 +25,16 @@ export async function syncCheckoutSession(
 ) {
   const session = await getStripe().checkout.sessions.retrieve(
     sessionId,
-    {},
+    sessionExpand,
     { stripeAccount: stripeAccountId },
   );
+  return settleCheckoutSession(stripeAccountId, session);
+}
+
+async function settleCheckoutSession(
+  stripeAccountId: string,
+  session: Stripe.Checkout.Session,
+) {
   const outcome = getCheckoutOutcome(session);
 
   if (outcome === "paid") {
@@ -26,6 +44,8 @@ export async function syncCheckoutSession(
       total: session.amount_total ?? 0,
       stripePaymentIntentId: getPaymentIntentId(session),
       shippingAddress: getShippingAddress(session),
+      shippingTotal: getShippingCost(session).total,
+      shippingRateName: getShippingCost(session).rateName,
     });
   } else if (outcome === "canceled") {
     await cancelOrder(getDb(), stripeAccountId, session.id);
@@ -38,4 +58,102 @@ export async function cancelCheckoutSession(
   sessionId: string,
 ) {
   return cancelOrder(getDb(), stripeAccountId, sessionId);
+}
+
+export async function expireStoreCheckouts(storeId: string) {
+  const checkouts = await listPendingCheckouts(getDb(), storeId);
+
+  for (let index = 0; index < checkouts.length; index += 10) {
+    await Promise.all(
+      checkouts
+        .slice(index, index + 10)
+        .map(async ({ stripeAccountId, sessionId }) => {
+          const result = await releaseCheckoutSession(
+            stripeAccountId,
+            sessionId,
+          );
+          if (result === "open") {
+            console.error(
+              `Checkout ${sessionId} is still open after its store was archived`,
+            );
+          }
+        }),
+    );
+  }
+}
+
+export type ReleaseResult = "released" | "completed" | "open" | null;
+
+export async function releaseCheckoutSession(
+  stripeAccountId: string,
+  sessionId: string,
+): Promise<ReleaseResult> {
+  const stripe = getStripe();
+  const stripeAccount = { stripeAccount: stripeAccountId };
+  await stripe.checkout.sessions
+    .expire(sessionId, {}, stripeAccount)
+    .catch(() => null);
+
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.retrieve(
+      sessionId,
+      sessionExpand,
+      stripeAccount,
+    );
+  } catch (error) {
+    if (!isGoneStripeError(error)) {
+      console.error("Could not settle an earlier checkout session", error);
+      return null;
+    }
+    return cancelOrder(getDb(), stripeAccountId, sessionId).then(
+      () => "released" as const,
+      (cancelError: unknown) => {
+        console.error("Could not cancel an earlier order", cancelError);
+        return null;
+      },
+    );
+  }
+
+  try {
+    await settleCheckoutSession(stripeAccountId, session);
+  } catch (error) {
+    console.error("Could not settle an earlier checkout session", error);
+    return null;
+  }
+  if (session.status === "open") return "open";
+  return session.status === "complete" ? "completed" : "released";
+}
+
+export async function syncChargeRefund(
+  stripeAccountId: string,
+  chargeId: string,
+) {
+  const stripe = getStripe();
+  const stripeAccount = { stripeAccount: stripeAccountId };
+  const charge = await stripe.charges.retrieve(chargeId, {}, stripeAccount);
+  const paymentIntentId =
+    typeof charge.payment_intent === "string"
+      ? charge.payment_intent
+      : charge.payment_intent?.id;
+  if (!paymentIntentId) return "missing";
+
+  const refund = {
+    paymentIntentId,
+    amount: charge.amount,
+    amountRefunded: charge.amount_refunded,
+    isFullyRefunded: charge.refunded,
+  };
+  const result = await syncOrderRefund(getDb(), stripeAccountId, refund);
+  if (result !== "missing") return result;
+
+  // The refund can arrive before the order's payment was recorded.
+  const sessions = await stripe.checkout.sessions.list(
+    { payment_intent: paymentIntentId, limit: 1 },
+    stripeAccount,
+  );
+  const [session] = sessions.data;
+  if (!session) return "missing";
+  await syncCheckoutSession(stripeAccountId, session.id);
+  return syncOrderRefund(getDb(), stripeAccountId, refund);
 }

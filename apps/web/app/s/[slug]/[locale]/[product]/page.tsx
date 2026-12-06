@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getStoreProduct } from "@skateshop/db/storefront";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
-import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
@@ -93,7 +93,7 @@ export default async function ProductPage(props: ProductPageProps) {
     localeSegment,
   } = await loadProduct(props);
   const canonical = storefront.href(productPath(product.slug));
-  if (storefront.isDefaultLocalePrefixed) permanentRedirect(canonical);
+  if (storefront.isDefaultLocalePrefixed) redirect(canonical);
   if (requestedSlug !== product.slug) redirect(canonical);
 
   const { store } = storefront;
@@ -153,7 +153,7 @@ export default async function ProductPage(props: ProductPageProps) {
           <BuyForm
             slug={slug}
             locale={localeSegment}
-            product={product.slug}
+            cartHref={storefront.href("/cart")}
             canAcceptPayments={store.canAcceptPayments}
             variants={product.variants.map((variant) => ({
               id: variant.id,
@@ -168,15 +168,17 @@ export default async function ProductPage(props: ProductPageProps) {
             }))}
             labels={{
               options: t("store.variants"),
-              buy: t("store.buy"),
+              addToCart: t("cart.add"),
               soldOut: t("store.soldOut"),
+              added: t("cart.added"),
+              viewCart: t("cart.view"),
               inStock: t("store.inStock", { count: "{count}" }),
-              stripeNote: t("store.stripeNote"),
             }}
             errors={{
               soldOut: t("checkout.soldOut"),
+              limit: t("cart.limit"),
+              full: t("cart.full"),
               unavailable: t("checkout.unavailable"),
-              failed: t("checkout.failed"),
             }}
           />
 

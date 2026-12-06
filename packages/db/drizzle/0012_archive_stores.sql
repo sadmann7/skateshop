@@ -1,0 +1,1 @@
+ALTER TABLE "skateshop"."stores" ADD COLUMN "archived_at" timestamp with time zone;

@@ -1,0 +1,111 @@
+import type { Metadata } from "next";
+
+import {
+  listMissingStoreTranslations,
+  maxStoresPerOwner,
+} from "@skateshop/db/dashboard";
+import { headers } from "next/headers";
+
+import { getDb } from "@/lib/db";
+import { isLocale, locales } from "@/lib/locales";
+import { storeCountries } from "@/lib/new-store";
+import { requireOwnerStore } from "@/lib/owner-store";
+import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+
+import { PageHeader } from "../page-header";
+import { StoreAppearanceForm } from "./appearance-form";
+import { SettingsForm } from "./settings-form";
+
+export const metadata: Metadata = { title: "Settings" };
+
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+
+export default async function StoreSettingsPage({
+  params,
+}: PageProps<"/dashboard/[slug]/settings">) {
+  const { slug } = await params;
+  const store = await requireOwnerStore(slug);
+  const [missingTranslations, requestHeaders] = await Promise.all([
+    listMissingStoreTranslations(getDb(), {
+      id: store.id,
+      defaultLocale: store.defaultLocale,
+      locales,
+    }),
+    headers(),
+  ]);
+
+  const host = requestHeaders.get("host") ?? "";
+  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeHost = storeUrl.replace(/^https?:\/\//, "");
+  const countryLabel = `${countryNames.of(store.country.toUpperCase()) ?? store.country.toUpperCase()} · ${store.currency.toUpperCase()}`;
+
+  const countries = storeCountries
+    .map((country) => ({
+      value: country.code,
+      label: `${countryNames.of(country.code.toUpperCase()) ?? country.code} (${country.currency.toUpperCase()})`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  const languages = locales.map((locale) => {
+    const rawNative =
+      new Intl.DisplayNames([locale], { type: "language" }).of(locale) ??
+      locale;
+    return {
+      value: locale,
+      label: languageNames.of(locale) ?? locale,
+      nativeLabel:
+        rawNative.charAt(0).toLocaleUpperCase(locale) + rawNative.slice(1),
+    };
+  });
+
+  const storeLocales = store.locales.filter(isLocale);
+  const defaultLocale = isLocale(store.defaultLocale)
+    ? store.defaultLocale
+    : (storeLocales[0] ?? "en");
+
+  return (
+    <main className="flex flex-col gap-8">
+      <PageHeader
+        title="Settings"
+        description={`Changes show on ${storeHost} as soon as you save.`}
+      />
+      <SettingsForm
+        storeSlug={store.slug}
+        storeUrl={storeUrl}
+        storeHost={storeHost}
+        countryLabel={countryLabel}
+        isCountryLocked={store.stripeAccountId !== null}
+        maxStores={maxStoresPerOwner}
+        countries={countries}
+        languages={languages}
+        missingTranslations={missingTranslations}
+        appearance={
+          <StoreAppearanceForm
+            store={{
+              slug: store.slug,
+              name: store.name,
+              description: store.description,
+              defaultLocale,
+              locales: storeLocales.length > 0 ? storeLocales : [defaultLocale],
+              logo: store.logo,
+              accentColor: store.accentColor,
+              coverImage: store.coverImage,
+              coverHeadline: store.coverHeadline,
+              coverTagline: store.coverTagline,
+            }}
+            displayHost={storeHost}
+            storeUrl={storeUrl}
+          />
+        }
+        initialValues={{
+          name: store.name,
+          description: store.description ?? "",
+          country: store.country,
+          locales: store.locales,
+          defaultLocale: store.defaultLocale,
+        }}
+      />
+    </main>
+  );
+}

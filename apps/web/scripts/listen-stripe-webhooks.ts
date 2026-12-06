@@ -22,6 +22,8 @@ const checkoutEvents = [
   "checkout.session.async_payment_succeeded",
   "checkout.session.async_payment_failed",
   "checkout.session.expired",
+  "charge.refunded",
+  "charge.refund.updated",
 ];
 
 // The Stripe CLI won't forward thin and snapshot events from one listener.

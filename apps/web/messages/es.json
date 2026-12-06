@@ -11,8 +11,6 @@
     "soldOut": "Agotado",
     "empty": "Todavía no hay productos.",
     "variants": "Opciones",
-    "buy": "Comprar",
-    "stripeNote": "Pago seguro con Stripe. No necesitas cuenta.",
     "runsOn": "Funciona con skateshop"
   },
   "checkout": {
@@ -34,6 +32,41 @@
     "canceled": {
       "title": "Este pago caducó",
       "body": "No se hizo ningún cargo. Los productos vuelven a estar disponibles si quieres intentarlo de nuevo."
+    },
+    "shipping": "Envío",
+    "shipped": {
+      "title": "Tu pedido está en camino",
+      "body": "La tienda ha enviado tu pedido.",
+      "bodyWithTracking": "La tienda ha enviado tu pedido. Número de seguimiento: {tracking}."
+    },
+    "refunded": {
+      "title": "Este pedido se reembolsó",
+      "body": "La tienda te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
     }
+  },
+  "cart": {
+    "label": "Carrito",
+    "add": "Añadir al carrito",
+    "added": "Añadido a tu carrito.",
+    "view": "Ver carrito",
+    "title": "Tu carrito",
+    "empty": "Tu carrito está vacío.",
+    "keepShopping": "Seguir comprando",
+    "quantity": "Cantidad",
+    "decrease": "Reducir cantidad",
+    "increase": "Aumentar cantidad",
+    "remove": "Quitar",
+    "onlyLeft": "Solo quedan {count}",
+    "soldOut": "Agotado",
+    "subtotal": "Subtotal",
+    "checkout": "Pagar",
+    "secure": "Pago seguro con Stripe. Sin necesidad de cuenta.",
+    "limit": "Tu carrito ya tiene todas las existencias.",
+    "full": "Tu carrito está lleno. Paga o quita algo primero.",
+    "changed": "Algo de tu carrito se acaba de agotar. Revisa las cantidades e inténtalo de nuevo.",
+    "emptyError": "Tu carrito está vacío.",
+    "shippingFrom": "El envío, desde {price}, se añade al pagar.",
+    "shippingFree": "El envío es gratis.",
+    "shippingFreeOption": "El envío gratis está disponible al pagar."
   }
 }

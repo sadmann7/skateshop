@@ -107,7 +107,7 @@ export async function listOwnerProducts(
     with: {
       translations: {
         columns: { locale: true, name: true, slug: true },
-        where: eq(productTranslations.locale, locale),
+        orderBy: [asc(productTranslations.locale)],
       },
       variants: { columns: { price: true, inventory: true } },
     },
@@ -115,11 +115,14 @@ export async function listOwnerProducts(
 
   return rows.map((row) => {
     const prices = row.variants.map((variant) => variant.price);
+    const translation =
+      row.translations.find((item) => item.locale === locale) ??
+      row.translations[0];
     return {
       id: row.id,
       status: row.status,
-      name: row.translations[0]?.name ?? null,
-      slug: row.translations[0]?.slug ?? null,
+      name: translation?.name ?? null,
+      slug: translation?.slug ?? null,
       variantCount: row.variants.length,
       minPrice: prices.length > 0 ? Math.min(...prices) : null,
       maxPrice: prices.length > 0 ? Math.max(...prices) : null,
