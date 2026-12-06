@@ -70,7 +70,7 @@ export async function listStoreOrders(
     db
       .select({
         count: count(),
-        total: sql<number>`coalesce(sum(${orders.total}), 0)::double precision`,
+        total: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
       })
       .from(orders)
       .where(
@@ -196,7 +196,13 @@ export async function getStoreOrder(
       stripeCheckoutSessionId: orders.stripeCheckoutSessionId,
       stripePaymentIntentId: orders.stripePaymentIntentId,
       shippingAddress: orders.shippingAddress,
+      shippingTotal: orders.shippingTotal,
+      shippingRateName: orders.shippingRateName,
+      trackingNumber: orders.trackingNumber,
+      refundedAmount: orders.refundedAmount,
       paidAt: orders.paidAt,
+      shippedAt: orders.shippedAt,
+      refundedAt: orders.refundedAt,
       createdAt: orders.createdAt,
       updatedAt: orders.updatedAt,
     })
