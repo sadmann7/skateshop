@@ -1,6 +1,6 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-import { seedConnectedDemoStores } from "./helpers";
+import { seedConnectedDemoStores, setShippingRates } from "./helpers";
 
 const store = "/s/kickflip";
 
@@ -91,6 +91,32 @@ test("a buyer checks out a cart of several items in one Stripe Checkout Session"
   await expect(summary).toContainText("Street Wheels 52mm");
   await expect(summary).toContainText("× 2");
   await expect(cartLink(page)).toHaveAccessibleName("Cart");
+});
+
+test("a buyer pays the store's shipping rate and sees it on the order", async ({
+  page,
+}) => {
+  await setShippingRates("kickflip", [{ name: "Standard", amount: 500 }]);
+  try {
+    await addToCart(page, "grip-tape", "Standard");
+    await cartLink(page).click();
+    await expect(page.getByRole("region", { name: "Subtotal" })).toContainText(
+      "Shipping from $5.00 is added at checkout.",
+    );
+    await page.getByRole("button", { name: "Check out" }).click();
+
+    await page.waitForURL(/checkout\.stripe\.com/);
+    await payOnStripe(page);
+
+    await page.waitForURL(/\/checkout\?session_id=/);
+    const summary = page.getByRole("region", { name: "Order summary" });
+    await expect(summary).toContainText("Shipping");
+    await expect(summary).toContainText("Standard");
+    await expect(summary).toContainText("$5.00");
+    await expect(summary).toContainText("$14.99");
+  } finally {
+    await setShippingRates("kickflip", []);
+  }
 });
 
 test("a buyer who goes back from Stripe, by either back control, can check out again without being blocked by their own hold", async ({

@@ -1,11 +1,13 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import net from "node:net";
 
-const checkoutEvents = [
+const connectEvents = [
   "checkout.session.completed",
   "checkout.session.async_payment_succeeded",
   "checkout.session.async_payment_failed",
   "checkout.session.expired",
+  "charge.refunded",
+  "charge.refund.updated",
 ];
 
 function getFreePort(): Promise<number> {
@@ -56,7 +58,7 @@ function startStripeListener(
         "--events-from",
         "@accounts",
         "--events",
-        checkoutEvents.join(","),
+        connectEvents.join(","),
         "--forward-to",
         `http://localhost:${port}/api/webhooks/stripe/connect`,
       ],

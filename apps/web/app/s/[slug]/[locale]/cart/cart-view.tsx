@@ -48,6 +48,7 @@ interface CartViewProps {
     | "increase"
     | "remove"
     | "subtotal"
+    | "shipping"
     | "checkout"
     | "secure",
     string
@@ -212,6 +213,7 @@ export function CartView({
           <h2 id="cart-summary">{labels.subtotal}</h2>
           <span className="tabular-nums">{price(subtotal)}</span>
         </div>
+        <p className="text-sm text-muted-foreground">{labels.shipping}</p>
         {canAcceptPayments ? (
           <form action={checkoutAction} className="flex flex-col gap-3">
             <Button

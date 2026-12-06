@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { after, describe, test } from "node:test";
+
+import { shippingRates } from "./schema/index.ts";
+import {
+  addShippingRate,
+  listShippingRates,
+  maxShippingRates,
+  removeShippingRate,
+} from "./shipping.ts";
+import { getStoreBySlug } from "./storefront.ts";
+import { createTestDb } from "./testing.ts";
+
+const { client, db } = await createTestDb();
+
+after(async () => {
+  await client.close();
+});
+
+async function storeId(slug: string) {
+  const store = await getStoreBySlug(db, slug);
+  assert.ok(store);
+  return store.id;
+}
+
+describe("shipping rates", () => {
+  test("lists a store's rates cheapest first, up to Stripe's limit", async () => {
+    const kickflip = await storeId("kickflip");
+    for (let index = 0; index < maxShippingRates; index++) {
+      assert.equal(
+        await addShippingRate(db, kickflip, {
+          name: `Rate ${index}`,
+          amount: 1000 - index * 100,
+        }),
+        true,
+      );
+    }
+    assert.equal(
+      await addShippingRate(db, kickflip, { name: "One too many", amount: 0 }),
+      false,
+    );
+
+    const rates = await listShippingRates(db, kickflip);
+    assert.equal(rates.length, maxShippingRates);
+    assert.deepEqual(
+      rates.map((rate) => rate.amount),
+      [600, 700, 800, 900, 1000],
+    );
+  });
+
+  test("keeps each store's rates to itself", async () => {
+    const kickflip = await storeId("kickflip");
+    const rayo = await storeId("rayo");
+    const [rate] = await listShippingRates(db, kickflip);
+    assert.ok(rate);
+
+    assert.deepEqual(await listShippingRates(db, rayo), []);
+    assert.equal(await removeShippingRate(db, rayo, rate.id), false);
+    assert.equal(await removeShippingRate(db, kickflip, rate.id), true);
+    assert.equal((await listShippingRates(db, kickflip)).length, 4);
+  });
+
+  test("refuses a negative amount", async () => {
+    const rayo = await storeId("rayo");
+    await assert.rejects(
+      addShippingRate(db, rayo, { name: "Paid to ship", amount: -1 }),
+    );
+  });
+
+  test("offers checkout no more rates than Stripe takes, even past the cap", async () => {
+    const rayo = await storeId("rayo");
+    await db.insert(shippingRates).values(
+      Array.from({ length: maxShippingRates + 2 }, (_, index) => ({
+        storeId: rayo,
+        name: `Rate ${index}`,
+        amount: index * 100,
+      })),
+    );
+    const rates = await listShippingRates(db, rayo);
+    assert.equal(rates.length, maxShippingRates);
+    assert.equal(rates[0]?.amount, 0);
+  });
+});

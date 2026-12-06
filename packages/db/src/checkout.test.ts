@@ -9,7 +9,9 @@ import {
   listCheckoutVariants,
   listPendingHold,
   markOrderPaid,
+  markOrderShipped,
   reserveOrder,
+  syncOrderRefund,
 } from "./checkout.ts";
 import { orders, products, stores, variants } from "./schema/index.ts";
 import { getStoreBySlug } from "./storefront.ts";
@@ -79,6 +81,8 @@ const payment = (sessionId: string) => ({
   total: 6000,
   stripePaymentIntentId: `pi_${sessionId}`,
   shippingAddress: null,
+  shippingTotal: 0,
+  shippingRateName: null,
 });
 
 before(async () => {
@@ -350,5 +354,184 @@ describe("an order after the store's account is replaced", () => {
       true,
     );
     assert.equal(await inventoryOf(variant.id), before);
+  });
+});
+
+async function paidOrder(sessionId: string, quantity: number) {
+  const store = await storeBySlug("kickflip");
+  const variant = (await storeVariants(store.id)).at(-1);
+  assert.ok(variant);
+  await reserve(store.id, sessionId, [item(variant.id, quantity)]);
+  await markOrderPaid(db, "acct_kickflip", {
+    ...payment(sessionId),
+    total: 6000 * quantity,
+  });
+  const order = await getOrderBySession(db, store.id, sessionId);
+  assert.ok(order);
+  return { store, variant, order, paymentIntentId: `pi_${sessionId}` };
+}
+
+async function orderRow(id: string) {
+  const [row] = await db
+    .select({
+      status: orders.status,
+      total: orders.total,
+      refundedAmount: orders.refundedAmount,
+      refundedAt: orders.refundedAt,
+      trackingNumber: orders.trackingNumber,
+      shippedAt: orders.shippedAt,
+    })
+    .from(orders)
+    .where(eq(orders.id, id));
+  assert.ok(row);
+  return row;
+}
+
+describe("markOrderShipped", () => {
+  test("ships a paid order of the store once, keeping the first ship date", async () => {
+    const { store, order } = await paidOrder("cs_ship", 1);
+    const rayo = await storeBySlug("rayo");
+
+    assert.equal(await markOrderShipped(db, rayo.id, order.id, null), false);
+    assert.equal(await markOrderShipped(db, store.id, order.id, null), true);
+    const shipped = await orderRow(order.id);
+    assert.equal(shipped.status, "fulfilled");
+    assert.equal(shipped.trackingNumber, null);
+
+    assert.equal(
+      await markOrderShipped(db, store.id, order.id, "1Z999AA10123456784"),
+      true,
+    );
+    const tracked = await orderRow(order.id);
+    assert.equal(tracked.trackingNumber, "1Z999AA10123456784");
+    assert.deepEqual(tracked.shippedAt, shipped.shippedAt);
+  });
+
+  test("won't ship an order that isn't paid", async () => {
+    const store = await storeBySlug("kickflip");
+    const variant = (await storeVariants(store.id)).at(-1);
+    assert.ok(variant);
+    await reserve(store.id, "cs_ship_pending", [item(variant.id, 1)]);
+    const order = await getOrderBySession(db, store.id, "cs_ship_pending");
+    assert.ok(order);
+
+    assert.equal(await markOrderShipped(db, store.id, order.id, null), false);
+    await cancelOrder(db, "acct_kickflip", "cs_ship_pending");
+    assert.equal(await markOrderShipped(db, store.id, order.id, null), false);
+  });
+});
+
+describe("syncOrderRefund", () => {
+  test("records a partial refund without touching status or stock", async () => {
+    const { variant, order, paymentIntentId } = await paidOrder(
+      "cs_partial",
+      2,
+    );
+    const stock = await inventoryOf(variant.id);
+    const partial = {
+      paymentIntentId,
+      amount: 12000,
+      amountRefunded: 3000,
+      isFullyRefunded: false,
+    };
+
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", partial),
+      "partial",
+    );
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", partial),
+      "partial",
+    );
+    const row = await orderRow(order.id);
+    assert.equal(row.status, "paid");
+    assert.equal(row.refundedAmount, 3000);
+    assert.equal(await inventoryOf(variant.id), stock);
+  });
+
+  test("marks a full refund once and puts the stock back once, even after a partial one", async () => {
+    const { variant, order, paymentIntentId } = await paidOrder("cs_full", 2);
+    const stock = await inventoryOf(variant.id);
+    assert.ok(stock !== undefined);
+    const charge = { paymentIntentId, amount: 12000 };
+
+    await syncOrderRefund(db, "acct_kickflip", {
+      ...charge,
+      amountRefunded: 6000,
+      isFullyRefunded: false,
+    });
+    const full = { ...charge, amountRefunded: 12000, isFullyRefunded: true };
+    assert.equal(await syncOrderRefund(db, "acct_kickflip", full), "refunded");
+    assert.equal(await syncOrderRefund(db, "acct_kickflip", full), "refunded");
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", {
+        ...charge,
+        amountRefunded: 6000,
+        isFullyRefunded: false,
+      }),
+      "refunded",
+    );
+
+    const row = await orderRow(order.id);
+    assert.equal(row.status, "refunded");
+    assert.equal(row.refundedAmount, row.total);
+    assert.ok(row.refundedAt);
+    assert.equal(await inventoryOf(variant.id), stock + 2);
+  });
+
+  test("leaves stock alone when the refunded order was already shipped", async () => {
+    const { store, variant, order, paymentIntentId } = await paidOrder(
+      "cs_shipped_refund",
+      1,
+    );
+    await markOrderShipped(db, store.id, order.id, null);
+    const stock = await inventoryOf(variant.id);
+
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", {
+        paymentIntentId,
+        amount: 6000,
+        amountRefunded: 6000,
+        isFullyRefunded: true,
+      }),
+      "refunded",
+    );
+    assert.equal((await orderRow(order.id)).status, "refunded");
+    assert.equal(await inventoryOf(variant.id), stock);
+  });
+
+  test("keeps a refund in another currency as a share of the order total", async () => {
+    const { order, paymentIntentId } = await paidOrder("cs_converted", 2);
+
+    await syncOrderRefund(db, "acct_kickflip", {
+      paymentIntentId,
+      amount: 1_160_000,
+      amountRefunded: 290_000,
+      isFullyRefunded: false,
+    });
+    assert.equal((await orderRow(order.id)).refundedAmount, 3000);
+  });
+
+  test("ignores another account's charge and an order that isn't paid", async () => {
+    const { paymentIntentId } = await paidOrder("cs_refund_account", 1);
+    const refund = {
+      paymentIntentId,
+      amount: 6000,
+      amountRefunded: 6000,
+      isFullyRefunded: true,
+    };
+    assert.equal(await syncOrderRefund(db, "acct_rayo", refund), "missing");
+
+    const store = await storeBySlug("kickflip");
+    const variant = (await storeVariants(store.id)).at(-1);
+    assert.ok(variant);
+    await reserve(store.id, "cs_refund_pending", [item(variant.id, 1)]);
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", {
+        ...refund,
+        paymentIntentId: "pi_cs_refund_pending",
+      }),
+      "missing",
+    );
   });
 });

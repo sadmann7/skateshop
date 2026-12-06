@@ -25,6 +25,16 @@
     "canceled": {
       "title": "Dieser Bezahlvorgang ist abgelaufen",
       "body": "Es wurde nichts berechnet. Die Artikel sind wieder verfügbar, falls du es noch einmal versuchen möchtest."
+    },
+    "shipping": "Versand",
+    "shipped": {
+      "title": "Deine Bestellung ist unterwegs",
+      "body": "Der Shop hat deine Bestellung verschickt.",
+      "bodyWithTracking": "Der Shop hat deine Bestellung verschickt. Sendungsnummer: {tracking}."
+    },
+    "refunded": {
+      "title": "Diese Bestellung wurde erstattet",
+      "body": "Der Shop hat deine Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deinem Kontoauszug erscheint."
     }
   },
   "cart": {
@@ -47,6 +57,9 @@
     "limit": "Dein Warenkorb enthält schon den ganzen Bestand.",
     "full": "Dein Warenkorb ist voll. Bezahle oder entferne zuerst etwas.",
     "changed": "Etwas in deinem Warenkorb ist gerade ausverkauft. Prüfe die Mengen und versuch es noch einmal.",
-    "emptyError": "Dein Warenkorb ist leer."
+    "emptyError": "Dein Warenkorb ist leer.",
+    "shippingFrom": "Versand ab {price} kommt an der Kasse dazu.",
+    "shippingFree": "Der Versand ist kostenlos.",
+    "shippingFreeOption": "An der Kasse ist kostenloser Versand möglich."
   }
 }

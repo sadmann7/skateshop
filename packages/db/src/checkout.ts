@@ -205,6 +205,8 @@ export async function markOrderPaid(
     total: number;
     stripePaymentIntentId: string | null;
     shippingAddress: ShippingAddress | null;
+    shippingTotal: number;
+    shippingRateName: string | null;
   },
 ) {
   const updated = await db
@@ -215,6 +217,8 @@ export async function markOrderPaid(
       total: payment.total,
       stripePaymentIntentId: payment.stripePaymentIntentId,
       shippingAddress: payment.shippingAddress,
+      shippingTotal: payment.shippingTotal,
+      shippingRateName: payment.shippingRateName,
       paidAt: new Date(),
     })
     .where(
@@ -225,6 +229,32 @@ export async function markOrderPaid(
     )
     .returning({ id: orders.id });
   return updated.length > 0;
+}
+
+async function restockOrder(
+  tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
+  order: { id: string; storeId: string },
+) {
+  const items = await tx
+    .select({
+      variantId: orderItems.variantId,
+      quantity: orderItems.quantity,
+    })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, order.id))
+    .orderBy(asc(orderItems.variantId));
+  for (const item of items) {
+    if (!item.variantId) continue;
+    await tx
+      .update(variants)
+      .set({ inventory: sql`${variants.inventory} + ${item.quantity}` })
+      .where(
+        and(
+          eq(variants.id, item.variantId),
+          eq(variants.storeId, order.storeId),
+        ),
+      );
+  }
 }
 
 /** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. */
@@ -246,27 +276,93 @@ export async function cancelOrder(
       .returning({ id: orders.id, storeId: orders.storeId });
     if (!order) return false;
 
-    const items = await tx
-      .select({
-        variantId: orderItems.variantId,
-        quantity: orderItems.quantity,
-      })
-      .from(orderItems)
-      .where(eq(orderItems.orderId, order.id))
-      .orderBy(asc(orderItems.variantId));
-    for (const item of items) {
-      if (!item.variantId) continue;
-      await tx
-        .update(variants)
-        .set({ inventory: sql`${variants.inventory} + ${item.quantity}` })
-        .where(
-          and(
-            eq(variants.id, item.variantId),
-            eq(variants.storeId, order.storeId),
-          ),
-        );
-    }
+    await restockOrder(tx, order);
     return true;
+  });
+}
+
+/** Marks a store's paid order shipped, or updates the tracking number of one already shipped. */
+export async function markOrderShipped(
+  db: Database,
+  storeId: string,
+  orderId: string,
+  trackingNumber: string | null,
+) {
+  const updated = await db
+    .update(orders)
+    .set({
+      status: "fulfilled",
+      trackingNumber,
+      shippedAt: sql`coalesce(${orders.shippedAt}, now())`,
+    })
+    .where(
+      and(
+        eq(orders.id, orderId),
+        eq(orders.storeId, storeId),
+        inArray(orders.status, ["paid", "fulfilled"]),
+      ),
+    )
+    .returning({ id: orders.id });
+  return updated.length > 0;
+}
+
+export type RefundSyncResult = "missing" | "ignored" | "partial" | "refunded";
+
+/** Records what Stripe has refunded on an order's charge, and on a full refund marks it refunded once and puts back the stock it hasn't shipped. */
+export async function syncOrderRefund(
+  db: Database,
+  stripeAccountId: string,
+  charge: {
+    paymentIntentId: string;
+    amount: number;
+    amountRefunded: number;
+    isFullyRefunded: boolean;
+  },
+): Promise<RefundSyncResult> {
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .select({
+        id: orders.id,
+        storeId: orders.storeId,
+        status: orders.status,
+        total: orders.total,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.stripeAccountId, stripeAccountId),
+          eq(orders.stripePaymentIntentId, charge.paymentIntentId),
+        ),
+      )
+      .for("update");
+    if (!order) return "missing";
+    if (order.status === "refunded") return "refunded";
+    if (!["paid", "fulfilled"].includes(order.status)) return "ignored";
+
+    // The charge can be in another currency than the order, so the refund is kept as a share of the order total.
+    const refundedAmount = charge.isFullyRefunded
+      ? order.total
+      : charge.amount > 0
+        ? Math.min(
+            order.total,
+            Math.round((order.total * charge.amountRefunded) / charge.amount),
+          )
+        : 0;
+
+    if (!charge.isFullyRefunded) {
+      await tx
+        .update(orders)
+        .set({ refundedAmount })
+        .where(eq(orders.id, order.id));
+      return "partial";
+    }
+
+    await tx
+      .update(orders)
+      .set({ status: "refunded", refundedAmount, refundedAt: new Date() })
+      .where(eq(orders.id, order.id));
+    if (order.status === "paid") await restockOrder(tx, order);
+    return "refunded";
   });
 }
 
@@ -307,6 +403,9 @@ export async function getOrderBySession(
       email: true,
       currency: true,
       total: true,
+      shippingTotal: true,
+      shippingRateName: true,
+      trackingNumber: true,
     },
     where: and(
       eq(orders.storeId, storeId),

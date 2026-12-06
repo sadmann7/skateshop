@@ -11,6 +11,11 @@ import {
   setCanAcceptPayments,
 } from "@skateshop/db/dashboard";
 import { placeholderOwnerId, seed } from "@skateshop/db/seed";
+import {
+  addShippingRate,
+  listShippingRates,
+  removeShippingRate,
+} from "@skateshop/db/shipping";
 import { getStoreBySlug, getStoreProduct } from "@skateshop/db/storefront";
 import { Stripe } from "stripe";
 
@@ -90,6 +95,23 @@ export async function seedConnectedDemoStores() {
       stripeAccountId,
       variants: classicDeck.variants,
     };
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function setShippingRates(
+  slug: string,
+  rates: { name: string; amount: number }[],
+) {
+  const db = createE2eDb();
+  try {
+    const store = await getStoreBySlug(db, slug);
+    if (!store) throw new Error(`Store ${slug} not found.`);
+    for (const rate of await listShippingRates(db, store.id)) {
+      await removeShippingRate(db, store.id, rate.id);
+    }
+    for (const rate of rates) await addShippingRate(db, store.id, rate);
   } finally {
     await db.$client.end();
   }
