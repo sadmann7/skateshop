@@ -1,3 +1,4 @@
+import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 
 import type { Locale } from "@/lib/locales";
@@ -15,39 +16,45 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
   const t = getTranslator(storefront.locale);
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b px-6 py-4">
-      <Link href={storefront.href()} className="font-semibold tracking-tight">
-        {storefront.store.name}
-      </Link>
-      {Object.keys(alternates).length > 1 ? (
-        <nav aria-label={t("store.language")}>
-          <ul className="flex gap-3 text-sm">
-            {storefront.locales.map((locale) => {
-              const href = alternates[locale];
-              if (!href) return null;
-              const isCurrent = locale === storefront.locale;
+    <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+        <Link
+          href={storefront.href()}
+          className="rounded-sm text-lg font-extrabold tracking-tight font-stretch-expanded focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          {storefront.store.name}
+        </Link>
+        {Object.keys(alternates).length > 1 ? (
+          <nav aria-label={t("store.language")}>
+            <ul className="flex gap-1 rounded-lg bg-muted p-1 text-sm">
+              {storefront.locales.map((locale) => {
+                const href = alternates[locale];
+                if (!href) return null;
+                const isCurrent = locale === storefront.locale;
 
-              return (
-                <li key={locale}>
-                  <Link
-                    href={href}
-                    hrefLang={locale}
-                    lang={locale}
-                    aria-current={isCurrent ? "page" : undefined}
-                    className={
-                      isCurrent
-                        ? "font-medium"
-                        : "text-muted-foreground hover:text-foreground"
-                    }
-                  >
-                    {getLanguageName(locale)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      ) : null}
+                return (
+                  <li key={locale}>
+                    <Link
+                      href={href}
+                      hrefLang={locale}
+                      lang={locale}
+                      aria-current={isCurrent ? "page" : undefined}
+                      className={cn(
+                        "block rounded-md px-2.5 py-1 font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                        isCurrent
+                          ? "bg-card text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {getLanguageName(locale)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        ) : null}
+      </div>
     </header>
   );
 }

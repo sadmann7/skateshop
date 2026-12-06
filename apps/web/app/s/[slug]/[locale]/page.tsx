@@ -26,13 +26,13 @@ export default async function StorePage({
   return (
     <>
       <StoreHeader storefront={storefront} alternates={alternates} />
-      <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
+      <main className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+        <div className="flex flex-col gap-3">
+          <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance font-stretch-expanded sm:text-6xl">
             {store.name}
           </h1>
           {store.description ? (
-            <p className="max-w-prose text-muted-foreground">
+            <p className="max-w-xl text-lg text-pretty text-muted-foreground">
               {store.description}
             </p>
           ) : null}
@@ -43,26 +43,34 @@ export default async function StorePage({
               <li key={product.id}>
                 <Link
                   href={storefront.href(productPath(product.slug))}
-                  className="flex h-full flex-col gap-1 rounded-lg border p-4 transition-colors hover:bg-muted"
+                  className="group flex h-full min-h-36 flex-col justify-between gap-6 rounded-xl border bg-card p-5 transition-colors hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-40 sm:p-6"
                 >
-                  <span className="font-medium">{product.name}</span>
-                  <span className="text-sm text-muted-foreground">
-                    {product.isSoldOut
-                      ? t("store.soldOut")
-                      : t("store.from", {
-                          price: formatPrice(
-                            product.price,
-                            store.currency,
-                            storefront.locale,
-                          ),
-                        })}
+                  <span className="text-xl leading-tight font-bold tracking-tight text-balance font-stretch-semi-expanded">
+                    {product.name}
                   </span>
+                  {product.isSoldOut ? (
+                    <span className="self-start rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium text-muted-foreground">
+                      {t("store.soldOut")}
+                    </span>
+                  ) : (
+                    <span className="font-medium tabular-nums">
+                      {t("store.from", {
+                        price: formatPrice(
+                          product.price,
+                          store.currency,
+                          storefront.locale,
+                        ),
+                      })}
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground">{t("store.empty")}</p>
+          <p className="rounded-xl border border-dashed p-8 text-muted-foreground">
+            {t("store.empty")}
+          </p>
         )}
       </main>
     </>

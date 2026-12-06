@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreProduct } from "@skateshop/db/storefront";
+import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
@@ -10,7 +11,7 @@ import { getTranslator } from "@/lib/i18n";
 import { getStorefront, productPath } from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
-import { BuyButton } from "./buy-button";
+import { BuyForm } from "./buy-form";
 
 type ProductPageProps = PageProps<"/s/[slug]/[locale]/[product]">;
 
@@ -63,54 +64,50 @@ export default async function ProductPage(props: ProductPageProps) {
   return (
     <>
       <StoreHeader storefront={storefront} alternates={alternates} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
+      <main className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
+        <div className="flex flex-col gap-4">
+          <Link
+            href={storefront.href()}
+            className="self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {store.name}
+          </Link>
+          <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance font-stretch-expanded sm:text-6xl">
             {product.name}
           </h1>
           {product.description ? (
-            <p className="max-w-prose text-muted-foreground">
+            <p className="max-w-xl text-lg text-pretty text-muted-foreground">
               {product.description}
             </p>
           ) : null}
         </div>
-        <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium">{t("store.variants")}</h2>
-          <ul className="flex flex-col divide-y rounded-lg border">
-            {product.variants.map((variant) => (
-              <li
-                key={variant.id}
-                className="flex items-center justify-between gap-4 px-4 py-3"
-              >
-                <div className="flex flex-col gap-0.5">
-                  <bdi>{variant.name}</bdi>
-                  <span className="text-sm text-muted-foreground">
-                    {variant.inventory === 0
-                      ? t("store.soldOut")
-                      : formatPrice(
-                          variant.price,
-                          store.currency,
-                          storefront.locale,
-                        )}
-                  </span>
-                </div>
-                {variant.inventory > 0 && store.canAcceptPayments ? (
-                  <BuyButton
-                    slug={slug}
-                    locale={localeSegment}
-                    product={product.slug}
-                    variantId={variant.id}
-                    label={t("store.buy")}
-                    errors={{
-                      soldOut: t("checkout.soldOut"),
-                      unavailable: t("checkout.unavailable"),
-                      failed: t("checkout.failed"),
-                    }}
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ul>
+        <section className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24">
+          <BuyForm
+            slug={slug}
+            locale={localeSegment}
+            product={product.slug}
+            canAcceptPayments={store.canAcceptPayments}
+            variants={product.variants.map((variant) => ({
+              id: variant.id,
+              name: variant.name,
+              price: formatPrice(
+                variant.price,
+                store.currency,
+                storefront.locale,
+              ),
+              isSoldOut: variant.inventory === 0,
+            }))}
+            labels={{
+              options: t("store.variants"),
+              buy: t("store.buy"),
+              soldOut: t("store.soldOut"),
+            }}
+            errors={{
+              soldOut: t("checkout.soldOut"),
+              unavailable: t("checkout.unavailable"),
+              failed: t("checkout.failed"),
+            }}
+          />
         </section>
       </main>
     </>
