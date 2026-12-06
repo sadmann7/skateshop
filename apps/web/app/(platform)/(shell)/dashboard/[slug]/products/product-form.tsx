@@ -310,7 +310,7 @@ export function ProductForm({
                 key={variant.key}
                 role="group"
                 aria-label={`Variant ${index + 1}${variant.name ? `, ${variant.name}` : ""}`}
-                className="grid grid-cols-2 gap-3 rounded-lg border p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start"
+                className="grid grid-cols-2 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start"
               >
                 <input type="hidden" name="variantKey" value={variant.key} />
                 <input
