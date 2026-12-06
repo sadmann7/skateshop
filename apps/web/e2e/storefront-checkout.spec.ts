@@ -193,7 +193,9 @@ test.describe("storefront and checkout end-to-end", () => {
     );
 
     await page.getByText('8.25"', { exact: true }).click();
-    await page.getByRole("button", { name: "Buy" }).click();
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await page.getByRole("link", { name: "View cart" }).click();
+    await page.getByRole("button", { name: "Check out" }).click();
 
     const buyerEmail = `buyer-${Date.now()}@example.com`;
     await completeStripeCheckout(page, buyerEmail);
@@ -234,7 +236,7 @@ test.describe("storefront and checkout end-to-end", () => {
     );
   });
 
-  test("restores stock when a checkout started from /s/<slug> is canceled and expired", async ({
+  test("restores stock when a buyer goes back from a checkout started from /s/<slug>", async ({
     page,
   }) => {
     const variant = state.variants.find((item) => item.name === '8.0"');
@@ -248,7 +250,9 @@ test.describe("storefront and checkout end-to-end", () => {
     await expect(page).toHaveURL(getPlatformUrl("/s/kickflip/classic-deck"));
 
     await page.getByText('8.0"', { exact: true }).click();
-    await page.getByRole("button", { name: "Buy" }).click();
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await page.getByRole("link", { name: "View cart" }).click();
+    await page.getByRole("button", { name: "Check out" }).click();
 
     await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, {
       timeout: 30_000,
@@ -260,26 +264,20 @@ test.describe("storefront and checkout end-to-end", () => {
       initialInventory - 1,
     );
 
-    const cancelUrl = getPlatformUrl("/s/kickflip/classic-deck");
+    const cancelUrl = getPlatformUrl("/s/kickflip/cart?checkout=canceled");
     await page.locator(`a[href="${cancelUrl}"]`).click();
     await expect(page).toHaveURL(cancelUrl);
 
     const stripe = createE2eStripe();
     const sessionId = pendingOrder!.stripeCheckoutSessionId;
-    await stripe.checkout.sessions.expire(
-      sessionId,
-      {},
-      { stripeAccount: state.stripeAccountId },
-    );
+    await expect
+      .poll(
+        async () => (await getOrderDetails(state.storeId, sessionId))?.status,
+        { timeout: 20_000 },
+      )
+      .toBe("canceled");
 
-    if (process.env.E2E_STRIPE_WEBHOOK_MODE === "cli") {
-      await expect
-        .poll(
-          async () => (await getOrderDetails(state.storeId, sessionId))?.status,
-          { timeout: 20_000 },
-        )
-        .toBe("canceled");
-    } else {
+    if (process.env.E2E_STRIPE_WEBHOOK_MODE !== "cli") {
       await deliverSignedConnectWebhook(stripe, {
         accountId: state.stripeAccountId,
         sessionId,

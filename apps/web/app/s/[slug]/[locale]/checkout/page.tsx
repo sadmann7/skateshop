@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 
 import { getOrderBySession } from "@skateshop/db/checkout";
-import { CircleCheckIcon, CircleXIcon, ClockIcon } from "lucide-react";
+import {
+  CircleCheckIcon,
+  CircleXIcon,
+  ClockIcon,
+  RotateCcwIcon,
+  TruckIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -11,6 +17,8 @@ import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getStorefront } from "@/lib/storefront";
+
+import { ClearCart } from "./clear-cart";
 
 type CheckoutPageProps = PageProps<"/s/[slug]/[locale]/checkout">;
 
@@ -55,15 +63,20 @@ export default async function CheckoutPage({
   const price = (amount: number) =>
     formatPrice(amount, order.currency, storefront.locale);
   const status =
-    order.status === "pending"
-      ? "pending"
-      : order.status === "canceled"
-        ? "canceled"
+    order.status === "pending" ||
+    order.status === "canceled" ||
+    order.status === "refunded"
+      ? order.status
+      : order.status === "fulfilled"
+        ? "shipped"
         : "paid";
 
   return (
     <>
       <StoreHeader storefront={storefront} alternates={{}} />
+      {status === "canceled" ? null : (
+        <ClearCart slug={slug} locale={locale} sessionId={sessionId} />
+      )}
       <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
         <div className="flex flex-col gap-4">
           <StatusIcon status={status} />
@@ -75,7 +88,11 @@ export default async function CheckoutPage({
               ? t("checkout.paid.bodyWithEmail", {
                   email: `\u2068${order.email}\u2069`,
                 })
-              : t(`checkout.${status}.body`)}
+              : status === "shipped" && order.trackingNumber
+                ? t("checkout.shipped.bodyWithTracking", {
+                    tracking: `\u2068${order.trackingNumber}\u2069`,
+                  })
+                : t(`checkout.${status}.body`)}
           </p>
         </div>
         {status === "canceled" ? null : (
@@ -105,6 +122,21 @@ export default async function CheckoutPage({
                 </li>
               ))}
             </ul>
+            {order.shippingTotal > 0 || order.shippingRateName ? (
+              <div className="flex items-baseline justify-between gap-4 border-t pt-4">
+                <span className="flex flex-col">
+                  <span className="font-medium">{t("checkout.shipping")}</span>
+                  {order.shippingRateName ? (
+                    <bdi className="text-sm text-muted-foreground">
+                      {order.shippingRateName}
+                    </bdi>
+                  ) : null}
+                </span>
+                <span className="tabular-nums">
+                  {price(order.shippingTotal)}
+                </span>
+              </div>
+            ) : null}
             <div className="flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4 text-lg font-bold">
               <span>{t("checkout.total")}</span>
               <span className="tabular-nums">{price(order.total)}</span>
@@ -122,7 +154,22 @@ export default async function CheckoutPage({
   );
 }
 
-function StatusIcon({ status }: { status: "paid" | "pending" | "canceled" }) {
+function StatusIcon({
+  status,
+}: {
+  status: "paid" | "shipped" | "pending" | "canceled" | "refunded";
+}) {
+  if (status === "shipped") {
+    return <TruckIcon aria-hidden="true" className="size-10 text-success" />;
+  }
+  if (status === "refunded") {
+    return (
+      <RotateCcwIcon
+        aria-hidden="true"
+        className="size-10 text-muted-foreground"
+      />
+    );
+  }
   if (status === "paid") {
     return (
       <CircleCheckIcon aria-hidden="true" className="size-10 text-success" />
