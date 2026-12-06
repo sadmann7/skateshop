@@ -25,7 +25,7 @@ export default async function Page() {
       <main>
         <section className="mx-auto flex max-w-6xl flex-col items-center gap-7 px-4 pt-16 pb-20 text-center sm:px-6 sm:pt-24 sm:pb-28">
           <div className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card py-1 ps-1.5 pe-3 text-[13px] text-muted-foreground">
-            <span className="inline-flex h-[18px] shrink-0 items-center rounded-full bg-[#C53B20] px-2 text-[11px] font-semibold text-white">
+            <span className="inline-flex h-4.5 shrink-0 items-center rounded-full bg-[#C53B20] px-2 text-[11px] font-semibold text-white">
               Payments
             </span>
             <span className="truncate">
@@ -33,11 +33,11 @@ export default async function Page() {
             </span>
           </div>
 
-          <h1 className="max-w-[980px] text-[2.5rem] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance font-stretch-expanded sm:text-6xl lg:text-[76px] lg:leading-[72px]">
+          <h1 className="max-w-245 text-[2.5rem] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance font-stretch-expanded sm:text-6xl lg:text-[76px] lg:leading-18">
             Every shop gets its own corner of the internet.
           </h1>
 
-          <p className="max-w-[620px] text-base leading-relaxed text-pretty text-muted-foreground sm:text-[19px] sm:leading-[30px]">
+          <p className="max-w-155 text-base leading-relaxed text-pretty text-muted-foreground sm:text-[19px] sm:leading-7.5">
             Open a store on its own subdomain, sell in the languages your
             customers read, and get paid into the store&apos;s own Stripe
             account.
@@ -90,11 +90,11 @@ export default async function Page() {
             <div className="flex flex-col gap-2.5">
               <h2
                 id="open-store-cta"
-                className="text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance text-[#F2F3F0] font-stretch-expanded sm:text-[40px] sm:leading-[44px]"
+                className="text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance text-[#F2F3F0] font-stretch-expanded sm:text-[40px] sm:leading-11"
               >
                 Open your store this afternoon.
               </h2>
-              <p className="text-base leading-[26px] text-[#A2A5A8]">
+              <p className="text-base leading-6.5 text-[#A2A5A8]">
                 Pick a subdomain, add a product, connect Stripe.
               </p>
             </div>

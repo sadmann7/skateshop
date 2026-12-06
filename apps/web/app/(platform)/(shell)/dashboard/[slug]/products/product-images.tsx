@@ -258,7 +258,7 @@ export function ProductImages({
                   className="object-cover"
                 />
                 {index === 0 && (
-                  <span className="absolute start-2 top-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium">
+                  <span className="absolute inset-s-2 top-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium">
                     Main
                   </span>
                 )}

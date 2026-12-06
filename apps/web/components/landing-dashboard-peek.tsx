@@ -54,11 +54,11 @@ export function LandingDashboardPeek({ rootDomain }: { rootDomain: string }) {
         <div className="flex flex-col items-center gap-3 text-center">
           <h2
             id="dashboard-peek-heading"
-            className="text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance font-stretch-expanded sm:text-[40px] sm:leading-[44px]"
+            className="text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance font-stretch-expanded sm:text-[40px] sm:leading-11"
           >
             Run every store from one place.
           </h2>
-          <p className="max-w-[520px] text-base leading-[26px] text-pretty text-muted-foreground">
+          <p className="max-w-130 text-base leading-6.5 text-pretty text-muted-foreground">
             Sales, orders, stock and payouts for each store, with a switcher
             when you run more than one.
           </p>
