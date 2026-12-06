@@ -21,10 +21,11 @@ export async function createStoreAction(
   const { store, errors } = parseNewStore(formData);
   if (!store) return { errors };
 
-  const slug = await createStore(getDb(), { ...store, ownerId: userId });
-  if (!slug) {
+  const result = await createStore(getDb(), { ...store, ownerId: userId });
+  if (result.error === "store-limit") redirect("/dashboard/new");
+  if (result.error === "slug-taken") {
     return { errors: { slug: "Another store already has this subdomain." } };
   }
 
-  redirect(`/dashboard/${slug}/payments`);
+  redirect(`/dashboard/${result.slug}/payments`);
 }

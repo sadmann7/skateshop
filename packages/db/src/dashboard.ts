@@ -1,8 +1,8 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { type NewStore, stores } from "./schema/index.ts";
+import { type NewStore, stores, users } from "./schema/index.ts";
 import { ensureUser } from "./users.ts";
 
 const ownerStoreColumns = {
@@ -77,7 +77,23 @@ export async function setCanAcceptPayments(
     .where(eq(stores.stripeAccountId, stripeAccountId));
 }
 
-/** Creates a store for its owner and returns its slug, or null when another store has the slug. */
+/** The most stores one account can own. */
+export const maxStoresPerOwner = 3;
+
+/** Counts the stores a user owns. */
+export async function countOwnerStores(db: Database, ownerId: string) {
+  const [row] = await db
+    .select({ count: count() })
+    .from(stores)
+    .where(eq(stores.ownerId, ownerId));
+  return row?.count ?? 0;
+}
+
+export type CreateStoreResult =
+  | { slug: string; error?: undefined }
+  | { slug?: undefined; error: "slug-taken" | "store-limit" };
+
+/** Creates a store for its owner, unless the slug is taken or the owner already has the most stores allowed. */
 export async function createStore(
   db: Database,
   store: Pick<
@@ -90,14 +106,23 @@ export async function createStore(
     | "locales"
     | "defaultLocale"
   >,
-) {
+): Promise<CreateStoreResult> {
   return db.transaction(async (tx) => {
     await ensureUser(tx, store.ownerId);
+    await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, store.ownerId))
+      .for("update");
+    if ((await countOwnerStores(tx, store.ownerId)) >= maxStoresPerOwner) {
+      return { error: "store-limit" };
+    }
+
     const [created] = await tx
       .insert(stores)
       .values(store)
       .onConflictDoNothing({ target: stores.slug })
       .returning({ slug: stores.slug });
-    return created?.slug ?? null;
+    return created ? { slug: created.slug } : { error: "slug-taken" };
   });
 }

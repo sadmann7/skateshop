@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { auth } from "@clerk/nextjs/server";
-import { listOwnerStores } from "@skateshop/db/dashboard";
+import { listOwnerStores, maxStoresPerOwner } from "@skateshop/db/dashboard";
 import { Button } from "@skateshop/ui/components/button";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -22,8 +22,14 @@ export default async function DashboardPage() {
     <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Your stores</h1>
-        {stores.length > 0 && (
-          <Button render={<Link href="/dashboard/new" />}>New store</Button>
+        {stores.length >= maxStoresPerOwner ? (
+          <p className="text-sm text-muted-foreground">
+            {stores.length} of {maxStoresPerOwner} stores
+          </p>
+        ) : (
+          stores.length > 0 && (
+            <Button render={<Link href="/dashboard/new" />}>New store</Button>
+          )
         )}
       </div>
       {stores.length > 0 ? (
