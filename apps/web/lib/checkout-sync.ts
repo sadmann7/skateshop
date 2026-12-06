@@ -1,9 +1,11 @@
 import { cancelOrder, markOrderPaid } from "@skateshop/db/checkout";
 
 import {
+  type CheckoutOutcome,
   getCheckoutOutcome,
   getPaymentIntentId,
   getShippingAddress,
+  isGoneStripeError,
 } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { getStripe } from "@/lib/stripe";
@@ -48,7 +50,8 @@ export async function releaseCheckoutSession(
     .checkout.sessions.expire(sessionId, {}, { stripeAccount: stripeAccountId })
     .catch(() => null);
   return syncCheckoutSession(stripeAccountId, sessionId).catch(
-    (error: unknown) => {
+    (error: unknown): CheckoutOutcome | null => {
+      if (isGoneStripeError(error)) return "canceled";
       console.error("Could not settle an earlier checkout session", error);
       return null;
     },

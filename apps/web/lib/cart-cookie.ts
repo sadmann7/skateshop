@@ -1,6 +1,7 @@
 import {
   type CheckoutVariant,
   listCheckoutVariants,
+  listPendingHold,
 } from "@skateshop/db/checkout";
 import { cookies } from "next/headers";
 
@@ -42,6 +43,26 @@ export async function getCartCount(storeId: string) {
   return countCartItems((await readCart(storeId)).lines);
 }
 
+export async function listCartVariants(
+  storefront: Pick<Storefront, "store" | "locale">,
+  cart: Cart,
+  variantIds: string[],
+) {
+  const db = getDb();
+  const [variants, hold] = await Promise.all([
+    listCheckoutVariants(db, storefront.store, storefront.locale, variantIds),
+    cart.checkoutSessionId
+      ? listPendingHold(db, storefront.store.id, cart.checkoutSessionId)
+      : [],
+  ]);
+  return variants.map((variant) => {
+    const held = hold
+      .filter((item) => item.variantId === variant.id)
+      .reduce((sum, item) => sum + item.quantity, 0);
+    return { ...variant, inventory: variant.inventory + held };
+  });
+}
+
 export interface LoadedCartLine {
   variant: CheckoutVariant;
   quantity: number;
@@ -49,10 +70,9 @@ export interface LoadedCartLine {
 
 export async function loadCart(storefront: Storefront) {
   const cart = await readCart(storefront.store.id);
-  const variants = await listCheckoutVariants(
-    getDb(),
-    storefront.store,
-    storefront.locale,
+  const variants = await listCartVariants(
+    storefront,
+    cart,
     cart.lines.map((line) => line.variantId),
   );
   const lines: LoadedCartLine[] = cart.lines.flatMap((line) => {

@@ -7,6 +7,7 @@ import {
   cancelOrder,
   getOrderBySession,
   listCheckoutVariants,
+  listPendingHold,
   markOrderPaid,
   reserveOrder,
 } from "./checkout.ts";
@@ -297,6 +298,24 @@ describe("cancelOrder", () => {
       .from(orders)
       .where(eq(orders.stripeCheckoutSessionId, "cs_paid_then_expired"));
     assert.equal(order?.status, "paid");
+  });
+});
+
+describe("listPendingHold", () => {
+  test("lists only a pending order's stock, in its own store", async () => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+    const variant = (await storeVariants(kickflip.id)).at(-1);
+    assert.ok(variant);
+    await reserve(kickflip.id, "cs_held", [item(variant.id, 2)]);
+
+    assert.deepEqual(await listPendingHold(db, kickflip.id, "cs_held"), [
+      { variantId: variant.id, quantity: 2 },
+    ]);
+    assert.deepEqual(await listPendingHold(db, rayo.id, "cs_held"), []);
+
+    await markOrderPaid(db, "acct_kickflip", payment("cs_held"));
+    assert.deepEqual(await listPendingHold(db, kickflip.id, "cs_held"), []);
   });
 });
 

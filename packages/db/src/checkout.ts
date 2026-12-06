@@ -270,6 +270,28 @@ export async function cancelOrder(
   });
 }
 
+/** Lists the stock a store's still-pending order holds, by variant. */
+export async function listPendingHold(
+  db: Database,
+  storeId: string,
+  sessionId: string,
+) {
+  return db
+    .select({
+      variantId: orderItems.variantId,
+      quantity: orderItems.quantity,
+    })
+    .from(orderItems)
+    .innerJoin(orders, eq(orders.id, orderItems.orderId))
+    .where(
+      and(
+        eq(orders.storeId, storeId),
+        eq(orders.stripeCheckoutSessionId, sessionId),
+        eq(orders.status, "pending"),
+      ),
+    );
+}
+
 /** Loads a store's order by its checkout session, with its items. */
 export async function getOrderBySession(
   db: Database,

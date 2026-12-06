@@ -85,7 +85,7 @@ test("a buyer checks out a cart of several items in one Stripe Checkout Session"
   await expect(cartLink(page)).toHaveAccessibleName("Cart");
 });
 
-test("a buyer who goes back from Stripe can check out again without being blocked by their own hold", async ({
+test("a buyer who goes back from Stripe, by either back control, can check out again without being blocked by their own hold", async ({
   page,
 }) => {
   test.skip(
@@ -106,6 +106,14 @@ test("a buyer who goes back from Stripe can check out again without being blocke
   await page.reload();
   const allOfThem = await quantity.inputValue();
   expect(Number(allOfThem)).toBeGreaterThan(1);
+
+  await page.getByRole("button", { name: "Check out" }).click();
+  await page.waitForURL(/checkout\.stripe\.com/);
+  await page.goBack();
+  await page.waitForURL(/\/cart$/);
+  await page.reload();
+  await expect(quantity).toHaveValue(allOfThem);
+  await expect(page.getByText("Sold out")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Check out" }).click();
   await page.waitForURL(/checkout\.stripe\.com/);

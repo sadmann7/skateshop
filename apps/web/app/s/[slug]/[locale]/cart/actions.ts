@@ -1,17 +1,24 @@
 "use server";
 
-import {
-  getCheckoutStore,
-  listCheckoutVariants,
-  reserveOrder,
-} from "@skateshop/db/checkout";
+import { getCheckoutStore, reserveOrder } from "@skateshop/db/checkout";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 
-import { addCartLine, emptyCart, isVariantId, setCartLine } from "@/lib/cart";
-import { loadCart, readCart, writeCart } from "@/lib/cart-cookie";
+import {
+  addCartLine,
+  emptyCart,
+  isVariantId,
+  maxLineQuantity,
+  setCartLine,
+} from "@/lib/cart";
+import {
+  listCartVariants,
+  loadCart,
+  readCart,
+  writeCart,
+} from "@/lib/cart-cookie";
 import { getCheckoutSessionParams } from "@/lib/checkout";
 import { releaseCheckoutSession } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
@@ -60,18 +67,19 @@ export async function addToCart(
     getField(formData, "locale"),
   );
   if (!resolved) return { error: "unavailable" };
-  const { store, locale } = resolved.storefront;
+  const { storefront } = resolved;
+  const { store } = storefront;
 
-  const [variant] = await listCheckoutVariants(getDb(), store, locale, [
-    variantId,
-  ]);
+  const cart = await readCart(store.id);
+  const [variant] = await listCartVariants(storefront, cart, [variantId]);
   if (!variant) return { error: "unavailable" };
   if (variant.inventory < 1) return { error: "soldOut" };
 
-  const cart = await readCart(store.id);
   const inCart =
     cart.lines.find((line) => line.variantId === variant.id)?.quantity ?? 0;
-  if (inCart >= variant.inventory) return { error: "limit" };
+  if (inCart >= Math.min(variant.inventory, maxLineQuantity)) {
+    return { error: "limit" };
+  }
 
   const lines = addCartLine(cart.lines, variant.id, 1);
   if (lines === cart.lines) return { error: "full" };
@@ -89,13 +97,12 @@ export async function updateCartLine(
   if (!isVariantId(variantId)) return;
   const resolved = await resolveStorefront(slug, localeSegment);
   if (!resolved) return;
-  const { store, locale } = resolved.storefront;
+  const { storefront } = resolved;
+  const { store } = storefront;
 
-  const [variant] = await listCheckoutVariants(getDb(), store, locale, [
-    variantId,
-  ]);
-  const nextQuantity = variant ? Math.min(quantity, variant.inventory) : 0;
   const cart = await readCart(store.id);
+  const [variant] = await listCartVariants(storefront, cart, [variantId]);
+  const nextQuantity = variant ? Math.min(quantity, variant.inventory) : 0;
   await writeCart(store.id, {
     ...cart,
     lines: setCartLine(cart.lines, variantId, nextQuantity),
@@ -127,6 +134,7 @@ export async function checkoutCart(
         `${storefront.href("/checkout")}?session_id=${encodeURIComponent(earlierSession)}`,
       );
     }
+    if (outcome !== "canceled") return { error: "failed" };
   }
 
   const { cart, lines } = await loadCart(storefront);
