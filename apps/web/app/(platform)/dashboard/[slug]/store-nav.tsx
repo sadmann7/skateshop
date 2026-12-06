@@ -6,6 +6,7 @@ import {
   LayoutGridIcon,
   PackageIcon,
   ReceiptIcon,
+  SettingsIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -60,6 +61,14 @@ function getStoreNavItems(
       isExact: false,
       count: 0,
       hasSetupBadge: !canAcceptPayments,
+    },
+    {
+      href: `/dashboard/${slug}/settings`,
+      label: "Settings",
+      icon: SettingsIcon,
+      isExact: false,
+      count: 0,
+      hasSetupBadge: false,
     },
   ];
 }

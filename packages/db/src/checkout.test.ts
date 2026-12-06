@@ -5,6 +5,7 @@ import { after, before, describe, test } from "node:test";
 
 import {
   cancelOrder,
+  getCheckoutStore,
   getCheckoutVariant,
   getOrderBySession,
   markOrderPaid,
@@ -263,5 +264,38 @@ describe("an order after the store's account is replaced", () => {
       true,
     );
     assert.equal(await inventoryOf(variant.id), before);
+  });
+});
+
+describe("archived store checkout", () => {
+  test("blocks new checkout lookups once a store is archived", async (t) => {
+    const store = await storeBySlug("rayo");
+    await db
+      .update(stores)
+      .set({ archivedAt: new Date() })
+      .where(eq(stores.id, store.id));
+    t.after(async () => {
+      await db
+        .update(stores)
+        .set({ archivedAt: null })
+        .where(eq(stores.id, store.id));
+    });
+
+    assert.equal(await getCheckoutStore(db, store.id), undefined);
+  });
+
+  test("falls back to any saved translation when the default locale has none", async () => {
+    const store = await storeBySlug("kickflip");
+    const [variant] = await storeVariants(store.id);
+    assert.ok(variant);
+
+    const loaded = await getCheckoutVariant(
+      db,
+      { id: store.id, defaultLocale: "de" },
+      "de",
+      variant.id,
+    );
+    assert.ok(loaded);
+    assert.equal(loaded.id, variant.id);
   });
 });

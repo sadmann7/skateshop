@@ -3,7 +3,7 @@ import {
   asc,
   eq,
   gte,
-  inArray,
+  isNull,
   sql,
   TransactionRollbackError,
 } from "drizzle-orm";
@@ -31,11 +31,11 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       canAcceptPayments: stores.canAcceptPayments,
     })
     .from(stores)
-    .where(eq(stores.id, storeId));
+    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
   return store;
 }
 
-/** Loads a variant of an active product in a store, named in a locale or the store's default locale. */
+/** Loads a variant of an active product in a store, named in a locale, the store's default locale, or any saved translation. */
 export async function getCheckoutVariant(
   db: Database,
   store: { id: string; defaultLocale: string },
@@ -62,13 +62,14 @@ export async function getCheckoutVariant(
         eq(variants.id, variantId),
         eq(variants.storeId, store.id),
         eq(products.status, "active"),
-        inArray(productTranslations.locale, [locale, store.defaultLocale]),
       ),
-    );
+    )
+    .orderBy(asc(productTranslations.locale));
 
   const row =
     rows.find((candidate) => candidate.locale === locale) ??
-    rows.find((candidate) => candidate.locale === store.defaultLocale);
+    rows.find((candidate) => candidate.locale === store.defaultLocale) ??
+    rows[0];
   if (!row) return undefined;
 
   return {
