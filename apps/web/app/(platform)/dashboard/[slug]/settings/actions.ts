@@ -6,9 +6,10 @@ import {
   getOwnerStore,
   updateStoreSettings,
 } from "@skateshop/db/dashboard";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { expireStoreCheckouts } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
 import { parseStoreSettings, type StoreSettingsErrors } from "@/lib/new-store";
@@ -74,7 +75,7 @@ export async function updateStoreSettingsAction(
 
   revalidatePath(`/dashboard/${slug}`, "layout");
   revalidatePath("/dashboard");
-  revalidatePath(`/s/${slug}`, "layout");
+  updateTag(cacheTags.store(store.id));
   return { savedAt: Date.now() };
 }
 
@@ -101,6 +102,6 @@ export async function archiveStoreAction(
 
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/${slug}`, "layout");
-  revalidatePath(`/s/${slug}`, "layout");
+  updateTag(cacheTags.store(store.id));
   redirect("/dashboard");
 }
