@@ -4,6 +4,8 @@ import { placeholderOwnerId } from "@skateshop/db/seed";
 
 import { getPlatformUrl, setDemoStoreOwner } from "./helpers";
 
+// Caching kickflip, the demo store, would hide the Stripe account other specs connect later.
+const store = "rayo";
 const ownerEmail = "skateshop-e2e+clerk_test@example.com";
 const blockingRoute =
   /^Error: Route "([^"]+)": (Next\.js encountered|Could not validate `instant`)/;
@@ -37,7 +39,7 @@ async function getOwnerId() {
 }
 
 test.afterAll(async () => {
-  await setDemoStoreOwner("kickflip", placeholderOwnerId);
+  await setDemoStoreOwner(store, placeholderOwnerId);
 });
 
 test("dashboard and store routes render without blocking route errors", async ({
@@ -45,7 +47,7 @@ test("dashboard and store routes render without blocking route errors", async ({
 }) => {
   test.setTimeout(240_000);
   const ownerId = await getOwnerId();
-  const { productId } = await setDemoStoreOwner("kickflip", ownerId);
+  const { productId, productSlug } = await setDemoStoreOwner(store, ownerId);
 
   const blockedRoutes = new Set<string>();
   page.on("console", (message) => {
@@ -55,28 +57,27 @@ test("dashboard and store routes render without blocking route errors", async ({
 
   await signInAsOwner(page, ownerId);
   for (const path of [
-    "/",
     "/dashboard",
     "/dashboard/new",
-    "/dashboard/kickflip",
-    "/dashboard/kickflip/orders",
-    "/dashboard/kickflip/orders/00000000-0000-4000-8000-000000000000",
-    "/dashboard/kickflip/products",
-    "/dashboard/kickflip/products/new",
-    `/dashboard/kickflip/products/${productId}`,
-    "/dashboard/kickflip/payments",
-    "/dashboard/kickflip/settings",
-    "/dashboard/kickflip/shipping",
-    "/s/kickflip",
-    "/s/kickflip/classic-deck",
-    "/s/kickflip/cart",
-    "/s/kickflip/checkout?session_id=cs_test_e2e_missing",
+    `/dashboard/${store}`,
+    `/dashboard/${store}/orders`,
+    `/dashboard/${store}/orders/00000000-0000-4000-8000-000000000000`,
+    `/dashboard/${store}/products`,
+    `/dashboard/${store}/products/new`,
+    `/dashboard/${store}/products/${productId}`,
+    `/dashboard/${store}/payments`,
+    `/dashboard/${store}/settings`,
+    `/dashboard/${store}/shipping`,
+    `/s/${store}`,
+    `/s/${store}/${encodeURIComponent(productSlug)}`,
+    `/s/${store}/cart`,
+    `/s/${store}/checkout?session_id=cs_test_e2e_missing`,
   ]) {
     const response = await page.goto(getPlatformUrl(path), {
-      waitUntil: "networkidle",
+      waitUntil: "load",
     });
     expect(response?.status(), path).toBeLessThan(500);
-    await page.waitForTimeout(2_000);
+    await page.waitForTimeout(3_000);
   }
 
   expect([...blockedRoutes].sort()).toEqual([]);

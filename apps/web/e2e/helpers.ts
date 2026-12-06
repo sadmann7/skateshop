@@ -81,9 +81,19 @@ export async function setDemoStoreOwner(slug: string, ownerId: string) {
   const db = createE2eDb();
   try {
     await ensureUser(db, ownerId);
-    const result = await db.$client.query<{ productId: string }>(
-      `update skateshop.stores set owner_id = $1 where slug = $2
-       returning (select id from skateshop.products where store_id = stores.id limit 1) as "productId"`,
+    const result = await db.$client.query<{
+      productId: string;
+      productSlug: string;
+    }>(
+      `with store as (
+         update skateshop.stores set owner_id = $1 where slug = $2
+         returning id, default_locale
+       )
+       select t.product_id as "productId", t.slug as "productSlug"
+       from store
+       join skateshop.product_translations t
+         on t.store_id = store.id and t.locale = store.default_locale
+       limit 1`,
       [ownerId, slug],
     );
     const [store] = result.rows;
