@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getStoreProduct } from "@skateshop/db/storefront";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
@@ -75,7 +75,7 @@ export default async function ProductPage(props: ProductPageProps) {
     localeSegment,
   } = await loadProduct(props);
   const canonical = storefront.href(productPath(product.slug));
-  if (storefront.isDefaultLocalePrefixed) permanentRedirect(canonical);
+  if (storefront.isDefaultLocalePrefixed) redirect(canonical);
   if (requestedSlug !== product.slug) redirect(canonical);
 
   const { store } = storefront;
