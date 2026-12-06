@@ -6,8 +6,11 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 
+import type { StoreBalance } from "@/lib/stripe-balance";
+
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
+import { getAverageOrderNote, getSalesDelta } from "@/lib/overview";
 
 import { OrderStatusDot } from "./orders/order-status-pill";
 import { PageHeader } from "./page-header";
@@ -16,9 +19,15 @@ interface OverviewDashboardProps {
   store: OwnerStore;
   storeUrl: string;
   overview: StoreOverview;
+  balance: StoreBalance | null;
 }
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+const payoutDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
 const axisDateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -29,54 +38,30 @@ function formatAxisDate(isoDate: string) {
   return axisDateFormatter.format(new Date(`${isoDate}T00:00:00Z`));
 }
 
-function getSalesDelta(current: number, previous: number) {
-  if (previous > 0) {
-    const pct = Math.round(((current - previous) / previous) * 100);
-    const sign = pct > 0 ? "+" : pct < 0 ? "−" : "";
-    return {
-      text: `${sign}${Math.abs(pct)}% from the 30 days before`,
-      isPositive: pct > 0,
-    };
-  }
-  if (current > 0) {
-    return { text: "First sales in 30 days", isPositive: true };
-  }
-  return { text: "No paid sales yet", isPositive: false };
-}
-
 export function OverviewDashboard({
   store,
   storeUrl,
   overview,
+  balance,
 }: OverviewDashboardProps) {
-  const salesDelta = getSalesDelta(overview.sales30d, overview.salesPrev30d);
+  const salesDelta = getSalesDelta(overview);
   const averageOrder =
     overview.orders30d > 0
       ? Math.round(overview.sales30d / overview.orders30d)
       : 0;
-  const itemsPerOrder =
-    overview.orders30d > 0
-      ? (overview.items30d / overview.orders30d).toFixed(1)
-      : null;
+  const averageOrderNote = getAverageOrderNote(overview);
 
   const maxDaily = Math.max(...overview.dailySales.map((day) => day.total), 0);
   const firstDay = overview.dailySales[0];
   const todayBucket = overview.dailySales.at(-1);
 
-  const lowOnlyCount = Math.max(
-    0,
-    overview.lowStockCount - overview.soldOutCount,
-  );
-  const activeProductsNote =
-    overview.activeProductCount === 0
-      ? "No active products"
-      : overview.soldOutCount > 0 && lowOnlyCount > 0
-        ? `${overview.soldOutCount} sold out · ${lowOnlyCount} low`
-        : overview.soldOutCount > 0
-          ? `${overview.soldOutCount} sold out`
-          : lowOnlyCount > 0
-            ? `${lowOnlyCount} low on stock`
-            : "All variants stocked";
+  const balanceNote = !store.stripeAccountId
+    ? "Set up payments to get paid"
+    : !balance
+      ? "Couldn't load from Stripe"
+      : balance.nextPayoutAt
+        ? `Next payout ${payoutDateFormatter.format(balance.nextPayoutAt)}`
+        : "No payout scheduled";
 
   const defaultLanguageName =
     languageNames.of(store.defaultLocale) ?? store.defaultLocale;
@@ -220,21 +205,19 @@ export function OverviewDashboard({
             {formatPrice(averageOrder, store.currency, "en")}
           </dd>
           <dd className="text-xs leading-4 text-muted-foreground">
-            {itemsPerOrder
-              ? `${itemsPerOrder} items per order`
-              : "No paid orders yet"}
+            {averageOrderNote}
           </dd>
         </div>
 
         <div className="flex flex-col gap-1.5 border-t border-border py-5 sm:border-s sm:px-6 lg:border-t-0 lg:pe-0">
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-            Active products
+            Stripe balance
           </dt>
           <dd className="font-mono text-[1.75rem] leading-[2.125rem] font-medium tracking-[-0.03em] text-foreground tabular-nums">
-            {overview.activeProductCount}
+            {balance ? formatPrice(balance.amount, store.currency, "en") : "—"}
           </dd>
           <dd className="text-xs leading-4 text-muted-foreground">
-            {activeProductsNote}
+            {balanceNote}
           </dd>
         </div>
       </dl>
