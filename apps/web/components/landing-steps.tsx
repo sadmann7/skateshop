@@ -18,6 +18,11 @@ const languages = [
   { name: "العربية", locale: "ar", isChecked: false },
 ];
 
+const variants = [
+  { name: '8.0"', stock: 12 },
+  { name: '8.25"', stock: 8 },
+];
+
 export function LandingSteps({ rootDomain }: { rootDomain: string }) {
   const steps = [
     {
@@ -83,7 +88,7 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
     },
     {
       title: "Add products",
-      body: "Give each product its name and link in every language, with a price and stock for each variant.",
+      body: "Give each product a name, link and description, with a price and stock for each variant.",
       frame: (
         <StepFrame>
           <span className="flex items-baseline justify-between gap-3">
@@ -92,13 +97,18 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
             </span>
             <span className="text-muted-foreground tabular-nums">$59.99</span>
           </span>
-          <span lang="es" className="flex items-baseline justify-between gap-3">
-            <span className="font-bold font-stretch-semi-expanded">
-              Tabla clásica
-            </span>
-            <span className="text-muted-foreground tabular-nums">
-              59,99 US$
-            </span>
+          <span className="flex flex-wrap gap-1.5">
+            {variants.map((variant) => (
+              <span
+                key={variant.name}
+                className="rounded-md border bg-background px-2 py-0.5 text-xs"
+              >
+                {variant.name}{" "}
+                <span className="text-muted-foreground">
+                  {variant.stock} in stock
+                </span>
+              </span>
+            ))}
           </span>
         </StepFrame>
       ),
@@ -114,13 +124,19 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
         >
           How a store opens
         </h2>
-        <ol className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+        <ol
+          role="list"
+          className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4"
+        >
           {steps.map((step, index) => (
             <li key={step.title} className="flex flex-col gap-5">
               {step.frame}
               <div className="flex flex-col gap-2">
                 <h3 className="flex items-baseline gap-2.5 font-semibold">
-                  <span className="text-muted-foreground tabular-nums">
+                  <span
+                    aria-hidden="true"
+                    className="text-muted-foreground tabular-nums"
+                  >
                     {index + 1}
                   </span>
                   {step.title}
