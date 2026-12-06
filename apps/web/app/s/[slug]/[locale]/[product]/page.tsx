@@ -121,7 +121,7 @@ export default async function ProductPage(props: ProductPageProps) {
           <BuyForm
             slug={slug}
             locale={localeSegment}
-            product={product.slug}
+            cartHref={storefront.href("/cart")}
             canAcceptPayments={store.canAcceptPayments}
             variants={product.variants.map((variant) => ({
               id: variant.id,
@@ -135,13 +135,16 @@ export default async function ProductPage(props: ProductPageProps) {
             }))}
             labels={{
               options: t("store.variants"),
-              buy: t("store.buy"),
+              addToCart: t("cart.add"),
               soldOut: t("store.soldOut"),
+              added: t("cart.added"),
+              viewCart: t("cart.view"),
             }}
             errors={{
               soldOut: t("checkout.soldOut"),
+              limit: t("cart.limit"),
+              full: t("cart.full"),
               unavailable: t("checkout.unavailable"),
-              failed: t("checkout.failed"),
             }}
           />
         </section>

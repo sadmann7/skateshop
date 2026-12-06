@@ -39,3 +39,18 @@ export async function cancelCheckoutSession(
 ) {
   return cancelOrder(getDb(), stripeAccountId, sessionId);
 }
+
+export async function releaseCheckoutSession(
+  stripeAccountId: string,
+  sessionId: string,
+) {
+  await getStripe()
+    .checkout.sessions.expire(sessionId, {}, { stripeAccount: stripeAccountId })
+    .catch(() => null);
+  return syncCheckoutSession(stripeAccountId, sessionId).catch(
+    (error: unknown) => {
+      console.error("Could not settle an earlier checkout session", error);
+      return null;
+    },
+  );
+}

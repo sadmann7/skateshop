@@ -4,8 +4,7 @@
     "from": "From {price}",
     "soldOut": "Sold out",
     "empty": "No products yet.",
-    "variants": "Options",
-    "buy": "Buy"
+    "variants": "Options"
   },
   "checkout": {
     "soldOut": "This just sold out.",
@@ -27,5 +26,27 @@
       "title": "This checkout expired",
       "body": "Nothing was charged. The items are back in stock if you'd like to try again."
     }
+  },
+  "cart": {
+    "label": "Cart",
+    "add": "Add to cart",
+    "added": "Added to your cart.",
+    "view": "View cart",
+    "title": "Your cart",
+    "empty": "Your cart is empty.",
+    "keepShopping": "Keep shopping",
+    "quantity": "Quantity",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
+    "remove": "Remove",
+    "onlyLeft": "Only {count} left",
+    "soldOut": "Sold out",
+    "subtotal": "Subtotal",
+    "checkout": "Check out",
+    "secure": "Secure checkout by Stripe. No account needed.",
+    "limit": "Your cart already holds all the stock there is.",
+    "full": "Your cart is full. Check out or remove something first.",
+    "changed": "Something in your cart just sold out. Check the quantities and try again.",
+    "emptyError": "Your cart is empty."
   }
 }

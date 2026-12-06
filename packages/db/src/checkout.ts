@@ -13,6 +13,7 @@ import type { Database } from "./index.ts";
 import {
   orderItems,
   orders,
+  productImages,
   products,
   productTranslations,
   type ShippingAddress,
@@ -35,21 +36,25 @@ export async function getCheckoutStore(db: Database, storeId: string) {
   return store;
 }
 
-/** Loads a variant of an active product in a store, named in a locale or the store's default locale. */
-export async function getCheckoutVariant(
+/** Loads the variants of active products in a store that checkout can sell, named in a locale or the store's default locale. */
+export async function listCheckoutVariants(
   db: Database,
   store: { id: string; defaultLocale: string },
   locale: string,
-  variantId: string,
+  variantIds: string[],
 ) {
+  if (variantIds.length === 0) return [];
+
   const rows = await db
     .select({
       id: variants.id,
       name: variants.name,
       price: variants.price,
       inventory: variants.inventory,
+      productId: variants.productId,
       locale: productTranslations.locale,
       productName: productTranslations.name,
+      productSlug: productTranslations.slug,
     })
     .from(variants)
     .innerJoin(products, eq(products.id, variants.productId))
@@ -59,26 +64,57 @@ export async function getCheckoutVariant(
     )
     .where(
       and(
-        eq(variants.id, variantId),
+        inArray(variants.id, variantIds),
         eq(variants.storeId, store.id),
         eq(products.status, "active"),
         inArray(productTranslations.locale, [locale, store.defaultLocale]),
       ),
     );
 
-  const row =
-    rows.find((candidate) => candidate.locale === locale) ??
-    rows.find((candidate) => candidate.locale === store.defaultLocale);
-  if (!row) return undefined;
+  const productIds = [...new Set(rows.map((row) => row.productId))];
+  const images =
+    productIds.length === 0
+      ? []
+      : await db
+          .select({
+            productId: productImages.productId,
+            url: productImages.url,
+            alt: productImages.alt,
+          })
+          .from(productImages)
+          .where(
+            and(
+              inArray(productImages.productId, productIds),
+              eq(productImages.storeId, store.id),
+            ),
+          )
+          .orderBy(asc(productImages.position), asc(productImages.createdAt));
 
-  return {
-    id: row.id,
-    productName: row.productName,
-    variantName: row.name,
-    price: row.price,
-    inventory: row.inventory,
-  };
+  return variantIds.flatMap((variantId) => {
+    const matches = rows.filter((row) => row.id === variantId);
+    const row =
+      matches.find((candidate) => candidate.locale === locale) ??
+      matches.find((candidate) => candidate.locale === store.defaultLocale);
+    if (!row) return [];
+
+    return [
+      {
+        id: row.id,
+        productName: row.productName,
+        productSlug: row.productSlug,
+        variantName: row.name,
+        price: row.price,
+        inventory: row.inventory,
+        image:
+          images.find((image) => image.productId === row.productId) ?? null,
+      },
+    ];
+  });
 }
+
+export type CheckoutVariant = Awaited<
+  ReturnType<typeof listCheckoutVariants>
+>[number];
 
 export interface CheckoutItem {
   variantId: string;
@@ -108,7 +144,11 @@ export async function reserveOrder(
 
   return db
     .transaction(async (tx) => {
-      for (const item of order.items) {
+      // Locking variants in one order keeps concurrent checkouts from deadlocking.
+      const byVariant = [...order.items].sort((a, b) =>
+        a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0,
+      );
+      for (const item of byVariant) {
         const held = await tx
           .update(variants)
           .set({ inventory: sql`${variants.inventory} - ${item.quantity}` })
@@ -212,7 +252,8 @@ export async function cancelOrder(
         quantity: orderItems.quantity,
       })
       .from(orderItems)
-      .where(eq(orderItems.orderId, order.id));
+      .where(eq(orderItems.orderId, order.id))
+      .orderBy(asc(orderItems.variantId));
     for (const item of items) {
       if (!item.variantId) continue;
       await tx

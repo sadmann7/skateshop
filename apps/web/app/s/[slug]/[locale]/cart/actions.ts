@@ -1,0 +1,204 @@
+"use server";
+
+import {
+  getCheckoutStore,
+  listCheckoutVariants,
+  reserveOrder,
+} from "@skateshop/db/checkout";
+import { refresh } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { randomUUID } from "node:crypto";
+
+import { addCartLine, emptyCart, isVariantId, setCartLine } from "@/lib/cart";
+import { loadCart, readCart, writeCart } from "@/lib/cart-cookie";
+import { getCheckoutSessionParams } from "@/lib/checkout";
+import { releaseCheckoutSession } from "@/lib/checkout-sync";
+import { getDb } from "@/lib/db";
+import { getStorefront } from "@/lib/storefront";
+import { getStripe } from "@/lib/stripe";
+import {
+  getDeploymentHostnames,
+  getRootDomain,
+  getStoreOrigin,
+} from "@/lib/tenancy";
+
+export type AddToCartState =
+  | { status: "added"; at: number }
+  | { error: "soldOut" | "limit" | "full" | "unavailable" };
+
+export interface CheckoutState {
+  error: "soldOut" | "empty" | "unavailable" | "failed";
+}
+
+function getField(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+}
+
+async function resolveStorefront(slug: string, localeSegment: string) {
+  const origin = getStoreOrigin(
+    (await headers()).get("host") ?? "",
+    slug,
+    getRootDomain(),
+    getDeploymentHostnames(),
+  );
+  if (!origin) return null;
+  const storefront = await getStorefront(slug, localeSegment);
+  return storefront ? { origin, storefront } : null;
+}
+
+export async function addToCart(
+  _state: AddToCartState | null,
+  formData: FormData,
+): Promise<AddToCartState> {
+  const variantId = getField(formData, "variantId").toLowerCase();
+  if (!isVariantId(variantId)) return { error: "unavailable" };
+
+  const resolved = await resolveStorefront(
+    getField(formData, "slug"),
+    getField(formData, "locale"),
+  );
+  if (!resolved) return { error: "unavailable" };
+  const { store, locale } = resolved.storefront;
+
+  const [variant] = await listCheckoutVariants(getDb(), store, locale, [
+    variantId,
+  ]);
+  if (!variant) return { error: "unavailable" };
+  if (variant.inventory < 1) return { error: "soldOut" };
+
+  const cart = await readCart(store.id);
+  const inCart =
+    cart.lines.find((line) => line.variantId === variant.id)?.quantity ?? 0;
+  if (inCart >= variant.inventory) return { error: "limit" };
+
+  const lines = addCartLine(cart.lines, variant.id, 1);
+  if (lines === cart.lines) return { error: "full" };
+
+  await writeCart(store.id, { ...cart, lines });
+  return { status: "added", at: Date.now() };
+}
+
+export async function updateCartLine(
+  slug: string,
+  localeSegment: string,
+  variantId: string,
+  quantity: number,
+) {
+  if (!isVariantId(variantId)) return;
+  const resolved = await resolveStorefront(slug, localeSegment);
+  if (!resolved) return;
+  const { store, locale } = resolved.storefront;
+
+  const [variant] = await listCheckoutVariants(getDb(), store, locale, [
+    variantId,
+  ]);
+  const nextQuantity = variant ? Math.min(quantity, variant.inventory) : 0;
+  const cart = await readCart(store.id);
+  await writeCart(store.id, {
+    ...cart,
+    lines: setCartLine(cart.lines, variantId, nextQuantity),
+  });
+}
+
+export async function checkoutCart(
+  slug: string,
+  localeSegment: string,
+  _state: CheckoutState | null,
+): Promise<CheckoutState> {
+  const resolved = await resolveStorefront(slug, localeSegment);
+  if (!resolved) return { error: "unavailable" };
+  const { origin, storefront } = resolved;
+
+  const db = getDb();
+  const store = await getCheckoutStore(db, storefront.store.id);
+  if (!store?.canAcceptPayments || !store.stripeAccountId) {
+    return { error: "unavailable" };
+  }
+  const stripeAccount = store.stripeAccountId;
+
+  const earlierSession = (await readCart(store.id)).checkoutSessionId;
+  if (earlierSession) {
+    const outcome = await releaseCheckoutSession(stripeAccount, earlierSession);
+    if (outcome === "paid") {
+      await writeCart(store.id, emptyCart);
+      redirect(
+        `${storefront.href("/checkout")}?session_id=${encodeURIComponent(earlierSession)}`,
+      );
+    }
+  }
+
+  const { cart, lines } = await loadCart(storefront);
+  if (lines.length === 0) return { error: "empty" };
+  if (lines.some((line) => line.quantity > line.variant.inventory)) {
+    refresh();
+    return { error: "soldOut" };
+  }
+
+  const orderId = randomUUID();
+  const items = lines.map(({ variant, quantity }) => ({
+    variantId: variant.id,
+    productName: variant.productName,
+    variantName: variant.variantName,
+    unitPrice: variant.price,
+    quantity,
+  }));
+  const stripe = getStripe();
+
+  let session;
+  try {
+    session = await stripe.checkout.sessions.create(
+      getCheckoutSessionParams({
+        orderId,
+        currency: store.currency,
+        country: store.country,
+        locale: storefront.locale,
+        items,
+        successUrl: origin + storefront.href("/checkout"),
+        cancelUrl: `${origin}${storefront.href("/cart")}?checkout=canceled`,
+        now: new Date(),
+      }),
+      { stripeAccount, idempotencyKey: `checkout-${orderId}` },
+    );
+  } catch (error) {
+    console.error("Could not create a Stripe Checkout Session", error);
+    return { error: "failed" };
+  }
+
+  const isReserved = await reserveOrder(db, {
+    id: orderId,
+    storeId: store.id,
+    stripeAccountId: stripeAccount,
+    stripeCheckoutSessionId: session.id,
+    locale: storefront.locale,
+    currency: store.currency,
+    items,
+  });
+  if (!isReserved || !session.url) {
+    await stripe.checkout.sessions
+      .expire(session.id, {}, { stripeAccount })
+      .catch((error: unknown) => {
+        console.error("Could not expire a Stripe Checkout Session", error);
+      });
+    if (!isReserved) refresh();
+    return { error: isReserved ? "failed" : "soldOut" };
+  }
+
+  await writeCart(store.id, { ...cart, checkoutSessionId: session.id });
+  redirect(session.url);
+}
+
+export async function clearCheckedOutCart(
+  slug: string,
+  localeSegment: string,
+  sessionId: string,
+) {
+  const resolved = await resolveStorefront(slug, localeSegment);
+  if (!resolved) return;
+  const { store } = resolved.storefront;
+
+  const cart = await readCart(store.id);
+  if (cart.checkoutSessionId !== sessionId) return;
+  await writeCart(store.id, emptyCart);
+}

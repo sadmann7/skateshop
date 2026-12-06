@@ -71,6 +71,13 @@
       "when": 1796522794202,
       "tag": "0009_product_images",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796538851110,
+      "tag": "0010_reserve_cart_slug",
+      "breakpoints": true
     }
   ]
 }
