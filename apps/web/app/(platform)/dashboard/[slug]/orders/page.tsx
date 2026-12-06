@@ -10,7 +10,6 @@ import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import {
-  formatOrderDate,
   formatOrderNumber,
   type OrderStatusFilter,
   parseOrderStatusFilter,
@@ -20,6 +19,7 @@ import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { PageHeader } from "../page-header";
 import { CopyStoreLinkButton } from "./copy-store-link-button";
+import { OrderDate } from "./order-date";
 import { OrderStatusPill } from "./order-status-pill";
 import { OrdersToolbar } from "./orders-toolbar";
 
@@ -225,7 +225,10 @@ export default async function OrdersPage({
                         </Link>
                       </td>
                       <td className="pe-3 whitespace-nowrap text-muted-foreground">
-                        {formatOrderDate(order.paidAt ?? order.createdAt, now)}
+                        <OrderDate
+                          date={order.paidAt ?? order.createdAt}
+                          now={now}
+                        />
                       </td>
                       <td
                         className={cn(
@@ -274,10 +277,6 @@ export default async function OrdersPage({
               const isCanceled = order.status === "canceled";
               const metaLeft =
                 order.email ?? (isCanceled ? "Checkout expired" : "No email");
-              const dateLabel = formatOrderDate(
-                order.paidAt ?? order.createdAt,
-                now,
-              );
 
               return (
                 <li
@@ -312,7 +311,11 @@ export default async function OrdersPage({
                     </div>
                     <div className="flex items-center justify-between gap-3">
                       <span className="min-w-0 truncate text-[0.8125rem] leading-4 text-muted-foreground">
-                        {metaLeft} · {dateLabel}
+                        {metaLeft} ·{" "}
+                        <OrderDate
+                          date={order.paidAt ?? order.createdAt}
+                          now={now}
+                        />
                       </span>
                       <OrderStatusPill status={order.status} />
                     </div>

@@ -11,7 +11,6 @@ import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import {
-  formatOrderDateTime,
   formatOrderNumber,
   getStripeOrderDashboardUrl,
   isOrderId,
@@ -19,6 +18,7 @@ import {
 } from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
 
+import { OrderDate } from "../order-date";
 import { OrderStatusPill } from "../order-status-pill";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
@@ -60,7 +60,7 @@ export default async function OrderDetailPage({
   const history: {
     id: string;
     label: string;
-    time: string;
+    time: Date;
     tone: "success" | "muted" | "info";
   }[] = [];
 
@@ -68,7 +68,7 @@ export default async function OrderDetailPage({
     history.push({
       id: "refunded",
       label: "Order refunded in Stripe",
-      time: formatOrderDateTime(order.updatedAt, now),
+      time: order.updatedAt,
       tone: "muted",
     });
   }
@@ -76,7 +76,7 @@ export default async function OrderDetailPage({
     history.push({
       id: "fulfilled",
       label: "Order fulfilled",
-      time: formatOrderDateTime(order.updatedAt, now),
+      time: order.updatedAt,
       tone: "success",
     });
   }
@@ -84,7 +84,7 @@ export default async function OrderDetailPage({
     history.push({
       id: "paid",
       label: "Payment succeeded",
-      time: formatOrderDateTime(order.paidAt ?? order.updatedAt, now),
+      time: order.paidAt ?? order.updatedAt,
       tone: "success",
     });
   }
@@ -92,14 +92,14 @@ export default async function OrderDetailPage({
     history.push({
       id: "canceled",
       label: "Checkout expired · stock returned",
-      time: formatOrderDateTime(order.updatedAt, now),
+      time: order.updatedAt,
       tone: "muted",
     });
   }
   history.push({
     id: "created",
     label: `Checkout started · ${totalQuantity === 1 ? "1 item" : `${totalQuantity} items`} held`,
-    time: formatOrderDateTime(order.createdAt, now),
+    time: order.createdAt,
     tone: "info",
   });
 
@@ -131,8 +131,12 @@ export default async function OrderDetailPage({
             <OrderStatusPill status={order.status} />
           </div>
           <p className="text-sm leading-[1.125rem] text-muted-foreground">
-            {formatOrderDateTime(order.paidAt ?? order.createdAt, now)} · bought
-            in {boughtLanguage}
+            <OrderDate
+              date={order.paidAt ?? order.createdAt}
+              now={now}
+              withTime
+            />{" "}
+            · bought in {boughtLanguage}
           </p>
         </div>
         <Button
@@ -271,7 +275,7 @@ export default async function OrderDetailPage({
                     {event.label}
                   </span>
                   <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
-                    {event.time}
+                    <OrderDate date={event.time} now={now} withTime />
                   </span>
                 </li>
               ))}
