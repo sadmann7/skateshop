@@ -248,6 +248,13 @@ describe("isLocalDatabaseUrl", () => {
       assert.equal(isLocalDatabaseUrl(url, undefined), false, url);
     }
     assert.equal(isLocalDatabaseUrl("postgres:///db", undefined), true);
+    assert.equal(
+      isLocalDatabaseUrl(
+        "postgres://localhost/db?host=localhost&host=db.example.com",
+        undefined,
+      ),
+      false,
+    );
     assert.equal(isLocalDatabaseUrl("postgres:///db", "/tmp"), true);
     assert.equal(isLocalDatabaseUrl("postgres:///db", "db.example.com"), false);
   });

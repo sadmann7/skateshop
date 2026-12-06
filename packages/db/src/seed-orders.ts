@@ -6,7 +6,6 @@ const minuteMs = 60 * 1000;
 const hourMs = 60 * minuteMs;
 const dayMs = 24 * hourMs;
 
-/** The days back from the seed time that demo orders spread across. */
 export const demoOrderDays = 45;
 
 export function seedId(key: string) {
@@ -58,7 +57,6 @@ function pickOutcome(ageDays: number, roll: number): OrderOutcome {
   return "fulfilled";
 }
 
-/** Builds a store's demo orders across the last 45 days, with the same rows on every run at the same time. */
 export function buildDemoOrders(
   store: OrderStore,
   variants: OrderVariant[],

@@ -90,7 +90,6 @@ export const demoImages = {
   },
 };
 
-/** The URLs of every demo image, for the app's image allowlist. */
 export const demoImageUrls = Object.values(demoImages).map(
   (image) => image.url,
 );

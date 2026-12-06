@@ -11,7 +11,6 @@ function isLocalHost(host: string) {
   );
 }
 
-/** Whether node-postgres would connect to this machine for the URL, counting the `PGHOST` it falls back to. */
 export function isLocalDatabaseUrl(url: string, pgHost = process.env.PGHOST) {
   let parsed: URL;
   try {
@@ -20,11 +19,13 @@ export function isLocalDatabaseUrl(url: string, pgHost = process.env.PGHOST) {
     return false;
   }
   const host =
-    parsed.searchParams.get("host") || parsed.hostname || pgHost || "localhost";
+    parsed.searchParams.getAll("host").at(-1) ||
+    parsed.hostname ||
+    pgHost ||
+    "localhost";
   return isLocalHost(host);
 }
 
-/** Throws unless the database URL points at this machine or the command was given `--allow-remote`. */
 export function assertLocalDatabase(
   url: string,
   command: string,
