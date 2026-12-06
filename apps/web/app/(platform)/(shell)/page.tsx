@@ -4,6 +4,8 @@ import { Button } from "@skateshop/ui/components/button";
 import { headers } from "next/headers";
 import Link from "next/link";
 
+import { LandingSteps } from "@/components/landing-steps";
+import { PlatformFooter } from "@/components/platform-footer";
 import {
   StorePreview,
   type StorePreviewView,
@@ -14,21 +16,6 @@ import { formatPrice, getLanguageName } from "@/lib/format";
 import { getDirection, isLocale, type Locale } from "@/lib/locales";
 import { demoStoreSlug, previewStoreSlugs } from "@/lib/site";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
-
-const facts = [
-  {
-    title: "Its own address",
-    body: "Every store lives on a subdomain you pick when you open it, with its own pages and checkout.",
-  },
-  {
-    title: "Its own languages",
-    body: "Sell in English, Spanish, German or Arabic. Each language gets its own product names, links and right-to-left layout where it needs one.",
-  },
-  {
-    title: "Its own Stripe account",
-    body: "Payments go straight to the store's Stripe account. Buyers check out as guests, without making an account.",
-  },
-];
 
 type Store = NonNullable<Awaited<ReturnType<typeof getStoreBySlug>>>;
 
@@ -99,6 +86,9 @@ export default async function Page() {
   ).filter((store) => store !== null && store !== undefined);
   const demoStore = stores.find((store) => store.slug === demoStoreSlug);
   const previewViews = await getPreviewViews(stores, host);
+  const demoStoreUrl = demoStore
+    ? getStoreUrl(demoStore.slug, host, getRootDomain())
+    : undefined;
 
   return (
     <main>
@@ -123,15 +113,11 @@ export default async function Page() {
                 Go to your stores
               </Button>
             </Show>
-            {demoStore && (
+            {demoStoreUrl && (
               <Button
                 size="lg"
                 variant="outline"
-                render={
-                  <a
-                    href={getStoreUrl(demoStore.slug, host, getRootDomain())}
-                  />
-                }
+                render={<a href={demoStoreUrl} />}
               >
                 See a demo store
               </Button>
@@ -147,26 +133,8 @@ export default async function Page() {
         </div>
         {previewViews.length > 0 ? <StorePreview views={previewViews} /> : null}
       </section>
-      <section aria-labelledby="how-it-works" className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-14 sm:px-6 sm:py-20">
-          <h2
-            id="how-it-works"
-            className="text-2xl font-bold tracking-tight font-stretch-semi-expanded"
-          >
-            What every store gets
-          </h2>
-          <ul className="grid gap-8 sm:grid-cols-3">
-            {facts.map((fact) => (
-              <li key={fact.title} className="flex flex-col gap-2">
-                <h3 className="font-semibold">{fact.title}</h3>
-                <p className="text-sm text-pretty text-muted-foreground">
-                  {fact.body}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <LandingSteps rootDomain={getRootDomain()} />
+      <PlatformFooter demoStoreUrl={demoStoreUrl} />
     </main>
   );
 }
