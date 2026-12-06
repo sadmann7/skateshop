@@ -20,12 +20,14 @@
     "db:migrate": "pnpm -F @skateshop/db db:migrate",
     "db:seed": "pnpm -F @skateshop/db db:seed",
     "db:studio": "pnpm -F @skateshop/db db:studio",
+    "ui:add": "pnpm -F @skateshop/ui ui:add",
     "users:sync": "pnpm -F web users:sync",
     "webhooks:clerk": "pnpm -F web webhooks:clerk",
     "webhooks:stripe": "pnpm -F web webhooks:stripe"
   },
   "devDependencies": {
     "@skateshop/config": "workspace:*",
+    "eslint-plugin-better-tailwindcss": "^4.11.0",
     "oxfmt": "^0.75.0",
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2005",

@@ -39,11 +39,11 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end lg:gap-12">
           <h2
             id="how-a-store-opens"
-            className="max-w-[640px] text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance font-stretch-expanded sm:text-[40px] sm:leading-[44px]"
+            className="max-w-160 text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance font-stretch-expanded sm:text-[40px] sm:leading-11"
           >
             Open a store in four steps.
           </h2>
-          <p className="max-w-[440px] text-base leading-[26px] text-pretty text-muted-foreground">
+          <p className="max-w-110 text-base leading-6.5 text-pretty text-muted-foreground">
             No code and no theme to install. Every store runs on the same
             template; you bring the name, the color and the products.
           </p>
@@ -58,10 +58,10 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
               >
                 01
               </span>
-              <h3 className="text-[22px] leading-[28px] font-bold tracking-[-0.02em]">
+              <h3 className="text-[22px] leading-7 font-bold tracking-[-0.02em]">
                 Pick its address
               </h3>
-              <p className="max-w-md text-[15px] leading-[24px] text-pretty text-muted-foreground">
+              <p className="max-w-md text-[15px] leading-6 text-pretty text-muted-foreground">
                 Name the store and claim a subdomain. Its country sets the
                 currency.
               </p>
@@ -107,10 +107,10 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
               >
                 02
               </span>
-              <h3 className="text-[22px] leading-[28px] font-bold tracking-[-0.02em]">
+              <h3 className="text-[22px] leading-7 font-bold tracking-[-0.02em]">
                 Choose its languages
               </h3>
-              <p className="text-[15px] leading-[24px] text-pretty text-muted-foreground">
+              <p className="text-[15px] leading-6 text-pretty text-muted-foreground">
                 English, Spanish, German or Arabic, right to left included.
               </p>
             </div>
@@ -159,10 +159,10 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
               >
                 03
               </span>
-              <h3 className="text-[22px] leading-[28px] font-bold tracking-[-0.02em]">
+              <h3 className="text-[22px] leading-7 font-bold tracking-[-0.02em]">
                 Connect Stripe
               </h3>
-              <p className="text-[15px] leading-[24px] text-pretty text-muted-foreground">
+              <p className="text-[15px] leading-6 text-pretty text-muted-foreground">
                 The store gets its own Stripe account. Money goes straight to
                 it.
               </p>
@@ -176,7 +176,7 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
                 <span className="text-xs text-muted-foreground">
                   Paid out this month
                 </span>
-                <span className="font-mono text-[28px] leading-[34px] font-medium tabular-nums">
+                <span className="font-mono text-[28px] leading-8.5 font-medium tabular-nums">
                   $1,284.50
                 </span>
               </div>
@@ -204,10 +204,10 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
               >
                 04
               </span>
-              <h3 className="text-[22px] leading-[28px] font-bold tracking-[-0.02em]">
+              <h3 className="text-[22px] leading-7 font-bold tracking-[-0.02em]">
                 Add products
               </h3>
-              <p className="max-w-md text-[15px] leading-[24px] text-pretty text-muted-foreground">
+              <p className="max-w-md text-[15px] leading-6 text-pretty text-muted-foreground">
                 Photos, a price and stock for every size. Checkout holds stock
                 so nothing oversells.
               </p>
@@ -217,8 +217,8 @@ export function LandingSteps({ rootDomain }: { rootDomain: string }) {
               aria-hidden="true"
               className="flex flex-col gap-4 sm:flex-row sm:items-stretch"
             >
-              <div className="flex h-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#FFC800] sm:h-auto sm:w-[168px]">
-                <div className="h-[132px] w-[36px] rotate-12 rounded-full bg-[#18191C]" />
+              <div className="flex h-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#FFC800] sm:h-auto sm:w-42">
+                <div className="h-33 w-9 rotate-12 rounded-full bg-[#18191C]" />
               </div>
               <div className="flex-1 divide-y overflow-hidden rounded-2xl border bg-background text-sm">
                 <div className="flex items-baseline justify-between gap-3 px-4 py-3.5">

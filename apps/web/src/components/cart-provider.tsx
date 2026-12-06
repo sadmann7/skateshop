@@ -49,7 +49,7 @@ export function CartLink({ href, label, count }: CartLinkProps) {
       <ShoppingBagIcon aria-hidden="true" className="size-5" />
       <span className="sr-only">{label}</span>
       {total > 0 ? (
-        <span className="absolute -end-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] leading-none font-bold text-primary-foreground tabular-nums">
+        <span className="absolute -inset-e-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] leading-none font-bold text-primary-foreground tabular-nums">
           {total}
         </span>
       ) : null}

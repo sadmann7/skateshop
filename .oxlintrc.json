@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react", "import", "nextjs"],
-  "jsPlugins": ["./lint/plugin.ts"],
+  "jsPlugins": ["./lint/plugin.ts", "eslint-plugin-better-tailwindcss"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
@@ -12,6 +12,10 @@
   "settings": {
     "react": {
       "version": "19.3.1"
+    },
+    "better-tailwindcss": {
+      "entryPoint": "src/styles/globals.css",
+      "cwd": "packages/ui"
     }
   },
   "ignorePatterns": [
@@ -124,7 +128,18 @@
       }
     ],
     "skateshop/comment-style": "error",
-    "skateshop/no-low-value-comments": "error"
+    "skateshop/no-low-value-comments": "error",
+    "better-tailwindcss/enforce-canonical-classes": [
+      "error",
+      {
+        "rootFontSize": 16,
+        "collapse": false,
+        "ignore": [
+          "^([^:]+:)*rounded(-[a-z]+)?-\\[",
+          "^([^:]+:)*(group-|peer-)?has-\\[\\[data-"
+        ]
+      }
+    ]
   },
   "overrides": [
     {

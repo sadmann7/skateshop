@@ -3,7 +3,7 @@
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "paths": {
-      "@/*": ["./*"],
+      "@/*": ["./src/*"],
       "@skateshop/ui/*": ["../../packages/ui/src/*"]
     },
     "plugins": [
