@@ -1,4 +1,4 @@
-import { inArray, or } from "drizzle-orm";
+import { eq, inArray, or } from "drizzle-orm";
 
 import { getDatabaseUrl } from "./env.ts";
 import { createDb, type Database } from "./index.ts";
@@ -69,6 +69,18 @@ export async function seed(
     }
 
     const existingIds = existing.map((store) => store.id);
+
+    if (stripeAccountId) {
+      const [linked] = await tx
+        .select({ slug: stores.slug })
+        .from(stores)
+        .where(eq(stores.stripeAccountId, stripeAccountId));
+      if (linked && !slugs.includes(linked.slug)) {
+        throw new Error(
+          `The Stripe account ${stripeAccountId} already belongs to ${linked.slug}. Nothing was seeded. Use another sandbox connected account.`,
+        );
+      }
+    }
 
     if (existingIds.length > 0) {
       await tx.delete(orders).where(inArray(orders.storeId, existingIds));

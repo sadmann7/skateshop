@@ -210,6 +210,23 @@ describe("seed with a Stripe account", () => {
   });
 });
 
+describe("seed with a Stripe account another store uses", () => {
+  test("refuses it and changes nothing", async () => {
+    await db.insert(stores).values({
+      slug: "other-shop",
+      name: "Other Shop",
+      ownerId: "user_other",
+      stripeAccountId: "acct_taken",
+    });
+    const before = await countRows();
+    await assert.rejects(
+      seed(db, "user_owner", { now, stripeAccountId: "acct_taken" }),
+      /other-shop/,
+    );
+    assert.deepEqual(await countRows(), before);
+  });
+});
+
 describe("isLocalDatabaseUrl", () => {
   test("accepts this machine and rejects other hosts", () => {
     for (const url of [
@@ -219,7 +236,7 @@ describe("isLocalDatabaseUrl", () => {
       "postgres://db.localhost/db",
       "postgres:///db?host=/var/run/postgresql",
     ]) {
-      assert.equal(isLocalDatabaseUrl(url), true, url);
+      assert.equal(isLocalDatabaseUrl(url, "db.example.com"), true, url);
     }
     for (const url of [
       "postgres://user:pass@ep-cool-name.us-east-2.aws.neon.tech/db",
@@ -228,7 +245,10 @@ describe("isLocalDatabaseUrl", () => {
       "postgres://localhost/db?host=db.example.com",
       "not a url",
     ]) {
-      assert.equal(isLocalDatabaseUrl(url), false, url);
+      assert.equal(isLocalDatabaseUrl(url, undefined), false, url);
     }
+    assert.equal(isLocalDatabaseUrl("postgres:///db", undefined), true);
+    assert.equal(isLocalDatabaseUrl("postgres:///db", "/tmp"), true);
+    assert.equal(isLocalDatabaseUrl("postgres:///db", "db.example.com"), false);
   });
 });

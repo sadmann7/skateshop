@@ -135,7 +135,7 @@ export function buildDemoOrders(
       outcome === "refunded"
         ? total
         : outcome === "partial" && firstLine
-          ? firstLine.variant.price
+          ? Math.min(firstLine.variant.price, Math.floor(total / 2))
           : 0;
     const status =
       outcome === "partial"

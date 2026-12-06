@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { demoImageUrls } from "@skateshop/db/seed-images";
+
 function getUploadthingAppId() {
   const token = process.env.UPLOADTHING_TOKEN;
   if (!token) return null;
@@ -20,14 +22,7 @@ const nextConfig: NextConfig = {
       ...(uploadthingAppId
         ? [new URL(`https://${uploadthingAppId}.ufs.sh/f/**`)]
         : []),
-      // The demo stores from `pnpm db:seed` use these images.
-      {
-        protocol: "https",
-        hostname: "images.unsplash.com",
-        pathname: "/photo-*",
-        search: "?w=1600&q=80",
-      },
-      new URL("https://upload.wikimedia.org/wikipedia/commons/**"),
+      ...demoImageUrls.map((url) => new URL(url)),
     ],
   },
 };
