@@ -21,10 +21,11 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
   const initial = getStoreBrandInitial(store);
+  const hasLanguageRow = storefront.locales.length > 2;
 
   return (
     <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-10">
+      <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:min-h-16 sm:px-10">
         <Link
           href={storefront.href()}
           className="flex min-w-0 items-center gap-2.5 rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -54,7 +55,14 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
           </span>
         </Link>
         {Object.keys(alternates).length > 1 ? (
-          <nav aria-label={t("store.language")} className="ms-auto">
+          <nav
+            aria-label={t("store.language")}
+            className={cn(
+              "ms-auto",
+              hasLanguageRow &&
+                "order-last basis-full pb-1 sm:order-none sm:basis-auto sm:pb-0",
+            )}
+          >
             <ul className="flex items-center gap-3 text-sm">
               {storefront.locales.map((locale) => {
                 const href = alternates[locale];
