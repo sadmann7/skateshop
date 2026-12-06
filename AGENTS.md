@@ -39,11 +39,13 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 
 - `apps/web/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, or the `/s/<slug>` path fallback, to `app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
 - `reservedStoreSlugs` in `packages/db/src/schema/stores.ts` lists the subdomains the platform keeps, and the slug check rejects them. Add a subdomain there before using it for anything else, with a migration.
-- On a store host, every path except `/_next`, `/_vercel` and `/favicon.ico` goes to the store. A file in `public/` or a root metadata file a store page needs has to be let through in `proxy.ts` too.
+- On a store host, every path except `/_next` and `/_vercel` goes to the store, and `/favicon.ico` serves the store's icon. A file in `public/` or a root metadata file a store page needs has to be let through in `proxy.ts` too.
 - Sellers create stores on `/dashboard/new`. A store's currency follows its country from `storeCountries` in `apps/web/lib/new-store.ts`, since Stripe needs a currency the country supports. Add a country there with its currency.
 - A store's default locale has no URL prefix. Its other locales are the first path segment.
 - The interface languages are `apps/web/lib/locales.ts` and one file per language in `apps/web/messages`. Add both together, and only offer stores a locale that has messages.
 - Store content comes from `product_translations`, falling back to the store's default locale.
+- Store pages are cached and never read `headers()`. Read store content through the `"use cache"` functions in `apps/web/lib/storefront.ts`, which tag it with `cacheTags.store(store.id)` from `apps/web/lib/cache-tags.ts`. Every cache tag name comes from `cacheTags`. Every action that changes what buyers see calls `updateTag` with that tag, or `revalidateTag(tag, { expire: 0 })` outside a server action. Stock and whether a store takes payments stay live, read inside `<Suspense>`.
+- Store links come from `storefront.href`. The proxy writes the link form the request host implies into the slug segment with `getStoreSegment`: from the root on the store's subdomain, through `/s/<slug>` on any other host. Each form is cached on its own, under the same store tag.
 
 ## Payments
 

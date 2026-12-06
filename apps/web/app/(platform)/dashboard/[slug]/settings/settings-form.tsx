@@ -28,7 +28,7 @@ import { Textarea } from "@skateshop/ui/components/textarea";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useState } from "react";
 
 import {
   archiveStoreAction,
@@ -63,6 +63,7 @@ interface SettingsFormProps {
   countries: Option[];
   languages: LanguageOption[];
   missingTranslations: MissingTranslationSummary[];
+  appearance?: ReactNode;
   initialValues: {
     name: string;
     description: string;
@@ -96,6 +97,7 @@ export function SettingsForm({
   countries,
   languages,
   missingTranslations,
+  appearance,
   initialValues,
 }: SettingsFormProps) {
   const [state, formAction, isPending] = useActionState(
@@ -499,6 +501,8 @@ export function SettingsForm({
           </div>
         </div>
       </form>
+
+      {appearance}
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="border-b border-border px-5 py-4">

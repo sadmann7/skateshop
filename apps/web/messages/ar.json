@@ -1,10 +1,20 @@
 {
   "store": {
     "language": "اللغة",
-    "from": "ابتداءً من {price}",
+    "catalogTitle": "المنتجات",
+    "productCountOne": "منتج واحد",
+    "productCountMany": "{count} منتجات",
+    "from": "من {price}",
+    "fromLabel": "من",
+    "lowStock": "بقي {count}",
+    "inStock": "{count} متوفر",
     "soldOut": "نفدت الكمية",
     "empty": "لا توجد منتجات بعد.",
-    "variants": "الخيارات"
+    "variants": "الخيارات",
+    "notFound": "الصفحة غير موجودة",
+    "notFoundText": "هذه الصفحة غير موجودة في المتجر أو تغيّر عنوانها.",
+    "backToStore": "العودة إلى المتجر",
+    "runsOn": "يعمل على skateshop"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",
