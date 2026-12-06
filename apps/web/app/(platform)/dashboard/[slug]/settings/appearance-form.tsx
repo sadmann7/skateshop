@@ -101,7 +101,10 @@ export function StoreAppearanceForm({
     store.coverImage ? "photo" : "accent",
   );
   const [hexInput, setHexInput] = useState(store.accentColor ?? "");
-  const [activeLocale, setActiveLocale] = useState<Locale>(store.defaultLocale);
+  const [chosenLocale, setChosenLocale] = useState<Locale>(store.defaultLocale);
+  const activeLocale = store.locales.includes(chosenLocale)
+    ? chosenLocale
+    : store.defaultLocale;
   const [headlines, setHeadlines] = useState<Record<string, string>>(
     store.coverHeadline ?? {},
   );
@@ -677,7 +680,7 @@ export function StoreAppearanceForm({
             value={activeLocale}
             onValueChange={(value) => {
               if (value && store.locales.includes(value as Locale)) {
-                setActiveLocale(value as Locale);
+                setChosenLocale(value as Locale);
               }
             }}
             className="flex w-auto flex-wrap items-center gap-1.5"
