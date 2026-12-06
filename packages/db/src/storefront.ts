@@ -31,6 +31,11 @@ export async function getStoreBySlug(db: Database, slug: string) {
       locales: true,
       currency: true,
       canAcceptPayments: true,
+      logo: true,
+      accentColor: true,
+      coverImage: true,
+      coverHeadline: true,
+      coverTagline: true,
     },
     where: and(eq(stores.slug, slug), isNull(stores.archivedAt)),
   });
@@ -98,13 +103,21 @@ export async function listStoreProducts(
       );
       if (!translation || row.variants.length === 0) return [];
 
+      const prices = row.variants.map((variant) => variant.price);
+      const stock = row.variants.reduce(
+        (sum, variant) => sum + variant.inventory,
+        0,
+      );
+
       return [
         {
           id: row.id,
           name: translation.name,
           slug: translation.slug,
-          price: Math.min(...row.variants.map((variant) => variant.price)),
-          isSoldOut: row.variants.every((variant) => variant.inventory === 0),
+          price: Math.min(...prices),
+          hasMultiplePrices: new Set(prices).size > 1,
+          stock,
+          isSoldOut: stock === 0,
           image: row.images[0] ?? null,
         },
       ];
@@ -182,10 +195,13 @@ export async function getStoreProduct(
   };
 }
 
-/** Lists the IDs of a store's active products whose variants are all out of stock. */
-export async function listSoldOutProductIds(db: Database, storeId: string) {
-  const rows = await db
-    .select({ id: products.id })
+/** Lists the total stock of each of a store's active products. */
+export async function listProductStock(db: Database, storeId: string) {
+  return db
+    .select({
+      id: products.id,
+      stock: sql<number>`coalesce(sum(${variants.inventory}), 0)::int`,
+    })
     .from(products)
     .innerJoin(
       variants,
@@ -195,9 +211,7 @@ export async function listSoldOutProductIds(db: Database, storeId: string) {
       ),
     )
     .where(and(eq(products.storeId, storeId), eq(products.status, "active")))
-    .groupBy(products.id)
-    .having(sql`max(${variants.inventory}) = 0`);
-  return rows.map((row) => row.id);
+    .groupBy(products.id);
 }
 
 /** Loads the stock of each variant of a store's product, and whether the store can take payments. */

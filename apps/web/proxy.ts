@@ -26,17 +26,19 @@ function rewrite(request: NextRequest, pathname: string) {
 
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/favicon.ico") return NextResponse.next();
 
   const host = request.headers.get("host") ?? "";
   const rootDomain = getRootDomain();
   const slug = getStoreSlugFromHost(host, rootDomain);
   if (slug) {
-    return rewrite(
-      request,
-      getStorefrontPath(getStoreSegment(slug, host, rootDomain), pathname),
-    );
+    const segment = getStoreSegment(slug, host, rootDomain);
+    if (pathname === "/favicon.ico") {
+      return rewrite(request, getStorefrontPath(segment, "/meta/icon"));
+    }
+    return rewrite(request, getStorefrontPath(segment, pathname));
   }
+
+  if (pathname === "/favicon.ico") return NextResponse.next();
 
   const storePath = getStorePathFromPathname(pathname);
   if (storePath) {

@@ -2,7 +2,7 @@ import {
   getProductStock,
   getStoreBySlug,
   getStoreProduct,
-  listSoldOutProductIds,
+  listProductStock,
   listStoreProducts,
   type StorefrontStore,
 } from "@skateshop/db/storefront";
@@ -81,13 +81,16 @@ export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
   cacheTag(cacheTags.store(store.id));
 
   const products = await listStoreProducts(getDb(), store, locale);
-  return products.map(({ id, name, slug, price, image }) => ({
-    id,
-    name,
-    slug,
-    price,
-    image,
-  }));
+  return products.map(
+    ({ id, name, slug, price, hasMultiplePrices, image }) => ({
+      id,
+      name,
+      slug,
+      price,
+      hasMultiplePrices,
+      image,
+    }),
+  );
 }
 
 export async function getStoreProductBySlug(
@@ -111,9 +114,10 @@ export async function getStoreProductBySlug(
   };
 }
 
-export const getSoldOutProductIds = cache(async (storeId: string) => {
+export const getLiveProductStocks = cache(async (storeId: string) => {
   await connection();
-  return new Set(await listSoldOutProductIds(getDb(), storeId));
+  const rows = await listProductStock(getDb(), storeId);
+  return new Map(rows.map((row) => [row.id, row.stock]));
 });
 
 export async function getLiveProductStock(storeId: string, productId: string) {

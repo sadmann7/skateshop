@@ -7,12 +7,13 @@ import {
 import { headers } from "next/headers";
 
 import { getDb } from "@/lib/db";
-import { locales } from "@/lib/locales";
+import { isLocale, locales } from "@/lib/locales";
 import { storeCountries } from "@/lib/new-store";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { PageHeader } from "../page-header";
+import { StoreAppearanceForm } from "./appearance-form";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -58,6 +59,11 @@ export default async function StoreSettingsPage({
     };
   });
 
+  const storeLocales = store.locales.filter(isLocale);
+  const defaultLocale = isLocale(store.defaultLocale)
+    ? store.defaultLocale
+    : (storeLocales[0] ?? "en");
+
   return (
     <main className="flex flex-col gap-8">
       <PageHeader
@@ -74,6 +80,24 @@ export default async function StoreSettingsPage({
         countries={countries}
         languages={languages}
         missingTranslations={missingTranslations}
+        appearance={
+          <StoreAppearanceForm
+            store={{
+              slug: store.slug,
+              name: store.name,
+              description: store.description,
+              defaultLocale,
+              locales: storeLocales.length > 0 ? storeLocales : [defaultLocale],
+              logo: store.logo,
+              accentColor: store.accentColor,
+              coverImage: store.coverImage,
+              coverHeadline: store.coverHeadline,
+              coverTagline: store.coverTagline,
+            }}
+            displayHost={storeHost}
+            storeUrl={storeUrl}
+          />
+        }
         initialValues={{
           name: store.name,
           description: store.description ?? "",

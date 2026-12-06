@@ -6,11 +6,13 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { notFound } from "next/navigation";
 
 import { CartProvider } from "@/components/cart-provider";
+import { StoreFooter } from "@/components/store-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
+import { getStoreThemeStyle } from "@/lib/store-branding";
 import { placeholderStoreSlug } from "@/lib/storefront";
 import { defaultLocaleSegment } from "@/lib/tenancy";
 
@@ -25,17 +27,19 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!storefront) return {};
 
   const { name, description } = storefront.store;
+  const iconUrl = storefront.href("/meta/icon");
+  const ogUrl = storefront.href("/meta/og");
   return {
     metadataBase: storefront.origin ? new URL(storefront.origin) : undefined,
     title: { default: name, template: `%s · ${name}` },
     description,
-    icons: { icon: storefront.href("/meta/icon") },
+    icons: { icon: iconUrl, apple: iconUrl },
     openGraph: {
       siteName: name,
       type: "website",
-      images: { url: storefront.href("/meta/og"), ...ogSize },
+      images: { url: ogUrl, ...ogSize, alt: name },
     },
-    twitter: { card: "summary_large_image" },
+    twitter: { card: "summary_large_image", images: [ogUrl] },
   };
 }
 
@@ -44,6 +48,8 @@ export default async function StoreLayout({
 }: LayoutProps<"/s/[slug]/[locale]">) {
   const storefront = await getCurrentStorefront();
   if (!storefront) notFound();
+
+  const themeStyle = getStoreThemeStyle(storefront.store.accentColor);
 
   return (
     <html
@@ -56,9 +62,14 @@ export default async function StoreLayout({
         fontMono.variable,
       )}
     >
-      <body>
+      <body style={themeStyle}>
         <ThemeProvider>
-          <CartProvider>{children}</CartProvider>
+          <CartProvider>
+            <div className="flex min-h-dvh flex-col">
+              <div className="flex flex-1 flex-col">{children}</div>
+              <StoreFooter storefront={storefront} />
+            </div>
+          </CartProvider>
         </ThemeProvider>
         <SpeedInsights />
       </body>
