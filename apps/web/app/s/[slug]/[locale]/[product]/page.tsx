@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { StoreHeader } from "@/components/store-header";
@@ -80,9 +80,9 @@ export function generateStaticParams() {
 export default async function ProductPage({ params }: ProductPageProps) {
   const { storefront, product, localePaths, requestedSlug } =
     await loadProduct(params);
-  if (storefront.isDefaultLocalePrefixed || requestedSlug !== product.slug) {
-    permanentRedirect(storefront.href(productPath(product.slug)));
-  }
+  const canonical = storefront.href(productPath(product.slug));
+  if (storefront.isDefaultLocalePrefixed) redirect(canonical);
+  if (requestedSlug !== product.slug) permanentRedirect(canonical);
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);

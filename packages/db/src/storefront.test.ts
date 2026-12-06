@@ -6,6 +6,7 @@ import {
   productImages,
   products,
   productTranslations,
+  stores,
   variants,
 } from "./schema/index.ts";
 import {
@@ -245,6 +246,50 @@ describe("getStoreProduct", () => {
     assert.equal(
       await getStoreProduct(db, kickflip, "en", "classic-deck"),
       undefined,
+    );
+  });
+
+  test("falls back to any saved translation when a store changes its default locale", async (t) => {
+    const kickflip = await storeBySlug("kickflip");
+    await db
+      .update(stores)
+      .set({ locales: ["de", "en", "es"], defaultLocale: "de" })
+      .where(eq(stores.id, kickflip.id));
+    t.after(async () => {
+      await db
+        .update(stores)
+        .set({ locales: ["en", "es"], defaultLocale: "en" })
+        .where(eq(stores.id, kickflip.id));
+    });
+
+    const updated = await storeBySlug("kickflip");
+    const list = await listStoreProducts(db, updated, "de");
+    assert.equal(list.length, 4);
+
+    const deck = await getStoreProduct(db, updated, "de", "classic-deck");
+    assert.equal(deck?.slug, "classic-deck");
+    assert.equal(deck?.slugs.de, "classic-deck");
+    assert.equal(deck?.slugs.es, "tabla-clasica");
+  });
+
+  test("hides archived stores from storefront lookups", async (t) => {
+    const rayo = await storeBySlug("rayo");
+    await db
+      .update(stores)
+      .set({ archivedAt: new Date() })
+      .where(eq(stores.id, rayo.id));
+    t.after(async () => {
+      await db
+        .update(stores)
+        .set({ archivedAt: null })
+        .where(eq(stores.id, rayo.id));
+    });
+
+    assert.equal(await getStoreBySlug(db, "rayo"), undefined);
+    const listed = await listStoresBySlugs(db, ["rayo", "kickflip"]);
+    assert.deepEqual(
+      listed.map((store) => store.slug),
+      ["kickflip"],
     );
   });
 });

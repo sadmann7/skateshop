@@ -1,19 +1,15 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { SignUp } from "@clerk/nextjs";
-import { Suspense } from "react";
+import { getSignUpRedirect } from "@/lib/sign-up";
 
-export const metadata: Metadata = { title: "Sign up" };
+export default async function SignUpPage({
+  params,
+  searchParams,
+}: PageProps<"/sign-up/[[...sign-up]]">) {
+  const [{ "sign-up": steps = [] }, query] = await Promise.all([
+    params,
+    searchParams,
+  ]);
 
-export default function SignUpPage() {
-  return (
-    <main className="flex min-h-svh items-center justify-center p-6">
-      <Suspense>
-        <SignUp
-          fallbackRedirectUrl="/dashboard"
-          signInFallbackRedirectUrl="/dashboard"
-        />
-      </Suspense>
-    </main>
-  );
+  redirect(getSignUpRedirect(steps, query));
 }

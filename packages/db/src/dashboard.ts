@@ -1,31 +1,40 @@
-import { and, asc, count, eq, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { type NewStore, stores, users } from "./schema/index.ts";
+import {
+  type NewStore,
+  orders,
+  products,
+  productTranslations,
+  stores,
+  users,
+} from "./schema/index.ts";
 import { ensureUser } from "./users.ts";
 
 const ownerStoreColumns = {
   id: stores.id,
   slug: stores.slug,
   name: stores.name,
+  description: stores.description,
   country: stores.country,
   currency: stores.currency,
   defaultLocale: stores.defaultLocale,
+  locales: stores.locales,
   stripeAccountId: stores.stripeAccountId,
   canAcceptPayments: stores.canAcceptPayments,
 };
 
-/** Lists the stores a user owns. */
+/** Lists the active stores a user owns. */
 export async function listOwnerStores(db: Database, ownerId: string) {
   return db
     .select(ownerStoreColumns)
     .from(stores)
-    .where(eq(stores.ownerId, ownerId))
+    .where(and(eq(stores.ownerId, ownerId), isNull(stores.archivedAt)))
     .orderBy(asc(stores.name));
 }
 
-/** Loads one store by its slug, only when the user owns it. */
+/** Loads one active store by its slug, only when the user owns it. */
 export async function getOwnerStore(
   db: Database,
   ownerId: string,
@@ -34,16 +43,46 @@ export async function getOwnerStore(
   const [store] = await db
     .select(ownerStoreColumns)
     .from(stores)
-    .where(and(eq(stores.ownerId, ownerId), eq(stores.slug, slug)));
+    .where(
+      and(
+        eq(stores.ownerId, ownerId),
+        eq(stores.slug, slug),
+        isNull(stores.archivedAt),
+      ),
+    );
   return store;
 }
 
 export type OwnerStore = NonNullable<Awaited<ReturnType<typeof getOwnerStore>>>;
 
-/** Links a Stripe account to a store that has none, or in place of the closed account it names, and returns the account the store ends up with. */
+/** Counts products, published products and paid orders for a store's dashboard navigation and setup state. */
+export async function getStoreSidebarCounts(db: Database, storeId: string) {
+  const [[productRow], [activeProductRow], [paidOrderRow]] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(products)
+      .where(eq(products.storeId, storeId)),
+    db
+      .select({ count: count() })
+      .from(products)
+      .where(and(eq(products.storeId, storeId), eq(products.status, "active"))),
+    db
+      .select({ count: count() })
+      .from(orders)
+      .where(and(eq(orders.storeId, storeId), eq(orders.status, "paid"))),
+  ]);
+
+  return {
+    productCount: productRow?.count ?? 0,
+    activeProductCount: activeProductRow?.count ?? 0,
+    paidOrderCount: paidOrderRow?.count ?? 0,
+  };
+}
+
+/** Links a Stripe account to an active store that has none, or in place of the closed account it names, while the store keeps the region the account was created for, and returns the account the store ends up with. */
 export async function claimStripeAccount(
   db: Database,
-  storeId: string,
+  store: { id: string; country: string; currency: string },
   stripeAccountId: string,
   closedAccountId: string | null = null,
 ) {
@@ -52,18 +91,21 @@ export async function claimStripeAccount(
     .set({ stripeAccountId, canAcceptPayments: false })
     .where(
       and(
-        eq(stores.id, storeId),
+        eq(stores.id, store.id),
+        eq(stores.country, store.country),
+        eq(stores.currency, store.currency),
+        isNull(stores.archivedAt),
         closedAccountId
           ? eq(stores.stripeAccountId, closedAccountId)
           : isNull(stores.stripeAccountId),
       ),
     );
 
-  const [store] = await db
+  const [linked] = await db
     .select({ stripeAccountId: stores.stripeAccountId })
     .from(stores)
-    .where(eq(stores.id, storeId));
-  return store?.stripeAccountId ?? null;
+    .where(and(eq(stores.id, store.id), isNull(stores.archivedAt)));
+  return linked?.stripeAccountId ?? null;
 }
 
 /** Records whether the store linked to a Stripe account can take payments. */
@@ -81,12 +123,12 @@ export async function setCanAcceptPayments(
 /** The most stores one account can own. */
 export const maxStoresPerOwner = 3;
 
-/** Counts the stores a user owns. */
+/** Counts the active stores a user owns. */
 export async function countOwnerStores(db: Database, ownerId: string) {
   const [row] = await db
     .select({ count: count() })
     .from(stores)
-    .where(eq(stores.ownerId, ownerId));
+    .where(and(eq(stores.ownerId, ownerId), isNull(stores.archivedAt)));
   return row?.count ?? 0;
 }
 
@@ -125,5 +167,162 @@ export async function createStore(
       .onConflictDoNothing({ target: stores.slug })
       .returning({ slug: stores.slug });
     return created ? { slug: created.slug } : { error: "slug-taken" };
+  });
+}
+
+export interface StoreSettingsInput {
+  name: string;
+  description: string | null;
+  locales: string[];
+  defaultLocale: string;
+  country?: string;
+  currency?: string;
+}
+
+export type UpdateStoreSettingsResult =
+  | { store: OwnerStore; error?: undefined }
+  | { store?: undefined; error: "not-found" | "region-locked" };
+
+/** Updates a store's details, refusing country or currency changes once a Stripe account is connected. */
+export async function updateStoreSettings(
+  db: Database,
+  storeId: string,
+  ownerId: string,
+  input: StoreSettingsInput,
+): Promise<UpdateStoreSettingsResult> {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({
+        id: stores.id,
+        country: stores.country,
+        currency: stores.currency,
+        stripeAccountId: stores.stripeAccountId,
+      })
+      .from(stores)
+      .where(
+        and(
+          eq(stores.id, storeId),
+          eq(stores.ownerId, ownerId),
+          isNull(stores.archivedAt),
+        ),
+      )
+      .for("update");
+    if (!existing) return { error: "not-found" };
+
+    const isRegionChangeRequested =
+      (input.country !== undefined && input.country !== existing.country) ||
+      (input.currency !== undefined && input.currency !== existing.currency);
+    if (existing.stripeAccountId !== null && isRegionChangeRequested) {
+      return { error: "region-locked" };
+    }
+
+    const canChangeRegion =
+      existing.stripeAccountId === null &&
+      input.country !== undefined &&
+      input.currency !== undefined;
+
+    const [updated] = await tx
+      .update(stores)
+      .set({
+        name: input.name,
+        description: input.description,
+        locales: input.locales,
+        defaultLocale: input.defaultLocale,
+        ...(canChangeRegion
+          ? { country: input.country, currency: input.currency }
+          : {}),
+      })
+      .where(
+        and(
+          eq(stores.id, storeId),
+          eq(stores.ownerId, ownerId),
+          isNull(stores.archivedAt),
+        ),
+      )
+      .returning(ownerStoreColumns);
+
+    return updated ? { store: updated } : { error: "not-found" };
+  });
+}
+
+/** Archives a store so it goes offline and frees an owner slot while keeping its products and orders. */
+export async function archiveStore(
+  db: Database,
+  storeId: string,
+  ownerId: string,
+) {
+  const [archived] = await db
+    .update(stores)
+    .set({ archivedAt: new Date() })
+    .where(
+      and(
+        eq(stores.id, storeId),
+        eq(stores.ownerId, ownerId),
+        isNull(stores.archivedAt),
+      ),
+    )
+    .returning({ id: stores.id });
+  return Boolean(archived);
+}
+
+/** Summarizes active products missing a translation for each given locale. */
+export async function listMissingStoreTranslations(
+  db: Database,
+  store: { id: string; defaultLocale: string; locales: readonly string[] },
+) {
+  if (store.locales.length === 0) return [];
+
+  const activeProducts = await db.query.products.findMany({
+    columns: { id: true },
+    where: and(eq(products.storeId, store.id), eq(products.status, "active")),
+    orderBy: [desc(products.updatedAt), asc(products.id)],
+    with: {
+      translations: {
+        columns: { locale: true, name: true },
+        orderBy: [asc(productTranslations.locale)],
+      },
+    },
+  });
+
+  const byLocale = new Map<
+    string,
+    {
+      locale: string;
+      count: number;
+      firstProductId: string;
+      firstProductName: string;
+    }
+  >();
+
+  for (const product of activeProducts) {
+    const present = new Set(
+      product.translations.map((translation) => translation.locale),
+    );
+    const fallbackName =
+      product.translations.find(
+        (translation) => translation.locale === store.defaultLocale,
+      )?.name ??
+      product.translations[0]?.name ??
+      "Untitled product";
+
+    for (const locale of store.locales) {
+      if (present.has(locale)) continue;
+      const existing = byLocale.get(locale);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        byLocale.set(locale, {
+          locale,
+          count: 1,
+          firstProductId: product.id,
+          firstProductName: fallbackName,
+        });
+      }
+    }
+  }
+
+  return store.locales.flatMap((locale) => {
+    const entry = byLocale.get(locale);
+    return entry ? [entry] : [];
   });
 }

@@ -48,7 +48,7 @@ export default async function DashboardPage() {
               >
                 <div className="flex flex-col gap-1">
                   <Link
-                    href={`/dashboard/${store.slug}/products`}
+                    href={`/dashboard/${store.slug}`}
                     className="self-start text-xl font-bold tracking-tight font-stretch-semi-expanded hover:underline hover:underline-offset-4"
                   >
                     {store.name}
@@ -79,20 +79,9 @@ export default async function DashboardPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      render={
-                        <Link href={`/dashboard/${store.slug}/products`} />
-                      }
+                      render={<Link href={`/dashboard/${store.slug}`} />}
                     >
-                      Products
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      render={
-                        <Link href={`/dashboard/${store.slug}/payments`} />
-                      }
-                    >
-                      Payments
+                      Open store
                     </Button>
                   </div>
                 </div>

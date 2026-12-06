@@ -70,7 +70,7 @@ export async function findActiveConnectedAccount(
 export async function seedDemoStores() {
   const db = createE2eDb();
   try {
-    await seed(db, placeholderOwnerId);
+    await seed(db, placeholderOwnerId, { isMinimal: true });
   } finally {
     await db.$client.end();
   }
@@ -90,7 +90,11 @@ export async function connectDemoStore() {
       stripe,
       checkoutStore.country,
     );
-    await claimStripeAccount(db, store.id, stripeAccountId);
+    await claimStripeAccount(
+      db,
+      { ...checkoutStore, id: store.id },
+      stripeAccountId,
+    );
     await setCanAcceptPayments(db, stripeAccountId, true);
 
     const classicDeck = await getStoreProduct(db, store, "en", "classic-deck");

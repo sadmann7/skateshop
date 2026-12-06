@@ -30,5 +30,5 @@ export async function createStoreAction(
   }
 
   updateTag(cacheTags.storeSlug(store.slug));
-  redirect(`/dashboard/${result.slug}/payments`);
+  redirect(`/dashboard/${result.slug}`);
 }
