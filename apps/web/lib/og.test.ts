@@ -61,6 +61,11 @@ describe("Arabic OG helpers", () => {
       "جديد",
     ]);
     assert.deepEqual(splitRtlTokens("لوح Pro 2024."), ["لوح", "Pro 2024", "."]);
+    assert.deepEqual(splitRtlTokens("لوح Pro, Max جديد"), [
+      "لوح",
+      "Pro, Max",
+      "جديد",
+    ]);
   });
 });
 
