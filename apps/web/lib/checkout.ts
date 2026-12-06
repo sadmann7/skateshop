@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/locales";
 
 const checkoutLocales: Partial<
   Record<Locale, Stripe.Checkout.SessionCreateParams.Locale>
-> = { en: "en", es: "es" };
+> = { de: "de", en: "en", es: "es" };
 
 export const checkoutExpiresInSeconds = 31 * 60;
 
