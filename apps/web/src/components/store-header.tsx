@@ -30,7 +30,7 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
         {Object.keys(alternates).length > 1 ? (
           <nav
             aria-label={t("store.language")}
-            className="order-last flex basis-full sm:order-none sm:ms-auto sm:basis-auto"
+            className="order-last flex basis-full sm:order-0 sm:ms-auto sm:basis-auto"
           >
             <ul className="flex gap-1 rounded-lg bg-muted p-1 text-sm">
               {storefront.locales.map((locale) => {
