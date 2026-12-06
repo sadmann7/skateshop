@@ -10,9 +10,9 @@ import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError, UTApi } from "uploadthing/server";
 import { z } from "zod";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { readImageSize } from "@/lib/product-images";
-import { getStoreTag } from "@/lib/storefront";
 
 const f = createUploadthing();
 
@@ -83,7 +83,7 @@ export const uploadRouter = {
         await new UTApi().deleteFiles(file.key);
         return { imageId: null, error: result.error };
       }
-      revalidateTag(getStoreTag(metadata.storeId), { expire: 0 });
+      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
       return { imageId: result.id, error: null };
     }),
 } satisfies FileRouter;

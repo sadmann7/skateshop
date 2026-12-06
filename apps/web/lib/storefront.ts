@@ -10,6 +10,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { cache } from "react";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
 import { defaultLocaleSegment, getStoreBaseUrl } from "@/lib/tenancy";
@@ -24,21 +25,13 @@ export interface Storefront {
 
 export const placeholderStoreSlug = "_placeholder";
 
-export function getStoreTag(storeId: string) {
-  return `store:${storeId}`;
-}
-
-export function getStoreSlugTag(slug: string) {
-  return `store-slug:${slug}`;
-}
-
 async function loadStore(slug: string) {
   "use cache";
   cacheLife("days");
-  cacheTag(getStoreSlugTag(slug));
+  cacheTag(cacheTags.storeSlug(slug));
 
   const store = await getStoreBySlug(getDb(), slug);
-  if (store) cacheTag(getStoreTag(store.id));
+  if (store) cacheTag(cacheTags.store(store.id));
   return store ?? null;
 }
 
@@ -75,7 +68,7 @@ export const getStorefront = cache(
 export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
   "use cache";
   cacheLife("days");
-  cacheTag(getStoreTag(store.id));
+  cacheTag(cacheTags.store(store.id));
 
   const products = await listStoreProducts(getDb(), store, locale);
   return products.map(({ id, name, slug, price, image }) => ({
@@ -94,7 +87,7 @@ export async function getStoreProductBySlug(
 ) {
   "use cache";
   cacheLife("days");
-  cacheTag(getStoreTag(store.id));
+  cacheTag(cacheTags.store(store.id));
 
   const product = await getStoreProduct(getDb(), store, locale, slug);
   if (!product) return null;

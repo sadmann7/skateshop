@@ -13,12 +13,12 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { UTApi } from "uploadthing/server";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { parseProductForm, type ProductFormErrors } from "@/lib/product-form";
 import { isProductId } from "@/lib/product-id";
 import { maxImageAltLength } from "@/lib/product-images";
-import { getStoreTag } from "@/lib/storefront";
 
 export interface ProductFormState {
   errors?: ProductFormErrors;
@@ -67,7 +67,7 @@ export async function saveProductAction(
   if (result.error) return { errors: saveErrors[result.error] };
 
   revalidatePath(`/dashboard/${slug}/products`, "layout");
-  updateTag(getStoreTag(store.id));
+  updateTag(cacheTags.store(store.id));
   if (!productId) redirect(`/dashboard/${slug}/products/${result.productId}`);
   return { savedAt: Date.now(), variants: result.variants };
 }
@@ -82,7 +82,7 @@ export async function setProductArchivedAction(
 
   await setProductArchived(getDb(), store.id, productId, isArchived);
   revalidatePath(`/dashboard/${slug}/products`, "layout");
-  updateTag(getStoreTag(store.id));
+  updateTag(cacheTags.store(store.id));
 }
 
 export async function setProductImageAltAction(
@@ -104,7 +104,7 @@ export async function setProductImageAltAction(
     text,
   );
   revalidatePath(`/dashboard/${slug}/products`, "layout");
-  updateTag(getStoreTag(store.id));
+  updateTag(cacheTags.store(store.id));
   return isSaved;
 }
 
@@ -129,7 +129,7 @@ export async function reorderProductImagesAction(
     imageIds,
   );
   revalidatePath(`/dashboard/${slug}/products`, "layout");
-  updateTag(getStoreTag(store.id));
+  updateTag(cacheTags.store(store.id));
   return isSaved;
 }
 
@@ -154,7 +154,7 @@ export async function placeUploadedImagesAction(
     imageIds,
   );
   revalidatePath(`/dashboard/${slug}/products`, "layout");
-  updateTag(getStoreTag(store.id));
+  updateTag(cacheTags.store(store.id));
   return isSaved;
 }
 
@@ -173,6 +173,6 @@ export async function removeProductImageAction(
     });
   }
   revalidatePath(`/dashboard/${slug}/products`, "layout");
-  updateTag(getStoreTag(store.id));
+  updateTag(cacheTags.store(store.id));
   return key !== null;
 }
