@@ -247,9 +247,9 @@ export function ProductImages({
               key={image.id}
               role="group"
               aria-label={`Image ${index + 1} of ${optimisticImages.length}`}
-              className="flex flex-col gap-3 rounded-lg border p-3"
+              className="flex flex-col gap-3 rounded-xl border bg-card p-3"
             >
-              <div className="relative aspect-square overflow-hidden rounded-md bg-muted">
+              <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
                 <Image
                   src={image.url}
                   alt={image.alt ?? ""}

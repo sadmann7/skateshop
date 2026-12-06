@@ -13,7 +13,7 @@ function FileInputDropzone({
   return (
     <FileInputDropzonePrimitive
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-6 text-center text-sm transition-colors data-drag-accept:border-primary data-drag-accept:bg-muted data-drag-reject:border-destructive data-drag-reject:bg-destructive/5 data-disabled:opacity-50",
+        "flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-card p-6 text-center text-sm transition-colors data-drag-accept:border-primary data-drag-accept:bg-muted data-drag-reject:border-destructive data-drag-reject:bg-destructive/5 data-disabled:opacity-50",
         className,
       )}
       {...props}
