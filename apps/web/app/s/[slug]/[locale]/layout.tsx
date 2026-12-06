@@ -33,17 +33,19 @@ export async function generateMetadata({
     getDeploymentHostnames(),
   );
   const { name, description } = storefront.store;
+  const iconUrl = storefront.href("/meta/icon");
+  const ogUrl = storefront.href("/meta/og");
   return {
     metadataBase: origin ? new URL(origin) : undefined,
     title: { default: name, template: `%s · ${name}` },
     description,
-    icons: { icon: storefront.href("/meta/icon") },
+    icons: { icon: iconUrl, apple: iconUrl },
     openGraph: {
       siteName: name,
       type: "website",
-      images: { url: storefront.href("/meta/og"), ...ogSize },
+      images: { url: ogUrl, ...ogSize, alt: name },
     },
-    twitter: { card: "summary_large_image" },
+    twitter: { card: "summary_large_image", images: [ogUrl] },
   };
 }
 

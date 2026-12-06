@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+  detectSatoriImageType,
+  getStoreOgFontFamily,
+  getStoreOgPalette,
+  hasArabicScript,
+  isAllowedOgImageUrl,
+  ogColors,
+  splitRtlTokens,
+} from "./og-helpers.ts";
+
+describe("getStoreOgPalette", () => {
+  test("uses neutral platform palette when accent is unset or inaccessible", () => {
+    assert.equal(getStoreOgPalette(null).background, ogColors.background);
+    assert.equal(getStoreOgPalette("#787878").background, ogColors.background);
+  });
+
+  test("uses dark text and dark tile on yellow accent", () => {
+    const palette = getStoreOgPalette("#FFC800");
+    assert.equal(palette.background, "#FFC800");
+    assert.equal(palette.foreground, ogColors.foreground);
+    assert.equal(palette.tileBackground, ogColors.foreground);
+    assert.equal(palette.tileForeground, "#FFC800");
+  });
+
+  test("uses white text and white tile on blue accent", () => {
+    const palette = getStoreOgPalette("#1D4ED8");
+    assert.equal(palette.background, "#1D4ED8");
+    assert.equal(palette.foreground, "#ffffff");
+    assert.equal(palette.tileBackground, "#ffffff");
+    assert.equal(palette.tileForeground, "#1D4ED8");
+  });
+});
+
+describe("Arabic OG helpers", () => {
+  test("detects Arabic script and selects IBM Plex Sans Arabic", () => {
+    assert.equal(hasArabicScript("ألواح صُنعت لدبي."), true);
+    assert.equal(hasArabicScript("Decks pressed for street."), false);
+    assert.match(
+      getStoreOgFontFamily("ألواح صُنعت لدبي."),
+      /^IBM Plex Sans Arabic,/,
+    );
+    assert.equal(getStoreOgFontFamily("Classic Deck"), "Archivo");
+  });
+
+  test("splits trailing punctuation from Arabic words for Satori RTL rendering", () => {
+    assert.deepEqual(splitRtlTokens("ألواح صُنعت لدبي."), [
+      "ألواح",
+      "صُنعت",
+      "لدبي",
+      ".",
+    ]);
+  });
+});
+
+describe("OG image safety", () => {
+  test("allows only configured Uploadthing https URLs without port or credentials", () => {
+    assert.equal(
+      isAllowedOgImageUrl("https://abc123.ufs.sh/f/logo.png", "ABC123"),
+      true,
+    );
+    assert.equal(
+      isAllowedOgImageUrl("https://abc123.ufs.sh/f/logo.png", null),
+      false,
+    );
+    assert.equal(
+      isAllowedOgImageUrl("https://other.ufs.sh/f/logo.png", "abc123"),
+      false,
+    );
+    const withCredentials = new URL("https://abc123.ufs.sh/f/logo.png");
+    withCredentials.username = "u";
+    assert.equal(isAllowedOgImageUrl(withCredentials.href, "abc123"), false);
+    assert.equal(
+      isAllowedOgImageUrl("https://abc123.ufs.sh:8443/f/logo.png", "abc123"),
+      false,
+    );
+    assert.equal(
+      isAllowedOgImageUrl("http://127.0.0.1/logo.png", "abc123"),
+      false,
+    );
+  });
+
+  test("detects PNG and JPEG magic bytes and rejects other payloads", () => {
+    assert.equal(
+      detectSatoriImageType(
+        new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      ),
+      "image/png",
+    );
+    assert.equal(
+      detectSatoriImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])),
+      "image/jpeg",
+    );
+    assert.equal(
+      detectSatoriImageType(new Uint8Array([0x52, 0x49, 0x46, 0x46])),
+      null,
+    );
+  });
+});
