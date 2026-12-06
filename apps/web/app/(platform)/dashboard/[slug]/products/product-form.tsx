@@ -358,7 +358,7 @@ export function ProductForm({
               aria-label="Images to upload"
               className="grid grid-cols-2 gap-4 empty:hidden sm:grid-cols-3"
             >
-              <FileInputItem className="relative aspect-square overflow-hidden rounded-xl border bg-muted">
+              <FileInputItem className="relative aspect-square overflow-hidden rounded-xl border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring">
                 {({ file, index }) => (
                   <>
                     <PendingImagePreview file={file} />
@@ -383,7 +383,9 @@ export function ProductForm({
               <FileInputTrigger>Choose images</FileInputTrigger>
               <p className="text-muted-foreground">
                 JPEG, PNG, WebP or AVIF, up to 4 MB each.{" "}
-                <span className="whitespace-nowrap">Up to {maxImages}.</span>
+                <span className="whitespace-nowrap">
+                  {maxImages - newImages.length} of {maxImages} left.
+                </span>
               </p>
             </FileInputDropzone>
           </FileInput>
@@ -525,7 +527,9 @@ export function ProductForm({
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={isPending}>
           {isUploading
-            ? `Uploading images… ${progress ?? 0}%`
+            ? progress === 100
+              ? "Saving images…"
+              : `Uploading images… ${progress ?? 0}%`
             : isPending
               ? "Saving…"
               : productId
@@ -553,13 +557,5 @@ function PendingImagePreview({ file }: { file: File }) {
   }, [file]);
 
   if (!url) return null;
-  return (
-    <Image
-      src={url}
-      alt={file.name}
-      fill
-      unoptimized
-      className="object-cover"
-    />
-  );
+  return <Image src={url} alt="" fill unoptimized className="object-cover" />;
 }
