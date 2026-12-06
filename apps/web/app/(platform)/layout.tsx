@@ -3,13 +3,10 @@ import type { Metadata } from "next";
 
 import { ClerkProvider } from "@clerk/nextjs";
 import { cn } from "@skateshop/ui/lib/utils";
-import { Geist, Geist_Mono } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { fontMono, fontSans } from "@/lib/fonts";
 import { getSiteUrl } from "@/lib/site";
-
-const fontSans = Geist({ subsets: ["latin"], variable: "--font-sans" });
-const fontMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
