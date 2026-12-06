@@ -13,7 +13,7 @@ import { cache } from "react";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
-import { defaultLocaleSegment, getStoreBaseUrl } from "@/lib/tenancy";
+import { defaultLocaleSegment, parseStoreSegment } from "@/lib/tenancy";
 
 export interface Storefront {
   store: StorefrontStore;
@@ -21,6 +21,8 @@ export interface Storefront {
   locales: Locale[];
   isDefaultLocalePrefixed: boolean;
   href: (path?: string, locale?: Locale) => string;
+  canonicalHref: (path?: string, locale?: Locale) => string;
+  origin: string | undefined;
 }
 
 export const placeholderStoreSlug = "_placeholder";
@@ -36,10 +38,14 @@ export async function loadStore(slug: string) {
 }
 
 export const getStorefront = cache(
-  async (slug: string, localeSegment: string): Promise<Storefront | null> => {
-    if (slug === placeholderStoreSlug) return null;
+  async (
+    segment: string,
+    localeSegment: string,
+  ): Promise<Storefront | null> => {
+    const links = parseStoreSegment(segment);
+    if (!links || links.slug === placeholderStoreSlug) return null;
 
-    const store = await loadStore(slug);
+    const store = await loadStore(links.slug);
     if (!store) return null;
 
     const locale =
@@ -49,18 +55,22 @@ export const getStorefront = cache(
     const locales = store.locales.filter(isLocale);
     if (!isLocale(locale) || !locales.includes(locale)) return null;
 
-    const baseUrl = getStoreBaseUrl(slug);
     const { defaultLocale } = store;
+    function withLocale(base: string, path: string, hrefLocale: Locale) {
+      const prefix = hrefLocale === defaultLocale ? "" : `/${hrefLocale}`;
+      return `${base}${prefix}${path}` || "/";
+    }
 
     return {
       store,
       locale,
       locales,
       isDefaultLocalePrefixed: localeSegment === store.defaultLocale,
-      href: (path = "", hrefLocale = locale) => {
-        const prefix = hrefLocale === defaultLocale ? "" : `/${hrefLocale}`;
-        return `${baseUrl}${prefix}${path}` || "/";
-      },
+      href: (path = "", hrefLocale = locale) =>
+        withLocale(links.basePath, path, hrefLocale),
+      canonicalHref: (path = "", hrefLocale = locale) =>
+        withLocale(links.canonicalBase, path, hrefLocale),
+      origin: links.origin,
     };
   },
 );

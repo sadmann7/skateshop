@@ -12,7 +12,7 @@ import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
 import { placeholderStoreSlug } from "@/lib/storefront";
-import { defaultLocaleSegment, getStoreBaseUrl } from "@/lib/tenancy";
+import { defaultLocaleSegment } from "@/lib/tenancy";
 
 // Real stores stay unlisted, so their first visit renders before streaming
 // and a missing product or an old slug can still answer 404 or 308.
@@ -24,10 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const storefront = await getCurrentStorefront();
   if (!storefront) return {};
 
-  const baseUrl = getStoreBaseUrl(storefront.store.slug);
   const { name, description } = storefront.store;
   return {
-    metadataBase: URL.canParse(baseUrl) ? new URL(baseUrl) : undefined,
+    metadataBase: storefront.origin ? new URL(storefront.origin) : undefined,
     title: { default: name, template: `%s · ${name}` },
     description,
     icons: { icon: storefront.href("/meta/icon") },

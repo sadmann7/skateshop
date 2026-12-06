@@ -60,7 +60,7 @@ export async function generateMetadata({
     title: product.name,
     description: product.description,
     alternates: getAlternates(
-      mapLocalePaths(localePaths, storefront.href),
+      mapLocalePaths(localePaths, storefront.canonicalHref),
       storefront.locale,
       storefront.store.defaultLocale,
     ),

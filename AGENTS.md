@@ -44,7 +44,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - The interface languages are `apps/web/lib/locales.ts` and one file per language in `apps/web/messages`. Add both together, and only offer stores a locale that has messages.
 - Store content comes from `product_translations`, falling back to the store's default locale.
 - Store pages are cached and never read `headers()`. Read store content through the `"use cache"` functions in `apps/web/lib/storefront.ts`, which tag it with `cacheTags.store(store.id)` from `apps/web/lib/cache-tags.ts`. Every cache tag name comes from `cacheTags`. Every action that changes what buyers see calls `updateTag` with that tag, or `revalidateTag(tag, { expire: 0 })` outside a server action. Stock and whether a store takes payments stay live, read inside `<Suspense>`.
-- Store links use `getStoreBaseUrl`: the store's subdomain in production, `/s/<slug>` on previews and localhost.
+- Store links come from `storefront.href`. The proxy writes the link form the request host implies into the slug segment with `getStoreSegment`: from the root on the store's subdomain, through `/s/<slug>` on any other host. Each form is cached on its own, under the same store tag.
 
 ## Payments
 

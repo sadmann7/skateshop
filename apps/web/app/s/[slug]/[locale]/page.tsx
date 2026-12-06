@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     alternates: getAlternates(
-      mapLocalePaths(getHomePaths(storefront), storefront.href),
+      mapLocalePaths(getHomePaths(storefront), storefront.canonicalHref),
       storefront.locale,
       storefront.store.defaultLocale,
     ),
