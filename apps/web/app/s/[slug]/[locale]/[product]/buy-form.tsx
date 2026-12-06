@@ -21,7 +21,7 @@ interface BuyFormVariant {
   isSoldOut: boolean;
 }
 
-interface BuyFormProps {
+export interface BuyFormProps {
   slug: string;
   locale: string;
   cartHref: string;
@@ -32,6 +32,7 @@ interface BuyFormProps {
     string
   >;
   errors: Record<Extract<AddToCartState, { error: unknown }>["error"], string>;
+  isLoading?: boolean;
 }
 
 export function BuyForm({
@@ -42,6 +43,7 @@ export function BuyForm({
   canAcceptPayments,
   labels,
   errors,
+  isLoading = false,
 }: BuyFormProps) {
   const { addPendingCount } = useCartCount();
   const [state, formAction, isPending] = React.useActionState(
@@ -62,7 +64,7 @@ export function BuyForm({
     firstAvailable ??
     variants[0];
   const stockLabel =
-    selected && !selected.isSoldOut
+    selected && !selected.isSoldOut && !isLoading
       ? labels.inStock.replace("{count}", String(selected.stock))
       : null;
 
@@ -96,6 +98,7 @@ export function BuyForm({
           value={variantId}
           onValueChange={setVariantId}
           required
+          disabled={isLoading}
           className="flex w-auto flex-wrap gap-2"
         >
           {variants.map((variant) => (
@@ -139,7 +142,7 @@ export function BuyForm({
           <Button
             type="submit"
             size="lg"
-            disabled={isPending || !selected || selected.isSoldOut}
+            disabled={isLoading || isPending || !selected || selected.isSoldOut}
             style={{
               backgroundColor: "var(--store-accent)",
               color: "var(--store-accent-foreground)",

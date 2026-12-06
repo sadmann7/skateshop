@@ -9,6 +9,7 @@ import {
   getRootDomain,
   getStorefrontPath,
   getStorePathFromPathname,
+  getStoreSegment,
   getStoreSlugFromHost,
 } from "@/lib/tenancy";
 
@@ -26,15 +27,15 @@ function rewrite(request: NextRequest, pathname: string) {
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
 
-  const slug = getStoreSlugFromHost(
-    request.headers.get("host") ?? "",
-    getRootDomain(),
-  );
+  const host = request.headers.get("host") ?? "";
+  const rootDomain = getRootDomain();
+  const slug = getStoreSlugFromHost(host, rootDomain);
   if (slug) {
+    const segment = getStoreSegment(slug, host, rootDomain);
     if (pathname === "/favicon.ico") {
-      return rewrite(request, getStorefrontPath(slug, "/meta/icon"));
+      return rewrite(request, getStorefrontPath(segment, "/meta/icon"));
     }
-    return rewrite(request, getStorefrontPath(slug, pathname));
+    return rewrite(request, getStorefrontPath(segment, pathname));
   }
 
   if (pathname === "/favicon.ico") return NextResponse.next();
@@ -43,7 +44,10 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
   if (storePath) {
     return rewrite(
       request,
-      getStorefrontPath(storePath.slug, storePath.pathname),
+      getStorefrontPath(
+        getStoreSegment(storePath.slug, host, rootDomain),
+        storePath.pathname,
+      ),
     );
   }
 

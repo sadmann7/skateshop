@@ -11,6 +11,9 @@
     "soldOut": "Agotado",
     "empty": "Todavía no hay productos.",
     "variants": "Opciones",
+    "notFound": "Página no encontrada",
+    "notFoundText": "Esta página no está en la tienda o ha cambiado de dirección.",
+    "backToStore": "Volver a la tienda",
     "runsOn": "Funciona con skateshop"
   },
   "checkout": {

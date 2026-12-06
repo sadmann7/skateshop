@@ -6,8 +6,10 @@ import {
   getStorefrontPath,
   getStoreOrigin,
   getStorePathFromPathname,
+  getStoreSegment,
   getStoreSlugFromHost,
   getStoreUrl,
+  parseStoreSegment,
 } from "./tenancy.ts";
 
 describe("getStoreSlugFromHost", () => {
@@ -164,5 +166,79 @@ describe("getStoreUrl", () => {
       "/s/kickflip",
     );
     assert.equal(getStoreUrl("kickflip", "", "skateshop.dev"), "/s/kickflip");
+  });
+});
+
+describe("getStoreSegment", () => {
+  test("marks a request on the store's own subdomain", () => {
+    assert.equal(
+      getStoreSegment("kickflip", "kickflip.skateshop.dev", "skateshop.dev"),
+      "kickflip--sub",
+    );
+    assert.equal(
+      getStoreSegment("kickflip", "kickflip.localhost:3000", "localhost"),
+      "kickflip--sub-3000",
+    );
+  });
+
+  test("marks a store path on the root domain with its port", () => {
+    assert.equal(
+      getStoreSegment("kickflip", "www.skateshop.dev", "skateshop.dev"),
+      "kickflip--root",
+    );
+    assert.equal(
+      getStoreSegment("kickflip", "localhost:3000", "localhost"),
+      "kickflip--root-3000",
+    );
+  });
+
+  test("marks a store path on any other host", () => {
+    assert.equal(
+      getStoreSegment(
+        "kickflip",
+        "skateshop-git-main.vercel.app",
+        "skateshop.dev",
+      ),
+      "kickflip--path",
+    );
+    assert.equal(
+      getStoreSegment("kickflip", "rayo.skateshop.dev", "skateshop.dev"),
+      "kickflip--path",
+    );
+  });
+});
+
+describe("parseStoreSegment", () => {
+  test("links from the root on the store's subdomain", () => {
+    assert.deepEqual(parseStoreSegment("kickflip--sub-3000", "localhost"), {
+      slug: "kickflip",
+      basePath: "",
+      canonicalBase: "",
+      origin: "http://kickflip.localhost:3000",
+    });
+  });
+
+  test("links through the store path with the subdomain as canonical", () => {
+    assert.deepEqual(parseStoreSegment("kickflip--root", "skateshop.dev"), {
+      slug: "kickflip",
+      basePath: "/s/kickflip",
+      canonicalBase: "https://kickflip.skateshop.dev",
+      origin: "https://skateshop.dev",
+    });
+    assert.deepEqual(parseStoreSegment("kickflip--path", "skateshop.dev"), {
+      slug: "kickflip",
+      basePath: "/s/kickflip",
+      canonicalBase: "/s/kickflip",
+      origin: undefined,
+    });
+  });
+
+  test("rejects a segment the proxy never writes", () => {
+    assert.equal(parseStoreSegment("kickflip", "skateshop.dev"), null);
+    assert.equal(
+      parseStoreSegment("kickflip--sub--root-3000", "skateshop.dev"),
+      null,
+    );
+    assert.equal(parseStoreSegment("kickflip--other", "skateshop.dev"), null);
   });
 });

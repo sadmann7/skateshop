@@ -5,10 +5,11 @@ import {
   removeStoreLogo,
   updateStoreAppearance,
 } from "@skateshop/db/dashboard";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { after } from "next/server";
 import { UTApi } from "uploadthing/server";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { isLocale } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
@@ -24,9 +25,9 @@ export interface AppearanceSaveResult {
   savedAt?: number;
 }
 
-function revalidateStore(slug: string) {
+function revalidateStore(slug: string, storeId: string) {
   revalidatePath(`/dashboard/${slug}/settings`);
-  revalidatePath(`/s/${slug}`, "layout");
+  updateTag(cacheTags.store(storeId));
 }
 
 function scheduleFileDelete(key: string | null) {
@@ -95,7 +96,7 @@ export async function saveStoreAppearanceAction(
     scheduleFileDelete(removedKey);
   }
 
-  revalidateStore(slug);
+  revalidateStore(slug, store.id);
   return { savedAt: Date.now() };
 }
 
@@ -103,7 +104,7 @@ export async function removeStoreLogoAction(slug: string) {
   const store = await requireOwnerStore(slug);
   const removedKey = await removeStoreLogo(getDb(), store.id);
   scheduleFileDelete(removedKey);
-  revalidateStore(slug);
+  revalidateStore(slug, store.id);
   return true;
 }
 
@@ -111,6 +112,6 @@ export async function removeStoreCoverAction(slug: string) {
   const store = await requireOwnerStore(slug);
   const removedKey = await removeStoreCoverImage(getDb(), store.id);
   scheduleFileDelete(removedKey);
-  revalidateStore(slug);
+  revalidateStore(slug, store.id);
   return true;
 }

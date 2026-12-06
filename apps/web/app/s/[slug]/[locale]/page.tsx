@@ -1,25 +1,25 @@
 import type { Metadata } from "next";
 
-import { listStoreProducts } from "@skateshop/db/storefront";
+import { cn } from "@skateshop/ui/lib/utils";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { type ComponentProps, Suspense } from "react";
 
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
-import { getDb } from "@/lib/db";
+import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getStoreBrandInitial, getStoreCoverText } from "@/lib/store-branding";
 import {
-  getStorefront,
+  getLiveProductStocks,
+  getStoreProducts,
   mapLocalePaths,
   productPath,
   type Storefront,
 } from "@/lib/storefront";
-
-type StorePageProps = PageProps<"/s/[slug]/[locale]">;
 
 const lowStockThreshold = 5;
 
@@ -27,11 +27,8 @@ function getHomePaths(storefront: Storefront) {
   return Object.fromEntries(storefront.locales.map((locale) => [locale, ""]));
 }
 
-export async function generateMetadata({
-  params,
-}: StorePageProps): Promise<Metadata> {
-  const { slug, locale } = await params;
-  const storefront = await getStorefront(slug, locale);
+export async function generateMetadata(): Promise<Metadata> {
+  const storefront = await getCurrentStorefront();
   if (!storefront) return {};
 
   return {
@@ -43,15 +40,14 @@ export async function generateMetadata({
   };
 }
 
-export default async function StorePage({ params }: StorePageProps) {
-  const { slug, locale } = await params;
-  const storefront = await getStorefront(slug, locale);
+export default async function StorePage() {
+  const storefront = await getCurrentStorefront();
   if (!storefront) notFound();
   if (storefront.isDefaultLocalePrefixed) redirect(storefront.href());
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
-  const products = await listStoreProducts(getDb(), store, storefront.locale);
+  const products = await getStoreProducts(store, storefront.locale);
   const alternates = mapLocalePaths(getHomePaths(storefront), storefront.href);
   const { headline, tagline } = getStoreCoverText(store, storefront.locale);
   const initial = getStoreBrandInitial(store);
@@ -164,13 +160,11 @@ export default async function StorePage({ params }: StorePageProps) {
                   store.currency,
                   storefront.locale,
                 );
-                const isLowStock =
-                  product.stock > 0 && product.stock <= lowStockThreshold;
-
                 return (
                   <li key={product.id}>
                     <Link
                       href={storefront.href(productPath(product.slug))}
+                      prefetch
                       className="group flex h-full flex-col rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       <div className="relative flex aspect-[4/4.6] items-center justify-center overflow-hidden rounded-[10px] bg-muted sm:aspect-auto sm:h-[300px] sm:rounded-xl">
@@ -188,45 +182,40 @@ export default async function StorePage({ params }: StorePageProps) {
                             className="size-8 text-muted-foreground/35"
                           />
                         )}
-                        {isLowStock ? (
-                          <span
-                            style={{
-                              backgroundColor: "var(--store-accent)",
-                              color: "var(--store-accent-foreground)",
+                        <Suspense>
+                          <ProductStockBadge
+                            storeId={store.id}
+                            productId={product.id}
+                            labels={{
+                              lowStock: t("store.lowStock", {
+                                count: "{count}",
+                              }),
+                              soldOut: t("store.soldOut"),
                             }}
-                            className="absolute start-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:start-3.5 sm:top-3.5 sm:px-2.5 sm:text-xs"
-                          >
-                            {t("store.lowStock", { count: product.stock })}
-                          </span>
-                        ) : product.isSoldOut ? (
-                          <span className="absolute start-2.5 top-2.5 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-medium text-muted-foreground sm:start-3.5 sm:top-3.5 sm:px-2.5 sm:text-xs">
-                            {t("store.soldOut")}
-                          </span>
-                        ) : null}
+                          />
+                        </Suspense>
                       </div>
                       <div className="mt-2.5 flex flex-col gap-0.5 sm:mt-3">
                         <span className="text-sm leading-snug font-medium wrap-anywhere sm:text-[15px]">
                           {product.name}
                         </span>
-                        {product.isSoldOut ? (
-                          <span className="text-[13px] text-muted-foreground sm:text-sm">
-                            {t("store.soldOut")}
-                          </span>
-                        ) : (
-                          <span className="flex flex-wrap items-baseline gap-1.5 text-[13px] sm:text-sm">
-                            {product.hasMultiplePrices ? (
-                              <span className="text-muted-foreground">
-                                {t("store.fromLabel")}
-                              </span>
-                            ) : null}
-                            <bdi
-                              dir="ltr"
-                              className="font-mono font-medium tabular-nums"
-                            >
-                              {formattedPrice}
-                            </bdi>
-                          </span>
-                        )}
+                        <Suspense
+                          fallback={
+                            <ProductPrice
+                              product={product}
+                              formattedPrice={formattedPrice}
+                              fromLabel={t("store.fromLabel")}
+                            />
+                          }
+                        >
+                          <LiveProductPrice
+                            storeId={store.id}
+                            product={product}
+                            formattedPrice={formattedPrice}
+                            fromLabel={t("store.fromLabel")}
+                            soldOut={t("store.soldOut")}
+                          />
+                        </Suspense>
                       </div>
                     </Link>
                   </li>
@@ -241,5 +230,95 @@ export default async function StorePage({ params }: StorePageProps) {
         </section>
       </main>
     </>
+  );
+}
+
+interface ProductPriceProps {
+  product: { hasMultiplePrices: boolean };
+  formattedPrice: string;
+  fromLabel: string;
+}
+
+function ProductPrice({
+  product,
+  formattedPrice,
+  fromLabel,
+}: ProductPriceProps) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-1.5 text-[13px] sm:text-sm">
+      {product.hasMultiplePrices ? (
+        <span className="text-muted-foreground">{fromLabel}</span>
+      ) : null}
+      <bdi dir="ltr" className="font-mono font-medium tabular-nums">
+        {formattedPrice}
+      </bdi>
+    </span>
+  );
+}
+
+interface LiveProductPriceProps extends ProductPriceProps {
+  storeId: string;
+  product: { id: string; hasMultiplePrices: boolean };
+  soldOut: string;
+}
+
+async function LiveProductPrice({
+  storeId,
+  soldOut,
+  ...props
+}: LiveProductPriceProps) {
+  const stocks = await getLiveProductStocks(storeId);
+  if ((stocks.get(props.product.id) ?? 0) > 0)
+    return <ProductPrice {...props} />;
+
+  return (
+    <span className="text-[13px] text-muted-foreground sm:text-sm">
+      {soldOut}
+    </span>
+  );
+}
+
+interface ProductStockBadgeProps {
+  storeId: string;
+  productId: string;
+  labels: { lowStock: string; soldOut: string };
+}
+
+async function ProductStockBadge({
+  storeId,
+  productId,
+  labels,
+}: ProductStockBadgeProps) {
+  const stock = (await getLiveProductStocks(storeId)).get(productId) ?? 0;
+  if (stock > lowStockThreshold) return null;
+  if (stock > 0) {
+    return (
+      <Badge
+        style={{
+          backgroundColor: "var(--store-accent)",
+          color: "var(--store-accent-foreground)",
+        }}
+        className="font-semibold"
+      >
+        {labels.lowStock.replace("{count}", String(stock))}
+      </Badge>
+    );
+  }
+  return (
+    <Badge className="bg-background/90 font-medium text-muted-foreground">
+      {labels.soldOut}
+    </Badge>
+  );
+}
+
+function Badge({ className, ...props }: ComponentProps<"span">) {
+  return (
+    <span
+      className={cn(
+        "absolute start-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] sm:start-3.5 sm:top-3.5 sm:px-2.5 sm:text-xs",
+        className,
+      )}
+      {...props}
+    />
   );
 }

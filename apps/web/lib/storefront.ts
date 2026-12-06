@@ -1,15 +1,19 @@
-import { getStoreBySlug, type StorefrontStore } from "@skateshop/db/storefront";
-import { headers } from "next/headers";
+import {
+  getProductStock,
+  getStoreBySlug,
+  getStoreProduct,
+  listProductStock,
+  listStoreProducts,
+  type StorefrontStore,
+} from "@skateshop/db/storefront";
+import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import { cache } from "react";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
-import {
-  defaultLocaleSegment,
-  getRootDomain,
-  getStoreSlugFromHost,
-  getStoreUrl,
-} from "@/lib/tenancy";
+import { defaultLocaleSegment, parseStoreSegment } from "@/lib/tenancy";
 
 export interface Storefront {
   store: StorefrontStore;
@@ -18,11 +22,30 @@ export interface Storefront {
   isDefaultLocalePrefixed: boolean;
   href: (path?: string, locale?: Locale) => string;
   canonicalHref: (path?: string, locale?: Locale) => string;
+  origin: string | undefined;
+}
+
+export const placeholderStoreSlug = "_placeholder";
+
+export async function loadStore(slug: string) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.storeSlug(slug));
+
+  const store = await getStoreBySlug(getDb(), slug);
+  if (store) cacheTag(cacheTags.store(store.id));
+  return store ?? null;
 }
 
 export const getStorefront = cache(
-  async (slug: string, localeSegment: string): Promise<Storefront | null> => {
-    const store = await getStoreBySlug(getDb(), slug);
+  async (
+    segment: string,
+    localeSegment: string,
+  ): Promise<Storefront | null> => {
+    const links = parseStoreSegment(segment);
+    if (!links || links.slug === placeholderStoreSlug) return null;
+
+    const store = await loadStore(links.slug);
     if (!store) return null;
 
     const locale =
@@ -32,16 +55,7 @@ export const getStorefront = cache(
     const locales = store.locales.filter(isLocale);
     if (!isLocale(locale) || !locales.includes(locale)) return null;
 
-    const host = (await headers()).get("host") ?? "";
-    const rootDomain = getRootDomain();
-    const basePath =
-      getStoreSlugFromHost(host, rootDomain) === slug ? "" : `/s/${slug}`;
-    const storeUrl = getStoreUrl(slug, host, rootDomain);
-    const canonicalBase =
-      basePath && URL.canParse(storeUrl) ? storeUrl : basePath;
-
     const { defaultLocale } = store;
-
     function withLocale(base: string, path: string, hrefLocale: Locale) {
       const prefix = hrefLocale === defaultLocale ? "" : `/${hrefLocale}`;
       return `${base}${prefix}${path}` || "/";
@@ -53,12 +67,63 @@ export const getStorefront = cache(
       locales,
       isDefaultLocalePrefixed: localeSegment === store.defaultLocale,
       href: (path = "", hrefLocale = locale) =>
-        withLocale(basePath, path, hrefLocale),
+        withLocale(links.basePath, path, hrefLocale),
       canonicalHref: (path = "", hrefLocale = locale) =>
-        withLocale(canonicalBase, path, hrefLocale),
+        withLocale(links.canonicalBase, path, hrefLocale),
+      origin: links.origin,
     };
   },
 );
+
+export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  const products = await listStoreProducts(getDb(), store, locale);
+  return products.map(
+    ({ id, name, slug, price, hasMultiplePrices, image }) => ({
+      id,
+      name,
+      slug,
+      price,
+      hasMultiplePrices,
+      image,
+    }),
+  );
+}
+
+export async function getStoreProductBySlug(
+  store: StorefrontStore,
+  locale: Locale,
+  slug: string,
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  const product = await getStoreProduct(getDb(), store, locale, slug);
+  if (!product) return null;
+  return {
+    ...product,
+    variants: product.variants.map(({ id, name, price }) => ({
+      id,
+      name,
+      price,
+    })),
+  };
+}
+
+export const getLiveProductStocks = cache(async (storeId: string) => {
+  await connection();
+  const rows = await listProductStock(getDb(), storeId);
+  return new Map(rows.map((row) => [row.id, row.stock]));
+});
+
+export async function getLiveProductStock(storeId: string, productId: string) {
+  await connection();
+  return getProductStock(getDb(), storeId, productId);
+}
 
 export function mapLocalePaths(
   paths: Partial<Record<Locale, string>>,

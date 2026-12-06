@@ -1,4 +1,7 @@
+import { cacheLife } from "next/cache";
+
 import {
+  type GoogleFont,
   hasArabicScript,
   ogColors,
   ogFonts,
@@ -13,8 +16,6 @@ export {
   getStoreOgPalette,
   hasArabicScript,
   isAllowedOgImageUrl,
-  loadOgFonts,
-  loadStoreOgFonts,
   ogColors,
   ogFonts,
   ogSize,
@@ -190,4 +191,54 @@ export function OgText({
       })}
     </div>
   );
+}
+
+const fontTimeout = 3000;
+
+async function loadGoogleFont(font: GoogleFont, text?: string) {
+  "use cache";
+  cacheLife("max");
+
+  const query = new URLSearchParams({
+    family: `${font.family}:${font.axes}`,
+    ...(text ? { text } : {}),
+  });
+  const css = await fetch(`https://fonts.googleapis.com/css2?${query}`, {
+    signal: AbortSignal.timeout(fontTimeout),
+  }).then((response) => (response.ok ? response.text() : ""));
+  const src = /src: url\(([^)]+)\) format\('(?:opentype|truetype)'\)/.exec(
+    css,
+  )?.[1];
+  if (!src) throw new Error(`Could not find ${font.family} for an image.`);
+
+  const response = await fetch(src, {
+    signal: AbortSignal.timeout(fontTimeout),
+  });
+  if (!response.ok) throw new Error(`Could not load ${font.family}.`);
+  return {
+    name: font.family,
+    data: await response.arrayBuffer(),
+    weight: font.weight,
+    style: "normal" as const,
+  };
+}
+
+export async function loadOgFonts(fonts: [GoogleFont, string | undefined][]) {
+  const loaded = await Promise.all(
+    fonts.map(([font, text]) => loadGoogleFont(font, text).catch(() => null)),
+  );
+  const valid = loaded.filter((font) => font !== null);
+  return valid.length > 0 ? valid : undefined;
+}
+
+export function loadStoreOgFonts(text: string, monoText?: string) {
+  const requests: [GoogleFont, string | undefined][] = [];
+  if (hasArabicScript(text)) {
+    // Load the full Arabic face so Google Fonts subsetting keeps contextual shaping glyphs.
+    requests.push([ogFonts.arabic, undefined]);
+  }
+  const nonArabicText = text.replace(/[\p{Script=Arabic}]/gu, "").trim();
+  if (nonArabicText) requests.push([ogFonts.wide, nonArabicText]);
+  if (monoText) requests.push([ogFonts.mono, monoText]);
+  return loadOgFonts(requests);
 }

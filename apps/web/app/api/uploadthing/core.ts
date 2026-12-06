@@ -9,10 +9,12 @@ import {
   setStoreCoverImage,
   setStoreLogo,
 } from "@skateshop/db/dashboard";
+import { revalidateTag } from "next/cache";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError, UTApi } from "uploadthing/server";
 import { z } from "zod";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { readImageSize } from "@/lib/product-images";
 
@@ -123,6 +125,7 @@ export const uploadRouter = {
         await new UTApi().deleteFiles(file.key);
         return { imageId: null, error: result.error };
       }
+      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
       return { imageId: result.id, error: null };
     }),
   storeLogo: f({
@@ -146,6 +149,7 @@ export const uploadRouter = {
       if (result.previousKey && result.previousKey !== file.key) {
         await deleteUploadthingFile(result.previousKey);
       }
+      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
       return { url: file.ufsUrl, error: null };
     }),
   storeCover: f({
@@ -171,6 +175,7 @@ export const uploadRouter = {
       if (result.previousKey && result.previousKey !== file.key) {
         await deleteUploadthingFile(result.previousKey);
       }
+      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
       return { url: file.ufsUrl, error: null };
     }),
 } satisfies FileRouter;

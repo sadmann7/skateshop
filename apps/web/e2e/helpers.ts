@@ -67,12 +67,19 @@ export async function findActiveConnectedAccount(
   );
 }
 
-export async function seedConnectedDemoStores() {
+export async function seedDemoStores() {
+  const db = createE2eDb();
+  try {
+    await seed(db, placeholderOwnerId, { isMinimal: true });
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function connectDemoStore() {
   const db = createE2eDb();
   const stripe = createE2eStripe();
   try {
-    await seed(db, placeholderOwnerId, { isMinimal: true });
-
     const store = await getStoreBySlug(db, "kickflip");
     if (!store) throw new Error("Seeded kickflip store was not found.");
 

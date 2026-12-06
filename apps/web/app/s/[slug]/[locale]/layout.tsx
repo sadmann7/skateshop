@@ -3,41 +3,34 @@ import type { Metadata } from "next";
 
 import { cn } from "@skateshop/ui/lib/utils";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { CartProvider } from "@/components/cart-provider";
 import { StoreFooter } from "@/components/store-footer";
 import { ThemeProvider } from "@/components/theme-provider";
+import { getCurrentStorefront } from "@/lib/current-storefront";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
 import { getStoreThemeStyle } from "@/lib/store-branding";
-import { getStorefront } from "@/lib/storefront";
-import {
-  getDeploymentHostnames,
-  getRootDomain,
-  getStoreOrigin,
-} from "@/lib/tenancy";
+import { placeholderStoreSlug } from "@/lib/storefront";
+import { defaultLocaleSegment } from "@/lib/tenancy";
 
-export async function generateMetadata({
-  params,
-}: LayoutProps<"/s/[slug]/[locale]">): Promise<Metadata> {
-  const { slug, locale } = await params;
-  const storefront = await getStorefront(slug, locale);
+// Real stores stay unlisted, so their first visit renders before streaming
+// and a missing product or an old slug can still answer 404 or 308.
+export function generateStaticParams() {
+  return [{ slug: placeholderStoreSlug, locale: defaultLocaleSegment }];
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const storefront = await getCurrentStorefront();
   if (!storefront) return {};
 
-  const origin = getStoreOrigin(
-    (await headers()).get("host") ?? "",
-    slug,
-    getRootDomain(),
-    getDeploymentHostnames(),
-  );
   const { name, description } = storefront.store;
   const iconUrl = storefront.href("/meta/icon");
   const ogUrl = storefront.href("/meta/og");
   return {
-    metadataBase: origin ? new URL(origin) : undefined,
+    metadataBase: storefront.origin ? new URL(storefront.origin) : undefined,
     title: { default: name, template: `%s · ${name}` },
     description,
     icons: { icon: iconUrl, apple: iconUrl },
@@ -52,10 +45,8 @@ export async function generateMetadata({
 
 export default async function StoreLayout({
   children,
-  params,
 }: LayoutProps<"/s/[slug]/[locale]">) {
-  const { slug, locale } = await params;
-  const storefront = await getStorefront(slug, locale);
+  const storefront = await getCurrentStorefront();
   if (!storefront) notFound();
 
   const themeStyle = getStoreThemeStyle(storefront.store.accentColor);

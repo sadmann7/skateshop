@@ -10,8 +10,10 @@ import {
   variants,
 } from "./schema/index.ts";
 import {
+  getProductStock,
   getStoreBySlug,
   getStoreProduct,
+  listProductStock,
   listStoreProducts,
   listStoresBySlugs,
 } from "./storefront.ts";
@@ -289,5 +291,78 @@ describe("getStoreProduct", () => {
       listed.map((store) => store.slug),
       ["kickflip"],
     );
+  });
+});
+
+describe("listProductStock", () => {
+  test("totals the stock of each active product in the store", async (t) => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+
+    const grip = await getStoreProduct(db, kickflip, "en", "grip-tape");
+    const deck = await getStoreProduct(db, kickflip, "en", "classic-deck");
+    assert.ok(grip && deck);
+    const [firstDeckVariant] = deck.variants;
+    assert.ok(firstDeckVariant);
+    const deckStock = deck.variants.reduce(
+      (sum, variant) => sum + variant.inventory,
+      0,
+    );
+    await db
+      .update(variants)
+      .set({ inventory: 0 })
+      .where(eq(variants.productId, grip.id));
+    await db
+      .update(variants)
+      .set({ inventory: 0 })
+      .where(eq(variants.id, firstDeckVariant.id));
+    t.after(async () => {
+      await db
+        .update(variants)
+        .set({ inventory: 50 })
+        .where(eq(variants.productId, grip.id));
+      await db
+        .update(variants)
+        .set({ inventory: firstDeckVariant.inventory })
+        .where(eq(variants.id, firstDeckVariant.id));
+    });
+
+    const stock = new Map(
+      (await listProductStock(db, kickflip.id)).map((row) => [
+        row.id,
+        row.stock,
+      ]),
+    );
+    assert.equal(stock.get(grip.id), 0);
+    assert.equal(stock.get(deck.id), deckStock - firstDeckVariant.inventory);
+    const rayoIds = (await listProductStock(db, rayo.id)).map((row) => row.id);
+    assert.ok(!rayoIds.includes(grip.id));
+  });
+});
+
+describe("getProductStock", () => {
+  test("gives each variant's stock and whether the store takes payments", async () => {
+    const store = await storeBySlug("kickflip");
+    const deck = await getStoreProduct(db, store, "en", "classic-deck");
+    assert.ok(deck);
+
+    const stock = await getProductStock(db, store.id, deck.id);
+    assert.equal(stock.canAcceptPayments, store.canAcceptPayments);
+    assert.deepEqual(
+      stock.inventory,
+      Object.fromEntries(
+        deck.variants.map((variant) => [variant.id, variant.inventory]),
+      ),
+    );
+  });
+
+  test("gives nothing for another store's product", async () => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+    const deck = await getStoreProduct(db, kickflip, "en", "classic-deck");
+    assert.ok(deck);
+
+    const stock = await getProductStock(db, rayo.id, deck.id);
+    assert.deepEqual(stock.inventory, {});
   });
 });

@@ -10,6 +10,8 @@ import { clerkAppearance } from "@/lib/clerk-appearance";
 import { fontMono, fontSans } from "@/lib/fonts";
 import { getSiteUrl } from "@/lib/site";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: { default: "Skateshop", template: "%s · Skateshop" },
