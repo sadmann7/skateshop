@@ -19,7 +19,14 @@ import {
   SelectValue,
 } from "@skateshop/ui/components/select";
 import { Textarea } from "@skateshop/ui/components/textarea";
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { toSlug } from "@/lib/slug";
 
@@ -50,6 +57,7 @@ interface ProductFormProps {
   currency: string;
   productUrlPrefix: string;
   initialValues: ProductFormValues;
+  images?: ReactNode;
 }
 
 const statusItems = [
@@ -69,6 +77,7 @@ export function ProductForm({
   currency,
   productUrlPrefix,
   initialValues,
+  images,
 }: ProductFormProps) {
   const [variants, setVariants] = useState(initialValues.variants);
   const [state, formAction, isPending] = useActionState(
@@ -285,6 +294,15 @@ export function ProductForm({
           </Field>
         )}
       </FieldGroup>
+
+      {images ?? (
+        <FieldSet>
+          <FieldLegend>Images</FieldLegend>
+          <FieldDescription>
+            You can add images once the product is created.
+          </FieldDescription>
+        </FieldSet>
+      )}
 
       <FieldSet data-invalid={errors.variants ? true : undefined}>
         <FieldLegend>Variants</FieldLegend>

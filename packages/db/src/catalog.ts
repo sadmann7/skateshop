@@ -1,10 +1,22 @@
-import { and, asc, desc, eq, gte, inArray, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  max,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
 import {
   orderItems,
   type Product,
+  productImages,
   products,
   productTranslations,
   variants,
@@ -144,6 +156,10 @@ export async function getOwnerProduct(
         },
         orderBy: [asc(variants.position)],
       },
+      images: {
+        columns: { id: true, url: true, alt: true, width: true, height: true },
+        orderBy: [asc(productImages.position), asc(productImages.createdAt)],
+      },
     },
   });
   if (!product) return undefined;
@@ -178,6 +194,7 @@ export async function getOwnerProduct(
       ...variant,
       isOrdered: orderedIds.has(variant.id),
     })),
+    images: product.images,
   };
 }
 
@@ -348,4 +365,210 @@ export async function setProductArchived(
     .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
     .returning({ id: products.id });
   return Boolean(updated);
+}
+
+export const maxProductImages = 10;
+
+/** Counts the images of a product in a store, or returns null when the store has no such product. */
+export async function countProductImages(
+  db: Database,
+  storeId: string,
+  productId: string,
+) {
+  const [row] = await db
+    .select({ images: count(productImages.id) })
+    .from(products)
+    .leftJoin(
+      productImages,
+      and(
+        eq(productImages.productId, products.id),
+        eq(productImages.storeId, products.storeId),
+      ),
+    )
+    .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
+    .groupBy(products.id);
+  return row ? row.images : null;
+}
+
+export interface ProductImageInput {
+  key: string;
+  url: string;
+  width: number | null;
+  height: number | null;
+}
+
+/** Adds an uploaded image after a product's other images, unless the product is missing or already has the most images allowed. */
+export async function addProductImage(
+  db: Database,
+  storeId: string,
+  productId: string,
+  image: ProductImageInput,
+) {
+  return db.transaction(async (tx) => {
+    const [product] = await tx
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
+      .for("update");
+    if (!product) return { error: "not-found" as const };
+
+    const [current] = await tx
+      .select({
+        images: count(productImages.id),
+        lastPosition: max(productImages.position),
+      })
+      .from(productImages)
+      .where(
+        and(
+          eq(productImages.productId, productId),
+          eq(productImages.storeId, storeId),
+        ),
+      );
+    if ((current?.images ?? 0) >= maxProductImages) {
+      return { error: "too-many" as const };
+    }
+
+    const [created] = await tx
+      .insert(productImages)
+      .values({
+        ...image,
+        productId,
+        storeId,
+        position: (current?.lastPosition ?? -1) + 1,
+      })
+      .returning({ id: productImages.id });
+    if (!created) return { error: "not-found" as const };
+    return { id: created.id };
+  });
+}
+
+/** Saves the alt text of a product image, or clears it when empty. */
+export async function setProductImageAlt(
+  db: Database,
+  storeId: string,
+  productId: string,
+  imageId: string,
+  alt: string,
+) {
+  const [updated] = await db
+    .update(productImages)
+    .set({ alt: alt || null })
+    .where(
+      and(
+        eq(productImages.id, imageId),
+        eq(productImages.productId, productId),
+        eq(productImages.storeId, storeId),
+      ),
+    )
+    .returning({ id: productImages.id });
+  return Boolean(updated);
+}
+
+/** Puts a product's images in the given order, which has to list each of its images once. */
+export async function reorderProductImages(
+  db: Database,
+  storeId: string,
+  productId: string,
+  imageIds: string[],
+) {
+  return db.transaction(async (tx) => {
+    const [product] = await tx
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
+      .for("update");
+    if (!product) return false;
+
+    const current = await tx
+      .select({ id: productImages.id })
+      .from(productImages)
+      .where(
+        and(
+          eq(productImages.productId, productId),
+          eq(productImages.storeId, storeId),
+        ),
+      );
+    const currentIds = new Set(current.map((image) => image.id));
+    if (
+      imageIds.length !== currentIds.size ||
+      new Set(imageIds).size !== imageIds.length ||
+      imageIds.some((id) => !currentIds.has(id))
+    ) {
+      return false;
+    }
+
+    for (const [position, id] of imageIds.entries()) {
+      await tx
+        .update(productImages)
+        .set({ position })
+        .where(
+          and(eq(productImages.id, id), eq(productImages.storeId, storeId)),
+        );
+    }
+    return true;
+  });
+}
+
+/** Moves the given images of a product after its other images, in the given order, skipping any that are gone. */
+export async function placeProductImagesLast(
+  db: Database,
+  storeId: string,
+  productId: string,
+  imageIds: string[],
+) {
+  return db.transaction(async (tx) => {
+    const [product] = await tx
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
+      .for("update");
+    if (!product) return false;
+
+    const current = await tx
+      .select({ id: productImages.id })
+      .from(productImages)
+      .where(
+        and(
+          eq(productImages.productId, productId),
+          eq(productImages.storeId, storeId),
+        ),
+      )
+      .orderBy(asc(productImages.position), asc(productImages.createdAt));
+    const currentIds = new Set(current.map((image) => image.id));
+    const last = imageIds.filter((id) => currentIds.has(id));
+    const order = [
+      ...current.map((image) => image.id).filter((id) => !last.includes(id)),
+      ...last,
+    ];
+
+    for (const [position, id] of order.entries()) {
+      await tx
+        .update(productImages)
+        .set({ position })
+        .where(
+          and(eq(productImages.id, id), eq(productImages.storeId, storeId)),
+        );
+    }
+    return true;
+  });
+}
+
+/** Removes an image from a product and returns its file key, so the caller can delete the file. */
+export async function removeProductImage(
+  db: Database,
+  storeId: string,
+  productId: string,
+  imageId: string,
+) {
+  const [removed] = await db
+    .delete(productImages)
+    .where(
+      and(
+        eq(productImages.id, imageId),
+        eq(productImages.productId, productId),
+        eq(productImages.storeId, storeId),
+      ),
+    )
+    .returning({ key: productImages.key });
+  return removed?.key ?? null;
 }

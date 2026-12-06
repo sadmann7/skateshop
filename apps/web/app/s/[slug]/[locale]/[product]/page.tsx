@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreProduct } from "@skateshop/db/storefront";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
@@ -79,6 +80,7 @@ export default async function ProductPage(props: ProductPageProps) {
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
+  const [firstImage, ...otherImages] = product.images;
 
   return (
     <>
@@ -86,7 +88,7 @@ export default async function ProductPage(props: ProductPageProps) {
         storefront={storefront}
         alternates={mapLocalePaths(localePaths, storefront.href)}
       />
-      <main className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
+      <main className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16">
         <div className="flex flex-col gap-4">
           <Link
             href={storefront.href()}
@@ -103,7 +105,19 @@ export default async function ProductPage(props: ProductPageProps) {
             </p>
           ) : null}
         </div>
-        <section className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24">
+        {firstImage ? (
+          <div className="relative aspect-square overflow-hidden rounded-xl border bg-muted">
+            <Image
+              src={firstImage.url}
+              alt={firstImage.alt ?? product.name}
+              fill
+              preload
+              sizes="(min-width: 1152px) 704px, (min-width: 1024px) 60vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+        ) : null}
+        <section className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1">
           <BuyForm
             slug={slug}
             locale={localeSegment}
@@ -131,6 +145,24 @@ export default async function ProductPage(props: ProductPageProps) {
             }}
           />
         </section>
+        {otherImages.length > 0 ? (
+          <div className="grid grid-cols-2 gap-4">
+            {otherImages.map((image) => (
+              <div
+                key={image.id}
+                className="relative aspect-square overflow-hidden rounded-xl border bg-muted"
+              >
+                <Image
+                  src={image.url}
+                  alt={image.alt ?? ""}
+                  fill
+                  sizes="(min-width: 1152px) 344px, (min-width: 1024px) 30vw, 50vw"
+                  className="object-cover"
+                />
+              </div>
+            ))}
+          </div>
+        ) : null}
       </main>
     </>
   );
