@@ -3,15 +3,23 @@ import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
 import {
+  addProductImage,
+  countProductImages,
   getOwnerProduct,
   listOwnerProducts,
+  maxProductImages,
+  placeProductImagesLast,
   type ProductInput,
+  removeProductImage,
+  reorderProductImages,
   saveProduct,
   setProductArchived,
+  setProductImageAlt,
 } from "./catalog.ts";
 import {
   orderItems,
   orders,
+  productImages,
   products,
   stores,
   variants,
@@ -325,5 +333,210 @@ describe("setProductArchived", () => {
   test("won't archive another store's product", async () => {
     const productId = await createTruck({ slug: "not-yours" });
     assert.equal(await setProductArchived(db, rayoId, productId, true), false);
+  });
+});
+
+function image(key: string) {
+  return {
+    key,
+    url: `https://app.ufs.sh/f/${key}`,
+    width: 1200,
+    height: 900,
+  };
+}
+
+async function addImages(productId: string, ...keys: string[]) {
+  const ids: string[] = [];
+  for (const key of keys) {
+    const result = await addProductImage(db, kickflipId, productId, image(key));
+    assert.ok(result.id, `Expected an image, got ${result.error}.`);
+    ids.push(result.id);
+  }
+  return ids;
+}
+
+async function imageKeys(productId: string) {
+  const product = await getOwnerProduct(db, kickflipId, productId, "en");
+  return product?.images.map((image) => image.url.split("/").at(-1));
+}
+
+describe("product images", () => {
+  test("adds images after the existing ones", async () => {
+    const productId = await createTruck({ slug: "photos-in-order" });
+    await addImages(productId, "first", "second", "third");
+
+    assert.deepEqual(await imageKeys(productId), ["first", "second", "third"]);
+    assert.equal(await countProductImages(db, kickflipId, productId), 3);
+    const product = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.deepEqual(product?.images[0], {
+      id: product?.images[0]?.id,
+      url: "https://app.ufs.sh/f/first",
+      alt: null,
+      width: 1200,
+      height: 900,
+    });
+  });
+
+  test("counts no images on a product without any, and none on another store's", async () => {
+    const productId = await createTruck({ slug: "no-photos" });
+
+    assert.equal(await countProductImages(db, kickflipId, productId), 0);
+    assert.equal(await countProductImages(db, rayoId, productId), null);
+  });
+
+  test("stops at the most images a product can have", async () => {
+    const productId = await createTruck({ slug: "too-many-photos" });
+    await addImages(
+      productId,
+      ...Array.from(
+        { length: maxProductImages },
+        (_, index) => `full-${index}`,
+      ),
+    );
+
+    assert.deepEqual(
+      await addProductImage(db, kickflipId, productId, image("one-more")),
+      { error: "too-many" },
+    );
+  });
+
+  test("won't add an image to another store's product", async () => {
+    const productId = await createTruck({ slug: "photo-elsewhere" });
+
+    assert.deepEqual(
+      await addProductImage(db, rayoId, productId, image("intruder")),
+      { error: "not-found" },
+    );
+    assert.equal(await countProductImages(db, kickflipId, productId), 0);
+  });
+
+  test("reorders images only with each of them listed once", async () => {
+    const productId = await createTruck({ slug: "photos-reordered" });
+    const [a, b, c] = await addImages(productId, "a", "b", "c");
+    assert.ok(a && b && c);
+
+    assert.equal(
+      await reorderProductImages(db, kickflipId, productId, [c, a, b]),
+      true,
+    );
+    assert.deepEqual(await imageKeys(productId), ["c", "a", "b"]);
+
+    for (const order of [
+      [c, a],
+      [c, a, a],
+      [c, a, b, b],
+    ]) {
+      assert.equal(
+        await reorderProductImages(db, kickflipId, productId, order),
+        false,
+      );
+    }
+    assert.equal(
+      await reorderProductImages(db, rayoId, productId, [a, b, c]),
+      false,
+    );
+    assert.deepEqual(await imageKeys(productId), ["c", "a", "b"]);
+  });
+
+  test("won't take another product's image into an order", async () => {
+    const productId = await createTruck({ slug: "photos-mine" });
+    const otherId = await createTruck({ slug: "photos-theirs" });
+    const [mine] = await addImages(productId, "mine");
+    const [theirs] = await addImages(otherId, "theirs");
+    assert.ok(mine && theirs);
+
+    assert.equal(
+      await reorderProductImages(db, kickflipId, productId, [theirs]),
+      false,
+    );
+    assert.deepEqual(await imageKeys(otherId), ["theirs"]);
+  });
+
+  test("puts uploaded images last in the order picked, keeping moves made meanwhile", async () => {
+    const productId = await createTruck({ slug: "photos-uploaded" });
+    const [a, b, late, early] = await addImages(
+      productId,
+      "up-a",
+      "up-b",
+      "up-late",
+      "up-early",
+    );
+    assert.ok(a && b && late && early);
+    await reorderProductImages(db, kickflipId, productId, [b, a, late, early]);
+    await removeProductImage(db, kickflipId, productId, late);
+
+    assert.equal(
+      await placeProductImagesLast(db, kickflipId, productId, [early, late]),
+      true,
+    );
+    assert.deepEqual(await imageKeys(productId), ["up-b", "up-a", "up-early"]);
+    assert.equal(
+      await placeProductImagesLast(db, rayoId, productId, [a]),
+      false,
+    );
+  });
+
+  test("sets and clears alt text", async () => {
+    const productId = await createTruck({ slug: "photo-alt" });
+    const [imageId] = await addImages(productId, "alt");
+    assert.ok(imageId);
+
+    assert.equal(
+      await setProductImageAlt(db, kickflipId, productId, imageId, "Top view"),
+      true,
+    );
+    let product = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.equal(product?.images[0]?.alt, "Top view");
+
+    await setProductImageAlt(db, kickflipId, productId, imageId, "");
+    product = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.equal(product?.images[0]?.alt, null);
+
+    assert.equal(
+      await setProductImageAlt(db, rayoId, productId, imageId, "Hijacked"),
+      false,
+    );
+  });
+
+  test("removes an image and returns its file key", async () => {
+    const productId = await createTruck({ slug: "photo-removed" });
+    const [keep, drop] = await addImages(productId, "keep", "drop");
+    assert.ok(keep && drop);
+
+    assert.equal(await removeProductImage(db, rayoId, productId, drop), null);
+    assert.equal(
+      await removeProductImage(db, kickflipId, productId, drop),
+      "drop",
+    );
+    assert.deepEqual(await imageKeys(productId), ["keep"]);
+    assert.equal(
+      await removeProductImage(db, kickflipId, productId, drop),
+      null,
+    );
+  });
+
+  test("goes with its product when the product's store is deleted", async () => {
+    const [store] = await db
+      .insert(stores)
+      .values({
+        slug: "photo-cascade",
+        name: "Photo Cascade",
+        ownerId: "user_test",
+      })
+      .returning({ id: stores.id });
+    assert.ok(store);
+    const created = await saveProduct(db, store.id, null, {
+      ...truck,
+      slug: "cascade",
+    });
+    assert.ok(created.productId);
+    await addProductImage(db, store.id, created.productId, image("cascade"));
+
+    await db.delete(stores).where(eq(stores.id, store.id));
+    const left = await db
+      .select({ id: productImages.id })
+      .from(productImages)
+      .where(eq(productImages.key, "cascade"));
+    assert.deepEqual(left, []);
   });
 });

@@ -64,6 +64,13 @@
       "when": 1796506194366,
       "tag": "0008_reserve_new_store_slug",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796522794202,
+      "tag": "0009_product_images",
+      "breakpoints": true
     }
   ]
 }

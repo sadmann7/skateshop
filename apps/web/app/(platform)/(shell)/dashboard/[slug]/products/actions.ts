@@ -1,13 +1,23 @@
 "use server";
 
-import { saveProduct, setProductArchived } from "@skateshop/db/catalog";
+import {
+  placeProductImagesLast,
+  removeProductImage,
+  reorderProductImages,
+  saveProduct,
+  setProductArchived,
+  setProductImageAlt,
+} from "@skateshop/db/catalog";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { UTApi } from "uploadthing/server";
 
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { parseProductForm, type ProductFormErrors } from "@/lib/product-form";
 import { isProductId } from "@/lib/product-id";
+import { maxImageAltLength } from "@/lib/product-images";
 
 export interface ProductFormState {
   errors?: ProductFormErrors;
@@ -70,4 +80,92 @@ export async function setProductArchivedAction(
 
   await setProductArchived(getDb(), store.id, productId, isArchived);
   revalidatePath(`/dashboard/${slug}/products`, "layout");
+}
+
+export async function setProductImageAltAction(
+  slug: string,
+  productId: string,
+  imageId: string,
+  alt: string,
+) {
+  const store = await requireOwnerStore(slug);
+  if (!isProductId(productId) || !isProductId(imageId)) return false;
+  const text = typeof alt === "string" ? alt.trim() : "";
+  if (text.length > maxImageAltLength) return false;
+
+  const isSaved = await setProductImageAlt(
+    getDb(),
+    store.id,
+    productId,
+    imageId,
+    text,
+  );
+  revalidatePath(`/dashboard/${slug}/products`, "layout");
+  return isSaved;
+}
+
+export async function reorderProductImagesAction(
+  slug: string,
+  productId: string,
+  imageIds: string[],
+) {
+  const store = await requireOwnerStore(slug);
+  if (
+    !isProductId(productId) ||
+    !Array.isArray(imageIds) ||
+    !imageIds.every((id) => typeof id === "string" && isProductId(id))
+  ) {
+    return false;
+  }
+
+  const isSaved = await reorderProductImages(
+    getDb(),
+    store.id,
+    productId,
+    imageIds,
+  );
+  revalidatePath(`/dashboard/${slug}/products`, "layout");
+  return isSaved;
+}
+
+export async function placeUploadedImagesAction(
+  slug: string,
+  productId: string,
+  imageIds: string[],
+) {
+  const store = await requireOwnerStore(slug);
+  if (
+    !isProductId(productId) ||
+    !Array.isArray(imageIds) ||
+    !imageIds.every((id) => typeof id === "string" && isProductId(id))
+  ) {
+    return false;
+  }
+
+  const isSaved = await placeProductImagesLast(
+    getDb(),
+    store.id,
+    productId,
+    imageIds,
+  );
+  revalidatePath(`/dashboard/${slug}/products`, "layout");
+  return isSaved;
+}
+
+export async function removeProductImageAction(
+  slug: string,
+  productId: string,
+  imageId: string,
+) {
+  const store = await requireOwnerStore(slug);
+  if (!isProductId(productId) || !isProductId(imageId)) return false;
+
+  const key = await removeProductImage(getDb(), store.id, productId, imageId);
+  if (key) {
+    after(async () => {
+      await new UTApi().deleteFiles(key);
+    });
+  }
+  revalidatePath(`/dashboard/${slug}/products`, "layout");
+  return key !== null;
 }

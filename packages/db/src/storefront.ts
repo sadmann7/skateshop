@@ -2,7 +2,21 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { products, productTranslations, stores } from "./schema/index.ts";
+import {
+  productImages,
+  products,
+  productTranslations,
+  stores,
+} from "./schema/index.ts";
+
+const imageOrder = [asc(productImages.position), asc(productImages.createdAt)];
+const imageColumns = {
+  id: true,
+  url: true,
+  alt: true,
+  width: true,
+  height: true,
+} as const;
 
 /** Loads the public fields of a store by its slug. */
 export async function getStoreBySlug(db: Database, slug: string) {
@@ -70,6 +84,7 @@ export async function listStoreProducts(
         ]),
       },
       variants: { columns: { price: true, inventory: true } },
+      images: { columns: imageColumns, orderBy: imageOrder, limit: 1 },
     },
   });
 
@@ -91,6 +106,7 @@ export async function listStoreProducts(
           slug: translation.slug,
           price: Math.min(...row.variants.map((variant) => variant.price)),
           isSoldOut: row.variants.every((variant) => variant.inventory === 0),
+          image: row.images[0] ?? null,
         },
       ];
     })
@@ -133,6 +149,7 @@ export async function getStoreProduct(
         columns: { id: true, name: true, price: true, inventory: true },
         orderBy: (variants) => [asc(variants.position)],
       },
+      images: { columns: imageColumns, orderBy: imageOrder },
     },
   });
   if (!product) return undefined;
@@ -161,5 +178,6 @@ export async function getStoreProduct(
     slug: translation.slug,
     slugs,
     variants: product.variants,
+    images: product.images,
   };
 }

@@ -87,7 +87,7 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
 - `apps/web`: the Next.js app that serves the landing page, the dashboard and every store.
 - `packages/ui`: the shared shadcn/ui components, built on UI SDK.
 - `packages/db`: the Drizzle schema, migrations and demo seed.
-- `packages/typescript-config`: the shared TypeScript configs.
+- `packages/config`: the shared TypeScript configs.
 
 ## Contributing
 

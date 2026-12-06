@@ -1,5 +1,5 @@
 {
-  "extends": "@skateshop/typescript-config/nextjs.json",
+  "extends": "@skateshop/config/tsconfig.nextjs.json",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
     "paths": {
