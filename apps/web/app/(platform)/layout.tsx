@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: { default: "Skateshop", template: "%s · Skateshop" },
   description: "Open source multi-store commerce on Next.js and Stripe.",
+  openGraph: { siteName: "Skateshop", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({
