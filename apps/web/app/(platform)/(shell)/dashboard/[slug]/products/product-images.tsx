@@ -90,6 +90,7 @@ export function ProductImages({
   const focusTarget = useRef<FocusTarget | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const restoreTriggerFocus = useRef(false);
+  const wasUploading = useRef(false);
 
   const { startUpload, isUploading } = useUploadThing("productImage", {
     onUploadProgress: setProgress,
@@ -110,12 +111,13 @@ export function ProductImages({
     `${id}-${imageId}-${control}`;
 
   useEffect(() => {
-    if (restoreTriggerFocus.current && !isUploading) {
+    if (wasUploading.current && !isUploading && restoreTriggerFocus.current) {
       restoreTriggerFocus.current = false;
       if (document.activeElement === document.body) {
         triggerRef.current?.focus();
       }
     }
+    wasUploading.current = isUploading;
     const pending = focusTarget.current;
     if (!pending || optimisticImages[pending.index]?.id !== pending.imageId) {
       return;
