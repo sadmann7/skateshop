@@ -11,10 +11,15 @@ import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
 import { previewStoreSlugs } from "@/lib/site";
+import { placeholderStoreSlug } from "@/lib/storefront";
 import { defaultLocaleSegment, getStoreBaseUrl } from "@/lib/tenancy";
 
 export function generateStaticParams() {
-  return previewStoreSlugs.map((slug) => ({
+  // Builds without a database, such as CI, prerender a placeholder that never reads it.
+  const slugs = process.env.DATABASE_URL
+    ? previewStoreSlugs
+    : [placeholderStoreSlug];
+  return slugs.map((slug) => ({
     slug,
     locale: defaultLocaleSegment,
   }));

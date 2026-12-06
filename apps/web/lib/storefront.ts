@@ -22,6 +22,8 @@ export interface Storefront {
   href: (path?: string, locale?: Locale) => string;
 }
 
+export const placeholderStoreSlug = "_placeholder";
+
 export function getStoreTag(storeId: string) {
   return `store:${storeId}`;
 }
@@ -42,6 +44,8 @@ async function loadStore(slug: string) {
 
 export const getStorefront = cache(
   async (slug: string, localeSegment: string): Promise<Storefront | null> => {
+    if (slug === placeholderStoreSlug) return null;
+
     const store = await loadStore(slug);
     if (!store) return null;
 
