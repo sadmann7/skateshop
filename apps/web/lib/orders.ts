@@ -69,63 +69,67 @@ export function getOrderStatusLabel(status: OrderStatus) {
   return statusLabels[status];
 }
 
-function isSameUtcDay(a: Date, b: Date) {
-  return (
-    a.getUTCFullYear() === b.getUTCFullYear() &&
-    a.getUTCMonth() === b.getUTCMonth() &&
-    a.getUTCDate() === b.getUTCDate()
+function getDayParts(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    timeZone,
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return {
+    year: part("year"),
+    day: `${part("year")}-${part("month")}-${part("day")}`,
+  };
+}
+
+function formatClock(date: Date, timeZone: string) {
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone,
+  })
+    .format(date)
+    .toLowerCase();
+}
+
+function getRelativeDay(date: Date, now: Date, timeZone: string) {
+  const day = getDayParts(date, timeZone);
+  const today = getDayParts(now, timeZone);
+  if (day.day === today.day) return "today";
+  const yesterday = getDayParts(
+    new Date(now.getTime() - 24 * 60 * 60 * 1000),
+    timeZone,
   );
+  if (day.day === yesterday.day) return "yesterday";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: day.year === today.year ? undefined : "numeric",
+    timeZone,
+  }).format(date);
 }
 
-const timeFormatter = new Intl.DateTimeFormat("en-US", {
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-  timeZone: "UTC",
-});
-
-const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
-const fullDateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function formatClock(date: Date) {
-  return timeFormatter.format(date).toLowerCase();
+export function formatOrderDate(
+  date: Date,
+  now: Date = new Date(),
+  timeZone = "UTC",
+) {
+  const day = getRelativeDay(date, now, timeZone);
+  if (day === "today") return `Today, ${formatClock(date, timeZone)}`;
+  if (day === "yesterday") return "Yesterday";
+  return day;
 }
 
-export function formatOrderDate(date: Date, now: Date = new Date()) {
-  if (isSameUtcDay(date, now)) {
-    return `Today, ${formatClock(date)}`;
-  }
-  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  if (isSameUtcDay(date, yesterday)) {
-    return "Yesterday";
-  }
-  if (date.getUTCFullYear() === now.getUTCFullYear()) {
-    return shortDateFormatter.format(date);
-  }
-  return fullDateFormatter.format(date);
-}
-
-export function formatOrderDateTime(date: Date, now: Date = new Date()) {
-  if (isSameUtcDay(date, now)) {
-    return `Today at ${formatClock(date)}`;
-  }
-  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  if (isSameUtcDay(date, yesterday)) {
-    return `Yesterday at ${formatClock(date)}`;
-  }
-  const day =
-    date.getUTCFullYear() === now.getUTCFullYear()
-      ? shortDateFormatter.format(date)
-      : fullDateFormatter.format(date);
-  return `${day} at ${formatClock(date)}`;
+export function formatOrderDateTime(
+  date: Date,
+  now: Date = new Date(),
+  timeZone = "UTC",
+) {
+  const day = getRelativeDay(date, now, timeZone);
+  const label =
+    day === "today" ? "Today" : day === "yesterday" ? "Yesterday" : day;
+  return `${label} at ${formatClock(date, timeZone)}`;
 }
