@@ -8,7 +8,8 @@ describe("createManagedPool", () => {
     const pool = createManagedPool("postgres://localhost:5432/skateshop");
     try {
       assert.equal(pool.options.min, 0);
-      assert.equal(pool.options.max, 10);
+      assert.equal(pool.options.max, 5);
+      assert.equal(pool.options.connectionTimeoutMillis, 5_000);
       assert.equal(pool.options.idleTimeoutMillis, 5_000);
       assert.ok(pool.listenerCount("release") >= 1);
       assert.ok(pool.listenerCount("error") >= 1);
