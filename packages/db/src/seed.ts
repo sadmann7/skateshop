@@ -142,7 +142,11 @@ export async function seed(
 
         await tx
           .insert(products)
-          .values({ id: productId, storeId, status: "active" });
+          .values({
+            id: productId,
+            storeId,
+            status: product.status ?? "active",
+          });
         await tx.insert(productTranslations).values(
           product.translations.map((translation) => ({
             ...translation,
@@ -161,7 +165,7 @@ export async function seed(
         summary.products += 1;
         summary.variants += variantRows.length;
 
-        for (const variant of variantRows) {
+        for (const variant of product.status === "draft" ? [] : variantRows) {
           orderVariants.push({
             id: variant.id,
             productName,
