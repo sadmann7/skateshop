@@ -2,7 +2,7 @@ import { Show, UserButton } from "@clerk/nextjs";
 import { Button } from "@skateshop/ui/components/button";
 import Link from "next/link";
 
-import { PlyEdge } from "@/components/ply-edge";
+import { LogoMark } from "@/components/logo-mark";
 
 export function PlatformHeader() {
   return (
@@ -10,10 +10,10 @@ export function PlatformHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2.5 rounded-sm text-lg font-extrabold tracking-tight font-stretch-expanded focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="flex items-center gap-2 rounded-sm text-xl font-extrabold tracking-[-0.035em] font-stretch-expanded focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          <PlyEdge className="h-4 w-5 overflow-hidden rounded-[3px]" />
-          Skateshop
+          <LogoMark className="size-6" />
+          skateshop
         </Link>
         <nav aria-label="Account" className="flex items-center gap-5">
           <Show when="signed-in">
