@@ -2,12 +2,18 @@ import "@skateshop/ui/globals.css";
 import type { Metadata } from "next";
 
 import { cn } from "@skateshop/ui/lib/utils";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
 import { getStorefront } from "@/lib/storefront";
+import {
+  getDeploymentHostnames,
+  getRootDomain,
+  getStoreOrigin,
+} from "@/lib/tenancy";
 
 export async function generateMetadata({
   params,
@@ -16,8 +22,15 @@ export async function generateMetadata({
   const storefront = await getStorefront(slug, locale);
   if (!storefront) return {};
 
+  const origin = getStoreOrigin(
+    (await headers()).get("host") ?? "",
+    slug,
+    getRootDomain(),
+    getDeploymentHostnames(),
+  );
   const { name, description } = storefront.store;
   return {
+    metadataBase: origin ? new URL(origin) : undefined,
     title: { default: name, template: `%s · ${name}` },
     description,
   };

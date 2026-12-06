@@ -4,10 +4,11 @@ import { getStoreProduct } from "@skateshop/db/storefront";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
+import { getAlternates } from "@/lib/alternates";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getStorefront, productPath } from "@/lib/storefront";
+import { getStorefront, mapLocalePaths, productPath } from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
 import { BuyButton } from "./buy-button";
@@ -28,9 +29,19 @@ async function loadProduct({ params }: ProductPageProps) {
   );
   if (!storeProduct) notFound();
 
+  const localePaths = Object.fromEntries(
+    storefront.locales.flatMap((alternateLocale) => {
+      const alternateSlug = storeProduct.slugs[alternateLocale];
+      return alternateSlug
+        ? [[alternateLocale, productPath(alternateSlug)]]
+        : [];
+    }),
+  );
+
   return {
     storefront,
     product: storeProduct,
+    localePaths,
     requestedSlug: productSlug,
     slug,
     localeSegment: locale,
@@ -40,29 +51,40 @@ async function loadProduct({ params }: ProductPageProps) {
 export async function generateMetadata(
   props: ProductPageProps,
 ): Promise<Metadata> {
-  const { product } = await loadProduct(props);
-  return { title: product.name, description: product.description };
+  const { storefront, product, localePaths } = await loadProduct(props);
+  return {
+    title: product.name,
+    description: product.description,
+    alternates: getAlternates(
+      mapLocalePaths(localePaths, storefront.canonicalHref),
+      storefront.locale,
+      storefront.store.defaultLocale,
+    ),
+  };
 }
 
 export default async function ProductPage(props: ProductPageProps) {
-  const { storefront, product, requestedSlug, slug, localeSegment } =
-    await loadProduct(props);
+  const {
+    storefront,
+    product,
+    localePaths,
+    requestedSlug,
+    slug,
+    localeSegment,
+  } = await loadProduct(props);
   const canonical = storefront.href(productPath(product.slug));
   if (storefront.isDefaultLocalePrefixed) permanentRedirect(canonical);
   if (requestedSlug !== product.slug) redirect(canonical);
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
-  const alternates = Object.fromEntries(
-    Object.entries(product.slugs).map(([locale, slug]) => [
-      locale,
-      storefront.href(productPath(slug), locale as typeof storefront.locale),
-    ]),
-  );
 
   return (
     <>
-      <StoreHeader storefront={storefront} alternates={alternates} />
+      <StoreHeader
+        storefront={storefront}
+        alternates={mapLocalePaths(localePaths, storefront.href)}
+      />
       <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-semibold tracking-tight">
