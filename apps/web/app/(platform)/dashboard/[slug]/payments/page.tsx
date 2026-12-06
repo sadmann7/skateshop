@@ -1,37 +1,53 @@
 import type { Metadata } from "next";
 
+import { Suspense } from "react";
+
 import { requireOwnerStore } from "@/lib/owner-store";
 
 import { PageHeader } from "../page-header";
+import { Skeleton } from "../skeleton";
 import { PaymentsPanelLoader } from "./payments-panel-loader";
 
 export const metadata: Metadata = { title: "Payments" };
 
-export default async function PaymentsPage({
+export default function PaymentsPage({
   params,
 }: PageProps<"/dashboard/[slug]/payments">) {
-  const { slug } = await params;
-  const store = await requireOwnerStore(slug);
-
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 
   return (
     <main className="flex flex-col gap-6 md:gap-8">
       <PageHeader
         title="Payments"
-        description={`${store.name} sells through its own Stripe account. Money goes to you; skateshop never holds it.`}
+        description="Your store sells through its own Stripe account. Money goes to you; skateshop never holds it."
       />
       {publishableKey ? (
-        <PaymentsPanelLoader
-          slug={store.slug}
-          publishableKey={publishableKey}
-          canAcceptPayments={store.canAcceptPayments}
-        />
+        <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
+          <PaymentsPanel params={params} publishableKey={publishableKey} />
+        </Suspense>
       ) : (
         <p className="text-muted-foreground">
           Payments aren't configured on this deployment.
         </p>
       )}
     </main>
+  );
+}
+
+async function PaymentsPanel({
+  params,
+  publishableKey,
+}: Pick<PageProps<"/dashboard/[slug]/payments">, "params"> & {
+  publishableKey: string;
+}) {
+  const { slug } = await params;
+  const store = await requireOwnerStore(slug);
+
+  return (
+    <PaymentsPanelLoader
+      slug={store.slug}
+      publishableKey={publishableKey}
+      canAcceptPayments={store.canAcceptPayments}
+    />
   );
 }

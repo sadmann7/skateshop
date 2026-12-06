@@ -7,6 +7,6 @@ export async function getPaymentsStore(slug: string) {
   const { userId } = await auth();
   if (!userId) return null;
 
-  const store = await getOwnerStore(getDb(), userId, slug);
+  const store = await getOwnerStore(await getDb(), userId, slug);
   return store ? { userId, store } : null;
 }

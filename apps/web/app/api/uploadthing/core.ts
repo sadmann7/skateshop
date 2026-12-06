@@ -44,7 +44,7 @@ async function requireUploadStore(storeSlug: string) {
     });
   }
 
-  const store = await getOwnerStore(getDb(), userId, storeSlug);
+  const store = await getOwnerStore(await getDb(), userId, storeSlug);
   if (!store) {
     throw new UploadThingError({
       code: "NOT_FOUND",
@@ -90,7 +90,7 @@ export const uploadRouter = {
         });
       }
 
-      const db = getDb();
+      const db = await getDb();
       const store = await getOwnerStore(db, userId, input.storeSlug);
       const imageCount = store
         ? await countProductImages(db, store.id, input.productId)
@@ -112,7 +112,7 @@ export const uploadRouter = {
     })
     .onUploadComplete(async ({ metadata, file }) => {
       const result = await addProductImage(
-        getDb(),
+        await getDb(),
         metadata.storeId,
         metadata.productId,
         {
@@ -138,7 +138,7 @@ export const uploadRouter = {
       return { storeId: store.id };
     })
     .onUploadComplete(async ({ metadata, file }) => {
-      const result = await setStoreLogo(getDb(), metadata.storeId, {
+      const result = await setStoreLogo(await getDb(), metadata.storeId, {
         key: file.key,
         url: file.ufsUrl,
       });
@@ -164,7 +164,7 @@ export const uploadRouter = {
       return { storeId: store.id };
     })
     .onUploadComplete(async ({ metadata, file }) => {
-      const result = await setStoreCoverImage(getDb(), metadata.storeId, {
+      const result = await setStoreCoverImage(await getDb(), metadata.storeId, {
         key: file.key,
         url: file.ufsUrl,
       });

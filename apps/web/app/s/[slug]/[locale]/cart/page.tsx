@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 
 import { listShippingRates } from "@skateshop/db/shipping";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { Suspense } from "react";
+
+import type { Storefront } from "@/lib/storefront";
 
 import { StoreHeader } from "@/components/store-header";
 import { loadCart, readCart, releaseCartCheckout } from "@/lib/cart-cookie";
@@ -32,13 +35,55 @@ export default async function CartPage({
   searchParams,
 }: CartPageProps) {
   const { slug, locale } = await params;
-  const { checkout } = await searchParams;
   const storefront = await getStorefront(slug, locale);
   if (!storefront) notFound();
   if (storefront.isDefaultLocalePrefixed) {
     permanentRedirect(storefront.href("/cart"));
   }
 
+  const t = getTranslator(storefront.locale);
+  const alternates = mapLocalePaths(
+    Object.fromEntries(storefront.locales.map((code) => [code, "/cart"])),
+    storefront.href,
+  );
+
+  return (
+    <>
+      <StoreHeader storefront={storefront} alternates={alternates} />
+      <Suspense
+        fallback={
+          <main
+            aria-busy="true"
+            className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 sm:py-16"
+          >
+            <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
+              {t("cart.title")}
+            </h1>
+            <div className="h-48 rounded-xl bg-muted motion-safe:animate-pulse" />
+          </main>
+        }
+      >
+        <CartContent
+          storefront={storefront}
+          locale={locale}
+          searchParams={searchParams}
+        />
+      </Suspense>
+    </>
+  );
+}
+
+interface CartContentProps extends Pick<CartPageProps, "searchParams"> {
+  storefront: Storefront;
+  locale: string;
+}
+
+async function CartContent({
+  storefront,
+  locale,
+  searchParams,
+}: CartContentProps) {
+  const { checkout } = await searchParams;
   const { store } = storefront;
   if (checkout === "canceled") {
     const release = await releaseCartCheckout(
@@ -52,72 +97,66 @@ export default async function CartPage({
     }
   }
   const t = getTranslator(storefront.locale);
+  const db = await getDb();
   const [{ lines }, shippingRates] = await Promise.all([
     loadCart(storefront),
-    listShippingRates(getDb(), store.id),
+    listShippingRates(db, store.id),
   ]);
   const [cheapestRate] = shippingRates;
-  const alternates = mapLocalePaths(
-    Object.fromEntries(storefront.locales.map((code) => [code, "/cart"])),
-    storefront.href,
-  );
 
   return (
-    <>
-      <StoreHeader storefront={storefront} alternates={alternates} />
-      <CartView
-        slug={store.slug}
-        locale={locale}
-        displayLocale={storefront.locale}
-        currency={store.currency}
-        storeHref={storefront.href()}
-        canAcceptPayments={store.canAcceptPayments}
-        lines={lines.map(({ variant, quantity }) => ({
-          variantId: variant.id,
-          productName: variant.productName,
-          variantName: variant.variantName,
-          href: storefront.href(productPath(variant.productSlug)),
-          image: variant.image,
-          unitPrice: variant.price,
-          available: variant.inventory,
-          stockNote:
-            variant.inventory === 0
-              ? t("cart.soldOut")
-              : variant.inventory <= lowStock
-                ? t("cart.onlyLeft", { count: variant.inventory })
-                : null,
-          quantity,
-        }))}
-        labels={{
-          title: t("cart.title"),
-          empty: t("cart.empty"),
-          keepShopping: t("cart.keepShopping"),
-          quantity: t("cart.quantity"),
-          decrease: t("cart.decrease"),
-          increase: t("cart.increase"),
-          remove: t("cart.remove"),
-          subtotal: t("cart.subtotal"),
-          shipping: !cheapestRate
-            ? t("cart.shippingFree")
-            : cheapestRate.amount === 0
-              ? t("cart.shippingFreeOption")
-              : t("cart.shippingFrom", {
-                  price: formatPrice(
-                    cheapestRate.amount,
-                    store.currency,
-                    storefront.locale,
-                  ),
-                }),
-          checkout: t("cart.checkout"),
-          secure: t("cart.secure"),
-        }}
-        errors={{
-          soldOut: t("cart.changed"),
-          empty: t("cart.emptyError"),
-          unavailable: t("checkout.unavailable"),
-          failed: t("checkout.failed"),
-        }}
-      />
-    </>
+    <CartView
+      slug={store.slug}
+      locale={locale}
+      displayLocale={storefront.locale}
+      currency={store.currency}
+      storeHref={storefront.href()}
+      canAcceptPayments={store.canAcceptPayments}
+      lines={lines.map(({ variant, quantity }) => ({
+        variantId: variant.id,
+        productName: variant.productName,
+        variantName: variant.variantName,
+        href: storefront.href(productPath(variant.productSlug)),
+        image: variant.image,
+        unitPrice: variant.price,
+        available: variant.inventory,
+        stockNote:
+          variant.inventory === 0
+            ? t("cart.soldOut")
+            : variant.inventory <= lowStock
+              ? t("cart.onlyLeft", { count: variant.inventory })
+              : null,
+        quantity,
+      }))}
+      labels={{
+        title: t("cart.title"),
+        empty: t("cart.empty"),
+        keepShopping: t("cart.keepShopping"),
+        quantity: t("cart.quantity"),
+        decrease: t("cart.decrease"),
+        increase: t("cart.increase"),
+        remove: t("cart.remove"),
+        subtotal: t("cart.subtotal"),
+        shipping: !cheapestRate
+          ? t("cart.shippingFree")
+          : cheapestRate.amount === 0
+            ? t("cart.shippingFreeOption")
+            : t("cart.shippingFrom", {
+                price: formatPrice(
+                  cheapestRate.amount,
+                  store.currency,
+                  storefront.locale,
+                ),
+              }),
+        checkout: t("cart.checkout"),
+        secure: t("cart.secure"),
+      }}
+      errors={{
+        soldOut: t("cart.changed"),
+        empty: t("cart.emptyError"),
+        unavailable: t("checkout.unavailable"),
+        failed: t("checkout.failed"),
+      }}
+    />
   );
 }

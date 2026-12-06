@@ -30,7 +30,7 @@ export async function GET(
   if (!storefront) return new Response(null, { status: 404 });
 
   const product = await getStoreProduct(
-    getDb(),
+    await getDb(),
     storefront.store,
     storefront.locale,
     decodeSegment(rawProduct),

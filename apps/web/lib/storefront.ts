@@ -32,7 +32,7 @@ export async function loadStore(slug: string) {
   cacheLife("days");
   cacheTag(cacheTags.storeSlug(slug));
 
-  const store = await getStoreBySlug(getDb(), slug);
+  const store = await getStoreBySlug(await getDb(), slug);
   if (store) cacheTag(cacheTags.store(store.id));
   return store ?? null;
 }
@@ -80,7 +80,7 @@ export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
   cacheLife("days");
   cacheTag(cacheTags.store(store.id));
 
-  const products = await listStoreProducts(getDb(), store, locale);
+  const products = await listStoreProducts(await getDb(), store, locale);
   return products.map(
     ({ id, name, slug, price, hasMultiplePrices, image }) => ({
       id,
@@ -102,7 +102,7 @@ export async function getStoreProductBySlug(
   cacheLife("days");
   cacheTag(cacheTags.store(store.id));
 
-  const product = await getStoreProduct(getDb(), store, locale, slug);
+  const product = await getStoreProduct(await getDb(), store, locale, slug);
   if (!product) return null;
   return {
     ...product,
@@ -116,13 +116,13 @@ export async function getStoreProductBySlug(
 
 export const getLiveProductStocks = cache(async (storeId: string) => {
   await connection();
-  const rows = await listProductStock(getDb(), storeId);
+  const rows = await listProductStock(await getDb(), storeId);
   return new Map(rows.map((row) => [row.id, row.stock]));
 });
 
 export async function getLiveProductStock(storeId: string, productId: string) {
   await connection();
-  return getProductStock(getDb(), storeId, productId);
+  return getProductStock(await getDb(), storeId, productId);
 }
 
 export function mapLocalePaths(

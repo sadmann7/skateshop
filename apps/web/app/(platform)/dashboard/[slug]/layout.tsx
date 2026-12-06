@@ -5,12 +5,22 @@ import {
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
 import { headers } from "next/headers";
+import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
-import { type DashboardAccount, DashboardShell } from "./dashboard-shell";
+import {
+  type DashboardAccount,
+  DashboardShell,
+  MobileNav,
+} from "./dashboard-shell";
+import { Skeleton } from "./skeleton";
+import { StoreNav } from "./store-nav";
+import { StoreSwitcher, type SwitcherStore } from "./store-switcher";
+
+type SlugParams = LayoutProps<"/dashboard/[slug]">["params"];
 
 function getInitials(name: string, email: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -21,60 +31,146 @@ function getInitials(name: string, email: string) {
   return source.slice(0, 2).toUpperCase();
 }
 
-export default async function StoreDashboardLayout({
-  children,
-  params,
-}: LayoutProps<"/dashboard/[slug]">) {
-  const { slug } = await params;
-  const store = await requireOwnerStore(slug);
-  const { userId } = await auth();
-  const db = getDb();
+function toSwitcherStore(item: SwitcherStore): SwitcherStore {
+  return {
+    id: item.id,
+    slug: item.slug,
+    name: item.name,
+    canAcceptPayments: item.canAcceptPayments,
+  };
+}
 
-  const [stores, counts, user, requestHeaders] = await Promise.all([
-    userId ? listOwnerStores(db, userId) : Promise.resolve([store]),
-    getStoreSidebarCounts(db, store.id),
-    currentUser(),
-    headers(),
-  ]);
-
-  const host = requestHeaders.get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
-  const storeHost = storeUrl.replace(/^https?:\/\//, "");
-
+const getAccount = cache(async (): Promise<DashboardAccount> => {
+  const user = await currentUser();
   const email = user?.primaryEmailAddress?.emailAddress ?? "";
   const fullName =
     user?.fullName?.trim() ||
     [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
     email ||
     "Account";
-  const account: DashboardAccount = {
-    name: fullName,
-    email,
-    initials: getInitials(fullName, email),
+  return { name: fullName, email, initials: getInitials(fullName, email) };
+});
+
+const getStoreChrome = cache(async (slug: string) => {
+  const store = await requireOwnerStore(slug);
+  const { userId } = await auth();
+  const db = await getDb();
+
+  const [stores, counts, requestHeaders] = await Promise.all([
+    userId ? listOwnerStores(db, userId) : Promise.resolve([store]),
+    getStoreSidebarCounts(db, store.id),
+    headers(),
+  ]);
+
+  const host = requestHeaders.get("host") ?? "";
+  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+
+  return {
+    currentStore: toSwitcherStore(store),
+    stores: stores.map(toSwitcherStore),
+    canCreateStore: stores.length < maxStoresPerOwner,
+    storeUrl,
+    storeHost: storeUrl.replace(/^https?:\/\//, ""),
+    counts: {
+      productCount: counts.productCount,
+      orderCount: counts.paidOrderCount,
+    },
   };
+});
+
+async function StoreSidebar({ params }: { params: SlugParams }) {
+  const { slug } = await params;
+  const chrome = await getStoreChrome(slug);
 
   return (
+    <>
+      <StoreSwitcher
+        currentStore={chrome.currentStore}
+        currentHost={chrome.storeHost}
+        stores={chrome.stores}
+        canCreateStore={chrome.canCreateStore}
+        variant="desktop"
+      />
+      <StoreNav
+        slug={chrome.currentStore.slug}
+        canAcceptPayments={chrome.currentStore.canAcceptPayments}
+        counts={chrome.counts}
+      />
+    </>
+  );
+}
+
+async function MobileStoreHeader({ params }: { params: SlugParams }) {
+  const { slug } = await params;
+  const [chrome, account] = await Promise.all([
+    getStoreChrome(slug),
+    getAccount(),
+  ]);
+
+  return (
+    <>
+      <StoreSwitcher
+        currentStore={chrome.currentStore}
+        currentHost={chrome.storeHost}
+        stores={chrome.stores}
+        canCreateStore={chrome.canCreateStore}
+        variant="mobile"
+      />
+      <MobileNav {...chrome} account={account} />
+    </>
+  );
+}
+
+async function AccountDetails() {
+  const account = await getAccount();
+
+  return (
+    <>
+      <span className="truncate text-[0.8125rem] leading-4 font-medium text-foreground">
+        {account.name}
+      </span>
+      {account.email ? (
+        <span className="truncate text-xs leading-4 text-muted-foreground">
+          {account.email}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+export default function StoreDashboardLayout({
+  children,
+  params,
+}: LayoutProps<"/dashboard/[slug]">) {
+  return (
     <DashboardShell
-      currentStore={{
-        id: store.id,
-        slug: store.slug,
-        name: store.name,
-        canAcceptPayments: store.canAcceptPayments,
-      }}
-      stores={stores.map((item) => ({
-        id: item.id,
-        slug: item.slug,
-        name: item.name,
-        canAcceptPayments: item.canAcceptPayments,
-      }))}
-      canCreateStore={stores.length < maxStoresPerOwner}
-      storeUrl={storeUrl}
-      storeHost={storeHost}
-      counts={{
-        productCount: counts.productCount,
-        orderCount: counts.paidOrderCount,
-      }}
-      account={account}
+      sidebar={
+        <Suspense
+          fallback={
+            <>
+              <Skeleton className="h-11 rounded-[10px]" />
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-8" />
+                <Skeleton className="h-8" />
+                <Skeleton className="h-8" />
+                <Skeleton className="h-8" />
+              </div>
+            </>
+          }
+        >
+          <StoreSidebar params={params} />
+        </Suspense>
+      }
+      account={
+        <Suspense fallback={<Skeleton className="h-4 w-28" />}>
+          <AccountDetails />
+        </Suspense>
+      }
+      mobileHeader={
+        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
+          <MobileStoreHeader params={params} />
+        </Suspense>
+      }
     >
       {children}
     </DashboardShell>

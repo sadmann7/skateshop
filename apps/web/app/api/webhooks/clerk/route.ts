@@ -21,13 +21,13 @@ export async function POST(request: NextRequest) {
   switch (event.type) {
     case "user.created":
     case "user.updated":
-      await upsertClerkUser(getDb(), event.data);
+      await upsertClerkUser(await getDb(), event.data);
       break;
     case "user.deleted":
-      if (event.data.id) await deleteClerkUser(getDb(), event.data.id);
+      if (event.data.id) await deleteClerkUser(await getDb(), event.data.id);
       break;
     case "user.merged":
-      await mergeClerkUsers(getDb(), event.data);
+      await mergeClerkUsers(await getDb(), event.data);
       break;
   }
 

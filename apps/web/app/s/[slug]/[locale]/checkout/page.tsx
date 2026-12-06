@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function loadOrder(storeId: string, sessionId: string) {
-  const db = getDb();
+  const db = await getDb();
   const order = await getOrderBySession(db, storeId, sessionId);
   if (order?.status !== "pending") return order;
 

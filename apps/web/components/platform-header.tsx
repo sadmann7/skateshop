@@ -1,6 +1,7 @@
 import { Show, UserButton } from "@clerk/nextjs";
 import { Button } from "@skateshop/ui/components/button";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { LogoMark } from "@/components/logo-mark";
 
@@ -16,28 +17,38 @@ export function PlatformHeader() {
           skateshop
         </Link>
         <nav aria-label="Account" className="flex items-center gap-5">
-          <Show when="signed-in">
-            <Link
-              href="/dashboard"
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Dashboard
-            </Link>
-            <div className="flex size-7 items-center justify-center">
-              <UserButton />
-            </div>
-          </Show>
-          <Show when="signed-out">
-            <Link
-              href="/sign-in"
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Sign in
-            </Link>
-            <Button render={<Link href="/sign-in" />}>Get started</Button>
-          </Show>
+          <Suspense>
+            <AccountLinks />
+          </Suspense>
         </nav>
       </div>
     </header>
+  );
+}
+
+function AccountLinks() {
+  return (
+    <>
+      <Show when="signed-in">
+        <Link
+          href="/dashboard"
+          className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          Dashboard
+        </Link>
+        <div className="flex size-7 items-center justify-center">
+          <UserButton />
+        </div>
+      </Show>
+      <Show when="signed-out">
+        <Link
+          href="/sign-in"
+          className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          Sign in
+        </Link>
+        <Button render={<Link href="/sign-in" />}>Get started</Button>
+      </Show>
+    </>
   );
 }

@@ -37,7 +37,10 @@ export async function addShippingRateAction(
   if (amount === null) errors.amount = "Enter a price, such as 4.99 or 0.";
   if (amount === null || Object.keys(errors).length > 0) return { errors };
 
-  const isAdded = await addShippingRate(getDb(), store.id, { name, amount });
+  const isAdded = await addShippingRate(await getDb(), store.id, {
+    name,
+    amount,
+  });
   if (!isAdded) {
     return {
       errors: {
@@ -54,6 +57,6 @@ export async function removeShippingRateAction(slug: string, rateId: string) {
   const store = await requireOwnerStore(slug);
   if (!z.uuid().safeParse(rateId).success) return;
 
-  await removeShippingRate(getDb(), store.id, rateId);
+  await removeShippingRate(await getDb(), store.id, rateId);
   revalidatePath(`/dashboard/${slug}/shipping`);
 }

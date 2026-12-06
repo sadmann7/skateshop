@@ -3,6 +3,7 @@ import { Button } from "@skateshop/ui/components/button";
 import { ArrowUpRightIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { cache, Suspense } from "react";
 
 import { LandingDashboardPeek } from "@/components/landing-dashboard-peek";
 import { LandingSteps } from "@/components/landing-steps";
@@ -11,13 +12,8 @@ import { demoStoreSlug } from "@/lib/site";
 import { loadStore } from "@/lib/storefront";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
-export default async function Page() {
-  const host = (await headers()).get("host") ?? "";
+export default function Page() {
   const rootDomain = getRootDomain();
-  const demoStore = await loadStore(demoStoreSlug);
-  const demoStoreUrl = demoStore
-    ? getStoreUrl(demoStore.slug, host, rootDomain)
-    : undefined;
 
   return (
     <>
@@ -42,40 +38,9 @@ export default async function Page() {
             account.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <Show when="signed-out">
-              <Button
-                size="lg"
-                className="h-12 rounded-[10px] px-5.5 text-base font-medium"
-                render={<Link href="/sign-up" />}
-              >
-                Open a store
-              </Button>
-            </Show>
-            <Show when="signed-in">
-              <Button
-                size="lg"
-                className="h-12 rounded-[10px] px-5.5 text-base font-medium"
-                render={<Link href="/dashboard" />}
-              >
-                Go to your stores
-              </Button>
-            </Show>
-            {demoStoreUrl ? (
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-12 rounded-[10px] bg-card px-5.5 text-base font-medium dark:bg-card"
-                render={<a href={demoStoreUrl} />}
-              >
-                Visit a demo store
-                <ArrowUpRightIcon
-                  aria-hidden="true"
-                  className="size-4 text-muted-foreground"
-                />
-              </Button>
-            ) : null}
-          </div>
+          <Suspense fallback={<div aria-hidden="true" className="h-13" />}>
+            <HeroActions />
+          </Suspense>
         </section>
 
         <LandingSteps rootDomain={rootDomain} />
@@ -98,22 +63,24 @@ export default async function Page() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <Show when="signed-out">
-                <Link
-                  href="/sign-up"
-                  className="inline-flex h-12 items-center justify-center rounded-[10px] bg-[#F2F3F0] px-5.5 text-base font-medium text-[#18191C] transition-colors hover:bg-[#F2F3F0]/90 focus-visible:ring-2 focus-visible:ring-[#F2F3F0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#18191C] focus-visible:outline-none dark:focus-visible:ring-offset-[#1D1E20]"
-                >
-                  Open a store
-                </Link>
-              </Show>
-              <Show when="signed-in">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex h-12 items-center justify-center rounded-[10px] bg-[#F2F3F0] px-5.5 text-base font-medium text-[#18191C] transition-colors hover:bg-[#F2F3F0]/90 focus-visible:ring-2 focus-visible:ring-[#F2F3F0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#18191C] focus-visible:outline-none dark:focus-visible:ring-offset-[#1D1E20]"
-                >
-                  Go to your stores
-                </Link>
-              </Show>
+              <Suspense>
+                <Show when="signed-out">
+                  <Link
+                    href="/sign-up"
+                    className="inline-flex h-12 items-center justify-center rounded-[10px] bg-[#F2F3F0] px-5.5 text-base font-medium text-[#18191C] transition-colors hover:bg-[#F2F3F0]/90 focus-visible:ring-2 focus-visible:ring-[#F2F3F0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#18191C] focus-visible:outline-none dark:focus-visible:ring-offset-[#1D1E20]"
+                  >
+                    Open a store
+                  </Link>
+                </Show>
+                <Show when="signed-in">
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex h-12 items-center justify-center rounded-[10px] bg-[#F2F3F0] px-5.5 text-base font-medium text-[#18191C] transition-colors hover:bg-[#F2F3F0]/90 focus-visible:ring-2 focus-visible:ring-[#F2F3F0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#18191C] focus-visible:outline-none dark:focus-visible:ring-offset-[#1D1E20]"
+                  >
+                    Go to your stores
+                  </Link>
+                </Show>
+              </Suspense>
               <a
                 href="https://github.com/sadmann7/skateshop"
                 className="inline-flex h-12 items-center justify-center rounded-[10px] border border-white/20 px-5.5 text-base font-medium text-[#F2F3F0] transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#F2F3F0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#18191C] focus-visible:outline-none dark:focus-visible:ring-offset-[#1D1E20]"
@@ -124,7 +91,62 @@ export default async function Page() {
           </div>
         </section>
       </main>
-      <PlatformFooter demoStoreUrl={demoStoreUrl} />
+      <Suspense>
+        <Footer />
+      </Suspense>
     </>
+  );
+}
+
+const getDemoStoreUrl = cache(async () => {
+  const host = (await headers()).get("host") ?? "";
+  const demoStore = await loadStore(demoStoreSlug);
+  return demoStore
+    ? getStoreUrl(demoStore.slug, host, getRootDomain())
+    : undefined;
+});
+
+async function Footer() {
+  return <PlatformFooter demoStoreUrl={await getDemoStoreUrl()} />;
+}
+
+async function HeroActions() {
+  const demoStoreUrl = await getDemoStoreUrl();
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+      <Show when="signed-out">
+        <Button
+          size="lg"
+          className="h-12 rounded-[10px] px-5.5 text-base font-medium"
+          render={<Link href="/sign-up" />}
+        >
+          Open a store
+        </Button>
+      </Show>
+      <Show when="signed-in">
+        <Button
+          size="lg"
+          className="h-12 rounded-[10px] px-5.5 text-base font-medium"
+          render={<Link href="/dashboard" />}
+        >
+          Go to your stores
+        </Button>
+      </Show>
+      {demoStoreUrl ? (
+        <Button
+          size="lg"
+          variant="outline"
+          className="h-12 rounded-[10px] bg-card px-5.5 text-base font-medium dark:bg-card"
+          render={<a href={demoStoreUrl} />}
+        >
+          Visit a demo store
+          <ArrowUpRightIcon
+            aria-hidden="true"
+            className="size-4 text-muted-foreground"
+          />
+        </Button>
+      ) : null}
+    </div>
   );
 }

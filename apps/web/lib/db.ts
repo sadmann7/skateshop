@@ -7,6 +7,7 @@ import {
   getDatabaseUrl,
 } from "@skateshop/db";
 import { attachDatabasePool } from "@vercel/functions";
+import { io } from "next/cache";
 
 // Keeping min at 0 lets pg-pool close the last idle connection before Fluid compute suspends.
 // PgBouncer's 400 client slots are shared with tablecn, so each instance takes at most 5.
@@ -36,7 +37,9 @@ export function getDbPool(): DatabasePool {
   return globalForDb.dbPool;
 }
 
-export function getDb(): Database {
+// attachDatabasePool reads Date.now() on every connect, which a prerender rejects.
+export async function getDb(): Promise<Database> {
+  await io();
   globalForDb.db ??= createDb(getDbPool());
   return globalForDb.db;
 }

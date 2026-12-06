@@ -9,6 +9,6 @@ export async function syncStripeAccount(accountId: string) {
     include: accountIncludes,
   });
   const canAcceptPayments = canAccountAcceptPayments(account);
-  await setCanAcceptPayments(getDb(), accountId, canAcceptPayments);
+  await setCanAcceptPayments(await getDb(), accountId, canAcceptPayments);
   return canAcceptPayments;
 }
