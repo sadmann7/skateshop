@@ -334,8 +334,9 @@ export function SettingsForm({
               The default has no prefix. Others live at{" "}
               <span dir="ltr" className="font-mono text-xs">
                 {storeHost}/
-                {languages.find((language) => language.value !== defaultLocale)
-                  ?.value ?? "es"}
+                {[...chosenLanguages, ...languages].find(
+                  (language) => language.value !== defaultLocale,
+                )?.value ?? "es"}
               </span>{" "}
               and so on.
             </p>
