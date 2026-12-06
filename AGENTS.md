@@ -52,6 +52,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - `stores.can_accept_payments` follows the account's `card_payments` capability. `/api/webhooks/stripe` and the onboarding exit both update it, and only through `syncStripeAccount`.
 - Checkout holds stock when it creates the Checkout Session, on the store's account, and records a pending order in the same transaction. Orders change state only through `apps/web/lib/checkout-sync.ts`, from `/api/webhooks/stripe/connect` or the checkout page: paid once, or canceled with the stock put back. Prices always come from the database, never from the client.
 - `checkout` is a reserved product slug, since `/checkout` is the store's order confirmation page.
+- Owners edit products on `/dashboard/<slug>/products` through `@skateshop/db/catalog`. A stock edit is saved as the change from the stock the editor loaded, never as a fixed number, so it can't undo stock that checkout holds.
 
 ## Auth
 

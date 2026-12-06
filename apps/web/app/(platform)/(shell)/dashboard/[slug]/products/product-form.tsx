@@ -1,0 +1,430 @@
+"use client";
+
+import { Button } from "@skateshop/ui/components/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@skateshop/ui/components/field";
+import { Input } from "@skateshop/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@skateshop/ui/components/select";
+import { Textarea } from "@skateshop/ui/components/textarea";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+
+import { toSlug } from "@/lib/slug";
+
+import { type ProductFormState, saveProductAction } from "./actions";
+
+export interface ProductFormVariant {
+  key: string;
+  id?: string;
+  name: string;
+  sku: string;
+  price: string;
+  inventory: string;
+  loadedInventory?: string;
+  isOrdered: boolean;
+}
+
+export interface ProductFormValues {
+  status: "draft" | "active" | "archived";
+  name: string;
+  slug: string;
+  description: string;
+  variants: ProductFormVariant[];
+}
+
+interface ProductFormProps {
+  storeSlug: string;
+  productId: string | null;
+  currency: string;
+  productUrlPrefix: string;
+  initialValues: ProductFormValues;
+}
+
+const statusItems = [
+  { value: "draft", label: "Draft" },
+  { value: "active", label: "Active" },
+];
+
+const initialState: ProductFormState = {};
+
+function describedBy(...ids: (string | false | undefined)[]) {
+  return ids.filter(Boolean).join(" ") || undefined;
+}
+
+export function ProductForm({
+  storeSlug,
+  productId,
+  currency,
+  productUrlPrefix,
+  initialValues,
+}: ProductFormProps) {
+  const [variants, setVariants] = useState(initialValues.variants);
+  const [state, formAction, isPending] = useActionState(
+    async (previous: ProductFormState, formData: FormData) => {
+      const result = await saveProductAction(
+        storeSlug,
+        productId,
+        previous,
+        formData,
+      );
+      const submittedKeys = formData.getAll("variantKey");
+      const submittedInventories = formData.getAll("variantInventory");
+      const saved = new Map(
+        result.variants?.map((variant, index) => [
+          submittedKeys[index],
+          { ...variant, submittedInventory: submittedInventories[index] },
+        ]),
+      );
+      if (saved.size > 0) {
+        setVariants((current) =>
+          current.map((variant) => {
+            const match = saved.get(variant.key);
+            if (!match) return variant;
+            const inventory = String(match.inventory);
+            return {
+              ...variant,
+              id: match.id,
+              loadedInventory: inventory,
+              inventory:
+                variant.inventory === match.submittedInventory
+                  ? inventory
+                  : variant.inventory,
+            };
+          }),
+        );
+      }
+      return result;
+    },
+    initialState,
+  );
+  const [name, setName] = useState(initialValues.name);
+  const [slug, setSlug] = useState(initialValues.slug);
+  const [hasEditedSlug, setHasEditedSlug] = useState(productId !== null);
+  const [description, setDescription] = useState(initialValues.description);
+  const [status, setStatus] = useState(initialValues.status);
+  const nextKey = useRef(variants.length);
+  const formId = useId();
+
+  const errors = state.errors ?? {};
+  const isArchived = status === "archived";
+
+  useEffect(() => {
+    const invalid = Object.keys(state.errors ?? {})[0];
+    if (!invalid) return;
+    const [field, index, part] = invalid.split(".");
+    const id =
+      field === "variants" && index && part
+        ? `${formId}-variant-${index}-${part}`
+        : `${formId}-${field}`;
+    const element =
+      document.getElementById(id) ??
+      document.getElementById(`${formId}-variants`);
+    element?.focus();
+  }, [state, formId]);
+
+  function updateVariant(key: string, changes: Partial<ProductFormVariant>) {
+    setVariants((current) =>
+      current.map((variant) =>
+        variant.key === key ? { ...variant, ...changes } : variant,
+      ),
+    );
+  }
+
+  function addVariant() {
+    nextKey.current += 1;
+    setVariants((current) => [
+      ...current,
+      {
+        key: `new-${nextKey.current}`,
+        name: "",
+        sku: "",
+        price: current.at(-1)?.price ?? "",
+        inventory: "0",
+        isOrdered: false,
+      },
+    ]);
+  }
+
+  const fieldId = (field: string) => `${formId}-${field}`;
+  const variantFieldId = (index: number, part: string) =>
+    `${formId}-variant-${index}-${part}`;
+
+  return (
+    <form action={formAction} className="flex max-w-2xl flex-col gap-8">
+      {errors.form && (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.form}
+        </p>
+      )}
+      <FieldGroup>
+        <Field data-invalid={errors.name ? true : undefined}>
+          <FieldLabel htmlFor={fieldId("name")}>Name</FieldLabel>
+          <Input
+            id={fieldId("name")}
+            name="name"
+            required
+            maxLength={120}
+            value={name}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={describedBy(errors.name && fieldId("name-error"))}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (!hasEditedSlug) setSlug(toSlug(event.target.value));
+            }}
+          />
+          <FieldError id={fieldId("name-error")}>{errors.name}</FieldError>
+        </Field>
+
+        <Field data-invalid={errors.slug ? true : undefined}>
+          <FieldLabel htmlFor={fieldId("slug")}>URL</FieldLabel>
+          <div className="flex items-center gap-2">
+            <span
+              id={fieldId("slug-prefix")}
+              dir="ltr"
+              className="shrink-0 text-sm text-muted-foreground"
+            >
+              {productUrlPrefix}/
+            </span>
+            <Input
+              id={fieldId("slug")}
+              name="slug"
+              required
+              maxLength={100}
+              autoCapitalize="none"
+              spellCheck={false}
+              dir="ltr"
+              value={slug}
+              aria-invalid={errors.slug ? true : undefined}
+              aria-describedby={describedBy(
+                fieldId("slug-prefix"),
+                fieldId("slug-description"),
+                errors.slug && fieldId("slug-error"),
+              )}
+              onChange={(event) => {
+                setHasEditedSlug(true);
+                setSlug(event.target.value.toLowerCase());
+              }}
+            />
+          </div>
+          <FieldDescription id={fieldId("slug-description")}>
+            Lowercase letters, numbers and hyphens.
+          </FieldDescription>
+          <FieldError id={fieldId("slug-error")}>{errors.slug}</FieldError>
+        </Field>
+
+        <Field data-invalid={errors.description ? true : undefined}>
+          <FieldLabel htmlFor={fieldId("description")}>Description</FieldLabel>
+          <Textarea
+            id={fieldId("description")}
+            name="description"
+            rows={4}
+            maxLength={5000}
+            value={description}
+            aria-invalid={errors.description ? true : undefined}
+            aria-describedby={describedBy(
+              errors.description && fieldId("description-error"),
+            )}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+          <FieldError id={fieldId("description-error")}>
+            {errors.description}
+          </FieldError>
+        </Field>
+
+        {isArchived ? (
+          <input type="hidden" name="status" value="archived" />
+        ) : (
+          <Field data-invalid={errors.status ? true : undefined}>
+            <FieldLabel htmlFor={fieldId("status")}>Status</FieldLabel>
+            <Select
+              name="status"
+              required
+              items={statusItems}
+              value={status}
+              onValueChange={(value) => {
+                if (value === "draft" || value === "active") setStatus(value);
+              }}
+            >
+              <SelectTrigger
+                id={fieldId("status")}
+                className="w-full sm:w-48"
+                aria-invalid={errors.status ? true : undefined}
+                aria-describedby={describedBy(
+                  fieldId("status-description"),
+                  errors.status && fieldId("status-error"),
+                )}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {statusItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription id={fieldId("status-description")}>
+              Only active products show in the store.
+            </FieldDescription>
+            <FieldError id={fieldId("status-error")}>
+              {errors.status}
+            </FieldError>
+          </Field>
+        )}
+      </FieldGroup>
+
+      <FieldSet data-invalid={errors.variants ? true : undefined}>
+        <FieldLegend>Variants</FieldLegend>
+        <FieldDescription>
+          Each size or color with its own price and stock. Prices are in{" "}
+          {currency.toUpperCase()}.
+        </FieldDescription>
+        {errors.variants && (
+          <p
+            id={fieldId("variants")}
+            tabIndex={-1}
+            role="alert"
+            className="text-sm text-destructive"
+          >
+            {errors.variants}
+          </p>
+        )}
+        <ol className="flex flex-col gap-4">
+          {variants.map((variant, index) => {
+            const error = (part: string) => errors[`variants.${index}.${part}`];
+            return (
+              <li
+                key={variant.key}
+                role="group"
+                aria-label={`Variant ${index + 1}${variant.name ? `, ${variant.name}` : ""}`}
+                className="grid grid-cols-2 gap-3 rounded-lg border p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start"
+              >
+                <input type="hidden" name="variantKey" value={variant.key} />
+                <input
+                  type="hidden"
+                  name="variantId"
+                  value={variant.id ?? ""}
+                />
+                <input
+                  type="hidden"
+                  name="variantLoadedInventory"
+                  value={variant.loadedInventory ?? ""}
+                />
+                {(
+                  [
+                    { part: "name", label: "Variant", input: "variantName" },
+                    { part: "sku", label: "SKU", input: "variantSku" },
+                    { part: "price", label: "Price", input: "variantPrice" },
+                    {
+                      part: "inventory",
+                      label: "Stock",
+                      input: "variantInventory",
+                    },
+                  ] as const
+                ).map(({ part, label, input }) => (
+                  <Field
+                    key={part}
+                    data-invalid={error(part) ? true : undefined}
+                    className={
+                      part === "name" ? "col-span-2 sm:col-span-1" : undefined
+                    }
+                  >
+                    <FieldLabel htmlFor={variantFieldId(index, part)}>
+                      {label}
+                    </FieldLabel>
+                    <Input
+                      id={variantFieldId(index, part)}
+                      name={input}
+                      required={part !== "sku"}
+                      inputMode={
+                        part === "price"
+                          ? "decimal"
+                          : part === "inventory"
+                            ? "numeric"
+                            : undefined
+                      }
+                      placeholder={
+                        part === "name"
+                          ? "Default"
+                          : part === "sku"
+                            ? "Optional"
+                            : undefined
+                      }
+                      autoCapitalize={part === "sku" ? "characters" : undefined}
+                      spellCheck={part === "name" ? undefined : false}
+                      value={variant[part]}
+                      aria-invalid={error(part) ? true : undefined}
+                      aria-describedby={describedBy(
+                        error(part) && `${variantFieldId(index, part)}-error`,
+                      )}
+                      onChange={(event) =>
+                        updateVariant(variant.key, {
+                          [part]: event.target.value,
+                        })
+                      }
+                    />
+                    <FieldError id={`${variantFieldId(index, part)}-error`}>
+                      {error(part)}
+                    </FieldError>
+                  </Field>
+                ))}
+                <div className="col-span-2 flex justify-end sm:col-span-1 sm:pt-6">
+                  {variant.isOrdered ? (
+                    <p className="max-w-24 py-1 text-end text-xs text-muted-foreground">
+                      Ordered, so it can't be removed
+                    </p>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={variants.length === 1}
+                      aria-label={`Remove variant ${variant.name || index + 1}`}
+                      onClick={() =>
+                        setVariants((current) =>
+                          current.filter((item) => item.key !== variant.key),
+                        )
+                      }
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <div>
+          <Button type="button" variant="outline" onClick={addVariant}>
+            Add variant
+          </Button>
+        </div>
+      </FieldSet>
+
+      <div className="flex items-center gap-4">
+        <Button type="submit" disabled={isPending}>
+          {isPending
+            ? "Saving…"
+            : productId
+              ? "Save changes"
+              : "Create product"}
+        </Button>
+        <p role="status" className="text-sm text-muted-foreground">
+          {!isPending && state.savedAt ? "Saved." : null}
+        </p>
+      </div>
+    </form>
+  );
+}

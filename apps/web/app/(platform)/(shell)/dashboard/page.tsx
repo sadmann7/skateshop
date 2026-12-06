@@ -55,6 +55,12 @@ export default async function DashboardPage() {
                   View store
                 </a>
                 <Link
+                  href={`/dashboard/${store.slug}/products`}
+                  className="text-sm font-medium underline-offset-4 hover:underline"
+                >
+                  Products
+                </Link>
+                <Link
                   href={`/dashboard/${store.slug}/payments`}
                   className="text-sm font-medium underline-offset-4 hover:underline"
                 >
