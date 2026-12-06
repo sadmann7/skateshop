@@ -52,7 +52,13 @@ export const orders = skateshop.table(
     stripeCheckoutSessionId: text().notNull().unique(),
     stripePaymentIntentId: text().unique(),
     shippingAddress: jsonb().$type<ShippingAddress>(),
+    shippingTotal: integer().notNull().default(0),
+    shippingRateName: text(),
+    trackingNumber: text(),
+    refundedAmount: integer().notNull().default(0),
     paidAt: timestamp({ withTimezone: true }),
+    shippedAt: timestamp({ withTimezone: true }),
+    refundedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (table) => [
@@ -62,6 +68,10 @@ export const orders = skateshop.table(
     check(
       "orders_amounts_non_negative",
       sql`${table.subtotal} >= 0 and ${table.applicationFee} >= 0 and ${table.total} >= 0`,
+    ),
+    check(
+      "orders_shipping_refund_non_negative",
+      sql`${table.shippingTotal} >= 0 and ${table.refundedAmount} >= 0`,
     ),
   ],
 );

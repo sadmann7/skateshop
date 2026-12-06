@@ -85,6 +85,32 @@ test("a buyer checks out a cart of several items in one Stripe Checkout Session"
   await expect(cartLink(page)).toHaveAccessibleName("Cart");
 });
 
+test("a buyer pays the store's shipping rate and sees it on the order", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.E2E_STRIPE,
+    "Needs the kickflip store on a Stripe sandbox account that takes cards, with a Standard rate of $5.00.",
+  );
+
+  await addToCart(page, "grip-tape", "Standard");
+  await cartLink(page).click();
+  await expect(page.getByRole("region", { name: "Subtotal" })).toContainText(
+    "Shipping from $5.00 is added at checkout.",
+  );
+  await page.getByRole("button", { name: "Check out" }).click();
+
+  await page.waitForURL(/checkout\.stripe\.com/);
+  await payOnStripe(page);
+
+  await page.waitForURL(/\/checkout\?session_id=/);
+  const summary = page.getByRole("region", { name: "Order summary" });
+  await expect(summary).toContainText("Shipping");
+  await expect(summary).toContainText("Standard");
+  await expect(summary).toContainText("$5.00");
+  await expect(summary).toContainText("$14.99");
+});
+
 test("a buyer who goes back from Stripe, by either back control, can check out again without being blocked by their own hold", async ({
   page,
 }) => {

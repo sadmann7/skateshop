@@ -1,0 +1,73 @@
+"use client";
+
+import { Button } from "@skateshop/ui/components/button";
+import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
+import { Input } from "@skateshop/ui/components/input";
+import { useActionState, useId } from "react";
+
+import { addShippingRateAction, type ShippingRateFormState } from "./actions";
+
+interface ShippingRateFormProps {
+  slug: string;
+  currency: string;
+}
+
+export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
+  const [state, formAction, isPending] = useActionState(
+    addShippingRateAction.bind(null, slug),
+    {} satisfies ShippingRateFormState,
+  );
+  const id = useId();
+  const errors = state.errors ?? {};
+
+  return (
+    <form
+      key={state.savedAt}
+      action={formAction}
+      aria-labelledby={`${id}-title`}
+      className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:p-6"
+    >
+      <h2 id={`${id}-title`} className="font-semibold">
+        Add a rate
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+        <Field data-invalid={errors.name ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+          <Input
+            id={`${id}-name`}
+            name="name"
+            required
+            maxLength={60}
+            placeholder="Standard"
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? `${id}-name-error` : undefined}
+          />
+          <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>
+        </Field>
+        <Field data-invalid={errors.amount ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-amount`}>
+            Price ({currency.toUpperCase()})
+          </FieldLabel>
+          <Input
+            id={`${id}-amount`}
+            name="amount"
+            required
+            inputMode="decimal"
+            placeholder="4.99"
+            aria-invalid={errors.amount ? true : undefined}
+            aria-describedby={errors.amount ? `${id}-amount-error` : undefined}
+          />
+          <FieldError id={`${id}-amount-error`}>{errors.amount}</FieldError>
+        </Field>
+      </div>
+      {errors.form ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.form}
+        </p>
+      ) : null}
+      <Button type="submit" disabled={isPending} className="self-start">
+        Add rate
+      </Button>
+    </form>
+  );
+}

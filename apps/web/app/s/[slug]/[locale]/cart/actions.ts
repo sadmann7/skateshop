@@ -1,6 +1,7 @@
 "use server";
 
 import { getCheckoutStore, reserveOrder } from "@skateshop/db/checkout";
+import { listShippingRates } from "@skateshop/db/shipping";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -151,6 +152,7 @@ export async function checkoutCart(
     unitPrice: variant.price,
     quantity,
   }));
+  const shippingRates = await listShippingRates(db, store.id);
   const stripe = getStripe();
 
   let session;
@@ -162,6 +164,7 @@ export async function checkoutCart(
         country: store.country,
         locale: storefront.locale,
         items,
+        shippingRates,
         successUrl: origin + storefront.href("/checkout"),
         cancelUrl: `${origin}${storefront.href("/cart")}?checkout=canceled`,
         now: new Date(),

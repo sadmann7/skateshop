@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 
+import { listShippingRates } from "@skateshop/db/shipping";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
 import { loadCart, readCart, releaseCartCheckout } from "@/lib/cart-cookie";
+import { getDb } from "@/lib/db";
+import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getStorefront, mapLocalePaths, productPath } from "@/lib/storefront";
 
@@ -49,7 +52,11 @@ export default async function CartPage({
     }
   }
   const t = getTranslator(storefront.locale);
-  const { lines } = await loadCart(storefront);
+  const [{ lines }, shippingRates] = await Promise.all([
+    loadCart(storefront),
+    listShippingRates(getDb(), store.id),
+  ]);
+  const [cheapestRate] = shippingRates;
   const alternates = mapLocalePaths(
     Object.fromEntries(storefront.locales.map((code) => [code, "/cart"])),
     storefront.href,
@@ -90,6 +97,15 @@ export default async function CartPage({
           increase: t("cart.increase"),
           remove: t("cart.remove"),
           subtotal: t("cart.subtotal"),
+          shipping: cheapestRate
+            ? t("cart.shippingFrom", {
+                price: formatPrice(
+                  cheapestRate.amount,
+                  store.currency,
+                  storefront.locale,
+                ),
+              })
+            : t("cart.shippingFree"),
           checkout: t("cart.checkout"),
           secure: t("cart.secure"),
         }}
