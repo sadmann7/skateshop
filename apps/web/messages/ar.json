@@ -5,7 +5,13 @@
     "soldOut": "نفدت الكمية",
     "empty": "لا توجد منتجات بعد.",
     "variants": "الخيارات",
-    "buy": "شراء"
+    "buy": "شراء",
+    "products": "المنتجات",
+    "productCount": "{count, plural, zero {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+    "poweredBy": "مدعوم من {name}",
+    "secureCheckout": "دفع آمن عبر Stripe",
+    "guestCheckout": "اشترِ دون إنشاء حساب",
+    "breadcrumb": "مسار التنقل"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",

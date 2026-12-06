@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
 import { getStoreProduct } from "@skateshop/db/storefront";
+import { ChevronRightIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
+import { ProductPlaceholder } from "@/components/product-placeholder";
+import { StoreFooter } from "@/components/store-footer";
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
 import { getDb } from "@/lib/db";
@@ -81,43 +84,80 @@ export default async function ProductPage(props: ProductPageProps) {
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
   const [firstImage, ...otherImages] = product.images;
+  const alternates = mapLocalePaths(localePaths, storefront.href);
 
   return (
     <>
-      <StoreHeader
-        storefront={storefront}
-        alternates={mapLocalePaths(localePaths, storefront.href)}
-      />
-      <main className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16">
+      <StoreHeader storefront={storefront} alternates={alternates} />
+      <main className="mx-auto grid w-full max-w-7xl items-start gap-10 px-4 pt-6 pb-20 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-16 lg:px-8">
+        <nav
+          aria-label={t("store.breadcrumb")}
+          className="text-sm lg:col-span-2"
+        >
+          <ol className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+            <li>
+              <Link
+                href={storefront.href()}
+                className="transition-colors hover:text-foreground"
+              >
+                {store.name}
+              </Link>
+            </li>
+            <li aria-hidden="true">
+              <ChevronRightIcon className="size-3.5 rtl:rotate-180" />
+            </li>
+            <li>
+              <span aria-current="page" className="text-foreground">
+                {product.name}
+              </span>
+            </li>
+          </ol>
+        </nav>
         <div className="flex flex-col gap-4">
-          <Link
-            href={storefront.href()}
-            className="self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {store.name}
-          </Link>
-          <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance font-stretch-expanded sm:text-6xl">
-            {product.name}
-          </h1>
-          {product.description ? (
-            <p className="max-w-xl text-lg text-pretty text-muted-foreground">
-              {product.description}
-            </p>
+          <div className="@container relative aspect-square overflow-hidden rounded-2xl bg-muted">
+            {firstImage ? (
+              <Image
+                src={firstImage.url}
+                alt={firstImage.alt ?? product.name}
+                fill
+                preload
+                sizes="(min-width: 1280px) 680px, (min-width: 1024px) 55vw, 100vw"
+                className="object-cover"
+              />
+            ) : (
+              <ProductPlaceholder name={product.name} seed={store.slug} />
+            )}
+          </div>
+          {otherImages.length > 0 ? (
+            <div className="grid grid-cols-2 gap-4">
+              {otherImages.map((image) => (
+                <div
+                  key={image.id}
+                  className="relative aspect-square overflow-hidden rounded-2xl bg-muted"
+                >
+                  <Image
+                    src={image.url}
+                    alt={image.alt ?? ""}
+                    fill
+                    sizes="(min-width: 1280px) 330px, (min-width: 1024px) 27vw, 50vw"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
           ) : null}
         </div>
-        {firstImage ? (
-          <div className="relative aspect-square overflow-hidden rounded-xl border bg-muted">
-            <Image
-              src={firstImage.url}
-              alt={firstImage.alt ?? product.name}
-              fill
-              preload
-              sizes="(min-width: 1152px) 704px, (min-width: 1024px) 60vw, 100vw"
-              className="object-cover"
-            />
+        <div className="flex flex-col gap-8 lg:sticky lg:top-24">
+          <div className="flex flex-col gap-4">
+            <h1 className="text-3xl leading-[1.05] font-extrabold tracking-[-0.03em] text-balance font-stretch-expanded sm:text-4xl">
+              {product.name}
+            </h1>
+            {product.description ? (
+              <p className="text-pretty text-muted-foreground">
+                {product.description}
+              </p>
+            ) : null}
           </div>
-        ) : null}
-        <section className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1">
           <BuyForm
             slug={slug}
             locale={localeSegment}
@@ -137,6 +177,8 @@ export default async function ProductPage(props: ProductPageProps) {
               options: t("store.variants"),
               buy: t("store.buy"),
               soldOut: t("store.soldOut"),
+              secureCheckout: t("store.secureCheckout"),
+              guestCheckout: t("store.guestCheckout"),
             }}
             errors={{
               soldOut: t("checkout.soldOut"),
@@ -144,26 +186,9 @@ export default async function ProductPage(props: ProductPageProps) {
               failed: t("checkout.failed"),
             }}
           />
-        </section>
-        {otherImages.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4">
-            {otherImages.map((image) => (
-              <div
-                key={image.id}
-                className="relative aspect-square overflow-hidden rounded-xl border bg-muted"
-              >
-                <Image
-                  src={image.url}
-                  alt={image.alt ?? ""}
-                  fill
-                  sizes="(min-width: 1152px) 344px, (min-width: 1024px) 30vw, 50vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        ) : null}
+        </div>
       </main>
+      <StoreFooter storefront={storefront} alternates={alternates} />
     </>
   );
 }

@@ -5,7 +5,13 @@
     "soldOut": "Agotado",
     "empty": "Todavía no hay productos.",
     "variants": "Opciones",
-    "buy": "Comprar"
+    "buy": "Comprar",
+    "products": "Productos",
+    "productCount": "{count, plural, one {# producto} other {# productos}}",
+    "poweredBy": "Con la tecnología de {name}",
+    "secureCheckout": "Pago seguro con Stripe",
+    "guestCheckout": "Compra sin crear una cuenta",
+    "breadcrumb": "Ruta de navegación"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",

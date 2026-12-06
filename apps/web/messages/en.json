@@ -5,7 +5,13 @@
     "soldOut": "Sold out",
     "empty": "No products yet.",
     "variants": "Options",
-    "buy": "Buy"
+    "buy": "Buy",
+    "products": "Products",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "poweredBy": "Powered by {name}",
+    "secureCheckout": "Secure checkout with Stripe",
+    "guestCheckout": "No account needed to buy",
+    "breadcrumb": "Breadcrumb"
   },
   "checkout": {
     "soldOut": "This just sold out.",

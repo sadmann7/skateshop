@@ -5,6 +5,7 @@ import { CircleCheckIcon, CircleXIcon, ClockIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { StoreFooter } from "@/components/store-footer";
 import { StoreHeader } from "@/components/store-header";
 import { syncCheckoutSession } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
@@ -64,7 +65,7 @@ export default async function CheckoutPage({
   return (
     <>
       <StoreHeader storefront={storefront} alternates={{}} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
         <div className="flex flex-col gap-4">
           <StatusIcon status={status} />
           <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
@@ -118,6 +119,7 @@ export default async function CheckoutPage({
           {t("checkout.backToStore")}
         </Link>
       </main>
+      <StoreFooter storefront={storefront} alternates={{}} />
     </>
   );
 }

@@ -63,7 +63,7 @@ export default async function StoreLayout({
         fontMono.variable,
       )}
     >
-      <body>
+      <body className="flex min-h-svh flex-col">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
