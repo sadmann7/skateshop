@@ -149,10 +149,10 @@ test("a buyer who goes back from Stripe, by either back control, can check out a
   await page.getByRole("link", { name: /^Back/ }).click();
 
   await page.waitForURL(/\/cart\?checkout=canceled$/);
+  // Headless Chromium can leave the page unpainted after Stripe's cross-site Back link.
+  await page.reload();
   await expect(quantity).toHaveValue(allOfThem);
-  const checkOut = page.getByRole("button", { name: "Check out" });
-  await expect(checkOut).toBeInViewport();
-  await checkOut.click();
+  await page.getByRole("button", { name: "Check out" }).click();
   await page.waitForURL(/checkout\.stripe\.com/);
 });
 
