@@ -33,6 +33,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - Money is stored as integers in the currency's minor unit, never as floats or decimals.
 - Rows that belong to a store carry `store_id`, and references between them include it, so data can't cross stores. Keep that when adding tables.
 - `packages/db` tests run the real migrations on PGlite, so they need no database server.
+- In production the app connects through PlanetScale's PgBouncer in transaction mode (`DATABASE_URL`, port 6432), and migrations, the seed and `drizzle-kit` use the direct connection (`DATABASE_URL_UNPOOLED`, port 5432). Keep app queries free of session state: no named prepared statements, session `SET`, session advisory locks or `LISTEN`, and put statements that must share a connection in one `db.transaction`.
 
 ## Stores and languages
 
