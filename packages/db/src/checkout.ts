@@ -13,6 +13,7 @@ import type { Database } from "./index.ts";
 import {
   orderItems,
   orders,
+  productImages,
   products,
   productTranslations,
   type ShippingAddress,
@@ -35,21 +36,25 @@ export async function getCheckoutStore(db: Database, storeId: string) {
   return store;
 }
 
-/** Loads a variant of an active product in a store, named in a locale or the store's default locale. */
-export async function getCheckoutVariant(
+/** Loads the variants of active products in a store that checkout can sell, named in a locale or the store's default locale. */
+export async function listCheckoutVariants(
   db: Database,
   store: { id: string; defaultLocale: string },
   locale: string,
-  variantId: string,
+  variantIds: string[],
 ) {
+  if (variantIds.length === 0) return [];
+
   const rows = await db
     .select({
       id: variants.id,
       name: variants.name,
       price: variants.price,
       inventory: variants.inventory,
+      productId: variants.productId,
       locale: productTranslations.locale,
       productName: productTranslations.name,
+      productSlug: productTranslations.slug,
     })
     .from(variants)
     .innerJoin(products, eq(products.id, variants.productId))
@@ -59,26 +64,57 @@ export async function getCheckoutVariant(
     )
     .where(
       and(
-        eq(variants.id, variantId),
+        inArray(variants.id, variantIds),
         eq(variants.storeId, store.id),
         eq(products.status, "active"),
         inArray(productTranslations.locale, [locale, store.defaultLocale]),
       ),
     );
 
-  const row =
-    rows.find((candidate) => candidate.locale === locale) ??
-    rows.find((candidate) => candidate.locale === store.defaultLocale);
-  if (!row) return undefined;
+  const productIds = [...new Set(rows.map((row) => row.productId))];
+  const images =
+    productIds.length === 0
+      ? []
+      : await db
+          .select({
+            productId: productImages.productId,
+            url: productImages.url,
+            alt: productImages.alt,
+          })
+          .from(productImages)
+          .where(
+            and(
+              inArray(productImages.productId, productIds),
+              eq(productImages.storeId, store.id),
+            ),
+          )
+          .orderBy(asc(productImages.position), asc(productImages.createdAt));
 
-  return {
-    id: row.id,
-    productName: row.productName,
-    variantName: row.name,
-    price: row.price,
-    inventory: row.inventory,
-  };
+  return variantIds.flatMap((variantId) => {
+    const matches = rows.filter((row) => row.id === variantId);
+    const row =
+      matches.find((candidate) => candidate.locale === locale) ??
+      matches.find((candidate) => candidate.locale === store.defaultLocale);
+    if (!row) return [];
+
+    return [
+      {
+        id: row.id,
+        productName: row.productName,
+        productSlug: row.productSlug,
+        variantName: row.name,
+        price: row.price,
+        inventory: row.inventory,
+        image:
+          images.find((image) => image.productId === row.productId) ?? null,
+      },
+    ];
+  });
 }
+
+export type CheckoutVariant = Awaited<
+  ReturnType<typeof listCheckoutVariants>
+>[number];
 
 export interface CheckoutItem {
   variantId: string;
@@ -108,7 +144,11 @@ export async function reserveOrder(
 
   return db
     .transaction(async (tx) => {
-      for (const item of order.items) {
+      // Locking variants in one order keeps concurrent checkouts from deadlocking.
+      const byVariant = [...order.items].sort((a, b) =>
+        a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0,
+      );
+      for (const item of byVariant) {
         const held = await tx
           .update(variants)
           .set({ inventory: sql`${variants.inventory} - ${item.quantity}` })
@@ -165,6 +205,8 @@ export async function markOrderPaid(
     total: number;
     stripePaymentIntentId: string | null;
     shippingAddress: ShippingAddress | null;
+    shippingTotal: number;
+    shippingRateName: string | null;
   },
 ) {
   const updated = await db
@@ -175,6 +217,8 @@ export async function markOrderPaid(
       total: payment.total,
       stripePaymentIntentId: payment.stripePaymentIntentId,
       shippingAddress: payment.shippingAddress,
+      shippingTotal: payment.shippingTotal,
+      shippingRateName: payment.shippingRateName,
       paidAt: new Date(),
     })
     .where(
@@ -185,6 +229,32 @@ export async function markOrderPaid(
     )
     .returning({ id: orders.id });
   return updated.length > 0;
+}
+
+async function restockOrder(
+  tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
+  order: { id: string; storeId: string },
+) {
+  const items = await tx
+    .select({
+      variantId: orderItems.variantId,
+      quantity: orderItems.quantity,
+    })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, order.id))
+    .orderBy(asc(orderItems.variantId));
+  for (const item of items) {
+    if (!item.variantId) continue;
+    await tx
+      .update(variants)
+      .set({ inventory: sql`${variants.inventory} + ${item.quantity}` })
+      .where(
+        and(
+          eq(variants.id, item.variantId),
+          eq(variants.storeId, order.storeId),
+        ),
+      );
+  }
 }
 
 /** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. */
@@ -206,27 +276,117 @@ export async function cancelOrder(
       .returning({ id: orders.id, storeId: orders.storeId });
     if (!order) return false;
 
-    const items = await tx
-      .select({
-        variantId: orderItems.variantId,
-        quantity: orderItems.quantity,
-      })
-      .from(orderItems)
-      .where(eq(orderItems.orderId, order.id));
-    for (const item of items) {
-      if (!item.variantId) continue;
-      await tx
-        .update(variants)
-        .set({ inventory: sql`${variants.inventory} + ${item.quantity}` })
-        .where(
-          and(
-            eq(variants.id, item.variantId),
-            eq(variants.storeId, order.storeId),
-          ),
-        );
-    }
+    await restockOrder(tx, order);
     return true;
   });
+}
+
+/** Marks a store's paid order shipped, or updates the tracking number of one already shipped. */
+export async function markOrderShipped(
+  db: Database,
+  storeId: string,
+  orderId: string,
+  trackingNumber: string | null,
+) {
+  const updated = await db
+    .update(orders)
+    .set({
+      status: "fulfilled",
+      trackingNumber,
+      shippedAt: sql`coalesce(${orders.shippedAt}, now())`,
+    })
+    .where(
+      and(
+        eq(orders.id, orderId),
+        eq(orders.storeId, storeId),
+        inArray(orders.status, ["paid", "fulfilled"]),
+      ),
+    )
+    .returning({ id: orders.id });
+  return updated.length > 0;
+}
+
+export type RefundSyncResult = "missing" | "ignored" | "partial" | "refunded";
+
+/** Records what Stripe has refunded on an order's charge, and on a full refund marks it refunded once and puts back the stock it hasn't shipped. */
+export async function syncOrderRefund(
+  db: Database,
+  stripeAccountId: string,
+  charge: {
+    paymentIntentId: string;
+    amount: number;
+    amountRefunded: number;
+    isFullyRefunded: boolean;
+  },
+): Promise<RefundSyncResult> {
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .select({
+        id: orders.id,
+        storeId: orders.storeId,
+        status: orders.status,
+        total: orders.total,
+      })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.stripeAccountId, stripeAccountId),
+          eq(orders.stripePaymentIntentId, charge.paymentIntentId),
+        ),
+      )
+      .for("update");
+    if (!order) return "missing";
+    if (order.status === "refunded") return "refunded";
+    if (!["paid", "fulfilled"].includes(order.status)) return "ignored";
+
+    // The charge can be in another currency than the order, so the refund is kept as a share of the order total.
+    const refundedAmount = charge.isFullyRefunded
+      ? order.total
+      : charge.amount > 0
+        ? Math.min(
+            order.total,
+            Math.round((order.total * charge.amountRefunded) / charge.amount),
+          )
+        : 0;
+
+    if (!charge.isFullyRefunded) {
+      await tx
+        .update(orders)
+        .set({ refundedAmount })
+        .where(eq(orders.id, order.id));
+      return "partial";
+    }
+
+    await tx
+      .update(orders)
+      .set({ status: "refunded", refundedAmount, refundedAt: new Date() })
+      .where(eq(orders.id, order.id));
+    if (order.status === "paid") await restockOrder(tx, order);
+    return "refunded";
+  });
+}
+
+/** Lists the stock a store's still-pending order holds, by variant. */
+export async function listPendingHold(
+  db: Database,
+  storeId: string,
+  checkout: { orderId: string; sessionId: string },
+) {
+  return db
+    .select({
+      variantId: orderItems.variantId,
+      quantity: orderItems.quantity,
+    })
+    .from(orderItems)
+    .innerJoin(orders, eq(orders.id, orderItems.orderId))
+    .where(
+      and(
+        eq(orders.id, checkout.orderId),
+        eq(orders.storeId, storeId),
+        eq(orders.stripeCheckoutSessionId, checkout.sessionId),
+        eq(orders.status, "pending"),
+      ),
+    );
 }
 
 /** Loads a store's order by its checkout session, with its items. */
@@ -243,6 +403,9 @@ export async function getOrderBySession(
       email: true,
       currency: true,
       total: true,
+      shippingTotal: true,
+      shippingRateName: true,
+      trackingNumber: true,
     },
     where: and(
       eq(orders.storeId, storeId),

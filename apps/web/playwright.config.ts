@@ -24,6 +24,7 @@ export default defineConfig({
   use: {
     baseURL: baseUrl,
     trace: "retain-on-failure",
+    actionTimeout: 15_000,
   },
   projects: [
     {

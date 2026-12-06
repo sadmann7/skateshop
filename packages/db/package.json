@@ -11,6 +11,7 @@
     "./orders": "./src/orders.ts",
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",
+    "./shipping": "./src/shipping.ts",
     "./storefront": "./src/storefront.ts",
     "./users": "./src/users.ts"
   },

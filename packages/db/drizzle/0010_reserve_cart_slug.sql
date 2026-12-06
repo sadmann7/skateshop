@@ -1,0 +1,3 @@
+ALTER TABLE "skateshop"."product_translations" DROP CONSTRAINT "product_translations_slug_format";--> statement-breakpoint
+UPDATE "skateshop"."product_translations" SET "slug" = 'cart-' || left("product_id"::text, 8) WHERE "slug" = 'cart';--> statement-breakpoint
+ALTER TABLE "skateshop"."product_translations" ADD CONSTRAINT "product_translations_slug_format" CHECK ("skateshop"."product_translations"."slug" ~ '^[^/?#%[:space:]]+$' and "skateshop"."product_translations"."slug" not in ('.', '..', 'checkout', 'cart'));
