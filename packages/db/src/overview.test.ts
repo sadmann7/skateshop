@@ -164,4 +164,25 @@ describe("getStoreOverview", () => {
     assert.equal(afterRefunds.dailySales.at(-1)?.total, 5998);
     assert.equal(afterRefunds.salesPrev30d, 0);
   });
+
+  test("falls back to saved translations when defaultLocale has none", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(kickflip);
+
+    const overview = await getStoreOverview(db, {
+      id: kickflip.id,
+      defaultLocale: "de",
+      locales: ["de", "en", "es"],
+    });
+
+    assert.ok(overview.lowStockVariants.length > 0);
+    assert.ok(
+      overview.lowStockVariants.every(
+        (variant) => variant.productName !== "Untitled product",
+      ),
+    );
+    assert.ok(
+      overview.missingTranslations.some((item) => item.missingLocale === "de"),
+    );
+  });
 });

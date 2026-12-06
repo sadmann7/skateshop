@@ -83,7 +83,11 @@ export async function seedConnectedDemoStores() {
       stripe,
       checkoutStore.country,
     );
-    await claimStripeAccount(db, store.id, stripeAccountId);
+    await claimStripeAccount(
+      db,
+      { ...checkoutStore, id: store.id },
+      stripeAccountId,
+    );
     await setCanAcceptPayments(db, stripeAccountId, true);
 
     const classicDeck = await getStoreProduct(db, store, "en", "classic-deck");

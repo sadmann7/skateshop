@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, text } from "drizzle-orm/pg-core";
+import { boolean, check, index, text, timestamp } from "drizzle-orm/pg-core";
 
 import { id, timestamps } from "./columns.ts";
 import { skateshop } from "./pg-schema.ts";
@@ -53,6 +53,7 @@ export const stores = skateshop.table(
     currency: text().notNull().default("usd"),
     stripeAccountId: text().unique(),
     canAcceptPayments: boolean().notNull().default(false),
+    archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (table) => [

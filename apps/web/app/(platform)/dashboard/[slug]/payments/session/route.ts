@@ -40,13 +40,13 @@ export async function POST(
       }),
       {
         idempotencyKey: closedAccountId
-          ? `store-account-${store.id}-after-${closedAccountId}`
-          : `store-account-${store.id}`,
+          ? `store-account-${store.id}-${store.country}-${store.currency}-after-${closedAccountId}`
+          : `store-account-${store.id}-${store.country}-${store.currency}`,
       },
     );
     accountId = await claimStripeAccount(
       getDb(),
-      store.id,
+      store,
       account.id,
       closedAccountId,
     );

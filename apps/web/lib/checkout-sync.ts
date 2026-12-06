@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 
 import {
   cancelOrder,
+  listPendingCheckouts,
   markOrderPaid,
   syncOrderRefund,
 } from "@skateshop/db/checkout";
@@ -57,6 +58,28 @@ export async function cancelCheckoutSession(
   sessionId: string,
 ) {
   return cancelOrder(getDb(), stripeAccountId, sessionId);
+}
+
+export async function expireStoreCheckouts(storeId: string) {
+  const checkouts = await listPendingCheckouts(getDb(), storeId);
+
+  for (let index = 0; index < checkouts.length; index += 10) {
+    await Promise.all(
+      checkouts
+        .slice(index, index + 10)
+        .map(async ({ stripeAccountId, sessionId }) => {
+          const result = await releaseCheckoutSession(
+            stripeAccountId,
+            sessionId,
+          );
+          if (result === "open") {
+            console.error(
+              `Checkout ${sessionId} is still open after its store was archived`,
+            );
+          }
+        }),
+    );
+  }
 }
 
 export type ReleaseResult = "released" | "completed" | "open" | null;
