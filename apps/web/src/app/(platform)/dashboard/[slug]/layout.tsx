@@ -149,7 +149,9 @@ export default function StoreDashboardLayout({
           fallback={
             <>
               <Skeleton className="h-11 rounded-[10px]" />
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col gap-0.5">
+                <Skeleton className="h-8" />
+                <Skeleton className="h-8" />
                 <Skeleton className="h-8" />
                 <Skeleton className="h-8" />
                 <Skeleton className="h-8" />
@@ -162,7 +164,14 @@ export default function StoreDashboardLayout({
         </Suspense>
       }
       account={
-        <Suspense fallback={<Skeleton className="h-4 w-28" />}>
+        <Suspense
+          fallback={
+            <>
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-4 w-36" />
+            </>
+          }
+        >
           <AccountDetails />
         </Suspense>
       }
