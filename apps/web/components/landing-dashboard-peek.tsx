@@ -134,7 +134,7 @@ export function LandingDashboardPeek({ rootDomain }: { rootDomain: string }) {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
                 {stats.map((stat) => (
                   <div
                     key={stat.label}
