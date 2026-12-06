@@ -105,7 +105,7 @@ export default async function Page() {
             </p>
             <div className="flex flex-wrap gap-3">
               <Show when="signed-out">
-                <Button size="lg" render={<Link href="/sign-up" />}>
+                <Button size="lg" render={<Link href="/sign-in" />}>
                   Open a store
                 </Button>
               </Show>

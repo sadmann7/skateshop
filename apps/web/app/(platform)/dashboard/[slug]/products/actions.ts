@@ -65,7 +65,7 @@ export async function saveProductAction(
   const result = await saveProduct(getDb(), store.id, productId, product);
   if (result.error) return { errors: saveErrors[result.error] };
 
-  revalidatePath(`/dashboard/${slug}/products`, "layout");
+  revalidatePath(`/dashboard/${slug}`, "layout");
   if (!productId) redirect(`/dashboard/${slug}/products/${result.productId}`);
   return { savedAt: Date.now(), variants: result.variants };
 }
@@ -79,7 +79,7 @@ export async function setProductArchivedAction(
   if (!isProductId(productId)) return;
 
   await setProductArchived(getDb(), store.id, productId, isArchived);
-  revalidatePath(`/dashboard/${slug}/products`, "layout");
+  revalidatePath(`/dashboard/${slug}`, "layout");
 }
 
 export async function setProductImageAltAction(

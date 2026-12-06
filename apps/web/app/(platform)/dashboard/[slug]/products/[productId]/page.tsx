@@ -50,9 +50,9 @@ export default async function EditProductPage({
           />
           Products
         </Link>
-        <h2 className="text-xl font-bold tracking-tight font-stretch-semi-expanded">
+        <h1 className="text-2xl leading-[1.875rem] font-semibold tracking-[-0.025em]">
           {product.name || "Untitled product"}
-        </h2>
+        </h1>
       </div>
       {isArchived && (
         <div className="flex max-w-2xl flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed p-4">
@@ -108,7 +108,7 @@ export default async function EditProductPage({
       {!isArchived && (
         <div className="flex max-w-2xl flex-col items-start gap-3 border-t pt-6">
           <div className="flex flex-col gap-1">
-            <h3 className="font-medium">Archive product</h3>
+            <h2 className="font-medium">Archive product</h2>
             <p className="text-sm text-muted-foreground">
               The store stops showing it. Past orders keep their details, and
               you can restore it later.

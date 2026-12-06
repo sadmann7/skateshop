@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { requireOwnerStore } from "@/lib/owner-store";
 
+import { PageHeader } from "../page-header";
 import { PaymentsPanelLoader } from "./payments-panel-loader";
 
 export const metadata: Metadata = { title: "Payments" };
@@ -15,12 +16,11 @@ export default async function PaymentsPage({
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 
   return (
-    <main className="flex flex-col gap-6">
-      <p className="text-muted-foreground">
-        {store.canAcceptPayments
-          ? "Your store can take payments. Payouts go to your Stripe account."
-          : "Set up a Stripe account so your store can take payments. Stripe asks for your business and bank details."}
-      </p>
+    <main className="flex flex-col gap-6 md:gap-8">
+      <PageHeader
+        title="Payments"
+        description={`${store.name} sells through its own Stripe account. Money goes to you; skateshop never holds it.`}
+      />
       {publishableKey ? (
         <PaymentsPanelLoader
           slug={store.slug}
