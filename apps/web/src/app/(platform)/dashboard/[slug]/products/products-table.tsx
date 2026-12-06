@@ -60,11 +60,12 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
           cell: ({ row }) => (
             <Link
               href={`/dashboard/${slug}/products/${row.original.id}`}
-              className="block max-w-80 truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+              className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
             >
               {row.original.name ?? "Untitled product"}
             </Link>
           ),
+          size: 280,
           meta: { label: "Product", placeholder: "Search products..." },
           enableHiding: false,
         }),
@@ -77,6 +78,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
               {statusLabels[cell.getValue()]}
             </Badge>
           ),
+          size: 120,
           meta: {
             label: "Status",
             options: productStatuses.map((status) => ({
@@ -98,6 +100,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
               )}
             </span>
           ),
+          size: 160,
           meta: { label: "Price" },
         }),
         columnHelper.accessor("inventory", {
@@ -112,6 +115,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
               {cell.getValue()}
             </span>
           ),
+          size: 100,
           meta: { label: "Stock" },
         }),
         columnHelper.accessor("updatedAt", {
@@ -121,6 +125,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
               <OrderDate date={cell.getValue()} now={now} />
             </span>
           ),
+          size: 160,
           meta: { label: "Updated" },
         }),
       ]),

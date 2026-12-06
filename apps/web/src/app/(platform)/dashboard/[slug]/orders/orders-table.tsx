@@ -61,44 +61,14 @@ function OrdersTableContent({ slug, result }: OrdersTableProps) {
               {formatOrderNumber(row.original.id)}
             </Link>
           ),
+          size: 120,
           meta: { label: "Order" },
           enableHiding: false,
-        }),
-        columnHelper.accessor((row) => row.paidAt ?? row.createdAt, {
-          id: "date",
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
-          cell: ({ cell }) => (
-            <span className="text-muted-foreground">
-              <OrderDate date={cell.getValue()} now={now} />
-            </span>
-          ),
-          meta: { label: "Date" },
-        }),
-        columnHelper.accessor("email", {
-          id: "buyer",
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
-          cell: ({ cell }) => (
-            <span
-              className={cn(
-                "block max-w-64 truncate",
-                !cell.getValue() && "text-muted-foreground",
-              )}
-            >
-              {cell.getValue() ?? "No email"}
-            </span>
-          ),
-          meta: { label: "Buyer" },
-        }),
-        columnHelper.accessor("itemCount", {
-          id: "items",
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
-          cell: ({ cell }) =>
-            cell.getValue() === 1 ? "1 item" : `${cell.getValue()} items`,
-          meta: { label: "Items" },
         }),
         columnHelper.accessor("status", {
           header: ({ column }) => <DataTableColumnHeader column={column} />,
           cell: ({ cell }) => <OrderStatusPill status={cell.getValue()} />,
+          size: 120,
           meta: {
             label: "Status",
             options: orderStatuses.map((status) => ({
@@ -115,7 +85,44 @@ function OrdersTableContent({ slug, result }: OrdersTableProps) {
               {formatPrice(row.original.total, row.original.currency, "en")}
             </span>
           ),
+          size: 110,
           meta: { label: "Total" },
+        }),
+
+        columnHelper.accessor((row) => row.paidAt ?? row.createdAt, {
+          id: "date",
+          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          cell: ({ cell }) => (
+            <span className="text-muted-foreground">
+              <OrderDate date={cell.getValue()} now={now} />
+            </span>
+          ),
+          size: 150,
+          meta: { label: "Date" },
+        }),
+        columnHelper.accessor("email", {
+          id: "buyer",
+          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          cell: ({ cell }) => (
+            <span
+              className={cn(
+                "block truncate",
+                !cell.getValue() && "text-muted-foreground",
+              )}
+            >
+              {cell.getValue() ?? "No email"}
+            </span>
+          ),
+          size: 240,
+          meta: { label: "Buyer" },
+        }),
+        columnHelper.accessor("itemCount", {
+          id: "items",
+          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          cell: ({ cell }) =>
+            cell.getValue() === 1 ? "1 item" : `${cell.getValue()} items`,
+          size: 100,
+          meta: { label: "Items" },
         }),
       ]),
     [slug, counts, now],

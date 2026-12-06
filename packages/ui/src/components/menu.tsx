@@ -88,7 +88,7 @@ function MenuCheckboxItem({
       {...props}
     >
       {children}
-      <MenuPrimitive.MenuItemIndicator className="absolute end-2 flex size-4 items-center justify-center">
+      <MenuPrimitive.MenuItemIndicator className="absolute inset-e-2 flex size-4 items-center justify-center">
         <CheckIcon aria-hidden="true" className="size-4" />
       </MenuPrimitive.MenuItemIndicator>
     </MenuPrimitive.MenuCheckboxItem>

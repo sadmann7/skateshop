@@ -168,10 +168,10 @@ function CalendarDay({
       className={cn(
         "group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center outline-none select-none",
         "[&:first-child[data-selected]>span]:rounded-s-(--cell-radius) [&:last-child[data-selected]>span]:rounded-e-(--cell-radius)",
-        "data-today:rounded-(--cell-radius) data-today:bg-muted data-today:text-foreground data-today:data-[selected]:rounded-none",
-        "data-range-start:isolate data-range-start:z-0 data-range-start:rounded-s-(--cell-radius) data-range-start:bg-muted data-range-start:after:absolute data-range-start:after:inset-y-0 data-range-start:after:end-0 data-range-start:after:w-4 data-range-start:after:bg-muted",
+        "data-today:rounded-(--cell-radius) data-today:bg-muted data-today:text-foreground data-today:data-selected:rounded-none",
+        "data-range-start:isolate data-range-start:z-0 data-range-start:rounded-s-(--cell-radius) data-range-start:bg-muted data-range-start:after:absolute data-range-start:after:inset-y-0 data-range-start:after:inset-e-0 data-range-start:after:w-4 data-range-start:after:bg-muted",
         "data-range-middle:rounded-none",
-        "data-range-end:isolate data-range-end:z-0 data-range-end:rounded-e-(--cell-radius) data-range-end:bg-muted data-range-end:after:absolute data-range-end:after:inset-y-0 data-range-end:after:start-0 data-range-end:after:w-4 data-range-end:after:bg-muted",
+        "data-range-end:isolate data-range-end:z-0 data-range-end:rounded-e-(--cell-radius) data-range-end:bg-muted data-range-end:after:absolute data-range-end:after:inset-y-0 data-range-end:after:inset-s-0 data-range-end:after:w-4 data-range-end:after:bg-muted",
         "data-outside:text-muted-foreground",
         "data-unavailable:line-through data-disabled:text-muted-foreground data-disabled:opacity-50",
         className,

@@ -269,7 +269,7 @@ function FacetedContent({
       sideOffset={6}
       collisionPadding={8}
       className={cn(
-        "z-50 flex w-50 origin-(--transform-origin) flex-col overflow-hidden rounded-[10px] border border-border bg-popover p-0.5 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0_/_0.08)] transition-[opacity,scale] duration-100 outline-none [--list-height:var(--available-height)] data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:transition-none dark:shadow-[0_8px_24px_rgb(0_0_0_/_0.35)]",
+        "z-50 flex w-50 origin-(--transform-origin) flex-col overflow-hidden rounded-[10px] border border-border bg-popover p-0.5 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] transition-[opacity,scale] duration-100 outline-none [--list-height:var(--available-height)] data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:transition-none dark:shadow-[0_8px_24px_rgb(0_0_0/0.35)]",
         className,
       )}
       {...props}
