@@ -263,6 +263,42 @@ describe("store appearance", () => {
     assert.equal(cleared?.coverImage, null);
     assert.equal(cleared?.coverImageKey, null);
   });
+
+  test("refuses branding writes on an archived store", async () => {
+    await ensureUser(db, "user_archived_brand");
+    const [store] = await db
+      .insert(stores)
+      .values({
+        slug: "archived-brand",
+        name: "Archived Brand",
+        ownerId: "user_archived_brand",
+      })
+      .returning({ id: stores.id });
+    assert.ok(store);
+    assert.equal(await archiveStore(db, store.id, "user_archived_brand"), true);
+
+    assert.equal(
+      await updateStoreAppearance(db, store.id, {
+        accentColor: "#E11D48",
+        coverHeadline: null,
+        coverTagline: null,
+      }),
+      false,
+    );
+    assert.equal(
+      await setStoreLogo(db, store.id, { key: "logo-key", url: "https://x" }),
+      null,
+    );
+    assert.equal(
+      await setStoreCoverImage(db, store.id, {
+        key: "cover-key",
+        url: "https://x",
+      }),
+      null,
+    );
+    assert.equal(await removeStoreLogo(db, store.id), null);
+    assert.equal(await removeStoreCoverImage(db, store.id), null);
+  });
 });
 
 describe("getStoreSidebarCounts", () => {

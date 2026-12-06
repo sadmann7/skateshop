@@ -196,7 +196,7 @@ export async function updateStoreAppearance(
       coverHeadline: appearance.coverHeadline,
       coverTagline: appearance.coverTagline,
     })
-    .where(eq(stores.id, storeId))
+    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
     .returning({ id: stores.id });
   return Boolean(updated);
 }
@@ -211,14 +211,14 @@ export async function setStoreLogo(
     const [existing] = await tx
       .select({ logoKey: stores.logoKey })
       .from(stores)
-      .where(eq(stores.id, storeId))
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
       .for("update");
     if (!existing) return null;
 
     await tx
       .update(stores)
       .set({ logo: image.url, logoKey: image.key })
-      .where(eq(stores.id, storeId));
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
     return { previousKey: existing.logoKey };
   });
 }
@@ -229,14 +229,14 @@ export async function removeStoreLogo(db: Database, storeId: string) {
     const [existing] = await tx
       .select({ logoKey: stores.logoKey })
       .from(stores)
-      .where(eq(stores.id, storeId))
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
       .for("update");
     if (!existing) return null;
 
     await tx
       .update(stores)
       .set({ logo: null, logoKey: null })
-      .where(eq(stores.id, storeId));
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
     return existing.logoKey;
   });
 }
@@ -251,14 +251,14 @@ export async function setStoreCoverImage(
     const [existing] = await tx
       .select({ coverImageKey: stores.coverImageKey })
       .from(stores)
-      .where(eq(stores.id, storeId))
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
       .for("update");
     if (!existing) return null;
 
     await tx
       .update(stores)
       .set({ coverImage: image.url, coverImageKey: image.key })
-      .where(eq(stores.id, storeId));
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
     return { previousKey: existing.coverImageKey };
   });
 }
@@ -269,14 +269,14 @@ export async function removeStoreCoverImage(db: Database, storeId: string) {
     const [existing] = await tx
       .select({ coverImageKey: stores.coverImageKey })
       .from(stores)
-      .where(eq(stores.id, storeId))
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
       .for("update");
     if (!existing) return null;
 
     await tx
       .update(stores)
       .set({ coverImage: null, coverImageKey: null })
-      .where(eq(stores.id, storeId));
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
     return existing.coverImageKey;
   });
 }
