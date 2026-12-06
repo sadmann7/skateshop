@@ -1,5 +1,6 @@
 import {
   type CheckoutVariant,
+  getOrderBySession,
   listCheckoutVariants,
   listPendingHold,
 } from "@skateshop/db/checkout";
@@ -14,6 +15,7 @@ import {
   parseCart,
   serializeCart,
 } from "@/lib/cart";
+import { releaseCheckoutSession } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
 
 const cartMaxAgeSeconds = 60 * 60 * 24 * 30;
@@ -26,7 +28,7 @@ export async function readCart(storeId: string) {
 export async function writeCart(storeId: string, cart: Cart) {
   const cookieStore = await cookies();
   const name = getCartCookieName(storeId);
-  if (cart.lines.length === 0 && !cart.checkoutSessionId) {
+  if (cart.lines.length === 0 && !cart.checkout) {
     cookieStore.delete(name);
     return;
   }
@@ -51,8 +53,8 @@ export async function listCartVariants(
   const db = getDb();
   const [variants, hold] = await Promise.all([
     listCheckoutVariants(db, storefront.store, storefront.locale, variantIds),
-    cart.checkoutSessionId
-      ? listPendingHold(db, storefront.store.id, cart.checkoutSessionId)
+    cart.checkout
+      ? listPendingHold(db, storefront.store.id, cart.checkout)
       : [],
   ]);
   return variants.map((variant) => {
@@ -82,4 +84,24 @@ export async function loadCart(storefront: Storefront) {
     return variant ? [{ variant, quantity: line.quantity }] : [];
   });
   return { cart, lines };
+}
+
+export type CartCheckoutRelease =
+  | { status: "none" | "released" | "open" | "failed" }
+  | { status: "completed"; sessionId: string };
+
+export async function releaseCartCheckout(
+  storeId: string,
+  cart: Cart,
+): Promise<CartCheckoutRelease> {
+  if (!cart.checkout) return { status: "none" };
+  const { sessionId, orderId } = cart.checkout;
+  const order = await getOrderBySession(getDb(), storeId, sessionId);
+  if (order?.id !== orderId) return { status: "none" };
+  if (order.status === "canceled") return { status: "released" };
+  if (order.status !== "pending") return { status: "completed", sessionId };
+
+  const result = await releaseCheckoutSession(order.stripeAccountId, sessionId);
+  if (result === "completed") return { status: "completed", sessionId };
+  return { status: result ?? "failed" };
 }

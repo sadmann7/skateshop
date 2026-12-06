@@ -1,7 +1,8 @@
+import type Stripe from "stripe";
+
 import { cancelOrder, markOrderPaid } from "@skateshop/db/checkout";
 
 import {
-  type CheckoutOutcome,
   getCheckoutOutcome,
   getPaymentIntentId,
   getShippingAddress,
@@ -19,6 +20,13 @@ export async function syncCheckoutSession(
     {},
     { stripeAccount: stripeAccountId },
   );
+  return settleCheckoutSession(stripeAccountId, session);
+}
+
+async function settleCheckoutSession(
+  stripeAccountId: string,
+  session: Stripe.Checkout.Session,
+) {
   const outcome = getCheckoutOutcome(session);
 
   if (outcome === "paid") {
@@ -42,18 +50,35 @@ export async function cancelCheckoutSession(
   return cancelOrder(getDb(), stripeAccountId, sessionId);
 }
 
+export type ReleaseResult = "released" | "completed" | "open" | null;
+
 export async function releaseCheckoutSession(
   stripeAccountId: string,
   sessionId: string,
-) {
-  await getStripe()
-    .checkout.sessions.expire(sessionId, {}, { stripeAccount: stripeAccountId })
+): Promise<ReleaseResult> {
+  const stripe = getStripe();
+  const stripeAccount = { stripeAccount: stripeAccountId };
+  await stripe.checkout.sessions
+    .expire(sessionId, {}, stripeAccount)
     .catch(() => null);
-  return syncCheckoutSession(stripeAccountId, sessionId).catch(
-    (error: unknown): CheckoutOutcome | null => {
-      if (isGoneStripeError(error)) return "canceled";
+
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe.checkout.sessions.retrieve(
+      sessionId,
+      {},
+      stripeAccount,
+    );
+  } catch (error) {
+    if (!isGoneStripeError(error)) {
       console.error("Could not settle an earlier checkout session", error);
       return null;
-    },
-  );
+    }
+    await cancelOrder(getDb(), stripeAccountId, sessionId);
+    return "released";
+  }
+
+  await settleCheckoutSession(stripeAccountId, session);
+  if (session.status === "open") return "open";
+  return session.status === "complete" ? "completed" : "released";
 }

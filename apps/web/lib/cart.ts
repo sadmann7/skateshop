@@ -8,12 +8,17 @@ export interface CartLine {
   quantity: number;
 }
 
-export interface Cart {
-  lines: CartLine[];
-  checkoutSessionId: string | null;
+export interface CartCheckout {
+  sessionId: string;
+  orderId: string;
 }
 
-export const emptyCart: Cart = { lines: [], checkoutSessionId: null };
+export interface Cart {
+  lines: CartLine[];
+  checkout: CartCheckout | null;
+}
+
+export const emptyCart: Cart = { lines: [], checkout: null };
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,6 +26,7 @@ const uuidPattern =
 const cookieSchema = z.object({
   l: z.array(z.tuple([z.string(), z.number()])).max(maxCartLines * 2),
   s: z.string().startsWith("cs_").max(255).optional(),
+  o: z.string().regex(uuidPattern).optional(),
 });
 
 export function isVariantId(value: string) {
@@ -54,13 +60,22 @@ export function parseCart(value: string | undefined): Cart {
       lines = addCartLine(lines, variantId.toLowerCase(), quantity);
     }
   }
-  return { lines, checkoutSessionId: parsed.data.s ?? null };
+  const { s: sessionId, o: orderId } = parsed.data;
+  return {
+    lines,
+    checkout:
+      sessionId && orderId
+        ? { sessionId, orderId: orderId.toLowerCase() }
+        : null,
+  };
 }
 
 export function serializeCart(cart: Cart) {
   return JSON.stringify({
     l: cart.lines.map((line) => [line.variantId, line.quantity]),
-    ...(cart.checkoutSessionId ? { s: cart.checkoutSessionId } : {}),
+    ...(cart.checkout
+      ? { s: cart.checkout.sessionId, o: cart.checkout.orderId }
+      : {}),
   });
 }
 

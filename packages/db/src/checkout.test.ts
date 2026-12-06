@@ -308,14 +308,24 @@ describe("listPendingHold", () => {
     const variant = (await storeVariants(kickflip.id)).at(-1);
     assert.ok(variant);
     await reserve(kickflip.id, "cs_held", [item(variant.id, 2)]);
+    const order = await getOrderBySession(db, kickflip.id, "cs_held");
+    assert.ok(order);
+    const checkout = { orderId: order.id, sessionId: "cs_held" };
 
-    assert.deepEqual(await listPendingHold(db, kickflip.id, "cs_held"), [
+    assert.deepEqual(await listPendingHold(db, kickflip.id, checkout), [
       { variantId: variant.id, quantity: 2 },
     ]);
-    assert.deepEqual(await listPendingHold(db, rayo.id, "cs_held"), []);
+    assert.deepEqual(await listPendingHold(db, rayo.id, checkout), []);
+    assert.deepEqual(
+      await listPendingHold(db, kickflip.id, {
+        orderId: randomUUID(),
+        sessionId: "cs_held",
+      }),
+      [],
+    );
 
     await markOrderPaid(db, "acct_kickflip", payment("cs_held"));
-    assert.deepEqual(await listPendingHold(db, kickflip.id, "cs_held"), []);
+    assert.deepEqual(await listPendingHold(db, kickflip.id, checkout), []);
   });
 });
 

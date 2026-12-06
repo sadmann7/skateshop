@@ -27,7 +27,10 @@ describe("parseCart", () => {
         { variantId: deck, quantity: 2 },
         { variantId: wheels, quantity: 1 },
       ],
-      checkoutSessionId: "cs_test_123",
+      checkout: {
+        sessionId: "cs_test_123",
+        orderId: "2d0a5e3f-4b5c-4d6e-8f7a-9b0c1d2e3f4a",
+      },
     };
     assert.deepEqual(parseCart(serializeCart(cart)), cart);
   });
@@ -43,6 +46,13 @@ describe("parseCart", () => {
     ]) {
       assert.deepEqual(parseCart(value), emptyCart, String(value));
     }
+  });
+
+  test("keeps a checkout only with both its session and order", () => {
+    const sessionOnly = JSON.stringify({ l: [], s: "cs_test_123" });
+    assert.equal(parseCart(sessionOnly).checkout, null);
+    const badOrder = JSON.stringify({ l: [], s: "cs_test_123", o: "1" });
+    assert.deepEqual(parseCart(badOrder), emptyCart);
   });
 
   test("drops lines that aren't variant IDs and merges repeats", () => {

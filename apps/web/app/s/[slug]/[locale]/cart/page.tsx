@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 
-import { getCheckoutStore } from "@skateshop/db/checkout";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
-import { loadCart, readCart } from "@/lib/cart-cookie";
-import { releaseCheckoutSession } from "@/lib/checkout-sync";
-import { getDb } from "@/lib/db";
+import { loadCart, readCart, releaseCartCheckout } from "@/lib/cart-cookie";
 import { getTranslator } from "@/lib/i18n";
 import { getStorefront, mapLocalePaths, productPath } from "@/lib/storefront";
 
@@ -27,19 +24,6 @@ export async function generateMetadata({
   return { title: t("cart.title"), robots: { index: false } };
 }
 
-async function releaseCanceledCheckout(storeId: string) {
-  const { checkoutSessionId } = await readCart(storeId);
-  if (!checkoutSessionId) return null;
-  const store = await getCheckoutStore(getDb(), storeId);
-  if (!store?.stripeAccountId) return null;
-
-  const outcome = await releaseCheckoutSession(
-    store.stripeAccountId,
-    checkoutSessionId,
-  );
-  return outcome === "paid" ? checkoutSessionId : null;
-}
-
 export default async function CartPage({
   params,
   searchParams,
@@ -54,10 +38,13 @@ export default async function CartPage({
 
   const { store } = storefront;
   if (checkout === "canceled") {
-    const paidSessionId = await releaseCanceledCheckout(store.id);
-    if (paidSessionId) {
+    const release = await releaseCartCheckout(
+      store.id,
+      await readCart(store.id),
+    );
+    if (release.status === "completed") {
       redirect(
-        `${storefront.href("/checkout")}?session_id=${encodeURIComponent(paidSessionId)}`,
+        `${storefront.href("/checkout")}?session_id=${encodeURIComponent(release.sessionId)}`,
       );
     }
   }

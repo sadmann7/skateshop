@@ -17,10 +17,10 @@ import {
   listCartVariants,
   loadCart,
   readCart,
+  releaseCartCheckout,
   writeCart,
 } from "@/lib/cart-cookie";
 import { getCheckoutSessionParams } from "@/lib/checkout";
-import { releaseCheckoutSession } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
 import { getStorefront } from "@/lib/storefront";
 import { getStripe } from "@/lib/stripe";
@@ -125,16 +125,15 @@ export async function checkoutCart(
   }
   const stripeAccount = store.stripeAccountId;
 
-  const earlierSession = (await readCart(store.id)).checkoutSessionId;
-  if (earlierSession) {
-    const outcome = await releaseCheckoutSession(stripeAccount, earlierSession);
-    if (outcome === "paid") {
-      await writeCart(store.id, emptyCart);
-      redirect(
-        `${storefront.href("/checkout")}?session_id=${encodeURIComponent(earlierSession)}`,
-      );
-    }
-    if (outcome !== "canceled") return { error: "failed" };
+  const release = await releaseCartCheckout(store.id, await readCart(store.id));
+  if (release.status === "completed") {
+    await writeCart(store.id, emptyCart);
+    redirect(
+      `${storefront.href("/checkout")}?session_id=${encodeURIComponent(release.sessionId)}`,
+    );
+  }
+  if (release.status === "open" || release.status === "failed") {
+    return { error: "failed" };
   }
 
   const { cart, lines } = await loadCart(storefront);
@@ -193,7 +192,10 @@ export async function checkoutCart(
     return { error: isReserved ? "failed" : "soldOut" };
   }
 
-  await writeCart(store.id, { ...cart, checkoutSessionId: session.id });
+  await writeCart(store.id, {
+    ...cart,
+    checkout: { sessionId: session.id, orderId },
+  });
   redirect(session.url);
 }
 
@@ -207,6 +209,6 @@ export async function clearCheckedOutCart(
   const { store } = resolved.storefront;
 
   const cart = await readCart(store.id);
-  if (cart.checkoutSessionId !== sessionId) return;
+  if (cart.checkout?.sessionId !== sessionId) return;
   await writeCart(store.id, emptyCart);
 }

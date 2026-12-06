@@ -274,7 +274,7 @@ export async function cancelOrder(
 export async function listPendingHold(
   db: Database,
   storeId: string,
-  sessionId: string,
+  checkout: { orderId: string; sessionId: string },
 ) {
   return db
     .select({
@@ -285,8 +285,9 @@ export async function listPendingHold(
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(
       and(
+        eq(orders.id, checkout.orderId),
         eq(orders.storeId, storeId),
-        eq(orders.stripeCheckoutSessionId, sessionId),
+        eq(orders.stripeCheckoutSessionId, checkout.sessionId),
         eq(orders.status, "pending"),
       ),
     );
