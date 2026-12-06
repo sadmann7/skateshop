@@ -1,5 +1,5 @@
 {
-  "id": "b028b007-9c33-4ae2-96cd-b14bb606f704",
+  "id": "50aaeab3-a6c8-49a8-925a-4dac7e03bce0",
   "prevId": "c0c48181-f6c4-4430-b3a5-e81f00a3eb11",
   "version": "7",
   "dialect": "postgresql",
@@ -517,7 +517,7 @@
       "checkConstraints": {
         "product_translations_slug_format": {
           "name": "product_translations_slug_format",
-          "value": "\"skateshop\".\"product_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$' and \"skateshop\".\"product_translations\".\"slug\" not in ('.', '..', 'checkout')"
+          "value": "\"skateshop\".\"product_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$' and \"skateshop\".\"product_translations\".\"slug\" not in ('.', '..', 'checkout', 'cart')"
         }
       },
       "isRLSEnabled": false
@@ -828,48 +828,6 @@
           "notNull": true,
           "default": false
         },
-        "logo": {
-          "name": "logo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "logo_key": {
-          "name": "logo_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "accent_color": {
-          "name": "accent_color",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cover_image": {
-          "name": "cover_image",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cover_image_key": {
-          "name": "cover_image_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cover_headline": {
-          "name": "cover_headline",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cover_tagline": {
-          "name": "cover_tagline",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -944,10 +902,6 @@
         "stores_currency_format": {
           "name": "stores_currency_format",
           "value": "\"skateshop\".\"stores\".\"currency\" ~ '^[a-z]{3}$'"
-        },
-        "stores_accent_color_format": {
-          "name": "stores_accent_color_format",
-          "value": "\"skateshop\".\"stores\".\"accent_color\" ~ '^#[0-9A-F]{6}$'"
         }
       },
       "isRLSEnabled": false

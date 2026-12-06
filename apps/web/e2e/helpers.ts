@@ -3,14 +3,19 @@ import type { Page } from "@playwright/test";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
 import {
   getCheckoutStore,
-  getCheckoutVariant,
   getOrderBySession,
+  listCheckoutVariants,
 } from "@skateshop/db/checkout";
 import {
   claimStripeAccount,
   setCanAcceptPayments,
 } from "@skateshop/db/dashboard";
 import { placeholderOwnerId, seed } from "@skateshop/db/seed";
+import {
+  addShippingRate,
+  listShippingRates,
+  removeShippingRate,
+} from "@skateshop/db/shipping";
 import { getStoreBySlug, getStoreProduct } from "@skateshop/db/storefront";
 import { Stripe } from "stripe";
 
@@ -78,7 +83,11 @@ export async function seedConnectedDemoStores() {
       stripe,
       checkoutStore.country,
     );
-    await claimStripeAccount(db, store.id, stripeAccountId);
+    await claimStripeAccount(
+      db,
+      { ...checkoutStore, id: store.id },
+      stripeAccountId,
+    );
     await setCanAcceptPayments(db, stripeAccountId, true);
 
     const classicDeck = await getStoreProduct(db, store, "en", "classic-deck");
@@ -95,17 +104,34 @@ export async function seedConnectedDemoStores() {
   }
 }
 
+export async function setShippingRates(
+  slug: string,
+  rates: { name: string; amount: number }[],
+) {
+  const db = createE2eDb();
+  try {
+    const store = await getStoreBySlug(db, slug);
+    if (!store) throw new Error(`Store ${slug} not found.`);
+    for (const rate of await listShippingRates(db, store.id)) {
+      await removeShippingRate(db, store.id, rate.id);
+    }
+    for (const rate of rates) await addShippingRate(db, store.id, rate);
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function getVariantInventory(
   store: { id: string; defaultLocale: string },
   variantId: string,
 ) {
   const db = createE2eDb();
   try {
-    const variant = await getCheckoutVariant(
+    const [variant] = await listCheckoutVariants(
       db,
       store,
       store.defaultLocale,
-      variantId,
+      [variantId],
     );
     if (!variant) throw new Error(`Variant ${variantId} not found.`);
     return variant.inventory;

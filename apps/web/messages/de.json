@@ -11,8 +11,6 @@
     "soldOut": "Ausverkauft",
     "empty": "Noch keine Produkte.",
     "variants": "Optionen",
-    "buy": "Kaufen",
-    "stripeNote": "Sicherer Checkout über Stripe. Kein Konto nötig.",
     "runsOn": "Läuft auf skateshop"
   },
   "checkout": {
@@ -34,6 +32,41 @@
     "canceled": {
       "title": "Dieser Bezahlvorgang ist abgelaufen",
       "body": "Es wurde nichts berechnet. Die Artikel sind wieder verfügbar, falls du es noch einmal versuchen möchtest."
+    },
+    "shipping": "Versand",
+    "shipped": {
+      "title": "Deine Bestellung ist unterwegs",
+      "body": "Der Shop hat deine Bestellung verschickt.",
+      "bodyWithTracking": "Der Shop hat deine Bestellung verschickt. Sendungsnummer: {tracking}."
+    },
+    "refunded": {
+      "title": "Diese Bestellung wurde erstattet",
+      "body": "Der Shop hat deine Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deinem Kontoauszug erscheint."
     }
+  },
+  "cart": {
+    "label": "Warenkorb",
+    "add": "In den Warenkorb",
+    "added": "Zum Warenkorb hinzugefügt.",
+    "view": "Warenkorb ansehen",
+    "title": "Dein Warenkorb",
+    "empty": "Dein Warenkorb ist leer.",
+    "keepShopping": "Weiter einkaufen",
+    "quantity": "Menge",
+    "decrease": "Menge verringern",
+    "increase": "Menge erhöhen",
+    "remove": "Entfernen",
+    "onlyLeft": "Nur noch {count} da",
+    "soldOut": "Ausverkauft",
+    "subtotal": "Zwischensumme",
+    "checkout": "Zur Kasse",
+    "secure": "Sicher bezahlen mit Stripe. Kein Konto nötig.",
+    "limit": "Dein Warenkorb enthält schon den ganzen Bestand.",
+    "full": "Dein Warenkorb ist voll. Bezahle oder entferne zuerst etwas.",
+    "changed": "Etwas in deinem Warenkorb ist gerade ausverkauft. Prüfe die Mengen und versuch es noch einmal.",
+    "emptyError": "Dein Warenkorb ist leer.",
+    "shippingFrom": "Versand ab {price} kommt an der Kasse dazu.",
+    "shippingFree": "Der Versand ist kostenlos.",
+    "shippingFreeOption": "An der Kasse ist kostenloser Versand möglich."
   }
 }

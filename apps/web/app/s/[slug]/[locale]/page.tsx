@@ -4,7 +4,7 @@ import { listStoreProducts } from "@skateshop/db/storefront";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
@@ -47,7 +47,7 @@ export default async function StorePage({ params }: StorePageProps) {
   const { slug, locale } = await params;
   const storefront = await getStorefront(slug, locale);
   if (!storefront) notFound();
-  if (storefront.isDefaultLocalePrefixed) permanentRedirect(storefront.href());
+  if (storefront.isDefaultLocalePrefixed) redirect(storefront.href());
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);

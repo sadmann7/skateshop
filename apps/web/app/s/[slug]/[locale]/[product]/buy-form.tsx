@@ -6,9 +6,12 @@ import {
   RadioGroupItem,
 } from "@skateshop/ui/components/radio-group";
 import { cn } from "@skateshop/ui/lib/utils";
+import Link from "next/link";
 import * as React from "react";
 
-import { buyVariant } from "./actions";
+import { useCartCount } from "@/components/cart-provider";
+
+import { addToCart, type AddToCartState } from "../cart/actions";
 
 interface BuyFormVariant {
   id: string;
@@ -21,29 +24,33 @@ interface BuyFormVariant {
 interface BuyFormProps {
   slug: string;
   locale: string;
-  product: string;
+  cartHref: string;
   variants: BuyFormVariant[];
   canAcceptPayments: boolean;
-  labels: {
-    options: string;
-    buy: string;
-    soldOut: string;
-    inStock: string;
-    stripeNote: string;
-  };
-  errors: Record<"soldOut" | "unavailable" | "failed", string>;
+  labels: Record<
+    "options" | "addToCart" | "soldOut" | "added" | "viewCart" | "inStock",
+    string
+  >;
+  errors: Record<Extract<AddToCartState, { error: unknown }>["error"], string>;
 }
 
 export function BuyForm({
   slug,
   locale,
-  product,
+  cartHref,
   variants,
   canAcceptPayments,
   labels,
   errors,
 }: BuyFormProps) {
-  const [state, formAction, isPending] = React.useActionState(buyVariant, null);
+  const { addPendingCount } = useCartCount();
+  const [state, formAction, isPending] = React.useActionState(
+    (previous: AddToCartState | null, formData: FormData) => {
+      addPendingCount(1);
+      return addToCart(previous, formData);
+    },
+    null,
+  );
   const labelId = React.useId();
   const firstAvailable = variants.find((variant) => !variant.isSoldOut);
   const [variantId, setVariantId] = React.useState(
@@ -63,7 +70,6 @@ export function BuyForm({
     <form action={formAction} className="flex flex-col gap-5">
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="locale" value={locale} />
-      <input type="hidden" name="product" value={product} />
 
       {selected ? (
         <p className="text-xl sm:text-[22px]">
@@ -140,7 +146,7 @@ export function BuyForm({
             }}
             className="h-11 w-full gap-1.5 rounded-[10px] px-5 text-[15px] font-semibold hover:opacity-90 sm:h-12"
           >
-            <span>{labels.buy}</span>
+            <span>{labels.addToCart}</span>
             {selected ? (
               <>
                 <span aria-hidden="true">·</span>
@@ -150,14 +156,24 @@ export function BuyForm({
               </>
             ) : null}
           </Button>
-          <p className="text-center text-xs text-muted-foreground sm:text-[13px]">
-            {labels.stripeNote}
-          </p>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">{errors.unavailable}</p>
       )}
-      {state ? (
+      <p role="status" className="text-sm empty:-mt-4">
+        {state && "status" in state ? (
+          <>
+            {labels.added}{" "}
+            <Link
+              href={cartHref}
+              className="font-medium underline underline-offset-4"
+            >
+              {labels.viewCart}
+            </Link>
+          </>
+        ) : null}
+      </p>
+      {state && "error" in state ? (
         <p role="alert" className="text-sm text-destructive">
           {errors[state.error]}
         </p>

@@ -1,10 +1,13 @@
 import { cn } from "@skateshop/ui/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import type { Locale } from "@/lib/locales";
 import type { Storefront } from "@/lib/storefront";
 
+import { CartLink } from "@/components/cart-provider";
+import { getCartCount } from "@/lib/cart-cookie";
 import { getLanguageName } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getStoreBrandInitial } from "@/lib/store-branding";
@@ -51,7 +54,7 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
           </span>
         </Link>
         {Object.keys(alternates).length > 1 ? (
-          <nav aria-label={t("store.language")}>
+          <nav aria-label={t("store.language")} className="ms-auto">
             <ul className="flex items-center gap-3 text-sm">
               {storefront.locales.map((locale) => {
                 const href = alternates[locale];
@@ -80,7 +83,31 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
             </ul>
           </nav>
         ) : null}
+        <Suspense
+          fallback={
+            <CartLink
+              href={storefront.href("/cart")}
+              label={t("cart.label")}
+              count={0}
+            />
+          }
+        >
+          <StoreCartLink storefront={storefront} label={t("cart.label")} />
+        </Suspense>
       </div>
     </header>
+  );
+}
+
+async function StoreCartLink({
+  storefront,
+  label,
+}: {
+  storefront: Storefront;
+  label: string;
+}) {
+  const count = await getCartCount(storefront.store.id);
+  return (
+    <CartLink href={storefront.href("/cart")} label={label} count={count} />
   );
 }

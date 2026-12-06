@@ -6,6 +6,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
+import { CartProvider } from "@/components/cart-provider";
 import { StoreFooter } from "@/components/store-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
@@ -70,10 +71,12 @@ export default async function StoreLayout({
     >
       <body style={themeStyle}>
         <ThemeProvider>
-          <div className="flex min-h-dvh flex-col">
-            <div className="flex flex-1 flex-col">{children}</div>
-            <StoreFooter storefront={storefront} />
-          </div>
+          <CartProvider>
+            <div className="flex min-h-dvh flex-col">
+              <div className="flex flex-1 flex-col">{children}</div>
+              <StoreFooter storefront={storefront} />
+            </div>
+          </CartProvider>
         </ThemeProvider>
         <SpeedInsights />
       </body>

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -18,7 +18,7 @@ const imageColumns = {
   height: true,
 } as const;
 
-/** Loads the public fields of a store by its slug. */
+/** Loads the public fields of an active store by its slug. */
 export async function getStoreBySlug(db: Database, slug: string) {
   return db.query.stores.findFirst({
     columns: {
@@ -36,11 +36,11 @@ export async function getStoreBySlug(db: Database, slug: string) {
       coverHeadline: true,
       coverTagline: true,
     },
-    where: eq(stores.slug, slug),
+    where: and(eq(stores.slug, slug), isNull(stores.archivedAt)),
   });
 }
 
-/** Lists the name and description of the stores with these slugs, in the order given. */
+/** Lists the name and description of the active stores with these slugs, in the order given. */
 export async function listStoresBySlugs(db: Database, slugs: string[]) {
   if (slugs.length === 0) return [];
 
@@ -52,7 +52,7 @@ export async function listStoresBySlugs(db: Database, slugs: string[]) {
       description: stores.description,
     })
     .from(stores)
-    .where(inArray(stores.slug, slugs));
+    .where(and(inArray(stores.slug, slugs), isNull(stores.archivedAt)));
   return rows.sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug));
 }
 
@@ -67,11 +67,12 @@ function pickTranslation<T extends { locale: string }>(
 ) {
   return (
     translations.find((translation) => translation.locale === locale) ??
-    translations.find((translation) => translation.locale === defaultLocale)
+    translations.find((translation) => translation.locale === defaultLocale) ??
+    translations[0]
   );
 }
 
-/** Lists a store's active products in a locale, falling back to the store's default locale. */
+/** Lists a store's active products in a locale, falling back to the store's default locale or any saved translation. */
 export async function listStoreProducts(
   db: Database,
   store: StorefrontStore,
@@ -83,10 +84,7 @@ export async function listStoreProducts(
     with: {
       translations: {
         columns: { locale: true, name: true, slug: true },
-        where: inArray(productTranslations.locale, [
-          locale,
-          store.defaultLocale,
-        ]),
+        orderBy: [asc(productTranslations.locale)],
       },
       variants: { columns: { price: true, inventory: true } },
       images: { columns: imageColumns, orderBy: imageOrder, limit: 1 },
@@ -144,10 +142,10 @@ export async function getStoreProduct(
       and(
         eq(productTranslations.storeId, store.id),
         eq(productTranslations.slug, slug),
-        inArray(productTranslations.locale, [locale, store.defaultLocale]),
         eq(products.status, "active"),
       ),
-    );
+    )
+    .orderBy(asc(productTranslations.locale));
   const match = pickTranslation(matches, locale, store.defaultLocale);
   if (!match) return undefined;
 
@@ -157,6 +155,7 @@ export async function getStoreProduct(
     with: {
       translations: {
         columns: { locale: true, name: true, description: true, slug: true },
+        orderBy: [asc(productTranslations.locale)],
       },
       variants: {
         columns: { id: true, name: true, price: true, inventory: true },

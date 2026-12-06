@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, jsonb, text } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  jsonb,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 import { id, timestamps } from "./columns.ts";
 import { skateshop } from "./pg-schema.ts";
@@ -60,6 +67,7 @@ export const stores = skateshop.table(
     coverImageKey: text(),
     coverHeadline: jsonb().$type<Record<string, string>>(),
     coverTagline: jsonb().$type<Record<string, string>>(),
+    archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (table) => [
