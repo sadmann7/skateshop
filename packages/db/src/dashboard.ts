@@ -11,6 +11,7 @@ const ownerStoreColumns = {
   name: stores.name,
   country: stores.country,
   currency: stores.currency,
+  defaultLocale: stores.defaultLocale,
   stripeAccountId: stores.stripeAccountId,
   canAcceptPayments: stores.canAcceptPayments,
 };

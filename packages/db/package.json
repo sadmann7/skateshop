@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./catalog": "./src/catalog.ts",
     "./checkout": "./src/checkout.ts",
     "./dashboard": "./src/dashboard.ts",
     "./schema": "./src/schema/index.ts",
