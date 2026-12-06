@@ -384,7 +384,7 @@ function ImageAltField({
   const [lastSavedAlt, setLastSavedAlt] = useState(savedAlt);
   if (savedAlt !== lastSavedAlt) {
     setLastSavedAlt(savedAlt);
-    setAlt(savedAlt);
+    if (alt.trim() === savedAlt) setAlt(savedAlt);
   }
 
   function save() {
