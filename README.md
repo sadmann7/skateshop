@@ -24,13 +24,13 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
    pnpm install
    ```
 
-2. Copy `.env.example` to `apps/web/.env.local` and add your Clerk keys. Without a Clerk account, `pnpm dlx clerk@latest init --accountless` in `apps/web` writes temporary development keys. If you use `clerk env pull`, copy its `CLERK_PUBLISHABLE_KEY` into `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, which is the name Next.js reads.
+2. Copy `apps/web/.env.example` to `apps/web/.env.local` and add your Clerk keys. Without a Clerk account, `pnpm dlx clerk@latest init --accountless` in `apps/web` writes temporary development keys. If you use `clerk env pull`, copy its `CLERK_PUBLISHABLE_KEY` into `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, which is the name Next.js reads.
 
    ```bash
-   cp .env.example apps/web/.env.local
+   cp apps/web/.env.example apps/web/.env.local
    ```
 
-3. Start Postgres in Docker, then create the tables and the demo stores. The `DATABASE_URL` in `.env.example` already points at it. To use another Postgres database, change `DATABASE_URL` and skip `pnpm db:up`.
+3. Start Postgres in Docker, then create the tables and the demo stores. The `DATABASE_URL` in `apps/web/.env.example` already points at it. To use another Postgres database, change `DATABASE_URL` and skip `pnpm db:up`.
 
    ```bash
    pnpm db:up
