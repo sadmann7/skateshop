@@ -92,6 +92,13 @@
       "when": 1796570617930,
       "tag": "0012_archive_stores",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796572482106,
+      "tag": "0013_store_branding",
+      "breakpoints": true
     }
   ]
 }

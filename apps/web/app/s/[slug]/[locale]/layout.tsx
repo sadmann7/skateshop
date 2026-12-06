@@ -7,10 +7,12 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { CartProvider } from "@/components/cart-provider";
+import { StoreFooter } from "@/components/store-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
+import { getStoreThemeStyle } from "@/lib/store-branding";
 import { getStorefront } from "@/lib/storefront";
 import {
   getDeploymentHostnames,
@@ -54,6 +56,8 @@ export default async function StoreLayout({
   const storefront = await getStorefront(slug, locale);
   if (!storefront) notFound();
 
+  const themeStyle = getStoreThemeStyle(storefront.store.accentColor);
+
   return (
     <html
       lang={storefront.locale}
@@ -65,9 +69,14 @@ export default async function StoreLayout({
         fontMono.variable,
       )}
     >
-      <body>
+      <body style={themeStyle}>
         <ThemeProvider>
-          <CartProvider>{children}</CartProvider>
+          <CartProvider>
+            <div className="flex min-h-dvh flex-col">
+              <div className="flex flex-1 flex-col">{children}</div>
+              <StoreFooter storefront={storefront} />
+            </div>
+          </CartProvider>
         </ThemeProvider>
         <SpeedInsights />
       </body>

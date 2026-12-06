@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+  cleanLocalizedTextMap,
+  getStoreCoverText,
+  getStoreThemeStyle,
+  minAccentContrast,
+  normalizeHexColor,
+  resolveAccentContrast,
+  storeAccentPresets,
+} from "./store-branding.ts";
+
+describe("normalizeHexColor", () => {
+  test("normalizes 3-digit and 6-digit hex inputs to uppercase", () => {
+    assert.equal(normalizeHexColor("ffc800"), "#FFC800");
+    assert.equal(normalizeHexColor(" #1d4ed8 "), "#1D4ED8");
+    assert.equal(normalizeHexColor("#0a0"), "#00AA00");
+  });
+
+  test("rejects malformed hex strings", () => {
+    for (const input of ["", "#", "#12", "#12345", "#GGGGGG", "yellow"]) {
+      assert.equal(normalizeHexColor(input), null);
+    }
+  });
+});
+
+describe("resolveAccentContrast", () => {
+  test("every preset meets WCAG AA contrast", () => {
+    for (const preset of storeAccentPresets) {
+      const result = resolveAccentContrast(preset.hex);
+      assert.ok(result, `Expected ${preset.hex} to parse.`);
+      assert.equal(
+        result.isAccessible,
+        true,
+        `Expected ${preset.hex} to pass AA (${result.ratio}:1).`,
+      );
+      assert.ok(result.ratio >= minAccentContrast);
+    }
+  });
+
+  test("picks dark ink for yellow and light ink for blue and red", () => {
+    assert.equal(resolveAccentContrast("#FFC800")?.foreground, "#0A0A0A");
+    assert.equal(resolveAccentContrast("#1D4ED8")?.foreground, "#FFFFFF");
+    assert.equal(resolveAccentContrast("#E11D48")?.foreground, "#FFFFFF");
+    assert.equal(resolveAccentContrast("#0A0A0A")?.foreground, "#FFFFFF");
+  });
+
+  test("refuses a mid-tone color that fails 4.5:1 on both inks and suggests a nearby accessible color", () => {
+    const result = resolveAccentContrast("#787878");
+    assert.ok(result);
+    assert.equal(result.isAccessible, false);
+    assert.ok(result.ratio < minAccentContrast);
+    assert.ok(result.suggestion);
+
+    const suggested = resolveAccentContrast(result.suggestion);
+    assert.ok(suggested);
+    assert.equal(suggested.isAccessible, true);
+
+    const boundary = resolveAccentContrast("#006EFF");
+    assert.ok(boundary);
+    assert.equal(boundary.isAccessible, false);
+    assert.ok(boundary.ratio < minAccentContrast);
+  });
+});
+
+describe("getStoreThemeStyle", () => {
+  test("falls back to the theme primary tokens when no accessible accent is set", () => {
+    assert.deepEqual(getStoreThemeStyle(null), {
+      "--store-accent": "var(--primary)",
+      "--store-accent-foreground": "var(--primary-foreground)",
+    });
+    assert.deepEqual(getStoreThemeStyle("#787878"), {
+      "--store-accent": "var(--primary)",
+      "--store-accent-foreground": "var(--primary-foreground)",
+    });
+  });
+
+  test("returns the accent and chosen ink for an accessible color", () => {
+    assert.deepEqual(getStoreThemeStyle("#FFC800"), {
+      "--store-accent": "#FFC800",
+      "--store-accent-foreground": "#0A0A0A",
+    });
+  });
+});
+
+describe("getStoreCoverText", () => {
+  test("picks the requested locale, then default locale, then store name and description", () => {
+    const store = {
+      name: "Rayo Skate",
+      description: "Default description.",
+      defaultLocale: "ar",
+      coverHeadline: { ar: "ألواح صُنعت لدبي.", en: "Boards built for Dubai." },
+      coverTagline: { ar: "تُشحن من دبي." },
+    };
+
+    assert.deepEqual(getStoreCoverText(store, "ar"), {
+      headline: "ألواح صُنعت لدبي.",
+      tagline: "تُشحن من دبي.",
+    });
+    assert.deepEqual(getStoreCoverText(store, "en"), {
+      headline: "Boards built for Dubai.",
+      tagline: "تُشحن من دبي.",
+    });
+    assert.deepEqual(
+      getStoreCoverText(
+        {
+          name: "Plain Shop",
+          description: "Boards and trucks.",
+          defaultLocale: "en",
+        },
+        "en",
+      ),
+      {
+        headline: "Plain Shop",
+        tagline: "Boards and trucks.",
+      },
+    );
+  });
+});
+
+describe("cleanLocalizedTextMap", () => {
+  test("drops blank and disallowed locales and trims values", () => {
+    assert.deepEqual(
+      cleanLocalizedTextMap(
+        { en: "  Hello world  ", es: "   ", fr: "Bonjour" },
+        ["en", "es"],
+        80,
+      ),
+      { en: "Hello world" },
+    );
+    assert.equal(cleanLocalizedTextMap({ en: "   " }, ["en"], 80), null);
+  });
+});

@@ -1,10 +1,17 @@
 {
   "store": {
     "language": "Language",
+    "catalogTitle": "Everything in the shop",
+    "productCountOne": "{count} product",
+    "productCountMany": "{count} products",
     "from": "From {price}",
+    "fromLabel": "From",
+    "lowStock": "{count} left",
+    "inStock": "{count} in stock",
     "soldOut": "Sold out",
     "empty": "No products yet.",
-    "variants": "Options"
+    "variants": "Options",
+    "runsOn": "Runs on skateshop"
   },
   "checkout": {
     "soldOut": "This just sold out.",

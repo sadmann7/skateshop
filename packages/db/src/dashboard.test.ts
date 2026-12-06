@@ -12,7 +12,12 @@ import {
   listMissingStoreTranslations,
   listOwnerStores,
   maxStoresPerOwner,
+  removeStoreCoverImage,
+  removeStoreLogo,
   setCanAcceptPayments,
+  setStoreCoverImage,
+  setStoreLogo,
+  updateStoreAppearance,
   updateStoreSettings,
 } from "./dashboard.ts";
 import {
@@ -193,6 +198,106 @@ describe("createStore", () => {
     });
     assert.deepEqual(result, { error: "store-limit" });
     assert.equal(await countOwnerStores(db, ownerId), maxStoresPerOwner);
+  });
+});
+
+describe("store appearance", () => {
+  test("updates accent color and cover text", async () => {
+    const store = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(store);
+
+    assert.equal(
+      await updateStoreAppearance(db, store.id, {
+        accentColor: "#E11D48",
+        coverHeadline: { en: "Wax, rails, repeat." },
+        coverTagline: { en: "Pressed in Ohio." },
+      }),
+      true,
+    );
+
+    const updated = await getOwnerStore(db, "user_test", "kickflip");
+    assert.equal(updated?.accentColor, "#E11D48");
+    assert.deepEqual(updated?.coverHeadline, { en: "Wax, rails, repeat." });
+    assert.deepEqual(updated?.coverTagline, { en: "Pressed in Ohio." });
+  });
+
+  test("replaces and removes logo and cover images while returning previous keys", async () => {
+    const store = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(store);
+
+    assert.deepEqual(
+      await setStoreLogo(db, store.id, {
+        key: "logo-1",
+        url: "https://app.ufs.sh/f/logo-1",
+      }),
+      { previousKey: null },
+    );
+    assert.deepEqual(
+      await setStoreLogo(db, store.id, {
+        key: "logo-2",
+        url: "https://app.ufs.sh/f/logo-2",
+      }),
+      { previousKey: "logo-1" },
+    );
+    assert.equal(await removeStoreLogo(db, store.id), "logo-2");
+
+    assert.deepEqual(
+      await setStoreCoverImage(db, store.id, {
+        key: "cover-1",
+        url: "https://app.ufs.sh/f/cover-1",
+      }),
+      { previousKey: null },
+    );
+    assert.deepEqual(
+      await setStoreCoverImage(db, store.id, {
+        key: "cover-2",
+        url: "https://app.ufs.sh/f/cover-2",
+      }),
+      { previousKey: "cover-1" },
+    );
+    assert.equal(await removeStoreCoverImage(db, store.id), "cover-2");
+
+    const cleared = await getOwnerStore(db, "user_test", "kickflip");
+    assert.equal(cleared?.logo, null);
+    assert.equal(cleared?.logoKey, null);
+    assert.equal(cleared?.coverImage, null);
+    assert.equal(cleared?.coverImageKey, null);
+  });
+
+  test("refuses branding writes on an archived store", async () => {
+    await ensureUser(db, "user_archived_brand");
+    const [store] = await db
+      .insert(stores)
+      .values({
+        slug: "archived-brand",
+        name: "Archived Brand",
+        ownerId: "user_archived_brand",
+      })
+      .returning({ id: stores.id });
+    assert.ok(store);
+    assert.equal(await archiveStore(db, store.id, "user_archived_brand"), true);
+
+    assert.equal(
+      await updateStoreAppearance(db, store.id, {
+        accentColor: "#E11D48",
+        coverHeadline: null,
+        coverTagline: null,
+      }),
+      false,
+    );
+    assert.equal(
+      await setStoreLogo(db, store.id, { key: "logo-key", url: "https://x" }),
+      null,
+    );
+    assert.equal(
+      await setStoreCoverImage(db, store.id, {
+        key: "cover-key",
+        url: "https://x",
+      }),
+      null,
+    );
+    assert.equal(await removeStoreLogo(db, store.id), null);
+    assert.equal(await removeStoreCoverImage(db, store.id), null);
   });
 });
 

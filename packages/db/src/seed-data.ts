@@ -71,11 +71,21 @@ export const demoStores: SeedStore[] = [
   {
     slug: "kickflip",
     name: "Kickflip Supply",
-    description: "Decks, wheels and hardware for street skating.",
+    description:
+      "Decks, wheels and hardware for street skating. Ships from Columbus, Ohio.",
     defaultLocale: "en",
     locales: ["en", "es"],
     country: "us",
     currency: "usd",
+    accentColor: "#FFC800",
+    coverHeadline: {
+      en: "Decks pressed for street.",
+      es: "Tablas prensadas para la calle.",
+    },
+    coverTagline: {
+      en: "Decks, wheels and hardware for street skating. Ships from Columbus, Ohio.",
+      es: "Tablas, ruedas y hardware para patinar en la calle.",
+    },
     products: [
       {
         images: [
@@ -417,11 +427,20 @@ export const demoStores: SeedStore[] = [
   {
     slug: "rayo",
     name: "Rayo Skate",
-    description: "متجر سكيت صغير في دبي.",
+    description: "تُشحن من دبي إلى كل الإمارات.",
     defaultLocale: "ar",
     locales: ["ar", "en"],
     country: "ae",
     currency: "aed",
+    accentColor: "#1D4ED8",
+    coverHeadline: {
+      ar: "ألواح صُنعت لدبي.",
+      en: "Boards built for Dubai.",
+    },
+    coverTagline: {
+      ar: "تُشحن من دبي إلى كل الإمارات.",
+      en: "Ships from Dubai across the UAE.",
+    },
     products: [
       {
         images: [

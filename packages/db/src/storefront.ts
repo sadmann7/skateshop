@@ -30,6 +30,11 @@ export async function getStoreBySlug(db: Database, slug: string) {
       locales: true,
       currency: true,
       canAcceptPayments: true,
+      logo: true,
+      accentColor: true,
+      coverImage: true,
+      coverHeadline: true,
+      coverTagline: true,
     },
     where: and(eq(stores.slug, slug), isNull(stores.archivedAt)),
   });
@@ -97,13 +102,21 @@ export async function listStoreProducts(
       );
       if (!translation || row.variants.length === 0) return [];
 
+      const prices = row.variants.map((variant) => variant.price);
+      const stock = row.variants.reduce(
+        (sum, variant) => sum + variant.inventory,
+        0,
+      );
+
       return [
         {
           id: row.id,
           name: translation.name,
           slug: translation.slug,
-          price: Math.min(...row.variants.map((variant) => variant.price)),
-          isSoldOut: row.variants.every((variant) => variant.inventory === 0),
+          price: Math.min(...prices),
+          hasMultiplePrices: new Set(prices).size > 1,
+          stock,
+          isSoldOut: stock === 0,
           image: row.images[0] ?? null,
         },
       ];
