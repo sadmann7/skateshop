@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { isGoneStripeError } from "@/lib/checkout";
 import {
   cancelCheckoutSession,
+  syncChargeRefund,
   syncCheckoutSession,
 } from "@/lib/checkout-sync";
 import { getStripe } from "@/lib/stripe";
@@ -33,7 +34,31 @@ export async function POST(request: NextRequest) {
     return new Response("Invalid signature", { status: 400 });
   }
 
-  if (!event.account || !event.type.startsWith("checkout.session.")) {
+  if (!event.account) return new Response(null, { status: 204 });
+
+  if (
+    event.type === "charge.refunded" ||
+    event.type === "charge.refund.updated"
+  ) {
+    const object = event.data.object;
+    const chargeId =
+      object.object === "charge"
+        ? object.id
+        : typeof object.charge === "string"
+          ? object.charge
+          : object.charge?.id;
+    if (chargeId) {
+      try {
+        await syncChargeRefund(event.account, chargeId);
+      } catch (error) {
+        if (!isGoneStripeError(error)) throw error;
+        console.error("Stripe no longer has this charge", error);
+      }
+    }
+    return new Response(null, { status: 204 });
+  }
+
+  if (!event.type.startsWith("checkout.session.")) {
     return new Response(null, { status: 204 });
   }
   const session = event.data.object as Stripe.Checkout.Session;
