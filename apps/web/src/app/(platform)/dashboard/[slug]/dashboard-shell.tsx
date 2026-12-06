@@ -25,13 +25,9 @@ export interface DashboardAccount {
 }
 
 interface DashboardShellProps {
-  currentStore: SwitcherStore;
-  stores: SwitcherStore[];
-  canCreateStore: boolean;
-  storeUrl: string;
-  storeHost: string;
-  counts: StoreNavCounts;
-  account: DashboardAccount;
+  sidebar: React.ReactNode;
+  account: React.ReactNode;
+  mobileHeader: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -160,17 +156,17 @@ function MobileNavDialog({
   );
 }
 
+export function MobileNav(props: MobileNavDialogProps) {
+  const pathname = usePathname();
+  return <MobileNavDialog key={pathname} {...props} />;
+}
+
 export function DashboardShell({
-  currentStore,
-  stores,
-  canCreateStore,
-  storeUrl,
-  storeHost,
-  counts,
+  sidebar,
   account,
+  mobileHeader,
   children,
 }: DashboardShellProps) {
-  const pathname = usePathname();
   const router = useRouter();
 
   useShortcut(
@@ -184,55 +180,17 @@ export function DashboardShell({
   return (
     <div className="flex min-h-svh flex-col bg-background md:flex-row">
       <aside className="hidden w-60 shrink-0 flex-col justify-between border-e border-border bg-card p-3 md:sticky md:top-0 md:flex md:h-svh">
-        <div className="flex flex-col gap-4">
-          <StoreSwitcher
-            currentStore={currentStore}
-            currentHost={storeHost}
-            stores={stores}
-            canCreateStore={canCreateStore}
-            variant="desktop"
-          />
-          <StoreNav
-            slug={currentStore.slug}
-            canAcceptPayments={currentStore.canAcceptPayments}
-            counts={counts}
-          />
-        </div>
+        <div className="flex flex-col gap-4">{sidebar}</div>
         <div className="flex h-11 items-center gap-2.5 px-2">
           <div className="flex size-7 shrink-0 items-center justify-center">
             <UserButton />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[0.8125rem] leading-4 font-medium text-foreground">
-              {account.name}
-            </span>
-            {account.email ? (
-              <span className="truncate text-xs leading-4 text-muted-foreground">
-                {account.email}
-              </span>
-            ) : null}
-          </div>
+          <div className="flex min-w-0 flex-1 flex-col">{account}</div>
         </div>
       </aside>
 
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background ps-4 pe-3 md:hidden">
-        <StoreSwitcher
-          currentStore={currentStore}
-          currentHost={storeHost}
-          stores={stores}
-          canCreateStore={canCreateStore}
-          variant="mobile"
-        />
-        <MobileNavDialog
-          key={pathname}
-          currentStore={currentStore}
-          stores={stores}
-          canCreateStore={canCreateStore}
-          storeUrl={storeUrl}
-          storeHost={storeHost}
-          counts={counts}
-          account={account}
-        />
+        {mobileHeader}
       </header>
 
       <div className="min-w-0 flex-1 px-4 py-5 sm:px-6 md:px-10 md:py-7">

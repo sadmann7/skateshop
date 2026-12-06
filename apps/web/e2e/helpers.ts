@@ -17,6 +17,7 @@ import {
   removeShippingRate,
 } from "@skateshop/db/shipping";
 import { getStoreBySlug, getStoreProduct } from "@skateshop/db/storefront";
+import { ensureUser } from "@skateshop/db/users";
 import { Stripe } from "stripe";
 
 export function getE2ePort() {
@@ -71,6 +72,33 @@ export async function seedDemoStores() {
   const db = createE2eDb();
   try {
     await seed(db, placeholderOwnerId, { isMinimal: true });
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function setDemoStoreOwner(slug: string, ownerId: string) {
+  const db = createE2eDb();
+  try {
+    await ensureUser(db, ownerId);
+    const result = await db.$client.query<{
+      productId: string;
+      productSlug: string;
+    }>(
+      `with store as (
+         update skateshop.stores set owner_id = $1 where slug = $2
+         returning id, default_locale
+       )
+       select t.product_id as "productId", t.slug as "productSlug"
+       from store
+       join skateshop.product_translations t
+         on t.store_id = store.id and t.locale = store.default_locale
+       limit 1`,
+      [ownerId, slug],
+    );
+    const [store] = result.rows;
+    if (!store) throw new Error(`Seeded ${slug} store was not found.`);
+    return store;
   } finally {
     await db.$client.end();
   }

@@ -2,30 +2,44 @@ import type { Metadata } from "next";
 
 import { listShippingRates, maxShippingRates } from "@skateshop/db/shipping";
 import { Button } from "@skateshop/ui/components/button";
+import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { requireOwnerStore } from "@/lib/owner-store";
 
 import { PageHeader } from "../page-header";
+import { Skeleton } from "../skeleton";
 import { removeShippingRateAction } from "./actions";
 import { ShippingRateForm } from "./shipping-rate-form";
 
 export const metadata: Metadata = { title: "Shipping" };
 
-export default async function ShippingPage({
+export default function ShippingPage({
   params,
 }: PageProps<"/dashboard/[slug]/shipping">) {
-  const { slug } = await params;
-  const store = await requireOwnerStore(slug);
-  const rates = await listShippingRates(getDb(), store.id);
-
   return (
     <main className="flex max-w-2xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Shipping"
         description="Buyers pick one of these rates at checkout, and pay it with their order. Without a rate, shipping is free."
       />
+      <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
+        <ShippingRates params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function ShippingRates({
+  params,
+}: Pick<PageProps<"/dashboard/[slug]/shipping">, "params">) {
+  const { slug } = await params;
+  const store = await requireOwnerStore(slug);
+  const rates = await listShippingRates(await getDb(), store.id);
+
+  return (
+    <>
       {rates.length > 0 ? (
         <section aria-labelledby="shipping-rates">
           <h2 id="shipping-rates" className="sr-only">
@@ -65,6 +79,6 @@ export default async function ShippingPage({
           add another.
         </p>
       )}
-    </main>
+    </>
   );
 }

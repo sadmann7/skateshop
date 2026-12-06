@@ -45,7 +45,7 @@ export async function POST(
       },
     );
     accountId = await claimStripeAccount(
-      getDb(),
+      await getDb(),
       store,
       account.id,
       closedAccountId,

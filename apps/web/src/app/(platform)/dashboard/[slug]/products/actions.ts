@@ -63,7 +63,7 @@ export async function saveProductAction(
   });
   if (!product) return { errors };
 
-  const result = await saveProduct(getDb(), store.id, productId, product);
+  const result = await saveProduct(await getDb(), store.id, productId, product);
   if (result.error) return { errors: saveErrors[result.error] };
 
   revalidatePath(`/dashboard/${slug}`, "layout");
@@ -80,7 +80,7 @@ export async function setProductArchivedAction(
   const store = await requireOwnerStore(slug);
   if (!isProductId(productId)) return;
 
-  await setProductArchived(getDb(), store.id, productId, isArchived);
+  await setProductArchived(await getDb(), store.id, productId, isArchived);
   revalidatePath(`/dashboard/${slug}`, "layout");
   updateTag(cacheTags.store(store.id));
 }
@@ -97,7 +97,7 @@ export async function setProductImageAltAction(
   if (text.length > maxImageAltLength) return false;
 
   const isSaved = await setProductImageAlt(
-    getDb(),
+    await getDb(),
     store.id,
     productId,
     imageId,
@@ -123,7 +123,7 @@ export async function reorderProductImagesAction(
   }
 
   const isSaved = await reorderProductImages(
-    getDb(),
+    await getDb(),
     store.id,
     productId,
     imageIds,
@@ -148,7 +148,7 @@ export async function placeUploadedImagesAction(
   }
 
   const isSaved = await placeProductImagesLast(
-    getDb(),
+    await getDb(),
     store.id,
     productId,
     imageIds,
@@ -166,7 +166,12 @@ export async function removeProductImageAction(
   const store = await requireOwnerStore(slug);
   if (!isProductId(productId) || !isProductId(imageId)) return false;
 
-  const key = await removeProductImage(getDb(), store.id, productId, imageId);
+  const key = await removeProductImage(
+    await getDb(),
+    store.id,
+    productId,
+    imageId,
+  );
   if (key) {
     after(async () => {
       await new UTApi().deleteFiles(key);
