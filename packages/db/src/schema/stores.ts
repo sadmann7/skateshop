@@ -20,6 +20,7 @@ export const reservedStoreSlugs = [
   "docs",
   "help",
   "mail",
+  "new",
   "preview",
   "shop",
   "static",

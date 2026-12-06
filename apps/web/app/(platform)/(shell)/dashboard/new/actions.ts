@@ -1,0 +1,30 @@
+"use server";
+
+import { auth } from "@clerk/nextjs/server";
+import { createStore } from "@skateshop/db/dashboard";
+import { redirect } from "next/navigation";
+
+import { getDb } from "@/lib/db";
+import { type NewStoreErrors, parseNewStore } from "@/lib/new-store";
+
+export interface CreateStoreState {
+  errors?: NewStoreErrors;
+}
+
+export async function createStoreAction(
+  _state: CreateStoreState,
+  formData: FormData,
+): Promise<CreateStoreState> {
+  const { userId, redirectToSignIn } = await auth();
+  if (!userId) return redirectToSignIn();
+
+  const { store, errors } = parseNewStore(formData);
+  if (!store) return { errors };
+
+  const slug = await createStore(getDb(), { ...store, ownerId: userId });
+  if (!slug) {
+    return { errors: { slug: "Another store already has this subdomain." } };
+  }
+
+  redirect(`/dashboard/${slug}/payments`);
+}

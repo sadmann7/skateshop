@@ -1,0 +1,2 @@
+ALTER TABLE "skateshop"."stores" DROP CONSTRAINT "stores_slug_format";--> statement-breakpoint
+ALTER TABLE "skateshop"."stores" ADD CONSTRAINT "stores_slug_format" CHECK ("skateshop"."stores"."slug" ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$' and "skateshop"."stores"."slug" !~ '--' and "skateshop"."stores"."slug" not in ('accounts', 'admin', 'api', 'app', 'assets', 'auth', 'blog', 'cdn', 'clerk', 'clkmail', 'dashboard', 'docs', 'help', 'mail', 'new', 'preview', 'shop', 'static', 'status', 'store', 'support', 'www'));

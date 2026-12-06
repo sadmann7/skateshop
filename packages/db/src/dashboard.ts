@@ -2,7 +2,8 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { stores } from "./schema/index.ts";
+import { type NewStore, stores } from "./schema/index.ts";
+import { ensureUser } from "./users.ts";
 
 const ownerStoreColumns = {
   id: stores.id,
@@ -74,4 +75,29 @@ export async function setCanAcceptPayments(
     .update(stores)
     .set({ canAcceptPayments })
     .where(eq(stores.stripeAccountId, stripeAccountId));
+}
+
+/** Creates a store for its owner and returns its slug, or null when another store has the slug. */
+export async function createStore(
+  db: Database,
+  store: Pick<
+    NewStore,
+    | "ownerId"
+    | "name"
+    | "slug"
+    | "country"
+    | "currency"
+    | "locales"
+    | "defaultLocale"
+  >,
+) {
+  return db.transaction(async (tx) => {
+    await ensureUser(tx, store.ownerId);
+    const [created] = await tx
+      .insert(stores)
+      .values(store)
+      .onConflictDoNothing({ target: stores.slug })
+      .returning({ slug: stores.slug });
+    return created?.slug ?? null;
+  });
 }
