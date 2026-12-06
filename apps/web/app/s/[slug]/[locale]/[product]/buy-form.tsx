@@ -72,7 +72,7 @@ export function BuyForm({
           </label>
         ))}
       </RadioGroup>
-      {isLoading ? (
+      {isLoading && canAcceptPayments ? (
         <Button type="submit" size="lg" disabled className="mt-2">
           {labels.buy}
         </Button>

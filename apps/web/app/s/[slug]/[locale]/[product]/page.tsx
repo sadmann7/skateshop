@@ -119,7 +119,7 @@ async function ProductDetails({ params }: Pick<ProductPageProps, "params">) {
     slug: store.slug,
     locale: storefront.locale,
     product: product.slug,
-    canAcceptPayments: false,
+    canAcceptPayments: store.canAcceptPayments,
     variants: product.variants.map((variant) => ({
       id: variant.id,
       name: variant.name,
