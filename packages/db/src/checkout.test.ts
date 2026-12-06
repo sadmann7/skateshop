@@ -8,6 +8,7 @@ import {
   getCheckoutStore,
   getCheckoutVariant,
   getOrderBySession,
+  listPendingCheckouts,
   markOrderPaid,
   reserveOrder,
 } from "./checkout.ts";
@@ -264,6 +265,33 @@ describe("an order after the store's account is replaced", () => {
       true,
     );
     assert.equal(await inventoryOf(variant.id), before);
+  });
+});
+
+describe("listPendingCheckouts", () => {
+  test("lists only one store's pending sessions", async () => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+    const kickflipVariant = (await storeVariants(kickflip.id)).at(-1);
+    const rayoVariant = (await storeVariants(rayo.id)).at(-1);
+    assert.ok(kickflipVariant && rayoVariant);
+    await reserve(kickflip.id, "cs_open", [item(kickflipVariant.id, 1)]);
+    await reserve(kickflip.id, "cs_open_paid", [item(kickflipVariant.id, 1)]);
+    await markOrderPaid(db, "acct_kickflip", payment("cs_open_paid"));
+    await reserve(rayo.id, "cs_open_rayo", [item(rayoVariant.id, 1)]);
+
+    const sessions = (await listPendingCheckouts(db, kickflip.id)).map(
+      (checkout) => checkout.sessionId,
+    );
+    assert.ok(sessions.includes("cs_open"));
+    assert.ok(!sessions.includes("cs_open_paid"));
+    assert.ok(!sessions.includes("cs_open_rayo"));
+    assert.deepEqual(
+      (await listPendingCheckouts(db, kickflip.id)).find(
+        (checkout) => checkout.sessionId === "cs_open",
+      ),
+      { stripeAccountId: "acct_kickflip", sessionId: "cs_open" },
+    );
   });
 });
 

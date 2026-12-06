@@ -9,6 +9,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 
+import { expireStoreCheckouts } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
 import { parseStoreSettings, type StoreSettingsErrors } from "@/lib/new-store";
 
@@ -94,6 +95,7 @@ export async function archiveStoreAction(
       error: "Couldn't archive this store. Reload the page and try again.",
     };
   }
+  await expireStoreCheckouts(store.id);
 
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/${slug}`, "layout");

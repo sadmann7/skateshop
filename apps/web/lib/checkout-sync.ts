@@ -1,4 +1,8 @@
-import { cancelOrder, markOrderPaid } from "@skateshop/db/checkout";
+import {
+  cancelOrder,
+  listPendingCheckouts,
+  markOrderPaid,
+} from "@skateshop/db/checkout";
 
 import {
   getCheckoutOutcome,
@@ -38,4 +42,22 @@ export async function cancelCheckoutSession(
   sessionId: string,
 ) {
   return cancelOrder(getDb(), stripeAccountId, sessionId);
+}
+
+export async function expireStoreCheckouts(storeId: string) {
+  const checkouts = await listPendingCheckouts(getDb(), storeId);
+  const stripe = getStripe();
+
+  await Promise.all(
+    checkouts.map(async ({ stripeAccountId, sessionId }) => {
+      try {
+        await stripe.checkout.sessions
+          .expire(sessionId, {}, { stripeAccount: stripeAccountId })
+          .catch(() => undefined);
+        await syncCheckoutSession(stripeAccountId, sessionId);
+      } catch (error) {
+        console.error("Could not close an open checkout", error);
+      }
+    }),
+  );
 }

@@ -230,6 +230,17 @@ export async function cancelOrder(
   });
 }
 
+/** Lists the checkout sessions of a store's pending orders with the account each was created on. */
+export async function listPendingCheckouts(db: Database, storeId: string) {
+  return db
+    .select({
+      stripeAccountId: orders.stripeAccountId,
+      sessionId: orders.stripeCheckoutSessionId,
+    })
+    .from(orders)
+    .where(and(eq(orders.storeId, storeId), eq(orders.status, "pending")));
+}
+
 /** Loads a store's order by its checkout session, with its items. */
 export async function getOrderBySession(
   db: Database,
