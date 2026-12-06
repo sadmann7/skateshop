@@ -202,9 +202,7 @@ export default async function OrdersPage({
               <tbody>
                 {result.orders.map((order) => {
                   const isCanceled = order.status === "canceled";
-                  const customerLabel =
-                    order.email ??
-                    (isCanceled ? "No email · checkout expired" : "No email");
+                  const customerLabel = order.email ?? "No email";
 
                   return (
                     <tr
@@ -275,8 +273,7 @@ export default async function OrdersPage({
           <ul className="flex flex-col md:hidden">
             {result.orders.map((order) => {
               const isCanceled = order.status === "canceled";
-              const metaLeft =
-                order.email ?? (isCanceled ? "Checkout expired" : "No email");
+              const metaLeft = order.email ?? "No email";
 
               return (
                 <li

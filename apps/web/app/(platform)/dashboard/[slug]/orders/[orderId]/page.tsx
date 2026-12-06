@@ -91,7 +91,7 @@ export default async function OrderDetailPage({
   if (order.status === "canceled") {
     history.push({
       id: "canceled",
-      label: "Checkout expired · stock returned",
+      label: "Canceled · stock returned",
       time: order.updatedAt,
       tone: "muted",
     });
