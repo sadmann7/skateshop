@@ -10,6 +10,7 @@ import { getAlternates } from "@/lib/alternates";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { ogSize } from "@/lib/og";
 import { getStorefront, mapLocalePaths, productPath } from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
@@ -54,6 +55,10 @@ export async function generateMetadata(
   props: ProductPageProps,
 ): Promise<Metadata> {
   const { storefront, product, localePaths } = await loadProduct(props);
+  const ogUrl = storefront.href(
+    `/meta/product/${encodeURIComponent(product.slug)}/og`,
+  );
+
   return {
     title: product.name,
     description: product.description,
@@ -62,6 +67,19 @@ export async function generateMetadata(
       storefront.locale,
       storefront.store.defaultLocale,
     ),
+    openGraph: {
+      siteName: storefront.store.name,
+      title: product.name,
+      description: product.description ?? undefined,
+      type: "website",
+      images: { url: ogUrl, ...ogSize, alt: product.name },
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: product.name,
+      description: product.description ?? undefined,
+      images: [ogUrl],
+    },
   };
 }
 
