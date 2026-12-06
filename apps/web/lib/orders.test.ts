@@ -67,4 +67,35 @@ describe("orders helpers", () => {
       "Today at 11:40 am",
     );
   });
+
+  test("formats order dates in the given time zone", () => {
+    const now = new Date("2026-12-06T18:00:00Z");
+    const orderedAt = new Date("2026-12-06T01:30:00Z");
+    assert.equal(
+      formatOrderDate(orderedAt, now, "America/Los_Angeles"),
+      "Yesterday",
+    );
+    assert.equal(
+      formatOrderDateTime(orderedAt, now, "America/Los_Angeles"),
+      "Yesterday at 5:30 pm",
+    );
+    const tokyoNow = new Date("2026-12-06T10:00:00Z");
+    const tokyoOrder = new Date("2026-12-05T23:30:00Z");
+    assert.equal(
+      formatOrderDateTime(tokyoOrder, tokyoNow, "UTC"),
+      "Yesterday at 11:30 pm",
+    );
+    assert.equal(
+      formatOrderDateTime(tokyoOrder, tokyoNow, "Asia/Tokyo"),
+      "Today at 8:30 am",
+    );
+    assert.equal(
+      formatOrderDate(new Date("2025-12-31T23:30:00Z"), now, "Asia/Tokyo"),
+      "Jan 1",
+    );
+    assert.equal(
+      formatOrderDate(new Date("2025-12-31T23:30:00Z"), now, "UTC"),
+      "Dec 31, 2025",
+    );
+  });
 });

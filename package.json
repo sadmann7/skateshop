@@ -12,6 +12,7 @@
     "format:check": "oxfmt --check",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:e2e": "pnpm -F web test:e2e",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "db:generate": "pnpm -F @skateshop/db db:generate",
     "db:up": "docker compose up -d --wait",

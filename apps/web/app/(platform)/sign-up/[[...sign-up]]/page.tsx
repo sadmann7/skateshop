@@ -1,19 +1,13 @@
 import { redirect } from "next/navigation";
 
+import { getSignUpRedirect } from "@/lib/sign-up";
+
 export default async function SignUpPage({
+  params,
   searchParams,
 }: PageProps<"/sign-up/[[...sign-up]]">) {
-  const params = await searchParams;
-  const redirectUrl =
-    typeof params.redirect_url === "string" &&
-    params.redirect_url.startsWith("/") &&
-    !params.redirect_url.startsWith("//")
-      ? params.redirect_url
-      : null;
+  const [{ "sign-up": steps = [] }, { redirect_url: redirectUrl }] =
+    await Promise.all([params, searchParams]);
 
-  redirect(
-    redirectUrl
-      ? `/sign-in?redirect_url=${encodeURIComponent(redirectUrl)}`
-      : "/sign-in",
-  );
+  redirect(getSignUpRedirect(steps, redirectUrl));
 }
