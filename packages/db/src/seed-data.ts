@@ -421,7 +421,7 @@ export const demoStores: SeedStore[] = [
         "us",
       ),
     ],
-    orderCount: 64,
+    orderCount: 96,
     trackingPrefix: "1Z5R8W",
   },
   {
@@ -602,7 +602,7 @@ export const demoStores: SeedStore[] = [
         "ae",
       ),
     ],
-    orderCount: 26,
+    orderCount: 40,
     trackingPrefix: "AE",
   },
 ];
