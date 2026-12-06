@@ -24,12 +24,15 @@ export interface SeedOptions {
   now?: Date;
   /** Seeds only the stores, products, translations and variants that tests build on. */
   isMinimal?: boolean;
+  /** A Stripe sandbox connected account to link to the first demo store, so its cart and checkout work. */
+  stripeAccountId?: string;
 }
 
 export interface SeededStore {
   slug: string;
   name: string;
   defaultLocale: string;
+  isConnected: boolean;
   products: number;
   variants: number;
   images: number;
@@ -42,7 +45,7 @@ export async function seed(
   ownerId: string,
   options: SeedOptions = {},
 ) {
-  const { now = new Date(), isMinimal = false } = options;
+  const { now = new Date(), isMinimal = false, stripeAccountId } = options;
   const slugs = demoStores.map((store) => store.slug);
   const storeIds = slugs.map((slug) => seedId(`store:${slug}`));
   const replaceableOwners = new Set([ownerId, placeholderOwnerId]);
@@ -86,12 +89,19 @@ export async function seed(
         ...storeValues
       } = demoStore;
       const storeId = seedId(`store:${storeValues.slug}`);
-      await tx.insert(stores).values({ ...storeValues, id: storeId, ownerId });
+      const isConnected = Boolean(stripeAccountId) && seeded.length === 0;
+      await tx.insert(stores).values({
+        ...storeValues,
+        id: storeId,
+        ownerId,
+        ...(isConnected ? { stripeAccountId, canAcceptPayments: true } : {}),
+      });
 
       const summary: SeededStore = {
         slug: storeValues.slug,
         name: storeValues.name,
         defaultLocale: storeValues.defaultLocale ?? "en",
+        isConnected,
         products: 0,
         variants: 0,
         images: 0,
@@ -231,9 +241,15 @@ function formatSummary(seeded: SeededStore[], ownerId: string) {
       `${store.name} (${store.slug})`,
       `  ${store.products} products, ${store.variants} variants, ${store.images} images, ${store.shippingRates} shipping rates`,
       `  Orders: ${orderCounts || "none"}`,
+      `  Checkout: ${store.isConnected ? "on, through the linked Stripe account" : "off, no Stripe account"}`,
       `  Storefront: ${storefront}  or  ${platform}/s/${store.slug}`,
       `  Dashboard:  ${platform}/dashboard/${store.slug}`,
       "",
+    );
+  }
+  if (!seeded.some((store) => store.isConnected)) {
+    lines.push(
+      `Set SEED_STRIPE_ACCOUNT_ID to a US connected account in the Stripe sandbox and seed again to turn on the cart and checkout for ${seeded[0]?.slug}.`,
     );
   }
   if (ownerId === placeholderOwnerId) {
@@ -246,7 +262,9 @@ function formatSummary(seeded: SeededStore[], ownerId: string) {
 
 export async function runSeed(db: Database) {
   const ownerId = process.env.SEED_OWNER_ID || placeholderOwnerId;
-  const seeded = await seed(db, ownerId);
+  const seeded = await seed(db, ownerId, {
+    stripeAccountId: process.env.SEED_STRIPE_ACCOUNT_ID || undefined,
+  });
   console.log(formatSummary(seeded, ownerId));
 }
 

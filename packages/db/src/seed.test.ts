@@ -188,6 +188,28 @@ describe("seed", () => {
   });
 });
 
+describe("seed with a Stripe account", () => {
+  test("links it to the first demo store only", async () => {
+    await seed(db, "user_owner", { now, stripeAccountId: "acct_seed_test" });
+    const rows = await db
+      .select({
+        slug: stores.slug,
+        stripeAccountId: stores.stripeAccountId,
+        canAcceptPayments: stores.canAcceptPayments,
+      })
+      .from(stores)
+      .orderBy(asc(stores.slug));
+    assert.deepEqual(rows, [
+      {
+        slug: "kickflip",
+        stripeAccountId: "acct_seed_test",
+        canAcceptPayments: true,
+      },
+      { slug: "rayo", stripeAccountId: null, canAcceptPayments: false },
+    ]);
+  });
+});
+
 describe("isLocalDatabaseUrl", () => {
   test("accepts this machine and rejects other hosts", () => {
     for (const url of [
