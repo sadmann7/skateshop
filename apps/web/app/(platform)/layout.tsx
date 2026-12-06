@@ -37,7 +37,7 @@ export default function RootLayout({
           signInUrl="/sign-in"
           signUpUrl="/sign-in/create"
         >
-          <ThemeProvider>{children}</ThemeProvider>
+          <ThemeProvider storageKey="platform-theme">{children}</ThemeProvider>
         </ClerkProvider>
         <SpeedInsights />
       </body>
