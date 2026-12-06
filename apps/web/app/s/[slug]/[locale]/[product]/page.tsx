@@ -128,7 +128,7 @@ export default async function ProductPage(props: ProductPageProps) {
         </div>
 
         <div className="flex flex-col gap-5 lg:sticky lg:top-24">
-          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.035em] text-balance wrap-break-word sm:text-[40px] sm:leading-[1.1] rtl:tracking-normal">
+          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.035em] text-balance wrap-anywhere sm:text-[40px] sm:leading-[1.1] rtl:tracking-normal">
             {product.name}
           </h1>
 
@@ -163,7 +163,7 @@ export default async function ProductPage(props: ProductPageProps) {
           />
 
           {product.description ? (
-            <p className="max-w-xl text-[15px] leading-relaxed text-pretty text-muted-foreground sm:text-base">
+            <p className="max-w-xl text-[15px] leading-relaxed text-pretty wrap-anywhere text-muted-foreground sm:text-base">
               {product.description}
             </p>
           ) : null}

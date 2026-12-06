@@ -101,11 +101,11 @@ export default async function StorePage({ params }: StorePageProps) {
                   : "relative z-10 flex max-w-2xl min-w-0 flex-col gap-3"
               }
             >
-              <h1 className="text-5xl leading-[0.95] font-extrabold tracking-[-0.055em] text-balance wrap-break-word sm:text-[80px] sm:leading-[0.95] rtl:text-[44px] rtl:leading-[1.22] rtl:font-bold rtl:tracking-normal sm:rtl:text-6xl sm:rtl:leading-[1.12]">
+              <h1 className="text-5xl leading-[0.95] font-extrabold tracking-[-0.055em] text-balance wrap-anywhere sm:text-[80px] sm:leading-[0.95] rtl:text-[44px] rtl:leading-[1.22] rtl:font-bold rtl:tracking-normal sm:rtl:text-6xl sm:rtl:leading-[1.12]">
                 {headline}
               </h1>
               {tagline ? (
-                <p className="max-w-xl text-[15px] leading-relaxed text-pretty wrap-break-word opacity-90 sm:text-[17px]">
+                <p className="max-w-xl text-[15px] leading-relaxed text-pretty wrap-anywhere opacity-90 sm:text-[17px]">
                   {tagline}
                 </p>
               ) : null}
@@ -205,7 +205,7 @@ export default async function StorePage({ params }: StorePageProps) {
                         ) : null}
                       </div>
                       <div className="mt-2.5 flex flex-col gap-0.5 sm:mt-3">
-                        <span className="text-sm leading-snug font-medium sm:text-[15px]">
+                        <span className="text-sm leading-snug font-medium wrap-anywhere sm:text-[15px]">
                           {product.name}
                         </span>
                         {product.isSoldOut ? (
