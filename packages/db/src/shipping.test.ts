@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
+import { shippingRates } from "./schema/index.ts";
 import {
   addShippingRate,
   listShippingRates,
@@ -64,5 +65,19 @@ describe("shipping rates", () => {
     await assert.rejects(
       addShippingRate(db, rayo, { name: "Paid to ship", amount: -1 }),
     );
+  });
+
+  test("offers checkout no more rates than Stripe takes, even past the cap", async () => {
+    const rayo = await storeId("rayo");
+    await db.insert(shippingRates).values(
+      Array.from({ length: maxShippingRates + 2 }, (_, index) => ({
+        storeId: rayo,
+        name: `Rate ${index}`,
+        amount: index * 100,
+      })),
+    );
+    const rates = await listShippingRates(db, rayo);
+    assert.equal(rates.length, maxShippingRates);
+    assert.equal(rates[0]?.amount, 0);
   });
 });

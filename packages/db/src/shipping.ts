@@ -16,7 +16,8 @@ export async function listShippingRates(db: Database, storeId: string) {
     })
     .from(shippingRates)
     .where(eq(shippingRates.storeId, storeId))
-    .orderBy(asc(shippingRates.amount), asc(shippingRates.createdAt));
+    .orderBy(asc(shippingRates.amount), asc(shippingRates.createdAt))
+    .limit(maxShippingRates);
 }
 
 /** Adds a shipping rate to a store, unless it already has as many as Stripe Checkout can offer. */
