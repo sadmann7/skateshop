@@ -16,6 +16,7 @@ export function getCheckoutSessionParams(checkout: {
   country: string;
   locale: Locale;
   items: CheckoutItem[];
+  shippingRates: { name: string; amount: number }[];
   successUrl: string;
   cancelUrl: string;
   now: Date;
@@ -39,6 +40,20 @@ export function getCheckoutSessionParams(checkout: {
     shipping_address_collection: {
       allowed_countries: [checkout.country.toUpperCase()],
     },
+    ...(checkout.shippingRates.length > 0
+      ? {
+          shipping_options: checkout.shippingRates.map((rate) => ({
+            shipping_rate_data: {
+              type: "fixed_amount",
+              display_name: rate.name,
+              fixed_amount: {
+                amount: rate.amount,
+                currency: checkout.currency,
+              },
+            },
+          })),
+        }
+      : {}),
     locale: checkoutLocales[checkout.locale] ?? "auto",
     expires_at:
       Math.floor(checkout.now.getTime() / 1000) + checkoutExpiresInSeconds,
@@ -78,6 +93,18 @@ export function getShippingAddress(
     ...(address.state ? { state: address.state } : {}),
     postalCode: address.postal_code ?? "",
     country: address.country ?? "",
+  };
+}
+
+export function getShippingCost(
+  session: Pick<Stripe.Checkout.Session, "shipping_cost">,
+) {
+  const cost = session.shipping_cost;
+  if (!cost) return { total: 0, rateName: null };
+  const rate = cost.shipping_rate;
+  return {
+    total: cost.amount_total,
+    rateName: rate && typeof rate !== "string" ? rate.display_name : null,
   };
 }
 
