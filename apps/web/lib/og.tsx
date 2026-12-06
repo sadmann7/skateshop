@@ -135,6 +135,7 @@ export function OgText({
           fontWeight: 800,
           letterSpacing,
           lineClamp: maxLines,
+          wordBreak: "break-word",
         }}
       >
         {text}
