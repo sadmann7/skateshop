@@ -8,6 +8,7 @@ import {
   defaultLocaleSegment,
   getRootDomain,
   getStoreSlugFromHost,
+  getStoreUrl,
 } from "@/lib/tenancy";
 
 export interface Storefront {
@@ -16,6 +17,7 @@ export interface Storefront {
   locales: Locale[];
   isDefaultLocalePrefixed: boolean;
   href: (path?: string, locale?: Locale) => string;
+  canonicalHref: (path?: string, locale?: Locale) => string;
 }
 
 export const getStorefront = cache(
@@ -31,22 +33,44 @@ export const getStorefront = cache(
     if (!isLocale(locale) || !locales.includes(locale)) return null;
 
     const host = (await headers()).get("host") ?? "";
+    const rootDomain = getRootDomain();
     const basePath =
-      getStoreSlugFromHost(host, getRootDomain()) === slug ? "" : `/s/${slug}`;
+      getStoreSlugFromHost(host, rootDomain) === slug ? "" : `/s/${slug}`;
+    const storeUrl = getStoreUrl(slug, host, rootDomain);
+    const canonicalBase =
+      basePath && URL.canParse(storeUrl) ? storeUrl : basePath;
+
+    const { defaultLocale } = store;
+
+    function withLocale(base: string, path: string, hrefLocale: Locale) {
+      const prefix = hrefLocale === defaultLocale ? "" : `/${hrefLocale}`;
+      return `${base}${prefix}${path}` || "/";
+    }
 
     return {
       store,
       locale,
       locales,
       isDefaultLocalePrefixed: localeSegment === store.defaultLocale,
-      href(path = "", hrefLocale = locale) {
-        const prefix =
-          hrefLocale === store.defaultLocale ? "" : `/${hrefLocale}`;
-        return `${basePath}${prefix}${path}` || "/";
-      },
+      href: (path = "", hrefLocale = locale) =>
+        withLocale(basePath, path, hrefLocale),
+      canonicalHref: (path = "", hrefLocale = locale) =>
+        withLocale(canonicalBase, path, hrefLocale),
     };
   },
 );
+
+export function mapLocalePaths(
+  paths: Partial<Record<Locale, string>>,
+  toHref: (path: string, locale: Locale) => string,
+) {
+  return Object.fromEntries(
+    Object.entries(paths).map(([locale, path]) => [
+      locale,
+      toHref(path, locale as Locale),
+    ]),
+  ) as Partial<Record<Locale, string>>;
+}
 
 export function productPath(slug: string) {
   return `/${encodeURIComponent(slug)}`;
