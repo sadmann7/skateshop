@@ -2,8 +2,10 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { createStore } from "@skateshop/db/dashboard";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { type NewStoreErrors, parseNewStore } from "@/lib/new-store";
 
@@ -27,5 +29,6 @@ export async function createStoreAction(
     return { errors: { slug: "Another store already has this subdomain." } };
   }
 
+  updateTag(cacheTags.storeSlug(store.slug));
   redirect(`/dashboard/${result.slug}/payments`);
 }

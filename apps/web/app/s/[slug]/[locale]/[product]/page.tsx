@@ -1,30 +1,34 @@
 import type { Metadata } from "next";
 
-import { getStoreProduct } from "@skateshop/db/storefront";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
-import { getDb } from "@/lib/db";
+import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getStorefront, mapLocalePaths, productPath } from "@/lib/storefront";
+import {
+  getLiveProductStock,
+  getStoreProductBySlug,
+  mapLocalePaths,
+  productPath,
+} from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
-import { BuyForm } from "./buy-form";
+import { BuyForm, type BuyFormProps } from "./buy-form";
 
 type ProductPageProps = PageProps<"/s/[slug]/[locale]/[product]">;
 
-async function loadProduct({ params }: ProductPageProps) {
-  const { slug, locale, product } = await params;
+async function loadProduct(params: ProductPageProps["params"]) {
+  const { product } = await params;
   const productSlug = decodeSegment(product);
-  const storefront = await getStorefront(slug, locale);
+  const storefront = await getCurrentStorefront();
   if (!storefront) notFound();
 
-  const storeProduct = await getStoreProduct(
-    getDb(),
+  const storeProduct = await getStoreProductBySlug(
     storefront.store,
     storefront.locale,
     productSlug,
@@ -45,42 +49,69 @@ async function loadProduct({ params }: ProductPageProps) {
     product: storeProduct,
     localePaths,
     requestedSlug: productSlug,
-    slug,
-    localeSegment: locale,
   };
 }
 
-export async function generateMetadata(
-  props: ProductPageProps,
-): Promise<Metadata> {
-  const { storefront, product, localePaths } = await loadProduct(props);
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
+  const { storefront, product, localePaths } = await loadProduct(params);
   return {
     title: product.name,
     description: product.description,
     alternates: getAlternates(
-      mapLocalePaths(localePaths, storefront.canonicalHref),
+      mapLocalePaths(localePaths, storefront.href),
       storefront.locale,
       storefront.store.defaultLocale,
     ),
   };
 }
 
-export default async function ProductPage(props: ProductPageProps) {
-  const {
-    storefront,
-    product,
-    localePaths,
-    requestedSlug,
-    slug,
-    localeSegment,
-  } = await loadProduct(props);
-  const canonical = storefront.href(productPath(product.slug));
-  if (storefront.isDefaultLocalePrefixed) permanentRedirect(canonical);
-  if (requestedSlug !== product.slug) redirect(canonical);
+export const instant = false;
+
+const placeholderProductSlug = "_placeholder";
+
+// A listed product lets the page read params outside Suspense, so other
+// products render on request and can still answer 404 or 308.
+export function generateStaticParams() {
+  return [{ product: placeholderProductSlug }];
+}
+
+export default async function ProductPage({ params }: ProductPageProps) {
+  const { storefront, product, localePaths, requestedSlug } =
+    await loadProduct(params);
+  if (storefront.isDefaultLocalePrefixed || requestedSlug !== product.slug) {
+    permanentRedirect(storefront.href(productPath(product.slug)));
+  }
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
   const [firstImage, ...otherImages] = product.images;
+  const buyForm = {
+    slug: store.slug,
+    locale: storefront.locale,
+    cartHref: storefront.href("/cart"),
+    canAcceptPayments: store.canAcceptPayments,
+    variants: product.variants.map((variant) => ({
+      id: variant.id,
+      name: variant.name,
+      price: formatPrice(variant.price, store.currency, storefront.locale),
+      isSoldOut: false,
+    })),
+    labels: {
+      options: t("store.variants"),
+      addToCart: t("cart.add"),
+      soldOut: t("store.soldOut"),
+      added: t("cart.added"),
+      viewCart: t("cart.view"),
+    },
+    errors: {
+      soldOut: t("checkout.soldOut"),
+      limit: t("cart.limit"),
+      full: t("cart.full"),
+      unavailable: t("checkout.unavailable"),
+    },
+  } satisfies BuyFormProps;
 
   return (
     <>
@@ -118,35 +149,13 @@ export default async function ProductPage(props: ProductPageProps) {
           </div>
         ) : null}
         <section className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1">
-          <BuyForm
-            slug={slug}
-            locale={localeSegment}
-            cartHref={storefront.href("/cart")}
-            canAcceptPayments={store.canAcceptPayments}
-            variants={product.variants.map((variant) => ({
-              id: variant.id,
-              name: variant.name,
-              price: formatPrice(
-                variant.price,
-                store.currency,
-                storefront.locale,
-              ),
-              isSoldOut: variant.inventory === 0,
-            }))}
-            labels={{
-              options: t("store.variants"),
-              addToCart: t("cart.add"),
-              soldOut: t("store.soldOut"),
-              added: t("cart.added"),
-              viewCart: t("cart.view"),
-            }}
-            errors={{
-              soldOut: t("checkout.soldOut"),
-              limit: t("cart.limit"),
-              full: t("cart.full"),
-              unavailable: t("checkout.unavailable"),
-            }}
-          />
+          <Suspense fallback={<BuyForm {...buyForm} isLoading />}>
+            <LiveBuyForm
+              storeId={store.id}
+              productId={product.id}
+              {...buyForm}
+            />
+          </Suspense>
         </section>
         {otherImages.length > 0 ? (
           <div className="grid grid-cols-2 gap-4">
@@ -168,5 +177,30 @@ export default async function ProductPage(props: ProductPageProps) {
         ) : null}
       </main>
     </>
+  );
+}
+
+interface LiveBuyFormProps extends BuyFormProps {
+  storeId: string;
+  productId: string;
+}
+
+async function LiveBuyForm({
+  storeId,
+  productId,
+  variants,
+  ...props
+}: LiveBuyFormProps) {
+  const stock = await getLiveProductStock(storeId, productId);
+
+  return (
+    <BuyForm
+      {...props}
+      canAcceptPayments={stock.canAcceptPayments}
+      variants={variants.map((variant) => ({
+        ...variant,
+        isSoldOut: (stock.inventory[variant.id] ?? 0) < 1,
+      }))}
+    />
   );
 }

@@ -4,7 +4,10 @@
     "from": "From {price}",
     "soldOut": "Sold out",
     "empty": "No products yet.",
-    "variants": "Options"
+    "variants": "Options",
+    "notFound": "Page not found",
+    "notFoundText": "This page isn't in the store, or it has moved.",
+    "backToStore": "Back to the store"
   },
   "checkout": {
     "soldOut": "This just sold out.",

@@ -5,10 +5,12 @@ import {
   maxProductImages,
 } from "@skateshop/db/catalog";
 import { getOwnerStore } from "@skateshop/db/dashboard";
+import { revalidateTag } from "next/cache";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError, UTApi } from "uploadthing/server";
 import { z } from "zod";
 
+import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { readImageSize } from "@/lib/product-images";
 
@@ -81,6 +83,7 @@ export const uploadRouter = {
         await new UTApi().deleteFiles(file.key);
         return { imageId: null, error: result.error };
       }
+      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
       return { imageId: result.id, error: null };
     }),
 } satisfies FileRouter;

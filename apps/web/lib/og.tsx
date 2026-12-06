@@ -1,3 +1,5 @@
+import { cacheLife } from "next/cache";
+
 export const ogSize = { width: 1200, height: 630 };
 
 export const ogColors = {
@@ -46,6 +48,9 @@ export const ogFonts = {
 const fontTimeout = 3000;
 
 async function loadGoogleFont(font: GoogleFont, text: string) {
+  "use cache";
+  cacheLife("max");
+
   const query = new URLSearchParams({
     family: `${font.family}:${font.axes}`,
     text,
@@ -56,12 +61,12 @@ async function loadGoogleFont(font: GoogleFont, text: string) {
   const src = /src: url\(([^)]+)\) format\('(?:opentype|truetype)'\)/.exec(
     css,
   )?.[1];
-  if (!src) return null;
+  if (!src) throw new Error(`Could not find ${font.family} for an image.`);
 
   const response = await fetch(src, {
     signal: AbortSignal.timeout(fontTimeout),
   });
-  if (!response.ok) return null;
+  if (!response.ok) throw new Error(`Could not load ${font.family}.`);
   return {
     name: font.family,
     data: await response.arrayBuffer(),

@@ -165,8 +165,11 @@ export async function checkoutCart(
         locale: storefront.locale,
         items,
         shippingRates,
-        successUrl: origin + storefront.href("/checkout"),
-        cancelUrl: `${origin}${storefront.href("/cart")}?checkout=canceled`,
+        successUrl: new URL(storefront.href("/checkout"), origin).href,
+        cancelUrl: new URL(
+          `${storefront.href("/cart")}?checkout=canceled`,
+          origin,
+        ).href,
         now: new Date(),
       }),
       { stripeAccount, idempotencyKey: `checkout-${orderId}` },
