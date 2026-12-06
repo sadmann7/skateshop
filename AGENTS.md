@@ -21,7 +21,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 ## Layout
 
 - `apps/web` is the only app. Stores, the dashboard and the landing page are one deployment, as Vercel recommends for multi-tenant platforms. Don't split them into separate apps.
-- Shared components go in `packages/ui` with `pnpm dlx shadcn@latest add <name> -c apps/web`. App-only components stay in `apps/web/components`.
+- Shared components go in `packages/ui`, added from the repo root with `pnpm ui:add <name>`, which runs the shadcn CLI against `packages/ui/components.json`. App-only components stay in `apps/web/components`.
 - `apps/web/AGENTS.md` is written by `next dev`; leave it as it is.
 
 ## Database
