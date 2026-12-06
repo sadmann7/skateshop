@@ -46,6 +46,8 @@ import {
 import { uploadFiles } from "@/lib/uploadthing";
 import {
   cancelFileUpload,
+  clearSavedFileUploads,
+  isFileUploadSettling,
   startFileUpload,
   useFileUploads,
 } from "@/lib/use-file-uploads";
@@ -106,7 +108,7 @@ function uploadProductImage(
   maxImages: number,
   file: File,
 ) {
-  return startFileUpload(
+  return startFileUpload<string>(
     productId,
     file,
     async ({ signal, onProgress }) => {
@@ -117,7 +119,8 @@ function uploadProductImage(
         onUploadProgress: ({ progress }) => onProgress(progress),
       });
       const saved = uploaded?.serverData;
-      if (saved?.imageId) return { value: saved.imageId };
+      const imageId = saved?.imageId;
+      if (imageId) return { value: imageId };
       return {
         error:
           saved?.error === "too-many"
@@ -128,6 +131,7 @@ function uploadProductImage(
       };
     },
     "The upload failed. Check your connection and try again.",
+    (imageId) => imageId,
   );
 }
 
@@ -172,7 +176,17 @@ export function ProductImages({
   const restoreTriggerFocus = useRef(false);
   const wasUploading = useRef(false);
   const { uploads, isUploading } = useFileUploads(productId);
-  const pendingFiles = [...uploads.keys()];
+  const imageIds = optimisticImages.map((image) => image.id);
+  const pendingFiles = [...uploads].flatMap(([file, state]) =>
+    state.status === "saved" && imageIds.includes(state.id) ? [] : [file],
+  );
+
+  useEffect(() => {
+    clearSavedFileUploads(
+      productId,
+      images.map((image) => image.id),
+    );
+  }, [productId, images]);
 
   const remaining = maxImages - optimisticImages.length - pendingFiles.length;
   const controlId = (imageId: string, control: string) =>
@@ -384,6 +398,14 @@ export function ProductImages({
           maxFiles={maxImages - optimisticImages.length}
           announcement={() => null}
           onValueChange={(_, details) => {
+            if (
+              details.removed.some((file) =>
+                isFileUploadSettling(uploads.get(file)),
+              )
+            ) {
+              details.cancel();
+              return;
+            }
             for (const file of details.removed) {
               cancelFileUpload(productId, file);
             }
@@ -407,9 +429,11 @@ export function ProductImages({
                           state?.status === "failed" ? "opacity-50" : undefined
                         }
                       />
-                      <FileInputItemRemove className="absolute inset-e-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-                        <XIcon aria-hidden="true" className="size-4" />
-                      </FileInputItemRemove>
+                      {isFileUploadSettling(state) ? null : (
+                        <FileInputItemRemove className="absolute inset-e-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                          <XIcon aria-hidden="true" className="size-4" />
+                        </FileInputItemRemove>
+                      )}
                     </div>
                     <p className="truncate text-xs" dir="auto">
                       {file.name}

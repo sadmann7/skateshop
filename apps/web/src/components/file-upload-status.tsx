@@ -15,7 +15,10 @@ import { RotateCwIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
-import type { FileUploadState } from "@/lib/use-file-uploads";
+import {
+  type FileUploadState,
+  isFileUploadSettling,
+} from "@/lib/use-file-uploads";
 
 interface FileUploadStatusProps {
   state: FileUploadState;
@@ -36,7 +39,17 @@ export function FileUploadStatus({
         <p role="alert" className="text-xs text-destructive">
           {state.error}
         </p>
-        <Button type="button" variant="outline" size="xs" onClick={onRetry}>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={(event) => {
+            event.currentTarget
+              .closest<HTMLElement>('[role="listitem"]')
+              ?.focus();
+            onRetry();
+          }}
+        >
           <RotateCwIcon aria-hidden="true" />
           Retry<span className="sr-only"> {fileName}</span>
         </Button>
@@ -44,10 +57,11 @@ export function FileUploadStatus({
     );
   }
 
-  const isSaving = state.progress >= 100;
+  const progress = state.status === "saved" ? 100 : state.progress;
+  const isSaving = progress >= 100;
   return (
     <Progress
-      value={state.progress}
+      value={progress}
       aria-label={`Uploading ${fileName}`}
       getValueLabel={(value) => (isSaving ? "Saving" : `${value ?? 0}%`)}
       className={cn("flex flex-col gap-1", className)}
@@ -57,7 +71,7 @@ export function FileUploadStatus({
         className="flex justify-between gap-2 text-xs text-muted-foreground"
       >
         <span>{isSaving ? "Saving…" : "Uploading…"}</span>
-        <span className="tabular-nums">{state.progress}%</span>
+        <span className="tabular-nums">{progress}%</span>
       </span>
       <ProgressTrack className="h-1 overflow-hidden rounded-full bg-border">
         <ProgressIndicator className="h-full rounded-full bg-foreground transition-[width] duration-200 motion-reduce:transition-none" />
@@ -123,9 +137,11 @@ export function FileUploadRow({ uploads, onRetry }: FileUploadRowProps) {
                 />
               ) : null}
             </div>
-            <FileInputItemRemove className="flex size-7 shrink-0 items-center justify-center self-start rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-              <XIcon aria-hidden="true" className="size-4" />
-            </FileInputItemRemove>
+            {isFileUploadSettling(state) ? null : (
+              <FileInputItemRemove className="flex size-7 shrink-0 items-center justify-center self-start rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                <XIcon aria-hidden="true" className="size-4" />
+              </FileInputItemRemove>
+            )}
           </>
         );
       }}

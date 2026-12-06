@@ -40,6 +40,7 @@ import {
 import { uploadFiles } from "@/lib/uploadthing";
 import {
   cancelFileUpload,
+  isFileUploadSettling,
   startFileUpload,
   useFileUploads,
 } from "@/lib/use-file-uploads";
@@ -355,6 +356,14 @@ export function StoreAppearanceForm({
           disabled={isPending}
           announcement={() => null}
           onValueChange={(_, details) => {
+            if (
+              details.removed.some((file) =>
+                isFileUploadSettling(logoUploads.get(file)),
+              )
+            ) {
+              details.cancel();
+              return;
+            }
             for (const file of details.removed) {
               cancelFileUpload(logoScope, file);
             }
@@ -577,6 +586,14 @@ export function StoreAppearanceForm({
             disabled={isPending}
             announcement={() => null}
             onValueChange={(_, details) => {
+              if (
+                details.removed.some((file) =>
+                  isFileUploadSettling(coverUploads.get(file)),
+                )
+              ) {
+                details.cancel();
+                return;
+              }
               for (const file of details.removed) {
                 cancelFileUpload(coverScope, file);
               }
@@ -611,7 +628,7 @@ export function StoreAppearanceForm({
                   <div className="flex shrink-0 items-center gap-1.5">
                     <FileInputTrigger
                       disabled={isUploadingCover}
-                      className="h-7 rounded-md border-white/25 bg-black/55 px-2.5 text-xs text-white hover:bg-black/70"
+                      className="h-7 rounded-md border-white/25 bg-black/55 px-2.5 text-xs text-white hover:bg-black/70 hover:text-white"
                     >
                       Replace<span className="sr-only"> cover photo</span>
                     </FileInputTrigger>

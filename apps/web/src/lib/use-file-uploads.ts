@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 
 export type FileUploadState =
   | { status: "uploading"; progress: number }
+  | { status: "saved"; id: string }
   | { status: "failed"; error: string };
 
 type Uploads = ReadonlyMap<File, FileUploadState>;
@@ -52,6 +53,7 @@ export async function startFileUpload<T>(
   file: File,
   upload: UploadTask<T>,
   fallbackError: string,
+  getSavedId?: (value: T) => string,
 ): Promise<T | null> {
   controllers.get(file)?.abort();
   const controller = new AbortController();
@@ -74,7 +76,11 @@ export async function startFileUpload<T>(
       setUpload(scope, file, { status: "failed", error: result.error });
       return null;
     }
-    setUpload(scope, file, null);
+    setUpload(
+      scope,
+      file,
+      getSavedId ? { status: "saved", id: getSavedId(result.value) } : null,
+    );
     return result.value;
   } catch (error) {
     if (controller.signal.aborted) return null;
@@ -85,6 +91,23 @@ export async function startFileUpload<T>(
     return null;
   } finally {
     if (controllers.get(file) === controller) controllers.delete(file);
+  }
+}
+
+export function isFileUploadSettling(state: FileUploadState | undefined) {
+  return (
+    state?.status === "saved" ||
+    (state?.status === "uploading" && state.progress >= 100)
+  );
+}
+
+export function clearSavedFileUploads(scope: string, ids: string[]) {
+  const uploads = uploadsByScope.get(scope);
+  if (!uploads) return;
+  for (const [file, state] of uploads) {
+    if (state.status === "saved" && ids.includes(state.id)) {
+      setUpload(scope, file, null);
+    }
   }
 }
 
