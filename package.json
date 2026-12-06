@@ -19,7 +19,8 @@
     "db:seed": "pnpm -F @skateshop/db db:seed",
     "db:studio": "pnpm -F @skateshop/db db:studio",
     "users:sync": "pnpm -F web users:sync",
-    "webhooks:clerk": "pnpm -F web webhooks:clerk"
+    "webhooks:clerk": "pnpm -F web webhooks:clerk",
+    "webhooks:stripe": "pnpm -F web webhooks:stripe"
   },
   "devDependencies": {
     "@skateshop/typescript-config": "workspace:*",
