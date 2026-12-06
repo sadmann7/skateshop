@@ -54,6 +54,14 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
 
 5. To take payments, add the keys of a Stripe [sandbox](https://docs.stripe.com/sandboxes) with [Connect](https://dashboard.stripe.com/settings/connect) and Accounts v2 enabled. For account status updates, add an event destination for `/api/webhooks/stripe` with "Your account" events, a thin payload and the `v2.core.account` events, and put its signing secret in `STRIPE_WEBHOOK_SECRET`. For orders, add a second destination for `/api/webhooks/stripe/connect` with "Connected accounts" events, a snapshot payload and the `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired` events, and put its signing secret in `STRIPE_CONNECT_WEBHOOK_SECRET`.
 
+   Locally, Stripe can't reach `localhost`, so forward its events with the [Stripe CLI](https://docs.stripe.com/stripe-cli) instead. Run the listeners alongside `pnpm dev`:
+
+   ```bash
+   pnpm webhooks:stripe
+   ```
+
+   It signs in with `STRIPE_SECRET_KEY` and starts two listeners, since one can't forward thin and snapshot events: account events go to `/api/webhooks/stripe` and checkout events from connected accounts to `/api/webhooks/stripe/connect`. Both print the same signing secret, so put it in `STRIPE_WEBHOOK_SECRET` and `STRIPE_CONNECT_WEBHOOK_SECRET`. It stays the same between runs.
+
 6. Start the dev server.
 
    ```bash
