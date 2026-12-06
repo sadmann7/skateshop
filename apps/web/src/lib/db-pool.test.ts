@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { createManagedPool } from "./db.ts";
+import { createManagedPool } from "./db-pool.ts";
 
 describe("createManagedPool", () => {
   test("configures a Fluid-safe pg pool and attaches Vercel's lifecycle hook", async () => {
