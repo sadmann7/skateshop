@@ -333,7 +333,9 @@ export function SettingsForm({
             <p className="mt-0.5 text-[0.8125rem] leading-[1.125rem] text-muted-foreground">
               The default has no prefix. Others live at{" "}
               <span dir="ltr" className="font-mono text-xs">
-                {storeHost}/es
+                {storeHost}/
+                {languages.find((language) => language.value !== defaultLocale)
+                  ?.value ?? "es"}
               </span>{" "}
               and so on.
             </p>
