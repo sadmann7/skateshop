@@ -1,5 +1,5 @@
 {
-  "id": "2a116105-b0cb-43d5-955b-fbe0223f0ca9",
+  "id": "50aaeab3-a6c8-49a8-925a-4dac7e03bce0",
   "prevId": "c0c48181-f6c4-4430-b3a5-e81f00a3eb11",
   "version": "7",
   "dialect": "postgresql",
@@ -517,7 +517,7 @@
       "checkConstraints": {
         "product_translations_slug_format": {
           "name": "product_translations_slug_format",
-          "value": "\"skateshop\".\"product_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$' and \"skateshop\".\"product_translations\".\"slug\" not in ('.', '..', 'checkout')"
+          "value": "\"skateshop\".\"product_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$' and \"skateshop\".\"product_translations\".\"slug\" not in ('.', '..', 'checkout', 'cart')"
         }
       },
       "isRLSEnabled": false
@@ -827,12 +827,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",

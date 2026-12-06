@@ -7,6 +7,7 @@ import {
   PackageIcon,
   ReceiptIcon,
   SettingsIcon,
+  TruckIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -52,6 +53,14 @@ function getStoreNavItems(
       icon: ReceiptIcon,
       isExact: false,
       count: counts.orderCount,
+      hasSetupBadge: false,
+    },
+    {
+      href: `/dashboard/${slug}/shipping`,
+      label: "Shipping",
+      icon: TruckIcon,
+      isExact: false,
+      count: 0,
       hasSetupBadge: false,
     },
     {

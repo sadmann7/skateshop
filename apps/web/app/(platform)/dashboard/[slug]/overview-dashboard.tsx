@@ -70,14 +70,14 @@ export function OverviewDashboard({
       attentionItems.push({
         key: `stock-${variant.variantId}`,
         href: `/dashboard/${store.slug}/products/${variant.productId}`,
-        title: `${label} is sold out`,
+        title: `\u2068${label}\u2069 is sold out`,
         detail: "Restock it or hide the size.",
       });
     } else {
       attentionItems.push({
         key: `stock-${variant.variantId}`,
         href: `/dashboard/${store.slug}/products/${variant.productId}`,
-        title: `${label} has ${variant.inventory} left`,
+        title: `\u2068${label}\u2069 has ${variant.inventory} left`,
         detail:
           variant.sold30d > 0
             ? `Sold ${variant.sold30d} in the last 30 days.`
@@ -92,7 +92,7 @@ export function OverviewDashboard({
     attentionItems.push({
       key: `i18n-${missing.productId}-${missing.missingLocale}`,
       href: `/dashboard/${store.slug}/products/${missing.productId}`,
-      title: `${missing.productName} has no ${missingLanguage} copy`,
+      title: `\u2068${missing.productName}\u2069 has no ${missingLanguage} copy`,
       detail:
         missing.missingLocale === store.defaultLocale
           ? "Shoppers see another saved language."
@@ -320,7 +320,7 @@ export function OverviewDashboard({
                               : "text-foreground",
                           )}
                         >
-                          {order.itemSummary || "Order"}
+                          <bdi>{order.itemSummary || "Order"}</bdi>
                         </span>
                         <span className="shrink-0 sm:order-3 sm:w-24">
                           <OrderStatusDot status={order.status} />

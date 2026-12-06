@@ -150,6 +150,19 @@ describe("getStoreOverview", () => {
     assert.ok(
       overview.lowStockVariants.every((v) => v.productId !== draftProduct.id),
     );
+
+    await db
+      .update(orders)
+      .set({ refundedAmount: 1000 })
+      .where(eq(orders.id, paidToday.id));
+    await db
+      .update(orders)
+      .set({ refundedAmount: 5000 })
+      .where(eq(orders.id, paidPrev.id));
+    const afterRefunds = await getStoreOverview(db, kickflip, { now });
+    assert.equal(afterRefunds.sales30d, 5998);
+    assert.equal(afterRefunds.dailySales.at(-1)?.total, 5998);
+    assert.equal(afterRefunds.salesPrev30d, 0);
   });
 
   test("falls back to saved translations when defaultLocale has none", async () => {

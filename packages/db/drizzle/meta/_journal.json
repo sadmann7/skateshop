@@ -75,8 +75,22 @@
     {
       "idx": 10,
       "version": "7",
-      "when": 1796543260270,
-      "tag": "0010_plain_fenris",
+      "when": 1796538851110,
+      "tag": "0010_reserve_cart_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796540311933,
+      "tag": "0011_shipping",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796570617930,
+      "tag": "0012_archive_stores",
       "breakpoints": true
     }
   ]

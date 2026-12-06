@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
@@ -118,6 +119,13 @@ describe("dashboard orders queries", () => {
       all.orders.map((order) => order.id),
       [pendingOrder.id, paidRecent.id, oldPaid.id],
     );
+
+    await db
+      .update(orders)
+      .set({ refundedAmount: 500 })
+      .where(eq(orders.id, paidRecent.id));
+    const afterRefund = await listStoreOrders(db, kickflip.id, { now });
+    assert.equal(afterRefund.last30Days.total, 3998);
     assert.equal(all.orders[1]?.itemCount, 3);
 
     const paidOnly = await listStoreOrders(db, kickflip.id, {
@@ -218,6 +226,9 @@ describe("dashboard orders queries", () => {
     assert.ok(loaded);
     assert.equal(loaded.email, "detail@example.com");
     assert.equal(loaded.shippingAddress?.name, "Sam Okafor");
+    assert.equal(loaded.shippingTotal, 0);
+    assert.equal(loaded.refundedAmount, 0);
+    assert.equal(loaded.shippedAt, null);
     assert.equal(loaded.items.length, 1);
     assert.equal(loaded.items[0]?.sku, variant.sku);
 

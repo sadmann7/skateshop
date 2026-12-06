@@ -68,11 +68,27 @@ export default async function OrderDetailPage({
     history.push({
       id: "refunded",
       label: "Order refunded in Stripe",
+      time: order.refundedAt ?? order.updatedAt,
+      tone: "muted",
+    });
+  } else if (order.refundedAmount > 0) {
+    history.push({
+      id: "partly-refunded",
+      label: `${formatPrice(order.refundedAmount, order.currency, "en")} refunded in Stripe`,
       time: order.updatedAt,
       tone: "muted",
     });
   }
-  if (order.status === "fulfilled") {
+  if (order.shippedAt) {
+    history.push({
+      id: "shipped",
+      label: order.trackingNumber
+        ? `Shipped · tracking ${order.trackingNumber}`
+        : "Shipped",
+      time: order.shippedAt,
+      tone: "success",
+    });
+  } else if (order.status === "fulfilled") {
     history.push({
       id: "fulfilled",
       label: "Order fulfilled",
@@ -217,6 +233,22 @@ export default async function OrderDetailPage({
                   </dd>
                 </div>
               ) : null}
+              {order.shippingTotal > 0 ? (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    {order.shippingRateName ? (
+                      <>
+                        Shipping · <bdi>{order.shippingRateName}</bdi>
+                      </>
+                    ) : (
+                      "Shipping"
+                    )}
+                  </dt>
+                  <dd className="font-mono text-[0.8125rem] text-foreground tabular-nums">
+                    {formatPrice(order.shippingTotal, order.currency, "en")}
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="text-[0.9375rem] font-medium text-foreground">
                   {isPaid ? "Paid by the customer" : "Order total"}
@@ -225,6 +257,14 @@ export default async function OrderDetailPage({
                   {formatPrice(order.total, order.currency, "en")}
                 </dd>
               </div>
+              {order.refundedAmount > 0 ? (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">Refunded</dt>
+                  <dd className="font-mono text-[0.8125rem] text-muted-foreground tabular-nums">
+                    −{formatPrice(order.refundedAmount, order.currency, "en")}
+                  </dd>
+                </div>
+              ) : null}
               {order.applicationFee > 0 ? (
                 <>
                   <div className="flex items-baseline justify-between gap-4">

@@ -100,7 +100,7 @@ export async function getStoreOverview(
       .where(and(eq(orders.storeId, store.id), eq(orders.status, "pending"))),
     db
       .select({
-        total: sql<number>`coalesce(sum(${orders.total}), 0)::double precision`,
+        total: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
       })
       .from(orders)
       .where(
@@ -115,7 +115,7 @@ export async function getStoreOverview(
       .select({
         day: utcDayExpr,
         orders: count(),
-        total: sql<number>`coalesce(sum(${orders.total}), 0)::double precision`,
+        total: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
       })
       .from(orders)
       .where(paid30Where)

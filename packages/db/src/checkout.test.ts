@@ -6,11 +6,14 @@ import { after, before, describe, test } from "node:test";
 import {
   cancelOrder,
   getCheckoutStore,
-  getCheckoutVariant,
   getOrderBySession,
+  listCheckoutVariants,
   listPendingCheckouts,
+  listPendingHold,
   markOrderPaid,
+  markOrderShipped,
   reserveOrder,
+  syncOrderRefund,
 } from "./checkout.ts";
 import { orders, products, stores, variants } from "./schema/index.ts";
 import { getStoreBySlug } from "./storefront.ts";
@@ -80,6 +83,8 @@ const payment = (sessionId: string) => ({
   total: 6000,
   stripePaymentIntentId: `pi_${sessionId}`,
   shippingAddress: null,
+  shippingTotal: 0,
+  shippingRateName: null,
 });
 
 before(async () => {
@@ -93,37 +98,49 @@ before(async () => {
     .where(eq(stores.slug, "rayo"));
 });
 
-describe("getCheckoutVariant", () => {
-  test("names the variant in the requested locale, falling back to the default", async () => {
+describe("listCheckoutVariants", () => {
+  test("names each variant in the requested locale, falling back to the default", async () => {
     const store = await storeBySlug("kickflip");
-    const [variant] = await storeVariants(store.id);
-    assert.ok(variant);
+    const [first, second] = await storeVariants(store.id);
+    assert.ok(first && second);
+    const ids = [second.id, first.id];
 
-    const english = await getCheckoutVariant(db, store, "en", variant.id);
-    const spanish = await getCheckoutVariant(db, store, "es", variant.id);
-    const french = await getCheckoutVariant(db, store, "fr", variant.id);
-    assert.ok(english && spanish && french);
-    assert.notEqual(spanish.productName, english.productName);
-    assert.equal(french.productName, english.productName);
+    const english = await listCheckoutVariants(db, store, "en", ids);
+    const spanish = await listCheckoutVariants(db, store, "es", ids);
+    const french = await listCheckoutVariants(db, store, "fr", ids);
+    assert.deepEqual(
+      english.map((variant) => variant.id),
+      ids,
+    );
+    assert.equal(spanish.length, 2);
+    assert.notEqual(spanish[0]?.productName, english[0]?.productName);
+    assert.notEqual(spanish[0]?.productSlug, english[0]?.productSlug);
+    assert.equal(french[0]?.productName, english[0]?.productName);
   });
 
-  test("won't sell another store's variant or a draft product", async () => {
+  test("leaves out another store's variant and a draft product's", async () => {
     const kickflip = await storeBySlug("kickflip");
     const rayo = await storeBySlug("rayo");
+    const [kickflipVariant] = await storeVariants(kickflip.id);
     const [rayoVariant] = await storeVariants(rayo.id);
-    assert.ok(rayoVariant);
-    assert.equal(
-      await getCheckoutVariant(db, kickflip, "en", rayoVariant.id),
-      undefined,
+    assert.ok(kickflipVariant && rayoVariant);
+
+    const mixed = await listCheckoutVariants(db, kickflip, "en", [
+      rayoVariant.id,
+      kickflipVariant.id,
+    ]);
+    assert.deepEqual(
+      mixed.map((variant) => variant.id),
+      [kickflipVariant.id],
     );
 
     await db
       .update(products)
       .set({ status: "draft" })
       .where(eq(products.id, rayoVariant.productId));
-    assert.equal(
-      await getCheckoutVariant(db, rayo, "en", rayoVariant.id),
-      undefined,
+    assert.deepEqual(
+      await listCheckoutVariants(db, rayo, "en", [rayoVariant.id]),
+      [],
     );
     await db
       .update(products)
@@ -166,6 +183,52 @@ describe("reserveOrder", () => {
     );
     assert.equal(await inventoryOf(inStock.id), inStock.inventory);
     assert.equal(await getOrderBySession(db, store.id, "cs_short"), undefined);
+  });
+
+  test("holds several variants in one order", async () => {
+    const store = await storeBySlug("kickflip");
+    const [, first, second] = (await storeVariants(store.id)).filter(
+      (variant) => variant.inventory >= 2,
+    );
+    assert.ok(first && second);
+
+    assert.equal(
+      await reserve(store.id, "cs_cart", [
+        item(second.id, 2),
+        item(first.id, 1),
+      ]),
+      true,
+    );
+    assert.equal(await inventoryOf(first.id), first.inventory - 1);
+    assert.equal(await inventoryOf(second.id), second.inventory - 2);
+    const order = await getOrderBySession(db, store.id, "cs_cart");
+    assert.equal(order?.items.length, 2);
+    assert.equal(order?.total, 18000);
+
+    assert.equal(await cancelOrder(db, "acct_kickflip", "cs_cart"), true);
+    assert.equal(await cancelOrder(db, "acct_kickflip", "cs_cart"), false);
+    assert.equal(await inventoryOf(first.id), first.inventory);
+    assert.equal(await inventoryOf(second.id), second.inventory);
+  });
+
+  test("lets only one of two checkouts take the last unit", async () => {
+    const store = await storeBySlug("kickflip");
+    const variant = (await storeVariants(store.id)).find(
+      (candidate) => candidate.inventory > 0,
+    );
+    assert.ok(variant);
+    const stock = variant.inventory;
+
+    const results = await Promise.all([
+      reserve(store.id, "cs_race_a", [item(variant.id, stock)]),
+      reserve(store.id, "cs_race_b", [item(variant.id, stock)]),
+    ]);
+    assert.equal(results.filter(Boolean).length, 1);
+    assert.equal(await inventoryOf(variant.id), 0);
+
+    const winner = results[0] ? "cs_race_a" : "cs_race_b";
+    await cancelOrder(db, "acct_kickflip", winner);
+    assert.equal(await inventoryOf(variant.id), stock);
   });
 
   test("won't hold another store's stock", async () => {
@@ -241,6 +304,34 @@ describe("cancelOrder", () => {
       .from(orders)
       .where(eq(orders.stripeCheckoutSessionId, "cs_paid_then_expired"));
     assert.equal(order?.status, "paid");
+  });
+});
+
+describe("listPendingHold", () => {
+  test("lists only a pending order's stock, in its own store", async () => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+    const variant = (await storeVariants(kickflip.id)).at(-1);
+    assert.ok(variant);
+    await reserve(kickflip.id, "cs_held", [item(variant.id, 2)]);
+    const order = await getOrderBySession(db, kickflip.id, "cs_held");
+    assert.ok(order);
+    const checkout = { orderId: order.id, sessionId: "cs_held" };
+
+    assert.deepEqual(await listPendingHold(db, kickflip.id, checkout), [
+      { variantId: variant.id, quantity: 2 },
+    ]);
+    assert.deepEqual(await listPendingHold(db, rayo.id, checkout), []);
+    assert.deepEqual(
+      await listPendingHold(db, kickflip.id, {
+        orderId: randomUUID(),
+        sessionId: "cs_held",
+      }),
+      [],
+    );
+
+    await markOrderPaid(db, "acct_kickflip", payment("cs_held"));
+    assert.deepEqual(await listPendingHold(db, kickflip.id, checkout), []);
   });
 });
 
@@ -345,13 +436,192 @@ describe("archived store checkout", () => {
     const [variant] = await storeVariants(store.id);
     assert.ok(variant);
 
-    const loaded = await getCheckoutVariant(
+    const [loaded] = await listCheckoutVariants(
       db,
       { id: store.id, defaultLocale: "de" },
       "de",
-      variant.id,
+      [variant.id],
     );
     assert.ok(loaded);
     assert.equal(loaded.id, variant.id);
+  });
+});
+
+async function paidOrder(sessionId: string, quantity: number) {
+  const store = await storeBySlug("kickflip");
+  const variant = (await storeVariants(store.id)).at(-1);
+  assert.ok(variant);
+  await reserve(store.id, sessionId, [item(variant.id, quantity)]);
+  await markOrderPaid(db, "acct_kickflip", {
+    ...payment(sessionId),
+    total: 6000 * quantity,
+  });
+  const order = await getOrderBySession(db, store.id, sessionId);
+  assert.ok(order);
+  return { store, variant, order, paymentIntentId: `pi_${sessionId}` };
+}
+
+async function orderRow(id: string) {
+  const [row] = await db
+    .select({
+      status: orders.status,
+      total: orders.total,
+      refundedAmount: orders.refundedAmount,
+      refundedAt: orders.refundedAt,
+      trackingNumber: orders.trackingNumber,
+      shippedAt: orders.shippedAt,
+    })
+    .from(orders)
+    .where(eq(orders.id, id));
+  assert.ok(row);
+  return row;
+}
+
+describe("markOrderShipped", () => {
+  test("ships a paid order of the store once, keeping the first ship date", async () => {
+    const { store, order } = await paidOrder("cs_ship", 1);
+    const rayo = await storeBySlug("rayo");
+
+    assert.equal(await markOrderShipped(db, rayo.id, order.id, null), false);
+    assert.equal(await markOrderShipped(db, store.id, order.id, null), true);
+    const shipped = await orderRow(order.id);
+    assert.equal(shipped.status, "fulfilled");
+    assert.equal(shipped.trackingNumber, null);
+
+    assert.equal(
+      await markOrderShipped(db, store.id, order.id, "1Z999AA10123456784"),
+      true,
+    );
+    const tracked = await orderRow(order.id);
+    assert.equal(tracked.trackingNumber, "1Z999AA10123456784");
+    assert.deepEqual(tracked.shippedAt, shipped.shippedAt);
+  });
+
+  test("won't ship an order that isn't paid", async () => {
+    const store = await storeBySlug("kickflip");
+    const variant = (await storeVariants(store.id)).at(-1);
+    assert.ok(variant);
+    await reserve(store.id, "cs_ship_pending", [item(variant.id, 1)]);
+    const order = await getOrderBySession(db, store.id, "cs_ship_pending");
+    assert.ok(order);
+
+    assert.equal(await markOrderShipped(db, store.id, order.id, null), false);
+    await cancelOrder(db, "acct_kickflip", "cs_ship_pending");
+    assert.equal(await markOrderShipped(db, store.id, order.id, null), false);
+  });
+});
+
+describe("syncOrderRefund", () => {
+  test("records a partial refund without touching status or stock", async () => {
+    const { variant, order, paymentIntentId } = await paidOrder(
+      "cs_partial",
+      2,
+    );
+    const stock = await inventoryOf(variant.id);
+    const partial = {
+      paymentIntentId,
+      amount: 12000,
+      amountRefunded: 3000,
+      isFullyRefunded: false,
+    };
+
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", partial),
+      "partial",
+    );
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", partial),
+      "partial",
+    );
+    const row = await orderRow(order.id);
+    assert.equal(row.status, "paid");
+    assert.equal(row.refundedAmount, 3000);
+    assert.equal(await inventoryOf(variant.id), stock);
+  });
+
+  test("marks a full refund once and puts the stock back once, even after a partial one", async () => {
+    const { variant, order, paymentIntentId } = await paidOrder("cs_full", 2);
+    const stock = await inventoryOf(variant.id);
+    assert.ok(stock !== undefined);
+    const charge = { paymentIntentId, amount: 12000 };
+
+    await syncOrderRefund(db, "acct_kickflip", {
+      ...charge,
+      amountRefunded: 6000,
+      isFullyRefunded: false,
+    });
+    const full = { ...charge, amountRefunded: 12000, isFullyRefunded: true };
+    assert.equal(await syncOrderRefund(db, "acct_kickflip", full), "refunded");
+    assert.equal(await syncOrderRefund(db, "acct_kickflip", full), "refunded");
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", {
+        ...charge,
+        amountRefunded: 6000,
+        isFullyRefunded: false,
+      }),
+      "refunded",
+    );
+
+    const row = await orderRow(order.id);
+    assert.equal(row.status, "refunded");
+    assert.equal(row.refundedAmount, row.total);
+    assert.ok(row.refundedAt);
+    assert.equal(await inventoryOf(variant.id), stock + 2);
+  });
+
+  test("leaves stock alone when the refunded order was already shipped", async () => {
+    const { store, variant, order, paymentIntentId } = await paidOrder(
+      "cs_shipped_refund",
+      1,
+    );
+    await markOrderShipped(db, store.id, order.id, null);
+    const stock = await inventoryOf(variant.id);
+
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", {
+        paymentIntentId,
+        amount: 6000,
+        amountRefunded: 6000,
+        isFullyRefunded: true,
+      }),
+      "refunded",
+    );
+    assert.equal((await orderRow(order.id)).status, "refunded");
+    assert.equal(await inventoryOf(variant.id), stock);
+  });
+
+  test("keeps a refund in another currency as a share of the order total", async () => {
+    const { order, paymentIntentId } = await paidOrder("cs_converted", 2);
+
+    await syncOrderRefund(db, "acct_kickflip", {
+      paymentIntentId,
+      amount: 1_160_000,
+      amountRefunded: 290_000,
+      isFullyRefunded: false,
+    });
+    assert.equal((await orderRow(order.id)).refundedAmount, 3000);
+  });
+
+  test("ignores another account's charge and an order that isn't paid", async () => {
+    const { paymentIntentId } = await paidOrder("cs_refund_account", 1);
+    const refund = {
+      paymentIntentId,
+      amount: 6000,
+      amountRefunded: 6000,
+      isFullyRefunded: true,
+    };
+    assert.equal(await syncOrderRefund(db, "acct_rayo", refund), "missing");
+
+    const store = await storeBySlug("kickflip");
+    const variant = (await storeVariants(store.id)).at(-1);
+    assert.ok(variant);
+    await reserve(store.id, "cs_refund_pending", [item(variant.id, 1)]);
+    assert.equal(
+      await syncOrderRefund(db, "acct_kickflip", {
+        ...refund,
+        paymentIntentId: "pi_cs_refund_pending",
+      }),
+      "missing",
+    );
   });
 });
