@@ -166,9 +166,9 @@ importers:
 
   .:
     devDependencies:
-      '@skateshop/typescript-config':
+      '@skateshop/config':
         specifier: workspace:*
-        version: link:packages/typescript-config
+        version: link:packages/config
       oxfmt:
         specifier: ^0.75.0
         version: 0.75.0
@@ -242,9 +242,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@skateshop/typescript-config':
+      '@skateshop/config':
         specifier: workspace:*
-        version: link:../../packages/typescript-config
+        version: link:../../packages/config
       '@tailwindcss/postcss':
         specifier: ^4
         version: 4.3.5
@@ -261,6 +261,8 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  packages/config: {}
+
   packages/db:
     dependencies:
       drizzle-orm:
@@ -276,9 +278,9 @@ importers:
       '@electric-sql/pglite':
         specifier: ^0.6.1
         version: 0.6.1
-      '@skateshop/typescript-config':
+      '@skateshop/config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../config
       '@types/node':
         specifier: ^24
         version: 24.19.4
@@ -291,8 +293,6 @@ importers:
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
-
-  packages/typescript-config: {}
 
   packages/ui:
     dependencies:
@@ -330,9 +330,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@skateshop/typescript-config':
+      '@skateshop/config':
         specifier: workspace:*
-        version: link:../typescript-config
+        version: link:../config
       '@tailwindcss/postcss':
         specifier: ^4
         version: 4.3.5

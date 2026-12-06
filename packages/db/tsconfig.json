@@ -1,5 +1,5 @@
 {
-  "extends": "@skateshop/typescript-config/base.json",
+  "extends": "@skateshop/config/tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
     "allowImportingTsExtensions": true,

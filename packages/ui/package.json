@@ -24,7 +24,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@skateshop/typescript-config": "workspace:*",
+    "@skateshop/config": "workspace:*",
     "tailwindcss": "^4",
     "typescript": "^6.0.3"
   },
