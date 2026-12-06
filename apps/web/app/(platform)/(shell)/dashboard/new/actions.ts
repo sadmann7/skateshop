@@ -27,5 +27,5 @@ export async function createStoreAction(
     return { errors: { slug: "Another store already has this subdomain." } };
   }
 
-  redirect(`/dashboard/${result.slug}/payments`);
+  redirect(`/dashboard/${result.slug}`);
 }

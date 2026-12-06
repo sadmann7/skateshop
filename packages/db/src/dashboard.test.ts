@@ -7,11 +7,12 @@ import {
   countOwnerStores,
   createStore,
   getOwnerStore,
+  getStoreSidebarCounts,
   listOwnerStores,
   maxStoresPerOwner,
   setCanAcceptPayments,
 } from "./dashboard.ts";
-import { stores } from "./schema/index.ts";
+import { orders, products, stores } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 import { ensureUser } from "./users.ts";
 
@@ -155,5 +156,58 @@ describe("createStore", () => {
     });
     assert.deepEqual(result, { error: "store-limit" });
     assert.equal(await countOwnerStores(db, ownerId), maxStoresPerOwner);
+  });
+});
+
+describe("getStoreSidebarCounts", () => {
+  test("counts products, active products and paid orders scoped to one store", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(kickflip);
+    assert.ok(rayo);
+
+    await db.insert(products).values({ storeId: kickflip.id, status: "draft" });
+    await db.insert(orders).values([
+      {
+        storeId: kickflip.id,
+        status: "pending",
+        locale: "en",
+        currency: "usd",
+        subtotal: 5999,
+        total: 5999,
+        stripeAccountId: "acct_kickflip",
+        stripeCheckoutSessionId: "cs_sidebar_1",
+      },
+      {
+        storeId: kickflip.id,
+        status: "paid",
+        locale: "en",
+        currency: "usd",
+        subtotal: 3499,
+        total: 3499,
+        stripeAccountId: "acct_kickflip",
+        stripeCheckoutSessionId: "cs_sidebar_2",
+      },
+      {
+        storeId: rayo.id,
+        status: "pending",
+        locale: "ar",
+        currency: "aed",
+        subtotal: 22900,
+        total: 22900,
+        stripeAccountId: "acct_rayo",
+        stripeCheckoutSessionId: "cs_sidebar_3",
+      },
+    ]);
+
+    const kickflipCounts = await getStoreSidebarCounts(db, kickflip.id);
+    assert.equal(kickflipCounts.productCount, 5);
+    assert.equal(kickflipCounts.activeProductCount, 4);
+    assert.equal(kickflipCounts.paidOrderCount, 1);
+
+    const rayoCounts = await getStoreSidebarCounts(db, rayo.id);
+    assert.equal(rayoCounts.productCount, 2);
+    assert.equal(rayoCounts.activeProductCount, 2);
+    assert.equal(rayoCounts.paidOrderCount, 0);
   });
 });
