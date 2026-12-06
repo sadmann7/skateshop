@@ -13,7 +13,7 @@ function TabsList({
   return (
     <TabsPrimitive.TabsList
       className={cn(
-        "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[10px] bg-muted p-[3px]",
+        "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px]",
         className,
       )}
       {...props}
@@ -28,7 +28,7 @@ function TabsTab({
   return (
     <TabsPrimitive.TabsTab
       className={cn(
-        "inline-flex h-[26px] shrink-0 items-center justify-center gap-1.5 rounded-[7px] px-2.5 text-[0.8125rem] leading-4 whitespace-nowrap text-muted-foreground transition-colors outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-selected:bg-background aria-selected:font-medium aria-selected:text-foreground aria-selected:shadow-[0_1px_2px_rgb(0_0_0_/_0.06)] dark:aria-selected:shadow-none",
+        "inline-flex h-[26px] shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] leading-4 whitespace-nowrap text-muted-foreground transition-colors outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-selected:bg-background aria-selected:font-medium aria-selected:text-foreground aria-selected:shadow-edge dark:aria-selected:bg-accent",
         className,
       )}
       {...props}

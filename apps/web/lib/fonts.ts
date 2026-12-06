@@ -1,8 +1,18 @@
-import { Archivo, Geist_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
+import {
+  Archivo,
+  Geist,
+  Geist_Mono,
+  IBM_Plex_Sans_Arabic,
+} from "next/font/google";
 
 export const fontSans = Archivo({
   subsets: ["latin", "latin-ext"],
   axes: ["wdth"],
+  variable: "--font-sans",
+});
+
+export const fontPlatform = Geist({
+  subsets: ["latin", "latin-ext"],
   variable: "--font-sans",
 });
 

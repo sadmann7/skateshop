@@ -2,7 +2,6 @@
 
 import type * as React from "react";
 
-import { SignOutButton, UserButton } from "@clerk/nextjs";
 import {
   Dialog,
   DialogClose,
@@ -15,6 +14,7 @@ import { ArrowUpRightIcon, XIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { AccountMenu } from "./account-menu";
 import { StoreNav, type StoreNavCounts } from "./store-nav";
 import { StoreSwitcher, type SwitcherStore } from "./store-switcher";
 
@@ -128,31 +128,8 @@ function MobileNavDialog({
               </span>
             </a>
           </div>
-          <div className="flex items-center gap-2.5 border-t border-border px-3 pt-3">
-            <span
-              aria-hidden="true"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground"
-            >
-              {account.initials}
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm leading-[1.125rem] font-medium text-foreground">
-                {account.name}
-              </span>
-              {account.email ? (
-                <span className="truncate text-xs leading-4 text-muted-foreground">
-                  {account.email}
-                </span>
-              ) : null}
-            </div>
-            <SignOutButton redirectUrl="/">
-              <button
-                type="button"
-                className="shrink-0 rounded-md px-2 py-1 text-[0.8125rem] leading-4 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                Sign out
-              </button>
-            </SignOutButton>
+          <div className="border-t border-border pt-3">
+            <AccountMenu account={account} />
           </div>
         </div>
       </DialogContent>
@@ -198,21 +175,7 @@ export function DashboardShell({
             counts={counts}
           />
         </div>
-        <div className="flex h-11 items-center gap-2.5 px-2">
-          <div className="flex size-7 shrink-0 items-center justify-center">
-            <UserButton />
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-[0.8125rem] leading-4 font-medium text-foreground">
-              {account.name}
-            </span>
-            {account.email ? (
-              <span className="truncate text-xs leading-4 text-muted-foreground">
-                {account.email}
-              </span>
-            ) : null}
-          </div>
-        </div>
+        <AccountMenu account={account} />
       </aside>
 
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background ps-4 pe-3 md:hidden">

@@ -7,7 +7,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { clerkAppearance } from "@/lib/clerk-appearance";
-import { fontMono, fontSans } from "@/lib/fonts";
+import { fontMono, fontPlatform } from "@/lib/fonts";
 import { getSiteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -27,7 +27,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn(
         "font-sans antialiased",
-        fontSans.variable,
+        fontPlatform.variable,
         fontMono.variable,
       )}
     >

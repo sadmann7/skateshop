@@ -16,14 +16,14 @@ export const clerkAppearance = {
     colorDanger: "var(--destructive)",
     fontFamily: "var(--font-sans)",
     borderRadius: "var(--radius)",
+    fontWeight: { normal: 400, medium: 500, semibold: 500, bold: 500 },
   },
   layout: {
     socialButtonsPlacement: "top" as const,
     socialButtonsVariant: "blockButton" as const,
   },
   elements: {
-    cardBox:
-      "!shadow-none !border !border-border rounded-[14px] max-sm:!border-0 max-sm:w-full",
+    cardBox: "!shadow-edge rounded-xl max-sm:!shadow-none max-sm:w-full",
     card: "!shadow-none !bg-card",
     footer: "!bg-none !bg-card border-t border-border",
     formButtonPrimary: buttonVariants(),
