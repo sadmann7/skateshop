@@ -5,8 +5,7 @@ import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
-
-import type { StoreBalance } from "@/lib/stripe-balance";
+import { Suspense } from "react";
 
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
@@ -14,20 +13,18 @@ import { getAverageOrderNote, getSalesDelta } from "@/lib/overview";
 
 import { OrderStatusDot } from "./orders/order-status-pill";
 import { PageHeader } from "./page-header";
+import {
+  StripeBalanceStat,
+  StripeBalanceStatFallback,
+} from "./stripe-balance-stat";
 
 interface OverviewDashboardProps {
   store: OwnerStore;
   storeUrl: string;
   overview: StoreOverview;
-  balance: StoreBalance | null;
 }
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
-const payoutDateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
 const axisDateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -42,7 +39,6 @@ export function OverviewDashboard({
   store,
   storeUrl,
   overview,
-  balance,
 }: OverviewDashboardProps) {
   const salesDelta = getSalesDelta(overview);
   const averageOrder =
@@ -54,14 +50,6 @@ export function OverviewDashboard({
   const maxDaily = Math.max(...overview.dailySales.map((day) => day.total), 0);
   const firstDay = overview.dailySales[0];
   const todayBucket = overview.dailySales.at(-1);
-
-  const balanceNote = !store.stripeAccountId
-    ? "Set up payments to get paid"
-    : !balance
-      ? "Couldn't load from Stripe"
-      : balance.nextPayoutAt
-        ? `Next payout ${payoutDateFormatter.format(balance.nextPayoutAt)}`
-        : "No payout scheduled";
 
   const defaultLanguageName =
     languageNames.of(store.defaultLocale) ?? store.defaultLocale;
@@ -210,12 +198,9 @@ export function OverviewDashboard({
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
             Stripe balance
           </dt>
-          <dd className="font-mono text-[1.75rem] leading-[2.125rem] font-medium tracking-[-0.03em] text-foreground tabular-nums">
-            {balance ? formatPrice(balance.amount, store.currency, "en") : "—"}
-          </dd>
-          <dd className="text-xs leading-4 text-muted-foreground">
-            {balanceNote}
-          </dd>
+          <Suspense fallback={<StripeBalanceStatFallback />}>
+            <StripeBalanceStat store={store} />
+          </Suspense>
         </div>
       </dl>
 
