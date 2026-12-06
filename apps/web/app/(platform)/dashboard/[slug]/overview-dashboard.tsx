@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
+import { getAverageOrderNote, getSalesDelta } from "@/lib/overview";
 
 import { OrderStatusDot } from "./orders/order-status-pill";
 import { PageHeader } from "./page-header";
@@ -29,35 +30,17 @@ function formatAxisDate(isoDate: string) {
   return axisDateFormatter.format(new Date(`${isoDate}T00:00:00Z`));
 }
 
-function getSalesDelta(current: number, previous: number) {
-  if (previous > 0) {
-    const pct = Math.round(((current - previous) / previous) * 100);
-    const sign = pct > 0 ? "+" : pct < 0 ? "−" : "";
-    return {
-      text: `${sign}${Math.abs(pct)}% from the 30 days before`,
-      isPositive: pct > 0,
-    };
-  }
-  if (current > 0) {
-    return { text: "First sales in 30 days", isPositive: true };
-  }
-  return { text: "No paid sales yet", isPositive: false };
-}
-
 export function OverviewDashboard({
   store,
   storeUrl,
   overview,
 }: OverviewDashboardProps) {
-  const salesDelta = getSalesDelta(overview.sales30d, overview.salesPrev30d);
+  const salesDelta = getSalesDelta(overview);
   const averageOrder =
     overview.orders30d > 0
       ? Math.round(overview.sales30d / overview.orders30d)
       : 0;
-  const itemsPerOrder =
-    overview.orders30d > 0
-      ? (overview.items30d / overview.orders30d).toFixed(1)
-      : null;
+  const averageOrderNote = getAverageOrderNote(overview);
 
   const maxDaily = Math.max(...overview.dailySales.map((day) => day.total), 0);
   const firstDay = overview.dailySales[0];
@@ -217,9 +200,7 @@ export function OverviewDashboard({
             {formatPrice(averageOrder, store.currency, "en")}
           </dd>
           <dd className="text-xs leading-4 text-muted-foreground">
-            {itemsPerOrder
-              ? `${itemsPerOrder} items per order`
-              : "No paid orders yet"}
+            {averageOrderNote}
           </dd>
         </div>
 
