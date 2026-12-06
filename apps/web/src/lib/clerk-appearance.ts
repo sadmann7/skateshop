@@ -23,9 +23,9 @@ export const clerkAppearance = {
   },
   elements: {
     cardBox:
-      "!shadow-none !border !border-border rounded-[14px] max-sm:!border-0 max-sm:w-full",
-    card: "!shadow-none !bg-card",
-    footer: "!bg-none !bg-card border-t border-border",
+      "shadow-none! border! border-border! rounded-[14px] max-sm:border-0! max-sm:w-full",
+    card: "shadow-none! bg-card!",
+    footer: "bg-none! bg-card! border-t border-border",
     formButtonPrimary: buttonVariants(),
     socialButtonsBlockButton: buttonVariants({ variant: "outline" }),
   },

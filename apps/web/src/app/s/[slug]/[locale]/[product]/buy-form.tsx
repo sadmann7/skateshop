@@ -108,7 +108,7 @@ export function BuyForm({
                 "relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
                 variant.isSoldOut
                   ? "cursor-not-allowed border-dashed text-muted-foreground"
-                  : "bg-card hover:border-foreground/40 has-[[data-checked]]:border-2 has-[[data-checked]]:border-foreground",
+                  : "bg-card hover:border-foreground/40 has-data-checked:border-2 has-data-checked:border-foreground",
               )}
             >
               <RadioGroupItem

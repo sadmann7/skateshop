@@ -448,7 +448,7 @@ export function StoreAppearanceForm({
               <label
                 key={preset.hex}
                 style={{ backgroundColor: preset.hex }}
-                className="relative flex size-8 cursor-pointer items-center justify-center rounded-full border border-foreground/15 transition-shadow has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-[[data-checked]]:shadow-[0_0_0_2px_var(--card),0_0_0_4px_var(--foreground)]"
+                className="relative flex size-8 cursor-pointer items-center justify-center rounded-full border border-foreground/15 transition-shadow has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:shadow-[0_0_0_2px_var(--card),0_0_0_4px_var(--foreground)]"
               >
                 <RadioGroupItem
                   value={preset.hex}
@@ -553,7 +553,7 @@ export function StoreAppearanceForm({
           ).map((option) => (
             <label
               key={option.value}
-              className="relative inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-[[data-checked]]:border-2 has-[[data-checked]]:border-foreground has-[[data-checked]]:bg-muted/60 has-[[data-checked]]:text-foreground"
+              className="relative inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:border-2 has-data-checked:border-foreground has-data-checked:bg-muted/60 has-data-checked:text-foreground"
             >
               <RadioGroupItem
                 value={option.value}
@@ -690,7 +690,7 @@ export function StoreAppearanceForm({
                 key={locale}
                 lang={locale}
                 className={cn(
-                  "relative inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-[[data-checked]]:bg-muted has-[[data-checked]]:text-foreground",
+                  "relative inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:bg-muted has-data-checked:text-foreground",
                 )}
               >
                 <RadioGroupItem
