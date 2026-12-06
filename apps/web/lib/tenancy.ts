@@ -78,6 +78,20 @@ export function getStoreUrl(slug: string, host: string, rootDomain: string) {
   return `${getProtocol(rootDomain)}://${slug}.${rootDomain}${port}`;
 }
 
+export function getStoreBaseUrl(
+  slug: string,
+  rootDomain = getRootDomain(),
+  vercelEnv = process.env.VERCEL_ENV,
+) {
+  // Cached pages can't read the request host, so deployments without a fixed
+  // store subdomain, such as previews and localhost, link through `/s/`.
+  const hasStoreSubdomains =
+    rootDomain !== "localhost" &&
+    vercelEnv !== "preview" &&
+    vercelEnv !== "development";
+  return hasStoreSubdomains ? `https://${slug}.${rootDomain}` : `/s/${slug}`;
+}
+
 export function getStorePathFromPathname(pathname: string) {
   const match = /^\/s\/([^/]+)(\/.*)?$/.exec(pathname);
   if (!match?.[1]) return null;

@@ -31,9 +31,13 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
     request.headers.get("host") ?? "",
     getRootDomain(),
   );
-  if (slug) return rewrite(request, getStorefrontPath(slug, pathname));
-
   const storePath = getStorePathFromPathname(pathname);
+  if (slug) {
+    const storePathname =
+      storePath?.slug === slug ? storePath.pathname : pathname;
+    return rewrite(request, getStorefrontPath(slug, storePathname));
+  }
+
   if (storePath) {
     return rewrite(
       request,

@@ -43,6 +43,8 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - A store's default locale has no URL prefix. Its other locales are the first path segment.
 - The interface languages are `apps/web/lib/locales.ts` and one file per language in `apps/web/messages`. Add both together, and only offer stores a locale that has messages.
 - Store content comes from `product_translations`, falling back to the store's default locale.
+- Store pages are cached and never read `headers()`. Read store content through the `"use cache"` functions in `apps/web/lib/storefront.ts`, which tag it with `getStoreTag(store.id)`. Every action that changes what buyers see calls `updateTag` with that tag, or `revalidateTag(tag, { expire: 0 })` outside a server action. Stock and whether a store takes payments stay live, read inside `<Suspense>`.
+- Store links use `getStoreBaseUrl`: the store's subdomain in production, `/s/<slug>` on previews and localhost.
 
 ## Payments
 

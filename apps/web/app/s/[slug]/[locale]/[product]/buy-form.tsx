@@ -16,7 +16,7 @@ interface BuyFormVariant {
   isSoldOut: boolean;
 }
 
-interface BuyFormProps {
+export interface BuyFormProps {
   slug: string;
   locale: string;
   product: string;
@@ -24,6 +24,7 @@ interface BuyFormProps {
   canAcceptPayments: boolean;
   labels: Record<"options" | "buy" | "soldOut", string>;
   errors: Record<"soldOut" | "unavailable" | "failed", string>;
+  isLoading?: boolean;
 }
 
 export function BuyForm({
@@ -34,6 +35,7 @@ export function BuyForm({
   canAcceptPayments,
   labels,
   errors,
+  isLoading = false,
 }: BuyFormProps) {
   const [state, formAction, isPending] = React.useActionState(buyVariant, null);
   const labelId = React.useId();
@@ -54,6 +56,7 @@ export function BuyForm({
         value={variantId}
         onValueChange={setVariantId}
         required
+        disabled={isLoading}
         className="gap-2"
       >
         {variants.map((variant) => (
@@ -69,7 +72,11 @@ export function BuyForm({
           </label>
         ))}
       </RadioGroup>
-      {!firstAvailable ? null : canAcceptPayments ? (
+      {isLoading ? (
+        <Button type="submit" size="lg" disabled className="mt-2">
+          {labels.buy}
+        </Button>
+      ) : !firstAvailable ? null : canAcceptPayments ? (
         <Button type="submit" size="lg" disabled={isPending} className="mt-2">
           {labels.buy}
         </Button>

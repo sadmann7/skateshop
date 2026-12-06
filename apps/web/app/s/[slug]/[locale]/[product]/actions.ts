@@ -87,8 +87,9 @@ export async function buyVariant(
         country: store.country,
         locale: storefront.locale,
         items,
-        successUrl: origin + storefront.href("/checkout"),
-        cancelUrl: origin + storefront.href(productPath(productSlug)),
+        successUrl: new URL(storefront.href("/checkout"), origin).href,
+        cancelUrl: new URL(storefront.href(productPath(productSlug)), origin)
+          .href,
         now: new Date(),
       }),
       { stripeAccount, idempotencyKey: `checkout-${orderId}` },

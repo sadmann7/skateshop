@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 
 import {
   decodeSegment,
+  getStoreBaseUrl,
   getStorefrontPath,
   getStoreOrigin,
   getStorePathFromPathname,
@@ -164,5 +165,33 @@ describe("getStoreUrl", () => {
       "/s/kickflip",
     );
     assert.equal(getStoreUrl("kickflip", "", "skateshop.dev"), "/s/kickflip");
+  });
+});
+
+describe("getStoreBaseUrl", () => {
+  test("links to the store's subdomain in production", () => {
+    assert.equal(
+      getStoreBaseUrl("kickflip", "skateshop.dev", "production"),
+      "https://kickflip.skateshop.dev",
+    );
+    assert.equal(
+      getStoreBaseUrl("kickflip", "skateshop.dev", undefined),
+      "https://kickflip.skateshop.dev",
+    );
+  });
+
+  test("links through the store path on previews and localhost", () => {
+    assert.equal(
+      getStoreBaseUrl("kickflip", "skateshop.dev", "preview"),
+      "/s/kickflip",
+    );
+    assert.equal(
+      getStoreBaseUrl("kickflip", "skateshop.dev", "development"),
+      "/s/kickflip",
+    );
+    assert.equal(
+      getStoreBaseUrl("kickflip", "localhost", "production"),
+      "/s/kickflip",
+    );
   });
 });

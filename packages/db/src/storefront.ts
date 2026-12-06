@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -7,6 +7,7 @@ import {
   products,
   productTranslations,
   stores,
+  variants,
 } from "./schema/index.ts";
 
 const imageOrder = [asc(productImages.position), asc(productImages.createdAt)];
@@ -179,5 +180,51 @@ export async function getStoreProduct(
     slugs,
     variants: product.variants,
     images: product.images,
+  };
+}
+
+/** Lists the IDs of a store's active products whose variants are all out of stock. */
+export async function listSoldOutProductIds(db: Database, storeId: string) {
+  const rows = await db
+    .select({ id: products.id })
+    .from(products)
+    .innerJoin(
+      variants,
+      and(
+        eq(variants.productId, products.id),
+        eq(variants.storeId, products.storeId),
+      ),
+    )
+    .where(and(eq(products.storeId, storeId), eq(products.status, "active")))
+    .groupBy(products.id)
+    .having(sql`max(${variants.inventory}) = 0`);
+  return rows.map((row) => row.id);
+}
+
+/** Loads the stock of each variant of a store's product, and whether the store can take payments. */
+export async function getProductStock(
+  db: Database,
+  storeId: string,
+  productId: string,
+) {
+  const rows = await db
+    .select({
+      canAcceptPayments: stores.canAcceptPayments,
+      variantId: variants.id,
+      inventory: variants.inventory,
+    })
+    .from(stores)
+    .leftJoin(
+      variants,
+      and(eq(variants.storeId, stores.id), eq(variants.productId, productId)),
+    )
+    .where(eq(stores.id, storeId));
+  return {
+    canAcceptPayments: rows[0]?.canAcceptPayments ?? false,
+    inventory: Object.fromEntries(
+      rows.flatMap((row) =>
+        row.variantId === null ? [] : [[row.variantId, row.inventory]],
+      ),
+    ),
   };
 }

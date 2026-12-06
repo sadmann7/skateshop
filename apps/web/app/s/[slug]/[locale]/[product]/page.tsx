@@ -1,30 +1,35 @@
 import type { Metadata } from "next";
 
-import { getStoreProduct } from "@skateshop/db/storefront";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
-import { getDb } from "@/lib/db";
+import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getStorefront, mapLocalePaths, productPath } from "@/lib/storefront";
+import {
+  getLiveProductStock,
+  getStoreProductBySlug,
+  mapLocalePaths,
+  productPath,
+  type Storefront,
+} from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
-import { BuyForm } from "./buy-form";
+import { BuyForm, type BuyFormProps } from "./buy-form";
 
 type ProductPageProps = PageProps<"/s/[slug]/[locale]/[product]">;
 
-async function loadProduct({ params }: ProductPageProps) {
-  const { slug, locale, product } = await params;
+async function loadProduct(params: ProductPageProps["params"]) {
+  const { product } = await params;
   const productSlug = decodeSegment(product);
-  const storefront = await getStorefront(slug, locale);
+  const storefront = await getCurrentStorefront();
   if (!storefront) notFound();
 
-  const storeProduct = await getStoreProduct(
-    getDb(),
+  const storeProduct = await getStoreProductBySlug(
     storefront.store,
     storefront.locale,
     productSlug,
@@ -45,35 +50,64 @@ async function loadProduct({ params }: ProductPageProps) {
     product: storeProduct,
     localePaths,
     requestedSlug: productSlug,
-    slug,
-    localeSegment: locale,
   };
 }
 
-export async function generateMetadata(
-  props: ProductPageProps,
-): Promise<Metadata> {
-  const { storefront, product, localePaths } = await loadProduct(props);
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
+  const { storefront, product, localePaths } = await loadProduct(params);
   return {
     title: product.name,
     description: product.description,
     alternates: getAlternates(
-      mapLocalePaths(localePaths, storefront.canonicalHref),
+      mapLocalePaths(localePaths, storefront.href),
       storefront.locale,
       storefront.store.defaultLocale,
     ),
   };
 }
 
-export default async function ProductPage(props: ProductPageProps) {
-  const {
-    storefront,
-    product,
-    localePaths,
-    requestedSlug,
-    slug,
-    localeSegment,
-  } = await loadProduct(props);
+export default async function ProductPage({ params }: ProductPageProps) {
+  const storefront = await getCurrentStorefront();
+  if (!storefront) notFound();
+
+  return (
+    <Suspense fallback={<ProductSkeleton storefront={storefront} />}>
+      <ProductDetails params={params} />
+    </Suspense>
+  );
+}
+
+function ProductSkeleton({ storefront }: { storefront: Storefront }) {
+  const homePaths = Object.fromEntries(
+    storefront.locales.map((locale) => [locale, ""]),
+  );
+
+  return (
+    <>
+      <StoreHeader
+        storefront={storefront}
+        alternates={mapLocalePaths(homePaths, storefront.href)}
+      />
+      <main
+        aria-busy="true"
+        className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16"
+      >
+        <div className="flex flex-col gap-4">
+          <div className="h-5 w-24 animate-pulse rounded bg-muted" />
+          <div className="h-12 w-3/4 animate-pulse rounded-lg bg-muted sm:h-16" />
+        </div>
+        <div className="aspect-square animate-pulse rounded-xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl border bg-card lg:col-start-2 lg:row-span-3 lg:row-start-1" />
+      </main>
+    </>
+  );
+}
+
+async function ProductDetails({ params }: Pick<ProductPageProps, "params">) {
+  const { storefront, product, localePaths, requestedSlug } =
+    await loadProduct(params);
   const canonical = storefront.href(productPath(product.slug));
   if (storefront.isDefaultLocalePrefixed) permanentRedirect(canonical);
   if (requestedSlug !== product.slug) redirect(canonical);
@@ -81,6 +115,28 @@ export default async function ProductPage(props: ProductPageProps) {
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
   const [firstImage, ...otherImages] = product.images;
+  const buyForm = {
+    slug: store.slug,
+    locale: storefront.locale,
+    product: product.slug,
+    canAcceptPayments: false,
+    variants: product.variants.map((variant) => ({
+      id: variant.id,
+      name: variant.name,
+      price: formatPrice(variant.price, store.currency, storefront.locale),
+      isSoldOut: false,
+    })),
+    labels: {
+      options: t("store.variants"),
+      buy: t("store.buy"),
+      soldOut: t("store.soldOut"),
+    },
+    errors: {
+      soldOut: t("checkout.soldOut"),
+      unavailable: t("checkout.unavailable"),
+      failed: t("checkout.failed"),
+    },
+  } satisfies BuyFormProps;
 
   return (
     <>
@@ -118,32 +174,13 @@ export default async function ProductPage(props: ProductPageProps) {
           </div>
         ) : null}
         <section className="rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1">
-          <BuyForm
-            slug={slug}
-            locale={localeSegment}
-            product={product.slug}
-            canAcceptPayments={store.canAcceptPayments}
-            variants={product.variants.map((variant) => ({
-              id: variant.id,
-              name: variant.name,
-              price: formatPrice(
-                variant.price,
-                store.currency,
-                storefront.locale,
-              ),
-              isSoldOut: variant.inventory === 0,
-            }))}
-            labels={{
-              options: t("store.variants"),
-              buy: t("store.buy"),
-              soldOut: t("store.soldOut"),
-            }}
-            errors={{
-              soldOut: t("checkout.soldOut"),
-              unavailable: t("checkout.unavailable"),
-              failed: t("checkout.failed"),
-            }}
-          />
+          <Suspense fallback={<BuyForm {...buyForm} isLoading />}>
+            <LiveBuyForm
+              storeId={store.id}
+              productId={product.id}
+              {...buyForm}
+            />
+          </Suspense>
         </section>
         {otherImages.length > 0 ? (
           <div className="grid grid-cols-2 gap-4">
@@ -165,5 +202,30 @@ export default async function ProductPage(props: ProductPageProps) {
         ) : null}
       </main>
     </>
+  );
+}
+
+interface LiveBuyFormProps extends BuyFormProps {
+  storeId: string;
+  productId: string;
+}
+
+async function LiveBuyForm({
+  storeId,
+  productId,
+  variants,
+  ...props
+}: LiveBuyFormProps) {
+  const stock = await getLiveProductStock(storeId, productId);
+
+  return (
+    <BuyForm
+      {...props}
+      canAcceptPayments={stock.canAcceptPayments}
+      variants={variants.map((variant) => ({
+        ...variant,
+        isSoldOut: (stock.inventory[variant.id] ?? 0) < 1,
+      }))}
+    />
   );
 }

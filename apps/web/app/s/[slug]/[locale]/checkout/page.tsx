@@ -4,21 +4,21 @@ import { getOrderBySession } from "@skateshop/db/checkout";
 import { CircleCheckIcon, CircleXIcon, ClockIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import type { Storefront } from "@/lib/storefront";
 
 import { StoreHeader } from "@/components/store-header";
 import { syncCheckoutSession } from "@/lib/checkout-sync";
+import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getStorefront } from "@/lib/storefront";
 
 type CheckoutPageProps = PageProps<"/s/[slug]/[locale]/checkout">;
 
-export async function generateMetadata({
-  params,
-}: CheckoutPageProps): Promise<Metadata> {
-  const { slug, locale } = await params;
-  const storefront = await getStorefront(slug, locale);
+export async function generateMetadata(): Promise<Metadata> {
+  const storefront = await getCurrentStorefront();
   if (!storefront) return {};
 
   const t = getTranslator(storefront.locale);
@@ -40,13 +40,35 @@ async function loadOrder(storeId: string, sessionId: string) {
 }
 
 export default async function CheckoutPage({
-  params,
   searchParams,
 }: CheckoutPageProps) {
-  const { slug, locale } = await params;
+  const storefront = await getCurrentStorefront();
+  if (!storefront) notFound();
+
+  return (
+    <>
+      <StoreHeader storefront={storefront} alternates={{}} />
+      <Suspense
+        fallback={
+          <main className="mx-auto min-h-96 max-w-2xl" aria-busy="true" />
+        }
+      >
+        <CheckoutSummary storefront={storefront} searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+interface CheckoutSummaryProps extends Pick<CheckoutPageProps, "searchParams"> {
+  storefront: Storefront;
+}
+
+async function CheckoutSummary({
+  storefront,
+  searchParams,
+}: CheckoutSummaryProps) {
   const { session_id: sessionId } = await searchParams;
-  const storefront = await getStorefront(slug, locale);
-  if (!storefront || typeof sessionId !== "string") notFound();
+  if (typeof sessionId !== "string") notFound();
 
   const order = await loadOrder(storefront.store.id, sessionId);
   if (!order) notFound();
@@ -62,63 +84,60 @@ export default async function CheckoutPage({
         : "paid";
 
   return (
-    <>
-      <StoreHeader storefront={storefront} alternates={{}} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
-        <div className="flex flex-col gap-4">
-          <StatusIcon status={status} />
-          <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
-            {t(`checkout.${status}.title`)}
-          </h1>
-          <p className="max-w-prose text-lg text-pretty text-muted-foreground">
-            {status === "paid" && order.email
-              ? t("checkout.paid.bodyWithEmail", {
-                  email: `\u2068${order.email}\u2069`,
-                })
-              : t(`checkout.${status}.body`)}
-          </p>
-        </div>
-        {status === "canceled" ? null : (
-          <section
-            aria-labelledby="order-summary"
-            className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:p-6"
-          >
-            <h2 id="order-summary" className="font-semibold">
-              {t("checkout.summary")}
-            </h2>
-            <ul className="flex flex-col divide-y">
-              {order.items.map((item) => (
-                <li
-                  key={`${item.productName}-${item.variantName}`}
-                  className="flex items-baseline justify-between gap-4 py-3 first:pt-0"
-                >
-                  <span className="flex flex-col">
-                    <bdi className="font-medium">{item.productName}</bdi>
-                    <span className="text-sm text-muted-foreground">
-                      <bdi>{item.variantName}</bdi>
-                      {item.quantity > 1 ? ` × ${item.quantity}` : null}
-                    </span>
-                  </span>
-                  <span className="tabular-nums">
-                    {price(item.unitPrice * item.quantity)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4 text-lg font-bold">
-              <span>{t("checkout.total")}</span>
-              <span className="tabular-nums">{price(order.total)}</span>
-            </div>
-          </section>
-        )}
-        <Link
-          href={storefront.href()}
-          className="self-start text-sm font-medium underline underline-offset-4"
+    <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+      <div className="flex flex-col gap-4">
+        <StatusIcon status={status} />
+        <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
+          {t(`checkout.${status}.title`)}
+        </h1>
+        <p className="max-w-prose text-lg text-pretty text-muted-foreground">
+          {status === "paid" && order.email
+            ? t("checkout.paid.bodyWithEmail", {
+                email: `\u2068${order.email}\u2069`,
+              })
+            : t(`checkout.${status}.body`)}
+        </p>
+      </div>
+      {status === "canceled" ? null : (
+        <section
+          aria-labelledby="order-summary"
+          className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:p-6"
         >
-          {t("checkout.backToStore")}
-        </Link>
-      </main>
-    </>
+          <h2 id="order-summary" className="font-semibold">
+            {t("checkout.summary")}
+          </h2>
+          <ul className="flex flex-col divide-y">
+            {order.items.map((item) => (
+              <li
+                key={`${item.productName}-${item.variantName}`}
+                className="flex items-baseline justify-between gap-4 py-3 first:pt-0"
+              >
+                <span className="flex flex-col">
+                  <bdi className="font-medium">{item.productName}</bdi>
+                  <span className="text-sm text-muted-foreground">
+                    <bdi>{item.variantName}</bdi>
+                    {item.quantity > 1 ? ` × ${item.quantity}` : null}
+                  </span>
+                </span>
+                <span className="tabular-nums">
+                  {price(item.unitPrice * item.quantity)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4 text-lg font-bold">
+            <span>{t("checkout.total")}</span>
+            <span className="tabular-nums">{price(order.total)}</span>
+          </div>
+        </section>
+      )}
+      <Link
+        href={storefront.href()}
+        className="self-start text-sm font-medium underline underline-offset-4"
+      >
+        {t("checkout.backToStore")}
+      </Link>
+    </main>
   );
 }
 
