@@ -1,13 +1,6 @@
 import { ImageResponse } from "next/og";
 
-import {
-  loadOgFonts,
-  ogColors,
-  ogFonts,
-  OgLogoMark,
-  OgPlyBand,
-  ogSize,
-} from "@/lib/og";
+import { loadOgFonts, ogColors, ogFonts, OgLogoMark, ogSize } from "@/lib/og";
 import { getRootDomain } from "@/lib/tenancy";
 
 const headline = "Open a store on its own subdomain, in its own languages";
@@ -75,7 +68,6 @@ export default async function Image() {
           </div>
         </div>
       </div>
-      <OgPlyBand height={28} />
     </div>,
     { ...size, fonts },
   );

@@ -4,30 +4,8 @@ export const ogColors = {
   background: "#f2f3f0",
   foreground: "#18191c",
   mutedForeground: "#585b5f",
-  maple: "#eabb79",
-  cobalt: "#2d54d3",
   coping: "#e14c2f",
 };
-
-const plies = [
-  ogColors.maple,
-  ogColors.cobalt,
-  ogColors.maple,
-  ogColors.coping,
-  ogColors.maple,
-  ogColors.foreground,
-  ogColors.maple,
-];
-
-export function OgPlyBand({ height }: { height: number }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", height }}>
-      {plies.map((color, index) => (
-        <div key={index} style={{ flex: 1, backgroundColor: color }} />
-      ))}
-    </div>
-  );
-}
 
 export function OgLogoMark({ size }: { size: number }) {
   return (
