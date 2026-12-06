@@ -37,4 +37,19 @@ describe("getSignUpRedirect", () => {
       "/sign-in/create?__clerk_ticket=abc",
     );
   });
+
+  test("drops a redirect_url that browsers would resolve off-site", () => {
+    for (const redirectUrl of ["/\\evil.example", "/\t/evil.example"]) {
+      assert.equal(
+        getSignUpRedirect([], { redirect_url: redirectUrl }),
+        "/sign-in/create",
+      );
+    }
+    assert.equal(
+      getSignUpRedirect([], {
+        redirect_url: ["/dashboard", "https://evil.example"],
+      }),
+      "/sign-in/create?redirect_url=%2Fdashboard",
+    );
+  });
 });
