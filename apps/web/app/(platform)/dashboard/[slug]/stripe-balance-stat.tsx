@@ -14,13 +14,13 @@ async function getStoreBalance(
   stripeAccountId: string,
   currency: string,
 ): Promise<StoreBalance | null> {
-  const stripe = getStripe();
   const options = {
     stripeAccount: stripeAccountId,
     timeout: 4000,
     maxNetworkRetries: 0,
   };
   try {
+    const stripe = getStripe();
     const [balance, pending, inTransit] = await Promise.all([
       stripe.balance.retrieve({}, options),
       stripe.payouts.list({ status: "pending", limit: 10 }, options),
