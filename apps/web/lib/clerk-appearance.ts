@@ -11,7 +11,7 @@ export const clerkAppearance = {
     colorInput: "var(--background)",
     colorInputForeground: "var(--foreground)",
     colorNeutral: "var(--foreground)",
-    colorBorder: "var(--border)",
+    colorBorder: "color-mix(in srgb, var(--foreground) 12%, var(--card))",
     colorRing: "var(--ring)",
     colorDanger: "var(--destructive)",
     fontFamily: "var(--font-sans)",
@@ -28,5 +28,7 @@ export const clerkAppearance = {
     footer: "!bg-none !bg-card border-t border-border",
     formButtonPrimary: buttonVariants(),
     socialButtonsBlockButton: buttonVariants({ variant: "outline" }),
+    badge: "!text-muted-foreground !shadow-edge",
+    dividerLine: "!bg-border",
   },
 };
