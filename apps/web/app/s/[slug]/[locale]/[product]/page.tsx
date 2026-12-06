@@ -130,7 +130,13 @@ export default async function ProductPage(props: ProductPageProps) {
             ))}
           </div>
         ) : null}
-        <div className="order-1 flex flex-col gap-8 md:sticky md:top-10 md:order-none md:self-start">
+        <div
+          className={cn(
+            "flex flex-col gap-8",
+            hasImages &&
+              "order-1 md:sticky md:top-10 md:order-none md:self-start",
+          )}
+        >
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">
               {product.name}

@@ -59,6 +59,14 @@ interface FocusTarget {
   control: "earlier" | "later" | "remove";
 }
 
+async function attempt<T>(action: () => Promise<T>) {
+  try {
+    return await action();
+  } catch {
+    return null;
+  }
+}
+
 const rejectionMessages: Record<string, string> = {
   "file-type": "isn't a JPEG, PNG, WebP or AVIF image",
   "file-too-large": "is larger than 4 MB",
@@ -81,11 +89,19 @@ export function ProductImages({
   const [progress, setProgress] = useState<number | null>(null);
   const focusTarget = useRef<FocusTarget | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const restoreTriggerFocus = useRef(false);
 
   const { startUpload, isUploading } = useUploadThing("productImage", {
     onUploadProgress: setProgress,
     onUploadError: (uploadError) => {
-      setError(uploadError.message || "The upload failed. Try again.");
+      const isOurs =
+        uploadError.code !== "INTERNAL_CLIENT_ERROR" &&
+        !uploadError.message.includes("UploadThing");
+      setError(
+        isOurs && uploadError.message
+          ? uploadError.message
+          : "The upload failed. Check your connection and try again.",
+      );
     },
   });
 
@@ -94,6 +110,12 @@ export function ProductImages({
     `${id}-${imageId}-${control}`;
 
   useEffect(() => {
+    if (restoreTriggerFocus.current && !isUploading) {
+      restoreTriggerFocus.current = false;
+      if (document.activeElement === document.body) {
+        triggerRef.current?.focus();
+      }
+    }
     const pending = focusTarget.current;
     if (!pending || optimisticImages[pending.index]?.id !== pending.imageId) {
       return;
@@ -114,35 +136,34 @@ export function ProductImages({
     setError("");
     setStatus("");
     setProgress(0);
-    const hadFocus = triggerRef.current === document.activeElement;
+    restoreTriggerFocus.current = triggerRef.current === document.activeElement;
     const uploaded = await startUpload(files, { storeSlug, productId });
     setProgress(null);
-    if (hadFocus) {
-      requestAnimationFrame(() => {
-        if (document.activeElement === document.body) {
-          triggerRef.current?.focus();
-        }
-      });
-    }
     if (!uploaded) {
       router.refresh();
       return;
     }
 
-    const failed = uploaded.filter((file) => file.serverData.error);
-    if (failed.length > 0) {
+    const errors = uploaded.map((file) =>
+      file.serverData ? file.serverData.error : "not-saved",
+    );
+    if (errors.includes("too-many")) {
       setError(
-        failed[0]?.serverData.error === "too-many"
-          ? `A product can have up to ${maxImages} images, so some weren't added.`
-          : "This product changed or was removed. Reload the page.",
+        `A product can have up to ${maxImages} images, so some weren't added.`,
       );
+    } else if (errors.includes("not-found")) {
+      setError("This product changed or was removed. Reload the page.");
+    } else if (errors.includes("not-saved")) {
+      setError("Some images didn't finish saving. Try adding them again.");
     }
     const addedIds = uploaded.flatMap((file) =>
-      file.serverData.imageId ? [file.serverData.imageId] : [],
+      file.serverData?.imageId ? [file.serverData.imageId] : [],
     );
     if (addedIds.length > 1) {
       // Each file takes the next position as its upload finishes, which can differ from the order picked.
-      await placeUploadedImagesAction(storeSlug, productId, addedIds);
+      await attempt(() =>
+        placeUploadedImagesAction(storeSlug, productId, addedIds),
+      );
     }
     if (addedIds.length > 0) {
       setStatus(
@@ -172,10 +193,8 @@ export function ProductImages({
           current.filter((image) => image.id === imageId),
         ),
       );
-      const isSaved = await reorderProductImagesAction(
-        storeSlug,
-        productId,
-        order,
+      const isSaved = await attempt(() =>
+        reorderProductImagesAction(storeSlug, productId, order),
       );
       if (isSaved) {
         setStatus(`Image moved to position ${index + offset + 1}.`);
@@ -203,10 +222,8 @@ export function ProductImages({
       setOptimisticImages((current) =>
         current.filter((item) => item.id !== image.id),
       );
-      const isRemoved = await removeProductImageAction(
-        storeSlug,
-        productId,
-        image.id,
+      const isRemoved = await attempt(() =>
+        removeProductImageAction(storeSlug, productId, image.id),
       );
       if (isRemoved) setStatus("Image removed.");
       else setError("The image couldn't be removed. Reload the page.");
@@ -253,11 +270,13 @@ export function ProductImages({
                 onSave={(alt) =>
                   startTransition(async () => {
                     setError("");
-                    const isSaved = await setProductImageAltAction(
-                      storeSlug,
-                      productId,
-                      image.id,
-                      alt,
+                    const isSaved = await attempt(() =>
+                      setProductImageAltAction(
+                        storeSlug,
+                        productId,
+                        image.id,
+                        alt,
+                      ),
                     );
                     if (isSaved) setStatus("Alt text saved.");
                     else setError("The alt text couldn't be saved.");
@@ -321,11 +340,13 @@ export function ProductImages({
           announcement={() => null}
           onValueChange={(files) => void upload(files)}
           onReject={(rejected) => {
-            const [first] = rejected;
-            if (!first) return;
-            const reason = first.reasons[0] ?? "";
             setError(
-              `${first.file.name} ${rejectionMessages[reason] ?? "can't be added"}.`,
+              rejected
+                .map(
+                  ({ file, reasons }) =>
+                    `${file.name} ${rejectionMessages[reasons[0] ?? ""] ?? "can't be added"}.`,
+                )
+                .join(" "),
             );
           }}
         >
@@ -336,15 +357,17 @@ export function ProductImages({
             />
             <p>
               {!isUploading
-                ? "Drop images here, or paste them."
+                ? "Drop images here."
                 : progress === 100
                   ? "Saving images…"
                   : `Uploading… ${progress ?? 0}%`}
             </p>
             <FileInputTrigger ref={triggerRef}>Choose images</FileInputTrigger>
             <p className="text-muted-foreground">
-              JPEG, PNG, WebP or AVIF, up to 4 MB each. {remaining} of{" "}
-              {maxImages} left.
+              JPEG, PNG, WebP or AVIF, up to 4 MB each.{" "}
+              <span className="whitespace-nowrap">
+                {remaining} of {maxImages} left.
+              </span>
             </p>
           </FileInputDropzone>
         </FileInput>
@@ -401,10 +424,13 @@ function ImageAltField({
         id={inputId}
         value={alt}
         maxLength={maxImageAltLength}
-        placeholder={productName || "Describe the image"}
+        placeholder={
+          index === 0 && productName ? productName : "Describe the image"
+        }
         onChange={(event) => setAlt(event.target.value)}
         onBlur={save}
         onKeyDown={(event) => {
+          if (event.key === "Escape") setAlt(savedAlt);
           if (event.key === "Enter") {
             event.preventDefault();
             save();
