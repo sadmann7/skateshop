@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
 import { countOwnerStores, maxStoresPerOwner } from "@skateshop/db/dashboard";
 import { Button } from "@skateshop/ui/components/button";
+import { ChevronLeftIcon } from "lucide-react";
 import Link from "next/link";
 
 import { getDb } from "@/lib/db";
@@ -38,18 +39,27 @@ export default async function NewStorePage() {
   }));
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-10">
-      <div className="flex flex-col gap-2">
-        <Link href="/dashboard" className="text-sm text-muted-foreground">
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
+      <div className="flex flex-col gap-3">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronLeftIcon
+            aria-hidden="true"
+            className="size-4 rtl:rotate-180"
+          />
           Your stores
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">New store</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight font-stretch-expanded">
+          New store
+        </h1>
         <p className="text-muted-foreground">
           You can connect Stripe and add products once the store exists.
         </p>
       </div>
       {hasStoreLimit ? (
-        <div className="flex max-w-lg flex-col items-start gap-4 rounded-lg border border-dashed p-6">
+        <div className="flex max-w-lg flex-col items-start gap-4 rounded-xl border border-dashed p-6">
           <div className="flex flex-col gap-1">
             <h2 className="font-medium">You've reached the store limit</h2>
             <p className="text-sm text-muted-foreground">

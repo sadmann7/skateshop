@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getOrderBySession } from "@skateshop/db/checkout";
+import { CircleCheckIcon, CircleXIcon, ClockIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -63,12 +64,13 @@ export default async function CheckoutPage({
   return (
     <>
       <StoreHeader storefront={storefront} alternates={{}} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight">
+      <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+        <div className="flex flex-col gap-4">
+          <StatusIcon status={status} />
+          <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
             {t(`checkout.${status}.title`)}
           </h1>
-          <p className="max-w-prose text-muted-foreground">
+          <p className="max-w-prose text-lg text-pretty text-muted-foreground">
             {status === "paid" && order.email
               ? t("checkout.paid.bodyWithEmail", {
                   email: `\u2068${order.email}\u2069`,
@@ -77,41 +79,59 @@ export default async function CheckoutPage({
           </p>
         </div>
         {status === "canceled" ? null : (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-sm font-medium">{t("checkout.summary")}</h2>
-            <ul className="flex flex-col divide-y rounded-lg border">
+          <section
+            aria-labelledby="order-summary"
+            className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:p-6"
+          >
+            <h2 id="order-summary" className="font-semibold">
+              {t("checkout.summary")}
+            </h2>
+            <ul className="flex flex-col divide-y">
               {order.items.map((item) => (
                 <li
                   key={`${item.productName}-${item.variantName}`}
-                  className="flex items-center justify-between gap-4 px-4 py-3"
+                  className="flex items-baseline justify-between gap-4 py-3 first:pt-0"
                 >
-                  <span>
-                    <bdi>{item.productName}</bdi>
-                    <span className="text-muted-foreground">
-                      {" · "}
+                  <span className="flex flex-col">
+                    <bdi className="font-medium">{item.productName}</bdi>
+                    <span className="text-sm text-muted-foreground">
                       <bdi>{item.variantName}</bdi>
                       {item.quantity > 1 ? ` × ${item.quantity}` : null}
                     </span>
                   </span>
-                  <span className="text-sm">
+                  <span className="tabular-nums">
                     {price(item.unitPrice * item.quantity)}
                   </span>
                 </li>
               ))}
-              <li className="flex items-center justify-between gap-4 px-4 py-3 font-medium">
-                <span>{t("checkout.total")}</span>
-                <span>{price(order.total)}</span>
-              </li>
             </ul>
+            <div className="flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4 text-lg font-bold">
+              <span>{t("checkout.total")}</span>
+              <span className="tabular-nums">{price(order.total)}</span>
+            </div>
           </section>
         )}
         <Link
           href={storefront.href()}
-          className="text-sm underline underline-offset-4"
+          className="self-start text-sm font-medium underline underline-offset-4"
         >
           {t("checkout.backToStore")}
         </Link>
       </main>
     </>
+  );
+}
+
+function StatusIcon({ status }: { status: "paid" | "pending" | "canceled" }) {
+  if (status === "paid") {
+    return (
+      <CircleCheckIcon aria-hidden="true" className="size-10 text-success" />
+    );
+  }
+  if (status === "pending") {
+    return <ClockIcon aria-hidden="true" className="size-10 text-warning" />;
+  }
+  return (
+    <CircleXIcon aria-hidden="true" className="size-10 text-muted-foreground" />
   );
 }

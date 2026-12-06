@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ChevronLeftIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 
@@ -19,14 +20,20 @@ export default async function NewProductPage({
 
   return (
     <main className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <Link
           href={`/dashboard/${slug}/products`}
-          className="text-sm text-muted-foreground"
+          className="inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
+          <ChevronLeftIcon
+            aria-hidden="true"
+            className="size-4 rtl:rotate-180"
+          />
           Products
         </Link>
-        <h2 className="text-lg font-semibold">New product</h2>
+        <h2 className="text-xl font-bold tracking-tight font-stretch-semi-expanded">
+          New product
+        </h2>
       </div>
       <ProductForm
         storeSlug={store.slug}
