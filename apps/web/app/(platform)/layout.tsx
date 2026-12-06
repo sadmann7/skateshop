@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { ClerkProvider } from "@clerk/nextjs";
 import { cn } from "@skateshop/ui/lib/utils";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { fontMono, fontSans } from "@/lib/fonts";
@@ -35,6 +36,7 @@ export default function RootLayout({
         <ClerkProvider>
           <ThemeProvider>{children}</ThemeProvider>
         </ClerkProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
