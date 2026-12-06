@@ -49,7 +49,6 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
   --font-sans: var(--font-sans);
-  --color-maple: var(--maple);
   --color-cobalt: var(--cobalt);
   --color-coping: var(--coping);
   --color-success: var(--success);
@@ -75,7 +74,6 @@
   --border: oklch(0.87 0.006 120);
   --input: oklch(0.82 0.006 120);
   --ring: oklch(0.5 0.2 266);
-  --maple: oklch(0.82 0.1 75);
   --cobalt: oklch(0.5 0.2 266);
   --coping: oklch(0.62 0.19 33);
   --success: oklch(0.56 0.13 152);
@@ -115,7 +113,6 @@
   --border: oklch(1 0 0 / 11%);
   --input: oklch(1 0 0 / 17%);
   --ring: oklch(0.68 0.16 266);
-  --maple: oklch(0.78 0.09 75);
   --cobalt: oklch(0.62 0.18 266);
   --coping: oklch(0.66 0.18 33);
   --success: oklch(0.72 0.15 152);
