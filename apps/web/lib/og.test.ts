@@ -53,6 +53,15 @@ describe("Arabic OG helpers", () => {
       ".",
     ]);
   });
+
+  test("keeps runs of Latin words and digits together in reading order", () => {
+    assert.deepEqual(splitRtlTokens("لوح Pro 2024 جديد"), [
+      "لوح",
+      "Pro 2024",
+      "جديد",
+    ]);
+    assert.deepEqual(splitRtlTokens("لوح Pro 2024."), ["لوح", "Pro 2024", "."]);
+  });
 });
 
 describe("OG image safety", () => {

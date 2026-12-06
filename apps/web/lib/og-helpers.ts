@@ -93,14 +93,20 @@ export function loadStoreOgFonts(text: string, monoText?: string) {
 
 export function splitRtlTokens(text: string) {
   const tokens: string[] = [];
+  let isPreviousLtr = false;
   for (const word of text.trim().split(/\s+/)) {
     if (!word) continue;
-    const trailing = /([.!؟،,:;]+)$/.exec(word);
-    if (trailing?.[1] && word.length > trailing[1].length) {
-      tokens.push(word.slice(0, -trailing[1].length), trailing[1]);
+    const trailing = /[.!؟،,:;]+$/.exec(word)?.[0] ?? "";
+    const punctuation = trailing.length < word.length ? trailing : "";
+    const body = word.slice(0, word.length - punctuation.length);
+    const isLtr = !arabicScriptPattern.test(body);
+    if (isLtr && isPreviousLtr) {
+      tokens[tokens.length - 1] += ` ${body}`;
     } else {
-      tokens.push(word);
+      tokens.push(body);
     }
+    if (punctuation) tokens.push(punctuation);
+    isPreviousLtr = isLtr && !punctuation;
   }
   return tokens;
 }
