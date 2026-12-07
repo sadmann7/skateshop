@@ -1,7 +1,10 @@
 import { render, toPlainText } from "@react-email/render";
 import {
+  type ClaimedOrderEmail,
   claimOrderEmail,
+  listStaleOrderEmails,
   listUnsentOrderEmails,
+  markOrderEmailFailed,
   markOrderEmailSent,
   type OrderEmailScope,
   releaseOrderEmail,
@@ -10,56 +13,96 @@ import {
 import { OrderEmail } from "@/emails/order-email";
 import { getDb } from "@/lib/db";
 import {
-  defaultEmailFrom,
   type EmailSender,
   formatEmailFrom,
+  getEmailFromAddress,
   getEmailSender,
+  isRetryableEmailError,
 } from "@/lib/email";
 import { messages } from "@/lib/i18n";
 import { getOrderEmailContent } from "@/lib/order-email-content";
 import { getSiteUrl } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
 
-/** Sends an order's queued emails, each at most once, and throws after trying them all when any failed, leaving those for the next delivery. */
-export async function deliverOrderEmails(
-  scope: OrderEmailScope,
-  sender: EmailSender = getEmailSender(),
-) {
+const staleAfterMs = 10 * 60 * 1000;
+
+async function buildMessage(email: ClaimedOrderEmail) {
+  const content = getOrderEmailContent(email, {
+    messages,
+    siteUrl: getSiteUrl(),
+    rootDomain: getRootDomain(),
+  });
+  const html = await render(<OrderEmail content={content} />);
+  return {
+    from: formatEmailFrom(email.store.name, getEmailFromAddress()),
+    to: email.recipient.email,
+    subject: content.subject,
+    html,
+    text: toPlainText(html),
+    idempotencyKey: `order-email/${email.id}`,
+  };
+}
+
+async function sendOrderEmails(ids: string[], sender: EmailSender) {
   const db = await getDb();
-  const ids = await listUnsentOrderEmails(db, scope);
-  const errors: unknown[] = [];
+  const result = { sent: 0, failed: 0, retryable: [] as unknown[] };
 
   for (const id of ids) {
     const email = await claimOrderEmail(db, id);
     if (!email) continue;
 
+    let message: Awaited<ReturnType<typeof buildMessage>> | null = null;
     try {
-      const content = getOrderEmailContent(email, {
-        messages,
-        siteUrl: getSiteUrl(),
-        rootDomain: getRootDomain(),
-      });
-      const html = await render(<OrderEmail content={content} />);
-      await sender.send({
-        from: formatEmailFrom(
-          email.store.name,
-          process.env.EMAIL_FROM || defaultEmailFrom,
-        ),
-        to: email.recipient.email,
-        subject: content.subject,
-        html,
-        text: toPlainText(html),
-        idempotencyKey: `order-email/${email.id}`,
-      });
+      message = await buildMessage(email);
+      await sender.send(message);
     } catch (error) {
-      await releaseOrderEmail(db, email.id);
-      errors.push(error);
+      if (message && isRetryableEmailError(error)) {
+        await releaseOrderEmail(db, email.id);
+        result.retryable.push(error);
+      } else {
+        console.error(`Order email ${email.id} can't be sent`, error);
+        await markOrderEmailFailed(db, email.id, String(error));
+        result.failed += 1;
+      }
       continue;
     }
     await markOrderEmailSent(db, email.id);
+    result.sent += 1;
   }
+  return result;
+}
 
-  if (errors.length > 0) {
-    throw new AggregateError(errors, "Some order emails could not be sent");
+/** Sends an order's queued emails, each at most once, and throws when any is left open, so a webhook fails and Stripe retries it. */
+export async function deliverOrderEmails(
+  scope: OrderEmailScope,
+  sender: EmailSender = getEmailSender(),
+) {
+  const db = await getDb();
+  const { retryable } = await sendOrderEmails(
+    await listUnsentOrderEmails(db, scope),
+    sender,
+  );
+  const open = await listUnsentOrderEmails(db, scope);
+  if (open.length > 0) {
+    throw new AggregateError(
+      retryable,
+      `${open.length} order emails are still waiting to be sent`,
+    );
   }
+}
+
+/** Sends emails of any store that stayed open past the webhook retries, such as a shipped email whose first send failed. */
+export async function deliverStaleOrderEmails(
+  sender: EmailSender = getEmailSender(),
+  now = new Date(),
+) {
+  const db = await getDb();
+  const ids = await listStaleOrderEmails(
+    db,
+    new Date(now.getTime() - staleAfterMs),
+    50,
+    now,
+  );
+  const { sent, failed, retryable } = await sendOrderEmails(ids, sender);
+  return { found: ids.length, sent, failed, retrying: retryable.length };
 }

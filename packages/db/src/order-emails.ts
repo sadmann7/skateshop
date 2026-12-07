@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, lt, or, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -41,6 +41,29 @@ export async function queueOrderEmails(
     .onConflictDoNothing({ target: [orderEmails.orderId, orderEmails.key] });
 }
 
+export async function queueRefundEmail(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+  amount: number,
+) {
+  const [row] = await tx
+    .select({ count: count() })
+    .from(orderEmails)
+    .where(
+      and(
+        eq(orderEmails.orderId, order.id),
+        eq(orderEmails.kind, "order_refunded"),
+      ),
+    );
+  await queueOrderEmails(tx, order, [
+    {
+      kind: "order_refunded",
+      key: `order_refunded:${(row?.count ?? 0) + 1}`,
+      amount,
+    },
+  ]);
+}
+
 export type OrderEmailScope =
   | { stripeAccountId: string; sessionId: string }
   | { stripeAccountId: string; paymentIntentId: string }
@@ -62,7 +85,22 @@ function scopeFilter(scope: OrderEmailScope) {
   );
 }
 
-/** Lists the IDs of an order's emails that are neither sent nor skipped, oldest first. */
+function isOpen() {
+  return and(
+    isNull(orderEmails.sentAt),
+    isNull(orderEmails.skippedAt),
+    isNull(orderEmails.failedAt),
+  );
+}
+
+function isClaimable(now: Date) {
+  return or(
+    isNull(orderEmails.claimedAt),
+    lt(orderEmails.claimedAt, new Date(now.getTime() - claimLeaseMs)),
+  );
+}
+
+/** Lists the IDs of an order's emails that are not sent, skipped or failed, oldest first. */
 export async function listUnsentOrderEmails(
   db: Database,
   scope: OrderEmailScope,
@@ -77,18 +115,30 @@ export async function listUnsentOrderEmails(
         eq(orders.storeId, orderEmails.storeId),
       ),
     )
-    .where(
-      and(
-        scopeFilter(scope),
-        isNull(orderEmails.sentAt),
-        isNull(orderEmails.skippedAt),
-      ),
-    )
+    .where(and(scopeFilter(scope), isOpen()))
     .orderBy(asc(orderEmails.createdAt), asc(orderEmails.key));
   return rows.map((row) => row.id);
 }
 
-/** Claims an unsent order email for one sender and loads what it needs, or returns null when another sender holds it, it's done, or it has no one to go to, which marks it skipped. */
+/** Lists the IDs of emails of any store that were queued before a time and are still open and unclaimed, oldest first. */
+export async function listStaleOrderEmails(
+  db: Database,
+  queuedBefore: Date,
+  limit = 50,
+  now = new Date(),
+) {
+  const rows = await db
+    .select({ id: orderEmails.id })
+    .from(orderEmails)
+    .where(
+      and(isOpen(), isClaimable(now), lt(orderEmails.createdAt, queuedBefore)),
+    )
+    .orderBy(asc(orderEmails.createdAt))
+    .limit(limit);
+  return rows.map((row) => row.id);
+}
+
+/** Claims an open order email for one sender and loads what it needs, or returns null when another sender holds it, it's done, or it has no one to go to, which marks it skipped. */
 export async function claimOrderEmail(
   db: Database,
   emailId: string,
@@ -97,17 +147,7 @@ export async function claimOrderEmail(
   const [email] = await db
     .update(orderEmails)
     .set({ claimedAt: now })
-    .where(
-      and(
-        eq(orderEmails.id, emailId),
-        isNull(orderEmails.sentAt),
-        isNull(orderEmails.skippedAt),
-        or(
-          isNull(orderEmails.claimedAt),
-          lt(orderEmails.claimedAt, new Date(now.getTime() - claimLeaseMs)),
-        ),
-      ),
-    )
+    .where(and(eq(orderEmails.id, emailId), isOpen(), isClaimable(now)))
     .returning();
   if (!email) return null;
 
@@ -166,10 +206,22 @@ export async function markOrderEmailSent(db: Database, emailId: string) {
     .where(eq(orderEmails.id, emailId));
 }
 
+/** Marks a claimed order email as failed for good, keeping the reason. */
+export async function markOrderEmailFailed(
+  db: Database,
+  emailId: string,
+  error: string,
+) {
+  await db
+    .update(orderEmails)
+    .set({ failedAt: sql`now()`, error: error.slice(0, 1000) })
+    .where(eq(orderEmails.id, emailId));
+}
+
 /** Gives up the claim on an order email that failed to send, so the next delivery tries it again. */
 export async function releaseOrderEmail(db: Database, emailId: string) {
   await db
     .update(orderEmails)
-    .set({ claimedAt: null })
+    .set({ claimedAt: null, error: null })
     .where(and(eq(orderEmails.id, emailId), isNull(orderEmails.sentAt)));
 }

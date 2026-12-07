@@ -9,6 +9,8 @@ CREATE TABLE "skateshop"."order_emails" (
 	"claimed_at" timestamp with time zone,
 	"sent_at" timestamp with time zone,
 	"skipped_at" timestamp with time zone,
+	"failed_at" timestamp with time zone,
+	"error" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "order_emails_orderId_key_unique" UNIQUE("order_id","key"),

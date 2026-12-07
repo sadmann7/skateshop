@@ -11,7 +11,9 @@ import {
 } from "./checkout.ts";
 import {
   claimOrderEmail,
+  listStaleOrderEmails,
   listUnsentOrderEmails,
+  markOrderEmailFailed,
   markOrderEmailSent,
   releaseOrderEmail,
 } from "./order-emails.ts";
@@ -97,6 +99,15 @@ async function claimAll(scope: Parameters<typeof listUnsentOrderEmails>[1]) {
     if (email) claimed.push(email);
   }
   return claimed;
+}
+
+function refund(amountRefunded: number) {
+  return {
+    paymentIntentId: "pi_cs_email_refund_failed",
+    amount: 22500,
+    amountRefunded,
+    isFullyRefunded: false,
+  };
 }
 
 describe("order emails", () => {
@@ -240,5 +251,48 @@ describe("order emails", () => {
       .map((email) => email.amount)
       .sort((a, b) => (a ?? 0) - (b ?? 0));
     assert.deepEqual(refunds, [5000, 17500]);
+  });
+
+  test("queues a refund made after a failed one of the same size", async () => {
+    const order = await placeOrder("cs_email_refund_failed", "en");
+    await markOrderPaid(db, "acct_rayo", payment("cs_email_refund_failed"));
+    await syncOrderRefund(db, "acct_rayo", refund(5000));
+    await syncOrderRefund(db, "acct_rayo", refund(0));
+    await syncOrderRefund(db, "acct_rayo", refund(5000));
+
+    const refunds = (await emailsOf(order.orderId)).filter(
+      (email) => email.kind === "order_refunded",
+    );
+    assert.equal(refunds.length, 2);
+  });
+
+  test("leaves failed emails alone and offers unclaimed old ones for a retry", async () => {
+    await db
+      .update(users)
+      .set({ email: "owner@example.com", deletedAt: null })
+      .where(eq(users.id, ownerId));
+    await placeOrder("cs_email_stale", "en");
+    await markOrderPaid(db, "acct_rayo", payment("cs_email_stale"));
+    const scope = { stripeAccountId: "acct_rayo", sessionId: "cs_email_stale" };
+    const [failed, stale] = await listUnsentOrderEmails(db, scope);
+    assert.ok(failed && stale);
+
+    assert.ok(await claimOrderEmail(db, failed));
+    await markOrderEmailFailed(db, failed, "Resend: validation_error");
+    assert.deepEqual(await listUnsentOrderEmails(db, scope), [stale]);
+
+    const later = new Date(Date.now() + 60 * 60_000);
+    assert.ok(
+      (await listStaleOrderEmails(db, later, 50, later)).includes(stale),
+    );
+    assert.ok(
+      !(await listStaleOrderEmails(db, later, 50, later)).includes(failed),
+    );
+    assert.ok(!(await listStaleOrderEmails(db, new Date(0))).includes(stale));
+
+    assert.ok(await claimOrderEmail(db, stale));
+    assert.ok(
+      !(await listStaleOrderEmails(db, later, 50, new Date())).includes(stale),
+    );
   });
 });

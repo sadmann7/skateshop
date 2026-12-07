@@ -162,7 +162,7 @@ export function getOrderEmailContent(
       }),
       heading: t("refund.heading", { amount: refundAmount }),
       intro:
-        (email.amount ?? 0) >= order.total
+        order.refundedAmount >= order.total
           ? t("refund.introFull", { store: storeName })
           : t("refund.intro", { store: storeName, amount: refundAmount }),
     },

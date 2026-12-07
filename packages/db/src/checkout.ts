@@ -11,7 +11,7 @@ import {
 
 import type { Database } from "./index.ts";
 
-import { queueOrderEmails } from "./order-emails.ts";
+import { queueOrderEmails, queueRefundEmail } from "./order-emails.ts";
 import {
   orderItems,
   orders,
@@ -418,13 +418,7 @@ export async function syncOrderRefund(
         : 0;
 
     if (refundedAmount > order.refundedAmount) {
-      await queueOrderEmails(tx, order, [
-        {
-          kind: "order_refunded",
-          key: `order_refunded:${refundedAmount}`,
-          amount: refundedAmount - order.refundedAmount,
-        },
-      ]);
+      await queueRefundEmail(tx, order, refundedAmount - order.refundedAmount);
     }
 
     if (!charge.isFullyRefunded) {

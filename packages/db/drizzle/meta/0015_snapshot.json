@@ -1,5 +1,5 @@
 {
-  "id": "45869484-6d8e-4a38-b674-93828fa0b5bc",
+  "id": "d41222df-8b4b-40a5-a2d6-b8ceaac21929",
   "prevId": "988b3186-162e-4757-b089-5be6b0b27385",
   "version": "7",
   "dialect": "postgresql",
@@ -61,6 +61,18 @@
         "skipped_at": {
           "name": "skipped_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

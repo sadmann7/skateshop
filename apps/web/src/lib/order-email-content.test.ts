@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
-import { formatEmailFrom } from "./email.ts";
+import {
+  createEmailError,
+  defaultEmailFrom,
+  formatEmailFrom,
+  getEmailFromAddress,
+  isRetryableEmailError,
+} from "./email.ts";
 import {
   type EmailMessages,
   getOrderEmailContent,
@@ -194,6 +200,32 @@ describe("formatEmailFrom", () => {
     assert.equal(
       formatEmailFrom("  ", "orders@skateshop.dev"),
       "orders@skateshop.dev",
+    );
+  });
+});
+
+describe("email errors", () => {
+  test("retries outages and limits, not rejected messages", () => {
+    assert.equal(isRetryableEmailError(new Error("socket hang up")), true);
+    assert.equal(
+      isRetryableEmailError(createEmailError("rate limited", true)),
+      true,
+    );
+    assert.equal(
+      isRetryableEmailError(createEmailError("invalid from", false)),
+      false,
+    );
+  });
+
+  test("needs a verified sender once a Resend key is set", () => {
+    assert.equal(getEmailFromAddress({}), defaultEmailFrom);
+    assert.equal(
+      getEmailFromAddress({ RESEND_API_KEY: "re_x", EMAIL_FROM: "a@b.dev" }),
+      "a@b.dev",
+    );
+    assert.throws(
+      () => getEmailFromAddress({ RESEND_API_KEY: "re_x" }),
+      (error) => !isRetryableEmailError(error),
     );
   });
 });

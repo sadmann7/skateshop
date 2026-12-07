@@ -125,6 +125,8 @@ export const orderEmails = skateshop.table(
     claimedAt: timestamp({ withTimezone: true }),
     sentAt: timestamp({ withTimezone: true }),
     skippedAt: timestamp({ withTimezone: true }),
+    failedAt: timestamp({ withTimezone: true }),
+    error: text(),
     ...timestamps,
   },
   (table) => [
