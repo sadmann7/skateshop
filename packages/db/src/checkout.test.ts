@@ -15,7 +15,13 @@ import {
   reserveOrder,
   syncOrderRefund,
 } from "./checkout.ts";
-import { orders, products, stores, variants } from "./schema/index.ts";
+import {
+  orders,
+  products,
+  stores,
+  variants,
+  variantTranslations,
+} from "./schema/index.ts";
 import { getStoreBySlug } from "./storefront.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -116,6 +122,28 @@ describe("listCheckoutVariants", () => {
     assert.notEqual(spanish[0]?.productName, english[0]?.productName);
     assert.notEqual(spanish[0]?.productSlug, english[0]?.productSlug);
     assert.equal(french[0]?.productName, english[0]?.productName);
+  });
+
+  test("names a variant in the requested locale when it has a translation", async (t) => {
+    const store = await storeBySlug("kickflip");
+    const [variant] = await storeVariants(store.id);
+    assert.ok(variant);
+    await db.insert(variantTranslations).values({
+      variantId: variant.id,
+      storeId: store.id,
+      locale: "es",
+      name: "Rojo",
+    });
+    t.after(() =>
+      db
+        .delete(variantTranslations)
+        .where(eq(variantTranslations.variantId, variant.id)),
+    );
+
+    const [spanish] = await listCheckoutVariants(db, store, "es", [variant.id]);
+    const [english] = await listCheckoutVariants(db, store, "en", [variant.id]);
+    assert.equal(spanish?.variantName, "Rojo");
+    assert.notEqual(english?.variantName, "Rojo");
   });
 
   test("leaves out another store's variant and a draft product's", async () => {

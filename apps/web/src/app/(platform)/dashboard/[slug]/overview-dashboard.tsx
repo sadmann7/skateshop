@@ -91,7 +91,7 @@ export function OverviewDashboard({
       languageNames.of(missing.missingLocale) ?? missing.missingLocale;
     attentionItems.push({
       key: `i18n-${missing.productId}-${missing.missingLocale}`,
-      href: `/dashboard/${store.slug}/products/${missing.productId}`,
+      href: `/dashboard/${store.slug}/products/${missing.productId}?language=${missing.missingLocale}`,
       title: `\u2068${missing.productName}\u2069 has no ${missingLanguage} copy`,
       detail:
         missing.missingLocale === store.defaultLocale
@@ -101,7 +101,7 @@ export function OverviewDashboard({
   }
 
   return (
-    <main className="flex flex-col gap-6 md:gap-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Overview"
         description={`Last 30 days · prices in ${store.currency.toUpperCase()}`}
@@ -151,12 +151,12 @@ export function OverviewDashboard({
         </div>
       ) : null}
 
-      <dl className="grid grid-cols-1 border-y border-border sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-1.5 py-5 sm:pe-6">
+      <dl className="grid grid-cols-2 border-y border-border lg:grid-cols-4">
+        <div className="flex flex-col gap-1.5 py-5 pe-4 sm:pe-6">
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
             Sales
           </dt>
-          <dd className="font-mono text-[1.75rem] leading-8.5 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
             {formatPrice(overview.sales30d, store.currency, "en")}
           </dd>
           <dd
@@ -171,11 +171,11 @@ export function OverviewDashboard({
           </dd>
         </div>
 
-        <div className="flex flex-col gap-1.5 border-t border-border py-5 sm:border-s sm:border-t-0 sm:px-6">
+        <div className="flex flex-col gap-1.5 border-s border-border py-5 ps-4 sm:px-6">
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
             Orders
           </dt>
-          <dd className="font-mono text-[1.75rem] leading-8.5 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
             {overview.orders30d}
           </dd>
           <dd className="text-xs leading-4 text-muted-foreground">
@@ -185,11 +185,11 @@ export function OverviewDashboard({
           </dd>
         </div>
 
-        <div className="flex flex-col gap-1.5 border-t border-border py-5 sm:pe-6 lg:border-s lg:border-t-0 lg:px-6">
+        <div className="flex flex-col gap-1.5 border-t border-border py-5 pe-4 sm:pe-6 lg:border-s lg:border-t-0 lg:px-6">
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
             Average order
           </dt>
-          <dd className="font-mono text-[1.75rem] leading-8.5 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
             {formatPrice(averageOrder, store.currency, "en")}
           </dd>
           <dd className="text-xs leading-4 text-muted-foreground">
@@ -197,7 +197,7 @@ export function OverviewDashboard({
           </dd>
         </div>
 
-        <div className="flex flex-col gap-1.5 border-t border-border py-5 sm:border-s sm:px-6 lg:border-t-0 lg:pe-0">
+        <div className="flex flex-col gap-1.5 border-s border-t border-border py-5 ps-4 sm:px-6 lg:border-t-0 lg:pe-0">
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
             Stripe balance
           </dt>

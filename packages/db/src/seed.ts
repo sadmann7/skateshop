@@ -1,6 +1,7 @@
 import { eq, inArray, or } from "drizzle-orm";
+import { Stripe } from "stripe";
 
-import { getUnpooledDatabaseUrl } from "./env.ts";
+import { getDemoStripeAccountId, getUnpooledDatabaseUrl } from "./env.ts";
 import { createDb, type Database } from "./index.ts";
 import { assertLocalDatabase } from "./local-database.ts";
 import {
@@ -12,9 +13,15 @@ import {
   shippingRates,
   stores,
   variants,
+  variantTranslations,
 } from "./schema/index.ts";
 import { demoStores } from "./seed-data.ts";
 import { buildDemoOrders, seedId } from "./seed-orders.ts";
+import {
+  accountIncludes,
+  canAccountAcceptPayments,
+  isLiveStripeKey,
+} from "./stripe-account.ts";
 import { ensureUser } from "./users.ts";
 
 export const placeholderOwnerId = "user_seed";
@@ -24,8 +31,13 @@ export interface SeedOptions {
   now?: Date;
   /** Seeds only the stores, products, translations and variants that tests build on. */
   isMinimal?: boolean;
-  /** A Stripe sandbox connected account to link to the first demo store, so its cart and checkout work. */
-  stripeAccountId?: string;
+  /** The Stripe connected account every demo store sells through, with whether Stripe lets it take card payments. */
+  stripeAccount?: DemoStripeAccount;
+}
+
+export interface DemoStripeAccount {
+  id: string;
+  canAcceptPayments: boolean;
 }
 
 export interface SeededStore {
@@ -33,6 +45,7 @@ export interface SeededStore {
   name: string;
   defaultLocale: string;
   isConnected: boolean;
+  canAcceptPayments: boolean;
   products: number;
   variants: number;
   images: number;
@@ -45,7 +58,7 @@ export async function seed(
   ownerId: string,
   options: SeedOptions = {},
 ) {
-  const { now = new Date(), isMinimal = false, stripeAccountId } = options;
+  const { now = new Date(), isMinimal = false, stripeAccount } = options;
   const slugs = demoStores.map((store) => store.slug);
   const storeIds = slugs.map((slug) => seedId(`store:${slug}`));
   const replaceableOwners = new Set([ownerId, placeholderOwnerId]);
@@ -70,14 +83,15 @@ export async function seed(
 
     const existingIds = existing.map((store) => store.id);
 
-    if (stripeAccountId) {
-      const [linked] = await tx
+    if (stripeAccount) {
+      const linked = await tx
         .select({ id: stores.id, slug: stores.slug })
         .from(stores)
-        .where(eq(stores.stripeAccountId, stripeAccountId));
-      if (linked && !existingIds.includes(linked.id)) {
+        .where(eq(stores.stripeAccountId, stripeAccount.id));
+      const other = linked.find((store) => !existingIds.includes(store.id));
+      if (other) {
         throw new Error(
-          `The Stripe account ${stripeAccountId} already belongs to ${linked.slug}. Nothing was seeded. Use another sandbox connected account.`,
+          `The Stripe account ${stripeAccount.id} already belongs to ${other.slug}. Nothing was seeded. Use another sandbox connected account.`,
         );
       }
     }
@@ -101,19 +115,21 @@ export async function seed(
         ...storeValues
       } = demoStore;
       const storeId = seedId(`store:${storeValues.slug}`);
-      const isConnected = Boolean(stripeAccountId) && seeded.length === 0;
       await tx.insert(stores).values({
         ...storeValues,
         id: storeId,
         ownerId,
-        ...(isConnected ? { stripeAccountId, canAcceptPayments: true } : {}),
+        isDemo: true,
+        stripeAccountId: stripeAccount?.id ?? null,
+        canAcceptPayments: stripeAccount?.canAcceptPayments ?? false,
       });
 
       const summary: SeededStore = {
         slug: storeValues.slug,
         name: storeValues.name,
         defaultLocale: storeValues.defaultLocale ?? "en",
-        isConnected,
+        isConnected: Boolean(stripeAccount),
+        canAcceptPayments: stripeAccount?.canAcceptPayments ?? false,
         products: 0,
         variants: 0,
         images: 0,
@@ -152,14 +168,33 @@ export async function seed(
             storeId,
           })),
         );
-        const variantRows = product.variants.map((variant, position) => ({
-          ...variant,
-          id: seedId(`${productKey}:variant:${variant.sku ?? position}`),
-          productId,
-          storeId,
-          position,
-        }));
+        const variantRows = product.variants.map(
+          ({ name, options, sku, price, inventory }, position) => ({
+            name,
+            options,
+            sku,
+            price,
+            inventory,
+            id: seedId(`${productKey}:variant:${sku ?? position}`),
+            productId,
+            storeId,
+            position,
+          }),
+        );
         await tx.insert(variants).values(variantRows);
+        const variantNames = variantRows.flatMap((variant, index) =>
+          Object.entries(product.variants[index]?.translations ?? {}).map(
+            ([locale, name]) => ({
+              variantId: variant.id,
+              storeId,
+              locale,
+              name,
+            }),
+          ),
+        );
+        if (variantNames.length > 0) {
+          await tx.insert(variantTranslations).values(variantNames);
+        }
         summary.products += 1;
         summary.variants += variantRows.length;
 
@@ -235,7 +270,64 @@ export async function seed(
   });
 }
 
-function formatSummary(seeded: SeededStore[], ownerId: string) {
+type RetrieveAccount = (
+  accountId: string,
+  secretKey: string,
+) => Promise<Parameters<typeof canAccountAcceptPayments>[0]>;
+
+async function retrieveStripeAccount(accountId: string, secretKey: string) {
+  return new Stripe(secretKey).v2.core.accounts.retrieve(accountId, {
+    include: accountIncludes,
+  });
+}
+
+/** Loads the demo Stripe account from `STRIPE_DEMO_ACCOUNT_ID` and its status from Stripe, or says why the demo stores go without one. */
+export async function loadDemoStripeAccount(
+  retrieve: RetrieveAccount = retrieveStripeAccount,
+): Promise<{ account?: DemoStripeAccount; note?: string }> {
+  const accountId = getDemoStripeAccountId();
+  if (!accountId) {
+    return {
+      note: "STRIPE_DEMO_ACCOUNT_ID is not set, so the demo stores won't take payments. Set it to a test-mode connected account to turn on their checkout.",
+    };
+  }
+
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+  if (!secretKey) {
+    throw new Error(
+      "STRIPE_DEMO_ACCOUNT_ID is set but STRIPE_SECRET_KEY is not, so the seed can't check the account. Nothing was seeded.",
+    );
+  }
+  if (isLiveStripeKey(secretKey)) {
+    return {
+      note: "STRIPE_SECRET_KEY is a live key, so the seed ignores STRIPE_DEMO_ACCOUNT_ID and the demo stores won't take payments.",
+    };
+  }
+
+  let account;
+  try {
+    account = await retrieve(accountId, secretKey);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Stripe couldn't load STRIPE_DEMO_ACCOUNT_ID ${accountId} (${reason}). Check that it is a connected account of the platform STRIPE_SECRET_KEY belongs to. Nothing was seeded.`,
+      { cause: error },
+    );
+  }
+  const canAcceptPayments = canAccountAcceptPayments(account);
+  return {
+    account: { id: accountId, canAcceptPayments },
+    note: canAcceptPayments
+      ? undefined
+      : `The Stripe account ${accountId} can't take card payments yet, so the demo stores won't either. Finish its onboarding in the Stripe Dashboard and seed again.`,
+  };
+}
+
+function formatSummary(
+  seeded: SeededStore[],
+  ownerId: string,
+  stripeNote?: string,
+) {
   const port = process.env.PORT || "3000";
   const rootDomain = process.env.ROOT_DOMAIN || "localhost";
   const isLocalRoot = rootDomain === "localhost";
@@ -255,17 +347,13 @@ function formatSummary(seeded: SeededStore[], ownerId: string) {
       `${store.name} (${store.slug})`,
       `  ${store.products} products, ${store.variants} variants, ${store.images} images, ${store.shippingRates} shipping rates`,
       `  Orders: ${orderCounts || "none"}`,
-      `  Checkout: ${store.isConnected ? "on, through the linked Stripe account" : "off, no Stripe account"}`,
+      `  Checkout: ${store.canAcceptPayments ? "on, through the demo Stripe account" : store.isConnected ? "off, the demo Stripe account can't take card payments" : "off, no Stripe account"}`,
       `  Storefront: ${storefront}  or  ${platform}/s/${store.slug}`,
       `  Dashboard:  ${platform}/dashboard/${store.slug}`,
       "",
     );
   }
-  if (!seeded.some((store) => store.isConnected)) {
-    lines.push(
-      `Set SEED_STRIPE_ACCOUNT_ID to a US connected account in the Stripe sandbox and seed again to turn on the cart and checkout for ${seeded[0]?.slug}.`,
-    );
-  }
+  if (stripeNote) lines.push(stripeNote);
   if (ownerId === placeholderOwnerId) {
     lines.push(
       `The dashboard shows these stores only to their owner. Set SEED_OWNER_ID to your Clerk user ID and seed again to see them there.`,
@@ -276,10 +364,9 @@ function formatSummary(seeded: SeededStore[], ownerId: string) {
 
 export async function runSeed(db: Database) {
   const ownerId = process.env.SEED_OWNER_ID || placeholderOwnerId;
-  const seeded = await seed(db, ownerId, {
-    stripeAccountId: process.env.SEED_STRIPE_ACCOUNT_ID || undefined,
-  });
-  console.log(formatSummary(seeded, ownerId));
+  const { account, note } = await loadDemoStripeAccount();
+  const seeded = await seed(db, ownerId, { stripeAccount: account });
+  console.log(formatSummary(seeded, ownerId, note));
 }
 
 if (import.meta.main) {

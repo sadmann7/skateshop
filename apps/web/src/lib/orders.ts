@@ -1,5 +1,7 @@
 import type { OrderStatus } from "@skateshop/db/orders";
 
+import { getStripeDashboardUrl } from "./payments.ts";
+
 export function formatOrderNumber(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }
@@ -38,14 +40,7 @@ export function getStripeOrderDashboardUrl(order: {
   stripeCheckoutSessionId: string;
   isTestMode?: boolean;
 }) {
-  const isTest =
-    order.isTestMode ??
-    (
-      process.env.STRIPE_SECRET_KEY ??
-      process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ??
-      ""
-    ).includes("_test_");
-  const base = `https://dashboard.stripe.com/${encodeURIComponent(order.stripeAccountId)}${isTest ? "/test" : ""}`;
+  const base = getStripeDashboardUrl(order.stripeAccountId, order.isTestMode);
   if (order.stripePaymentIntentId) {
     return `${base}/payments/${encodeURIComponent(order.stripePaymentIntentId)}`;
   }

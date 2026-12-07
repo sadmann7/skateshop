@@ -6,6 +6,7 @@ import {
   getProductSlugError,
   parsePrice,
   parseProductForm,
+  translationField,
 } from "./product-form.ts";
 
 function formData(fields: [string, string][]) {
@@ -121,6 +122,7 @@ describe("parseProductForm", () => {
             inventory: 0,
           },
         ],
+        translations: [],
       },
     });
   });
@@ -157,5 +159,83 @@ describe("parseProductForm", () => {
       options,
     );
     assert.deepEqual(result.errors, { variants: "Add at least one variant." });
+  });
+});
+
+describe("parseProductForm translations", () => {
+  const options = {
+    currency: "usd",
+    locale: "en",
+    translationLocales: ["en", "es", "ar"],
+  };
+  const base: [string, string][] = [
+    ["name", "Street Truck"],
+    ["slug", "street-truck"],
+    ["status", "active"],
+    ...variant("139", "24.99"),
+    ...variant("149", "25"),
+  ];
+
+  test("reads each submitted locale, deriving a missing URL from the name", () => {
+    const result = parseProductForm(
+      formData([
+        ...base,
+        [translationField("es", "name"), " Eje de calle "],
+        [translationField("es", "description"), ""],
+        [translationField("es", "slug"), ""],
+        [translationField("es", "variantName"), "Ancho 139"],
+        [translationField("es", "variantName"), ""],
+      ]),
+      options,
+    );
+    assert.deepEqual(result.product?.translations, [
+      {
+        locale: "es",
+        name: "Eje de calle",
+        description: null,
+        slug: "eje-de-calle",
+        variantNames: ["Ancho 139", null],
+      },
+    ]);
+  });
+
+  test("uses the default URL when the name has no Latin letters", () => {
+    const result = parseProductForm(
+      formData([...base, [translationField("ar", "name"), "محور الشارع"]]),
+      options,
+    );
+    assert.equal(result.product?.translations?.[0]?.slug, "street-truck");
+  });
+
+  test("leaves out locales the form didn't send", () => {
+    const result = parseProductForm(formData(base), options);
+    assert.deepEqual(result.product?.translations, []);
+  });
+
+  test("removes a locale that keeps only its URL handle", () => {
+    const result = parseProductForm(
+      formData([
+        ...base,
+        [translationField("ar", "name"), ""],
+        [translationField("ar", "slug"), "street-truck"],
+      ]),
+      options,
+    );
+    assert.equal(result.product?.translations?.[0]?.name, "");
+  });
+
+  test("asks for a name when other fields of the locale are filled", () => {
+    const result = parseProductForm(
+      formData([
+        ...base,
+        [translationField("es", "name"), ""],
+        [translationField("es", "description"), "Forjado."],
+      ]),
+      options,
+    );
+    assert.deepEqual(result.errors, {
+      [translationField("es", "name")]:
+        "Add a name, or clear this language's fields.",
+    });
   });
 });

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import type Stripe from "stripe";
 
+import { cacheTags, expireTag } from "@/lib/cache-tags";
 import { isGoneStripeError } from "@/lib/checkout";
 import {
   cancelCheckoutSession,
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (!event.account) return new Response(null, { status: 204 });
+  expireTag(cacheTags.payments(event.account));
 
   if (
     event.type === "charge.refunded" ||
