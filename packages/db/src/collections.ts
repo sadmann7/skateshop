@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, max, ne, notInArray } from "drizzle-orm";
+import { and, asc, count, eq, max, ne } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -366,7 +366,7 @@ export async function reorderCollections(
       .select({ id: collections.id })
       .from(collections)
       .where(eq(collections.storeId, storeId))
-      .for("update");
+      .for("no key update");
     const currentIds = new Set(current.map((row) => row.id));
     if (
       collectionIds.length !== currentIds.size ||
@@ -386,15 +386,13 @@ export async function reorderCollections(
   });
 }
 
-/** Sets which products a collection holds and their order, replacing its current list. */
-export async function setCollectionProducts(
+/** Adds a product of the store to the end of a collection, and returns false when either is missing. Adding a product it already holds changes nothing. */
+export async function addCollectionProduct(
   db: Database,
   storeId: string,
   collectionId: string,
-  productIds: string[],
+  productId: string,
 ) {
-  if (new Set(productIds).size !== productIds.length) return false;
-
   return db.transaction(async (tx) => {
     const [collection] = await tx
       .select({ id: collections.id })
@@ -402,46 +400,105 @@ export async function setCollectionProducts(
       .where(
         and(eq(collections.id, collectionId), eq(collections.storeId, storeId)),
       )
-      .for("update");
+      .for("no key update");
     if (!collection) return false;
 
-    if (productIds.length > 0) {
-      const [owned] = await tx
-        .select({ count: count() })
-        .from(products)
-        .where(
-          and(eq(products.storeId, storeId), inArray(products.id, productIds)),
-        );
-      if (owned?.count !== productIds.length) return false;
-    }
+    const [product] = await tx
+      .select({ id: products.id })
+      .from(products)
+      .where(and(eq(products.id, productId), eq(products.storeId, storeId)));
+    if (!product) return false;
 
+    const [last] = await tx
+      .select({ position: max(productCollections.position) })
+      .from(productCollections)
+      .where(eq(productCollections.collectionId, collectionId));
     await tx
-      .delete(productCollections)
+      .insert(productCollections)
+      .values({
+        collectionId,
+        productId,
+        storeId,
+        position: (last?.position ?? -1) + 1,
+      })
+      .onConflictDoNothing();
+    return true;
+  });
+}
+
+/** Takes a product out of a collection, and returns false only when the store has no such collection. */
+export async function removeCollectionProduct(
+  db: Database,
+  storeId: string,
+  collectionId: string,
+  productId: string,
+) {
+  const [removed] = await db
+    .delete(productCollections)
+    .where(
+      and(
+        eq(productCollections.collectionId, collectionId),
+        eq(productCollections.productId, productId),
+        eq(productCollections.storeId, storeId),
+      ),
+    )
+    .returning({ productId: productCollections.productId });
+  if (removed) return true;
+  const [collection] = await db
+    .select({ id: collections.id })
+    .from(collections)
+    .where(
+      and(eq(collections.id, collectionId), eq(collections.storeId, storeId)),
+    );
+  return Boolean(collection);
+}
+
+/** Puts a collection's products in the given order, which has to list each of its products once. */
+export async function reorderCollectionProducts(
+  db: Database,
+  storeId: string,
+  collectionId: string,
+  productIds: string[],
+) {
+  return db.transaction(async (tx) => {
+    const [collection] = await tx
+      .select({ id: collections.id })
+      .from(collections)
+      .where(
+        and(eq(collections.id, collectionId), eq(collections.storeId, storeId)),
+      )
+      .for("no key update");
+    if (!collection) return false;
+
+    const current = await tx
+      .select({ productId: productCollections.productId })
+      .from(productCollections)
       .where(
         and(
           eq(productCollections.collectionId, collectionId),
           eq(productCollections.storeId, storeId),
-          productIds.length > 0
-            ? notInArray(productCollections.productId, productIds)
-            : undefined,
         ),
       );
+    const currentIds = new Set(current.map((row) => row.productId));
+    if (
+      productIds.length !== currentIds.size ||
+      new Set(productIds).size !== productIds.length ||
+      productIds.some((id) => !currentIds.has(id))
+    ) {
+      return false;
+    }
+
     for (const [position, productId] of productIds.entries()) {
       await tx
-        .insert(productCollections)
-        .values({ collectionId, productId, storeId, position })
-        .onConflictDoUpdate({
-          target: [
-            productCollections.collectionId,
-            productCollections.productId,
-          ],
-          set: { position },
-        });
+        .update(productCollections)
+        .set({ position })
+        .where(
+          and(
+            eq(productCollections.collectionId, collectionId),
+            eq(productCollections.productId, productId),
+          ),
+        );
     }
-    await tx
-      .update(collections)
-      .set({ updatedAt: new Date() })
-      .where(eq(collections.id, collectionId));
     return true;
   });
 }
@@ -462,71 +519,4 @@ export async function getProductCollectionIds(
       ),
     );
   return rows.map((row) => row.collectionId);
-}
-
-/** Puts a product in exactly the given collections, adding it at the end of the ones it joins. */
-export async function setProductCollections(
-  db: Database,
-  storeId: string,
-  productId: string,
-  collectionIds: string[],
-) {
-  if (new Set(collectionIds).size !== collectionIds.length) return false;
-
-  return db.transaction(async (tx) => {
-    const [product] = await tx
-      .select({ id: products.id })
-      .from(products)
-      .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
-      .for("update");
-    if (!product) return false;
-
-    if (collectionIds.length > 0) {
-      const [owned] = await tx
-        .select({ count: count() })
-        .from(collections)
-        .where(
-          and(
-            eq(collections.storeId, storeId),
-            inArray(collections.id, collectionIds),
-          ),
-        );
-      if (owned?.count !== collectionIds.length) return false;
-    }
-
-    await tx
-      .delete(productCollections)
-      .where(
-        and(
-          eq(productCollections.productId, productId),
-          eq(productCollections.storeId, storeId),
-          collectionIds.length > 0
-            ? notInArray(productCollections.collectionId, collectionIds)
-            : undefined,
-        ),
-      );
-
-    const existing = new Set(
-      (
-        await tx
-          .select({ collectionId: productCollections.collectionId })
-          .from(productCollections)
-          .where(eq(productCollections.productId, productId))
-      ).map((row) => row.collectionId),
-    );
-    for (const collectionId of collectionIds) {
-      if (existing.has(collectionId)) continue;
-      const [last] = await tx
-        .select({ position: max(productCollections.position) })
-        .from(productCollections)
-        .where(eq(productCollections.collectionId, collectionId));
-      await tx.insert(productCollections).values({
-        collectionId,
-        productId,
-        storeId,
-        position: (last?.position ?? -1) + 1,
-      });
-    }
-    return true;
-  });
 }

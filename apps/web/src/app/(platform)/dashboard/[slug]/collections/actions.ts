@@ -1,11 +1,12 @@
 "use server";
 
 import {
+  addCollectionProduct,
   deleteCollection,
+  removeCollectionProduct,
+  reorderCollectionProducts,
   reorderCollections,
   saveCollection,
-  setCollectionProducts,
-  setProductCollections,
 } from "@skateshop/db/collections";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -122,7 +123,43 @@ export async function reorderCollectionsAction(
   return isSaved;
 }
 
-export async function setCollectionProductsAction(
+export async function addCollectionProductAction(
+  slug: string,
+  collectionId: string,
+  productId: string,
+) {
+  const store = await requireOwnerStore(slug);
+  if (!isProductId(collectionId) || !isProductId(productId)) return false;
+
+  const isSaved = await addCollectionProduct(
+    await getDb(),
+    store.id,
+    collectionId,
+    productId,
+  );
+  refresh(slug, store.id);
+  return isSaved;
+}
+
+export async function removeCollectionProductAction(
+  slug: string,
+  collectionId: string,
+  productId: string,
+) {
+  const store = await requireOwnerStore(slug);
+  if (!isProductId(collectionId) || !isProductId(productId)) return false;
+
+  const isRemoved = await removeCollectionProduct(
+    await getDb(),
+    store.id,
+    collectionId,
+    productId,
+  );
+  refresh(slug, store.id);
+  return isRemoved;
+}
+
+export async function reorderCollectionProductsAction(
   slug: string,
   collectionId: string,
   productIds: string[],
@@ -130,29 +167,11 @@ export async function setCollectionProductsAction(
   const store = await requireOwnerStore(slug);
   if (!isProductId(collectionId) || !isIdList(productIds)) return false;
 
-  const isSaved = await setCollectionProducts(
+  const isSaved = await reorderCollectionProducts(
     await getDb(),
     store.id,
     collectionId,
     productIds,
-  );
-  refresh(slug, store.id);
-  return isSaved;
-}
-
-export async function setProductCollectionsAction(
-  slug: string,
-  productId: string,
-  collectionIds: string[],
-) {
-  const store = await requireOwnerStore(slug);
-  if (!isProductId(productId) || !isIdList(collectionIds)) return false;
-
-  const isSaved = await setProductCollections(
-    await getDb(),
-    store.id,
-    productId,
-    collectionIds,
   );
   refresh(slug, store.id);
   return isSaved;

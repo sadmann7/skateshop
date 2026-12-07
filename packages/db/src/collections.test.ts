@@ -4,16 +4,17 @@ import { after, describe, test } from "node:test";
 
 import { saveProduct } from "./catalog.ts";
 import {
+  addCollectionProduct,
   type CollectionInput,
   deleteCollection,
   getOwnerCollection,
   getProductCollectionIds,
   listCollectionProductOptions,
   listOwnerCollections,
+  removeCollectionProduct,
+  reorderCollectionProducts,
   reorderCollections,
   saveCollection,
-  setCollectionProducts,
-  setProductCollections,
 } from "./collections.ts";
 import {
   collectionTranslations,
@@ -198,15 +199,14 @@ describe("saveCollection", () => {
 });
 
 describe("collection products", () => {
-  test("sets, reorders and removes products in one list", async () => {
+  test("adds products at the end, reorders them and removes them", async () => {
     const id = await createSale({ slug: "sale-products", translations: [] });
     const deck = await productId(kickflipId, "classic-deck");
     const wheels = await productId(kickflipId, "street-wheels-52mm");
 
-    assert.equal(
-      await setCollectionProducts(db, kickflipId, id, [deck, wheels]),
-      true,
-    );
+    assert.equal(await addCollectionProduct(db, kickflipId, id, deck), true);
+    assert.equal(await addCollectionProduct(db, kickflipId, id, wheels), true);
+    assert.equal(await addCollectionProduct(db, kickflipId, id, deck), true);
     let collection = await getOwnerCollection(db, kickflipId, id, "es");
     assert.deepEqual(
       collection?.products.map((product) => product.name),
@@ -214,9 +214,11 @@ describe("collection products", () => {
     );
 
     assert.equal(
-      await setCollectionProducts(db, kickflipId, id, [wheels]),
+      await reorderCollectionProducts(db, kickflipId, id, [wheels, deck]),
       true,
     );
+    assert.equal(await removeCollectionProduct(db, kickflipId, id, deck), true);
+    assert.equal(await removeCollectionProduct(db, kickflipId, id, deck), true);
     collection = await getOwnerCollection(db, kickflipId, id, "en");
     assert.deepEqual(
       collection?.products.map((product) => product.id),
@@ -224,55 +226,63 @@ describe("collection products", () => {
     );
   });
 
-  test("refuses products from another store and repeated products", async () => {
+  test("refuses an order that misses a product added elsewhere", async () => {
+    const id = await createSale({ slug: "sale-stale", translations: [] });
+    const deck = await productId(kickflipId, "classic-deck");
+    const wheels = await productId(kickflipId, "street-wheels-52mm");
+    await addCollectionProduct(db, kickflipId, id, deck);
+    await addCollectionProduct(db, kickflipId, id, wheels);
+
+    assert.equal(
+      await reorderCollectionProducts(db, kickflipId, id, [deck]),
+      false,
+    );
+    assert.equal(
+      await reorderCollectionProducts(db, kickflipId, id, [deck, deck]),
+      false,
+    );
+    const collection = await getOwnerCollection(db, kickflipId, id, "en");
+    assert.deepEqual(
+      collection?.products.map((product) => product.id),
+      [deck, wheels],
+    );
+  });
+
+  test("refuses products and collections from another store", async () => {
     const id = await createSale({ slug: "sale-foreign", translations: [] });
     const deck = await productId(kickflipId, "classic-deck");
     const rayoDeck = await productId(rayoId, "لوح-البرق");
 
     assert.equal(
-      await setCollectionProducts(db, kickflipId, id, [deck, rayoDeck]),
+      await addCollectionProduct(db, kickflipId, id, rayoDeck),
       false,
     );
+    assert.equal(await addCollectionProduct(db, rayoId, id, rayoDeck), false);
+    await addCollectionProduct(db, kickflipId, id, deck);
+    assert.equal(await removeCollectionProduct(db, rayoId, id, deck), false);
     assert.equal(
-      await setCollectionProducts(db, kickflipId, id, [deck, deck]),
-      false,
-    );
-    assert.equal(
-      await setCollectionProducts(db, rayoId, id, [rayoDeck]),
+      await reorderCollectionProducts(db, rayoId, id, [deck]),
       false,
     );
     const collection = await getOwnerCollection(db, kickflipId, id, "en");
-    assert.deepEqual(collection?.products, []);
+    assert.deepEqual(
+      collection?.products.map((product) => product.id),
+      [deck],
+    );
   });
 
-  test("puts a product in the chosen collections, at the end of the ones it joins", async () => {
-    const [decks, wheels] = await listOwnerCollections(db, kickflipId, "en");
-    assert.ok(decks && wheels);
+  test("lists the collections a product is in", async () => {
+    const [decks] = await listOwnerCollections(db, kickflipId, "en");
+    assert.ok(decks);
     const gripTape = await productId(kickflipId, "grip-tape");
     const before = await getProductCollectionIds(db, kickflipId, gripTape);
     assert.equal(before.length, 1);
 
-    assert.equal(
-      await setProductCollections(db, kickflipId, gripTape, [decks.id]),
-      true,
-    );
-    assert.deepEqual(await getProductCollectionIds(db, kickflipId, gripTape), [
-      decks.id,
-    ]);
-    const collection = await getOwnerCollection(db, kickflipId, decks.id, "en");
-    assert.equal(collection?.products.at(-1)?.id, gripTape);
-
-    const rayoCollections = await listOwnerCollections(db, rayoId, "ar");
-    assert.equal(
-      await setProductCollections(db, kickflipId, gripTape, [
-        rayoCollections[0]?.id ?? "",
-      ]),
-      false,
-    );
-    assert.equal(await setProductCollections(db, rayoId, gripTape, []), false);
-    assert.deepEqual(await getProductCollectionIds(db, kickflipId, gripTape), [
-      decks.id,
-    ]);
+    await addCollectionProduct(db, kickflipId, decks.id, gripTape);
+    const after = await getProductCollectionIds(db, kickflipId, gripTape);
+    assert.deepEqual(after.sort(), [...before, decks.id].sort());
+    assert.deepEqual(await getProductCollectionIds(db, rayoId, gripTape), []);
+    await removeCollectionProduct(db, kickflipId, decks.id, gripTape);
   });
 
   test("leaves archived products out of the options", async () => {
@@ -299,7 +309,7 @@ describe("collection products", () => {
     });
     assert.ok(created.productId);
     const id = await createSale({ slug: "sale-delete", translations: [] });
-    await setCollectionProducts(db, kickflipId, id, [created.productId]);
+    await addCollectionProduct(db, kickflipId, id, created.productId);
     await db.delete(products).where(eq(products.id, created.productId));
 
     const collection = await getOwnerCollection(db, kickflipId, id, "en");
@@ -330,7 +340,7 @@ describe("reorderCollections and deleteCollection", () => {
   test("deletes a collection only from its own store and keeps its products", async () => {
     const id = await createSale({ slug: "sale-gone", translations: [] });
     const deck = await productId(kickflipId, "classic-deck");
-    await setCollectionProducts(db, kickflipId, id, [deck]);
+    await addCollectionProduct(db, kickflipId, id, deck);
 
     assert.equal(await deleteCollection(db, rayoId, id), false);
     assert.equal(await deleteCollection(db, kickflipId, id), true);

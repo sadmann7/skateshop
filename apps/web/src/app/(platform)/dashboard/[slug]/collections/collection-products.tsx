@@ -26,7 +26,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition } from "react";
 
-import { setCollectionProductsAction } from "./actions";
+import {
+  addCollectionProductAction,
+  removeCollectionProductAction,
+  reorderCollectionProductsAction,
+} from "./actions";
 import { getMoveTarget, useMoveFocus } from "./use-move-focus";
 
 type CollectionProduct = OwnerCollection["products"][number];
@@ -57,15 +61,15 @@ export function CollectionProducts({
   const memberIds = new Set(optimistic.map((product) => product.id));
   const available = options.filter((option) => !memberIds.has(option.id));
 
-  function save(next: CollectionProduct[], message: string) {
+  function save(
+    next: CollectionProduct[],
+    message: string,
+    action: () => Promise<boolean>,
+  ) {
     setError("");
     startTransition(async () => {
       setOptimistic(next);
-      const isSaved = await setCollectionProductsAction(
-        storeSlug,
-        collectionId,
-        next.map((product) => product.id),
-      ).catch(() => false);
+      const isSaved = await action().catch(() => false);
       if (isSaved) setStatus(message);
       else setError("The collection changed. Reload the page and try again.");
     });
@@ -74,9 +78,8 @@ export function CollectionProducts({
   function add(productId: string) {
     const option = options.find((item) => item.id === productId);
     if (!option || memberIds.has(productId)) return;
-    save(
-      [...optimistic, option],
-      `${option.name} added at position ${optimistic.length + 1}.`,
+    save([...optimistic, option], `${option.name} added to the end.`, () =>
+      addCollectionProductAction(storeSlug, collectionId, productId),
     );
   }
 
@@ -88,7 +91,13 @@ export function CollectionProducts({
     focusAfterChange(
       controlId(moved.id, getMoveTarget(index, offset, next.length)),
     );
-    save(next, `${moved.name} moved to position ${index + offset + 1}.`);
+    save(next, `${moved.name} moved to position ${index + offset + 1}.`, () =>
+      reorderCollectionProductsAction(
+        storeSlug,
+        collectionId,
+        next.map((product) => product.id),
+      ),
+    );
   }
 
   function remove(index: number) {
@@ -99,6 +108,7 @@ export function CollectionProducts({
     save(
       optimistic.filter((product) => product.id !== removed.id),
       `${removed.name} removed.`,
+      () => removeCollectionProductAction(storeSlug, collectionId, removed.id),
     );
   }
 
@@ -119,16 +129,15 @@ export function CollectionProducts({
         >
           <ComboboxInput
             id={inputId}
-            placeholder={
-              available.length > 0
-                ? "Search products"
-                : "Every product is in this collection"
-            }
-            disabled={available.length === 0}
+            placeholder="Search products"
             className="h-9 w-full"
           />
           <ComboboxContent>
-            <ComboboxEmpty>No products match.</ComboboxEmpty>
+            <ComboboxEmpty>
+              {available.length > 0
+                ? "No products match."
+                : "Every product is already in this collection."}
+            </ComboboxEmpty>
             <ComboboxList>
               {available.map((option) => (
                 <ComboboxItem

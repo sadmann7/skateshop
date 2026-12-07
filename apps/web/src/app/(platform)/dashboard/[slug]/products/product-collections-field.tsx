@@ -22,7 +22,10 @@ import {
 import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition } from "react";
 
-import { setProductCollectionsAction } from "../collections/actions";
+import {
+  addCollectionProductAction,
+  removeCollectionProductAction,
+} from "../collections/actions";
 
 interface CollectionOption {
   id: string;
@@ -84,20 +87,24 @@ export function ProductCollectionsField({
     if (!productId) return;
     const added = next.find((value) => !optimistic.includes(value));
     const removed = optimistic.find((value) => !next.includes(value));
+    const change = added ?? removed;
+    if (!change) return;
     setError("");
     startTransition(async () => {
       setOptimistic(next);
-      const isSaved = await setProductCollectionsAction(
-        storeSlug,
-        productId,
-        next,
+      const isSaved = await (
+        added
+          ? addCollectionProductAction(storeSlug, change, productId)
+          : removeCollectionProductAction(storeSlug, change, productId)
       ).catch(() => false);
       if (!isSaved) {
         setError("The collections changed. Reload the page and try again.");
-      } else if (added) {
-        setStatus(`Added to ${getName(added)}.`);
-      } else if (removed) {
-        setStatus(`Removed from ${getName(removed)}.`);
+      } else {
+        setStatus(
+          added
+            ? `Added to ${getName(change)}.`
+            : `Removed from ${getName(change)}.`,
+        );
       }
     });
   }
