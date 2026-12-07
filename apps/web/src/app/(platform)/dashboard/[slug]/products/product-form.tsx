@@ -522,6 +522,7 @@ export function ProductForm({
     const descriptionError = errors[field("description")];
     const slugError = errors[field("slug")];
     const translatedSlug = translation?.handle.value ?? "";
+    const showsDefaultText = item.direction === defaultLanguage?.direction;
 
     return (
       <FieldGroup>
@@ -550,7 +551,7 @@ export function ProductForm({
             autoComplete="off"
             lang={item.locale}
             dir={item.direction}
-            placeholder={name}
+            placeholder={showsDefaultText ? name : undefined}
             value={translation?.name ?? ""}
             aria-invalid={nameError ? true : undefined}
             aria-describedby={describedBy(
@@ -580,7 +581,7 @@ export function ProductForm({
             maxLength={5000}
             lang={item.locale}
             dir={item.direction}
-            placeholder={description}
+            placeholder={showsDefaultText ? description : undefined}
             value={translation?.description ?? ""}
             className="min-h-36 resize-y"
             aria-invalid={descriptionError ? true : undefined}
@@ -658,6 +659,7 @@ export function ProductForm({
                 >
                   <FieldLabel htmlFor={fieldId(key)}>
                     {variant.name || `Variant ${index + 1}`}
+                    <span className="sr-only"> in {item.label}</span>
                   </FieldLabel>
                   <Input
                     id={fieldId(key)}
@@ -666,7 +668,7 @@ export function ProductForm({
                     autoComplete="off"
                     lang={item.locale}
                     dir={item.direction}
-                    placeholder={variant.name}
+                    placeholder={showsDefaultText ? variant.name : undefined}
                     value={variant.names[item.locale] ?? ""}
                     aria-invalid={variantError ? true : undefined}
                     aria-describedby={describedBy(

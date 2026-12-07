@@ -12,6 +12,7 @@ import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { getTextLanguage } from "@/lib/locales";
 import { getStoreBrandInitial, getStoreCoverText } from "@/lib/store-branding";
 import {
   getLiveProductStocks,
@@ -196,7 +197,13 @@ export default async function StorePage() {
                         </Suspense>
                       </div>
                       <div className="mt-2.5 flex flex-col gap-0.5 sm:mt-3">
-                        <span className="text-sm leading-snug font-medium wrap-anywhere sm:text-[15px]">
+                        <span
+                          {...getTextLanguage(
+                            product.locale,
+                            storefront.locale,
+                          )}
+                          className="text-sm leading-snug font-medium wrap-anywhere sm:text-[15px]"
+                        >
                           {product.name}
                         </span>
                         <Suspense

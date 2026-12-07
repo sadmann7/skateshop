@@ -250,6 +250,8 @@ describe("getStoreProduct", () => {
     const spanish = await getStoreProduct(db, store, "es", "cera");
     assert.equal(spanish?.name, "Cera");
     assert.equal(spanish?.description, "Makes ledges slide.");
+    assert.equal(spanish?.locale, "es");
+    assert.equal(spanish?.descriptionLocale, "en");
   });
 
   test("finds a product by its default-locale slug and gives the localized one", async () => {

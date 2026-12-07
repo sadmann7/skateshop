@@ -130,6 +130,7 @@ export async function listStoreProducts(
         {
           id: row.id,
           name: translation.name,
+          locale: translation.locale,
           slug: translation.slug,
           price: Math.min(...prices),
           hasMultiplePrices: new Set(prices).size > 1,
@@ -218,7 +219,12 @@ export async function getStoreProduct(
   return {
     id: product.id,
     name: translation.name,
+    locale: translation.locale,
     description: translation.description ?? fallback?.description ?? null,
+    descriptionLocale:
+      translation.description === null && fallback
+        ? fallback.locale
+        : translation.locale,
     slug: translation.slug,
     slugs,
     variants: product.variants.map(({ translations, ...variant }) => ({

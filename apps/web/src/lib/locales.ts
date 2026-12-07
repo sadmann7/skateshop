@@ -12,6 +12,11 @@ export function getDirection(locale: Locale) {
   return rtlLocales.has(locale) ? "rtl" : "ltr";
 }
 
+export function getTextLanguage(textLocale: string, pageLocale: string) {
+  if (textLocale === pageLocale || !isLocale(textLocale)) return {};
+  return { lang: textLocale, dir: getDirection(textLocale) };
+}
+
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 export function getStoreLanguages(store: {

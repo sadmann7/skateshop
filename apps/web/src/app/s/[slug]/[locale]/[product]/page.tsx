@@ -10,6 +10,7 @@ import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { getTextLanguage } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
 import {
   getLiveProductStock,
@@ -179,7 +180,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
 
         <div className="flex flex-col gap-5 lg:sticky lg:top-24">
-          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.035em] text-balance wrap-anywhere sm:text-[40px] sm:leading-[1.1] rtl:tracking-normal">
+          <h1
+            {...getTextLanguage(product.locale, storefront.locale)}
+            className="text-[28px] leading-tight font-bold tracking-[-0.035em] text-balance wrap-anywhere sm:text-[40px] sm:leading-[1.1] rtl:tracking-normal"
+          >
             {product.name}
           </h1>
 
@@ -192,7 +196,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </Suspense>
 
           {product.description ? (
-            <p className="max-w-xl text-[15px] leading-relaxed text-pretty wrap-anywhere text-muted-foreground sm:text-base">
+            <p
+              {...getTextLanguage(product.descriptionLocale, storefront.locale)}
+              className="max-w-xl text-[15px] leading-relaxed text-pretty wrap-anywhere text-muted-foreground sm:text-base"
+            >
               {product.description}
             </p>
           ) : null}
