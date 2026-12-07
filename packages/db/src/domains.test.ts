@@ -7,6 +7,7 @@ import {
   claimVerifyAttempt,
   getStoreDomain,
   maxDomainAddsPerHour,
+  maxVerifyAttemptsPerHour,
   releaseStoreDomain,
   setStoreDomainVerified,
 } from "./domains.ts";
@@ -207,5 +208,35 @@ describe("store domains", () => {
     const claimed = await claim("rayo", "gone.example");
     assert.ok(claimed.domain);
     await releaseStoreDomain(db, await storeId("rayo"), claimed.domain.id);
+  });
+
+  test("shares one hourly verification budget across stores", async () => {
+    const kickflip = await storeId("kickflip");
+    const claimed = await claimStoreDomain(
+      db,
+      kickflip,
+      "budget.kickflip.test",
+    );
+    assert.ok(claimed.domain);
+    const start = new Date("2098-01-01T00:00:00Z");
+    await db.insert(storeDomains).values(
+      Array.from({ length: maxVerifyAttemptsPerHour }, (_, index) => ({
+        storeId: kickflip,
+        hostname: `spent-${index}.example`,
+        verifyRequestedAt: new Date(start.getTime() + index * 1000),
+        removedAt: start,
+      })),
+    );
+    const soon = new Date(start.getTime() + 30 * 60 * 1000);
+    assert.equal(
+      await claimVerifyAttempt(db, kickflip, claimed.domain.id, 60_000, soon),
+      false,
+    );
+    const later = new Date(start.getTime() + 61 * 60 * 1000);
+    assert.equal(
+      await claimVerifyAttempt(db, kickflip, claimed.domain.id, 60_000, later),
+      true,
+    );
+    await releaseStoreDomain(db, kickflip, claimed.domain.id);
   });
 });

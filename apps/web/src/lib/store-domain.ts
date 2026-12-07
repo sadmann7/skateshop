@@ -27,6 +27,7 @@ export type StoreDomainStatus =
       kind: "domain";
       hostname: string;
       state: DomainState | "unknown";
+      isRecordedVerified: boolean;
       records: DomainRecordRow[];
       isCloudflare: boolean;
       url: string;
@@ -107,6 +108,7 @@ export async function checkStoreDomain(
 
   const state = domain ? getDomainState(domain) : "unknown";
   let hasVerificationChanged = false;
+  let isRecordedVerified = row.verifiedAt !== null;
   if (options.canRecordVerification && state !== "unknown") {
     hasVerificationChanged = await setStoreDomainVerified(
       db,
@@ -114,6 +116,7 @@ export async function checkStoreDomain(
       row.id,
       state === "active",
     );
+    isRecordedVerified = state === "active";
   }
 
   return {
@@ -121,6 +124,7 @@ export async function checkStoreDomain(
       kind: "domain",
       hostname: row.hostname,
       state,
+      isRecordedVerified,
       records: domain ? getDomainRecords(domain) : [],
       isCloudflare: await isOnCloudflare(row.hostname),
       url: domainUrl(row.hostname),

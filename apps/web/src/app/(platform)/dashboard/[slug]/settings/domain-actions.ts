@@ -96,8 +96,10 @@ export async function addDomainAction(
     return { error: providerErrors[getDomainErrorKind(error)] };
   }
 
+  const { status } = await checkStoreDomain(store, {
+    canRecordVerification: true,
+  });
   expireStore(slug, store.id);
-  const { status } = await checkStoreDomain(store, {});
   return { status };
 }
 

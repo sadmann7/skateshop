@@ -160,7 +160,9 @@ export async function setStoreDomainVerified(
   return changed.length > 0;
 }
 
-/** Takes the domain's turn to ask the host to verify it, at most once per interval. */
+export const maxVerifyAttemptsPerHour = 40;
+
+/** Takes the domain's turn to ask the host to verify it, at most once per interval and within a budget shared by every store. */
 export async function claimVerifyAttempt(
   db: Database,
   storeId: string,
@@ -169,20 +171,36 @@ export async function claimVerifyAttempt(
   now = new Date(),
 ) {
   const cutoff = new Date(now.getTime() - minIntervalMs);
-  const claimed = await db
-    .update(storeDomains)
-    .set({ verifyRequestedAt: now })
-    .where(
-      and(
-        eq(storeDomains.id, domainId),
-        eq(storeDomains.storeId, storeId),
-        isNull(storeDomains.removedAt),
-        or(
-          isNull(storeDomains.verifyRequestedAt),
-          lt(storeDomains.verifyRequestedAt, cutoff),
+  const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+  return db.transaction(async (tx) => {
+    // The host's verification limit is per team, so a few stores retrying
+    // often mustn't use it up for everyone else.
+    const [recent] = await tx
+      .select({ count: count() })
+      .from(storeDomains)
+      .where(
+        and(
+          gt(storeDomains.verifyRequestedAt, hourAgo),
+          lte(storeDomains.verifyRequestedAt, now),
         ),
-      ),
-    )
-    .returning({ id: storeDomains.id });
-  return claimed.length > 0;
+      );
+    if ((recent?.count ?? 0) >= maxVerifyAttemptsPerHour) return false;
+
+    const claimed = await tx
+      .update(storeDomains)
+      .set({ verifyRequestedAt: now })
+      .where(
+        and(
+          eq(storeDomains.id, domainId),
+          eq(storeDomains.storeId, storeId),
+          isNull(storeDomains.removedAt),
+          or(
+            isNull(storeDomains.verifyRequestedAt),
+            lt(storeDomains.verifyRequestedAt, cutoff),
+          ),
+        ),
+      )
+      .returning({ id: storeDomains.id });
+    return claimed.length > 0;
+  });
 }

@@ -24,7 +24,13 @@ import {
   CopyIcon,
   RotateCwIcon,
 } from "lucide-react";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useEffectEvent,
+  useState,
+  useTransition,
+} from "react";
 
 import type { StoreDomainStatus } from "@/lib/store-domain";
 
@@ -57,6 +63,12 @@ export function DomainSettings({
   initialStatus,
 }: DomainSettingsProps) {
   const [status, setStatus] = useState(initialStatus);
+  const [hasChanged, setHasChanged] = useState(false);
+
+  function onStatusChange(next: StoreDomainStatus) {
+    if (next.kind !== status.kind) setHasChanged(true);
+    setStatus(next);
+  }
 
   return (
     <section
@@ -80,12 +92,17 @@ export function DomainSettings({
           Custom domains aren't set up on this deployment yet.
         </p>
       ) : status.kind === "none" ? (
-        <AddDomainForm storeSlug={storeSlug} onStatusChange={setStatus} />
+        <AddDomainForm
+          storeSlug={storeSlug}
+          hasFocus={hasChanged}
+          onStatusChange={onStatusChange}
+        />
       ) : (
         <DomainDetails
           storeSlug={storeSlug}
           status={status}
-          onStatusChange={setStatus}
+          hasFocus={hasChanged}
+          onStatusChange={onStatusChange}
         />
       )}
     </section>
@@ -94,10 +111,15 @@ export function DomainSettings({
 
 interface AddDomainFormProps {
   storeSlug: string;
+  hasFocus: boolean;
   onStatusChange: (status: StoreDomainStatus) => void;
 }
 
-function AddDomainForm({ storeSlug, onStatusChange }: AddDomainFormProps) {
+function AddDomainForm({
+  storeSlug,
+  hasFocus,
+  onStatusChange,
+}: AddDomainFormProps) {
   const [state, formAction, isPending] = useActionState(
     async (previous: DomainFormState, formData: FormData) => {
       const result = await addDomainAction(storeSlug, previous, formData);
@@ -116,6 +138,7 @@ function AddDomainForm({ storeSlug, onStatusChange }: AddDomainFormProps) {
             id="domain-hostname"
             name="hostname"
             required
+            autoFocus={hasFocus}
             dir="ltr"
             inputMode="url"
             autoCapitalize="none"
@@ -147,12 +170,14 @@ function AddDomainForm({ storeSlug, onStatusChange }: AddDomainFormProps) {
 interface DomainDetailsProps {
   storeSlug: string;
   status: DomainStatus;
+  hasFocus: boolean;
   onStatusChange: (status: StoreDomainStatus) => void;
 }
 
 function DomainDetails({
   storeSlug,
   status,
+  hasFocus,
   onStatusChange,
 }: DomainDetailsProps) {
   const [isChecking, startCheck] = useTransition();
@@ -168,20 +193,27 @@ function DomainDetails({
 
   function check(isVerifyRequested: boolean) {
     startCheck(async () => {
-      onStatusChange(await checkDomainAction(storeSlug, isVerifyRequested));
+      try {
+        onStatusChange(await checkDomainAction(storeSlug, isVerifyRequested));
+      } catch {
+        onStatusChange({ ...status, state: "unknown", checkedAt: Date.now() });
+      }
     });
   }
 
+  const needsCheck = !isActive || !status.isRecordedVerified;
+  const checkEvent = useEffectEvent(() => check(false));
   useEffect(() => {
-    if (isActive) return;
+    if (!needsCheck) return;
+    if (isActive) {
+      checkEvent();
+      return;
+    }
     const interval = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      startCheck(async () => {
-        onStatusChange(await checkDomainAction(storeSlug, false));
-      });
+      if (document.visibilityState === "visible") checkEvent();
     }, pollIntervalMs);
     return () => window.clearInterval(interval);
-  }, [isActive, storeSlug, onStatusChange]);
+  }, [needsCheck, isActive]);
 
   const routing = status.records.filter(
     (record) => record.purpose === "routing",
@@ -217,12 +249,16 @@ function DomainDetails({
             </span>
           )}
           <StatusPill state={status.state} />
+          <span role="status" className="sr-only">
+            {`${status.hostname}: ${stateLabels[status.state]}`}
+          </span>
         </div>
         <div className="flex items-center gap-1 max-sm:-ms-3">
           <Button
             type="button"
             variant="ghost"
             size="sm"
+            autoFocus={hasFocus}
             disabled={isChecking}
             onClick={() => check(true)}
           >
@@ -328,11 +364,7 @@ function DomainDetails({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border px-5 py-3">
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-xs leading-4 text-muted-foreground"
-        >
+        <p className="text-xs leading-4 text-muted-foreground">
           {isActive
             ? "Verified. "
             : "Checking every 20 seconds while this page is open. "}
@@ -364,6 +396,7 @@ function StatusPill({ state }: { state: DomainStatus["state"] }) {
         : "destructive";
   return (
     <span
+      aria-hidden="true"
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs leading-4 font-medium",
         tone === "success" && "bg-success/10 text-success",
