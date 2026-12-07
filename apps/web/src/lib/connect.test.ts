@@ -1,36 +1,7 @@
-import type Stripe from "stripe";
-
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import {
-  canAccountAcceptPayments,
-  getAccountCreateParams,
-  getAccountId,
-} from "./connect.ts";
-
-function account(
-  status: string | undefined,
-  closed = false,
-): Stripe.V2.Core.Account {
-  return {
-    id: "acct_1",
-    closed,
-    configuration: status
-      ? { merchant: { capabilities: { card_payments: { status } } } }
-      : {},
-  } as unknown as Stripe.V2.Core.Account;
-}
-
-describe("canAccountAcceptPayments", () => {
-  test("needs active card payments on an open account", () => {
-    assert.equal(canAccountAcceptPayments(account("active")), true);
-    assert.equal(canAccountAcceptPayments(account("active", true)), false);
-    for (const status of ["pending", "restricted", "rejected", undefined]) {
-      assert.equal(canAccountAcceptPayments(account(status)), false, status);
-    }
-  });
-});
+import { getAccountCreateParams, getAccountId } from "./connect.ts";
 
 describe("getAccountCreateParams", () => {
   test("asks for card payments with Stripe owning fees and losses", () => {

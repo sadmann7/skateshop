@@ -44,7 +44,7 @@ async function loadProducts({ params, searchParams }: ProductsPageProps) {
 
 export default function ProductsPage(props: ProductsPageProps) {
   return (
-    <main className="flex flex-col gap-6 md:gap-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Products"
         description={

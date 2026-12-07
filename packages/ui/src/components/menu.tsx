@@ -57,7 +57,7 @@ function MenuGroupLabel({
 }
 
 const menuItemClassName =
-  "relative flex cursor-default items-center gap-2.5 rounded-md px-2 py-2 text-sm text-foreground outline-none select-none focus:bg-muted data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50";
+  "relative flex cursor-default items-center gap-2.5 rounded-md py-2 text-sm text-foreground outline-hidden select-none focus:bg-muted data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 function MenuItem({
   className,
@@ -65,7 +65,7 @@ function MenuItem({
 }: React.ComponentProps<typeof MenuPrimitive.MenuItem>) {
   return (
     <MenuPrimitive.MenuItem
-      className={cn(menuItemClassName, className)}
+      className={cn(menuItemClassName, "px-2", className)}
       {...props}
     />
   );
@@ -79,7 +79,7 @@ function MenuRadioItem({
 }: React.ComponentProps<typeof MenuPrimitive.MenuRadioItem>) {
   return (
     <MenuPrimitive.MenuRadioItem
-      className={cn(menuItemClassName, className)}
+      className={cn(menuItemClassName, "px-2", className)}
       {...props}
     />
   );
@@ -110,10 +110,7 @@ function MenuCheckboxItem({
 > & { children?: React.ReactNode }) {
   return (
     <MenuPrimitive.MenuCheckboxItem
-      className={cn(
-        "relative flex cursor-default items-center gap-2.5 rounded-md py-2 ps-2 pe-8 text-sm text-foreground outline-none select-none focus:bg-muted data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50",
-        className,
-      )}
+      className={cn(menuItemClassName, "ps-2 pe-8", className)}
       {...props}
     >
       {children}
