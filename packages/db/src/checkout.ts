@@ -20,7 +20,9 @@ import {
   type ShippingAddress,
   stores,
   variants,
+  variantTranslations,
 } from "./schema/index.ts";
+import { pickVariantName } from "./storefront.ts";
 
 /** Loads what checkout needs from a store: its Stripe account and whether it can take payments. */
 export async function getCheckoutStore(db: Database, storeId: string) {
@@ -72,6 +74,21 @@ export async function listCheckoutVariants(
     )
     .orderBy(asc(productTranslations.locale));
 
+  const variantNames = await db
+    .select({
+      variantId: variantTranslations.variantId,
+      locale: variantTranslations.locale,
+      name: variantTranslations.name,
+    })
+    .from(variantTranslations)
+    .where(
+      and(
+        inArray(variantTranslations.variantId, variantIds),
+        eq(variantTranslations.storeId, store.id),
+        eq(variantTranslations.locale, locale),
+      ),
+    );
+
   const productIds = [...new Set(rows.map((row) => row.productId))];
   const images =
     productIds.length === 0
@@ -104,7 +121,15 @@ export async function listCheckoutVariants(
         id: row.id,
         productName: row.productName,
         productSlug: row.productSlug,
-        variantName: row.name,
+        variantName: pickVariantName(
+          {
+            name: row.name,
+            translations: variantNames.filter(
+              (name) => name.variantId === row.id,
+            ),
+          },
+          locale,
+        ),
         price: row.price,
         inventory: row.inventory,
         image:
