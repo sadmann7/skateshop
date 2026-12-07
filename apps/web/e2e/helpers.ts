@@ -104,6 +104,22 @@ export async function setDemoStoreOwner(slug: string, ownerId: string) {
   }
 }
 
+export async function createSingleLanguageStore() {
+  const slug = `solo-${Date.now().toString(36)}`;
+  const db = createE2eDb();
+  try {
+    await ensureUser(db, placeholderOwnerId);
+    await db.$client.query(
+      `insert into skateshop.stores (slug, name, owner_id, default_locale, locales)
+       values ($1, 'Solo Skate', $2, 'en', '{en}')`,
+      [slug, placeholderOwnerId],
+    );
+    return slug;
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function connectDemoStore() {
   const db = createE2eDb();
   const stripe = createE2eStripe();
