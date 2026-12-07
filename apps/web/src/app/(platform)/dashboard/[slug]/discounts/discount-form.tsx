@@ -138,7 +138,7 @@ export function DiscountForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 text-start">
         <DialogTitle className="text-base leading-6 font-medium text-foreground">
           {discount ? `Edit ${discount.code}` : "New discount code"}
         </DialogTitle>
