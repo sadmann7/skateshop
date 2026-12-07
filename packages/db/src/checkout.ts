@@ -54,6 +54,7 @@ export async function getCheckoutStore(db: Database, storeId: string) {
             ),
           ),
       ).mapWith(Boolean),
+      isDemo: stores.isDemo,
     })
     .from(stores)
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));

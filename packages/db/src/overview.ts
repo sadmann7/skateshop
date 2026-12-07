@@ -13,6 +13,7 @@ import {
 
 import type { Database } from "./index.ts";
 
+import { dayMs, getLast30Days } from "./sales-window.ts";
 import {
   orderItems,
   orders,
@@ -26,16 +27,8 @@ export interface StoreOverviewOptions {
   lowStockThreshold?: number;
 }
 
-const dayMs = 24 * 60 * 60 * 1000;
-
 function utcDayKey(date: Date) {
   return date.toISOString().slice(0, 10);
-}
-
-function startOfUtcDay(date: Date) {
-  return new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()),
-  );
 }
 
 /** Loads 30-day sales, daily chart buckets, recent orders, low-stock variants and missing translations for one store. */
@@ -47,9 +40,7 @@ export async function getStoreOverview(
   const now = options.now ?? new Date();
   const lowStockThreshold = options.lowStockThreshold ?? 5;
 
-  const todayStart = startOfUtcDay(now);
-  const last30Start = new Date(todayStart.getTime() - 29 * dayMs);
-  const tomorrowStart = new Date(todayStart.getTime() + dayMs);
+  const { start: last30Start, end: tomorrowStart } = getLast30Days(now);
   const prev30Start = new Date(last30Start.getTime() - 30 * dayMs);
 
   const paidStatuses = ["paid", "fulfilled"] as const;

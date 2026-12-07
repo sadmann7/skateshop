@@ -1,3 +1,4 @@
+import { isLiveStripeKey } from "@skateshop/db/stripe-account";
 import { Stripe } from "stripe";
 
 const globalForStripe = globalThis as { stripe?: Stripe };
@@ -8,4 +9,8 @@ export function getStripe() {
 
   globalForStripe.stripe ??= new Stripe(secretKey);
   return globalForStripe.stripe;
+}
+
+export function isStripeLiveMode() {
+  return isLiveStripeKey(process.env.STRIPE_SECRET_KEY);
 }

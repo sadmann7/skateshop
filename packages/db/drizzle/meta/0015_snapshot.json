@@ -1,205 +1,9 @@
 {
-  "id": "25657aaa-2f5c-4bec-8c1b-b332023b1612",
+  "id": "d48fc3e0-1821-43ea-b472-f892d39a3243",
   "prevId": "988b3186-162e-4757-b089-5be6b0b27385",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "skateshop.discount_codes": {
-      "name": "discount_codes",
-      "schema": "skateshop",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "discount_kind",
-          "typeSchema": "skateshop",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "percent_off": {
-          "name": "percent_off",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "amount_off": {
-          "name": "amount_off",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "minimum_amount": {
-          "name": "minimum_amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "max_redemptions": {
-          "name": "max_redemptions",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stripe_account_id": {
-          "name": "stripe_account_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "stripe_coupon_id": {
-          "name": "stripe_coupon_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "stripe_promotion_code_id": {
-          "name": "stripe_promotion_code_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "discount_codes_store_id_index": {
-          "name": "discount_codes_store_id_index",
-          "columns": [
-            {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "discount_codes_store_code_live": {
-          "name": "discount_codes_store_code_live",
-          "columns": [
-            {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "code",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"skateshop\".\"discount_codes\".\"deleted_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "discount_codes_store_id_stores_id_fk": {
-          "name": "discount_codes_store_id_stores_id_fk",
-          "tableFrom": "discount_codes",
-          "tableTo": "stores",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["store_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "discount_codes_stripePromotionCodeId_unique": {
-          "name": "discount_codes_stripePromotionCodeId_unique",
-          "nullsNotDistinct": false,
-          "columns": ["stripe_promotion_code_id"]
-        },
-        "discount_codes_id_storeId_unique": {
-          "name": "discount_codes_id_storeId_unique",
-          "nullsNotDistinct": false,
-          "columns": ["id", "store_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "discount_codes_code_format": {
-          "name": "discount_codes_code_format",
-          "value": "\"skateshop\".\"discount_codes\".\"code\" ~ '^[A-Z0-9-]{3,32}$'"
-        },
-        "discount_codes_value": {
-          "name": "discount_codes_value",
-          "value": "(\"skateshop\".\"discount_codes\".\"kind\" = 'percent' and \"skateshop\".\"discount_codes\".\"percent_off\" between 1 and 100 and \"skateshop\".\"discount_codes\".\"amount_off\" is null) or (\"skateshop\".\"discount_codes\".\"kind\" = 'amount' and \"skateshop\".\"discount_codes\".\"amount_off\" > 0 and \"skateshop\".\"discount_codes\".\"percent_off\" is null)"
-        },
-        "discount_codes_limits_positive": {
-          "name": "discount_codes_limits_positive",
-          "value": "\"skateshop\".\"discount_codes\".\"minimum_amount\" > 0 and \"skateshop\".\"discount_codes\".\"max_redemptions\" > 0"
-        },
-        "discount_codes_currency_format": {
-          "name": "discount_codes_currency_format",
-          "value": "\"skateshop\".\"discount_codes\".\"currency\" ~ '^[a-z]{3}$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "skateshop.order_items": {
       "name": "order_items",
       "schema": "skateshop",
@@ -422,25 +226,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "discount_code_id": {
-          "name": "discount_code_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "discount_code": {
-          "name": "discount_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "discount_total": {
-          "name": "discount_total",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
         "tracking_number": {
           "name": "tracking_number",
           "type": "text",
@@ -529,16 +314,6 @@
           "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
-        },
-        "orders_discount_code_fk": {
-          "name": "orders_discount_code_fk",
-          "tableFrom": "orders",
-          "tableTo": "discount_codes",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["discount_code_id", "store_id"],
-          "columnsTo": ["id", "store_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -568,10 +343,6 @@
         "orders_shipping_refund_non_negative": {
           "name": "orders_shipping_refund_non_negative",
           "value": "\"skateshop\".\"orders\".\"shipping_total\" >= 0 and \"skateshop\".\"orders\".\"refunded_amount\" >= 0"
-        },
-        "orders_discount_non_negative": {
-          "name": "orders_discount_non_negative",
-          "value": "\"skateshop\".\"orders\".\"discount_total\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -1256,6 +1027,13 @@
           "notNull": true,
           "default": false
         },
+        "is_demo": {
+          "name": "is_demo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "logo": {
           "name": "logo",
           "type": "text",
@@ -1334,6 +1112,37 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "stores_stripe_account_id_index": {
+          "name": "stores_stripe_account_id_index",
+          "columns": [
+            {
+              "expression": "stripe_account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "stores_stripe_account_id_unique": {
+          "name": "stores_stripe_account_id_unique",
+          "columns": [
+            {
+              "expression": "stripe_account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "not \"skateshop\".\"stores\".\"is_demo\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1354,11 +1163,6 @@
           "name": "stores_slug_unique",
           "nullsNotDistinct": false,
           "columns": ["slug"]
-        },
-        "stores_stripeAccountId_unique": {
-          "name": "stores_stripeAccountId_unique",
-          "nullsNotDistinct": false,
-          "columns": ["stripe_account_id"]
         }
       },
       "policies": {},
@@ -1451,11 +1255,6 @@
     }
   },
   "enums": {
-    "skateshop.discount_kind": {
-      "name": "discount_kind",
-      "schema": "skateshop",
-      "values": ["percent", "amount"]
-    },
     "skateshop.order_status": {
       "name": "order_status",
       "schema": "skateshop",

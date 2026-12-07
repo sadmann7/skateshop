@@ -110,8 +110,15 @@
     {
       "idx": 15,
       "version": "7",
-      "when": 1796683985448,
-      "tag": "0015_discount_codes",
+      "when": 1796681628766,
+      "tag": "0015_demo_stores",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796686370448,
+      "tag": "0016_discount_codes",
       "breakpoints": true
     }
   ]

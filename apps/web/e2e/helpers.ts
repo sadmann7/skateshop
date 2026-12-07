@@ -519,6 +519,27 @@ export async function getOrderDiscount(storeId: string, sessionId: string) {
   }
 }
 
+export async function insertPaidOrders(
+  storeId: string,
+  stripeAccountId: string,
+  paidAt: Date[],
+) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{ id: string }>(
+      `insert into skateshop.orders
+         (store_id, status, email, locale, currency, subtotal, total, stripe_account_id, stripe_checkout_session_id, paid_at, created_at)
+       select $1, 'paid', 'e2e-orders@example.com', 'en', 'usd', 2500, 2500, $2, 'cs_e2e_' || gen_random_uuid(), paid_at, paid_at
+       from unnest($3::timestamptz[]) as paid_at
+       returning id`,
+      [storeId, stripeAccountId, paidAt],
+    );
+    return result.rows.map((row) => row.id);
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function getDiscountCodeRow(storeId: string, code: string) {
   const db = createE2eDb();
   try {
@@ -560,6 +581,18 @@ export async function removeStripeDiscounts(storeId: string, prefix: string) {
         .del(row.stripeCouponId, {}, { stripeAccount: row.stripeAccountId })
         .catch(() => null);
     }
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function deleteOrders(orderIds: string[]) {
+  const db = createE2eDb();
+  try {
+    await db.$client.query(
+      "delete from skateshop.orders where id = any($1::uuid[])",
+      [orderIds],
+    );
   } finally {
     await db.$client.end();
   }
