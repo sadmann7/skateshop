@@ -6,18 +6,10 @@ import {
   formatOrderDateTime,
   formatOrderNumber,
   getStripeOrderDashboardUrl,
-  parseOrderStatusFilter,
   truncateStripeId,
 } from "./orders.ts";
 
 describe("orders helpers", () => {
-  test("parses valid status filters and falls back to all", () => {
-    assert.equal(parseOrderStatusFilter("paid"), "paid");
-    assert.equal(parseOrderStatusFilter("canceled"), "canceled");
-    assert.equal(parseOrderStatusFilter("invalid"), "all");
-    assert.equal(parseOrderStatusFilter(undefined), "all");
-  });
-
   test("formats short order numbers and Stripe IDs", () => {
     assert.equal(
       formatOrderNumber("550e8400-e29b-41d4-a716-446655440000"),

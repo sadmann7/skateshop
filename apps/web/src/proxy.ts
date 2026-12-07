@@ -15,6 +15,8 @@ import {
 
 const clerk = clerkMiddleware();
 
+const publicImagePrefix = "/images/";
+
 const staticFilePattern =
   /\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)$/;
 
@@ -31,6 +33,7 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
   const rootDomain = getRootDomain();
   const slug = getStoreSlugFromHost(host, rootDomain);
   if (slug) {
+    if (pathname.startsWith(publicImagePrefix)) return NextResponse.next();
     const segment = getStoreSegment(slug, host, rootDomain);
     if (pathname === "/favicon.ico") {
       return rewrite(request, getStorefrontPath(segment, "/meta/icon"));

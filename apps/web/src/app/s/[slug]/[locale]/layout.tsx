@@ -2,6 +2,7 @@ import "@skateshop/ui/globals.css";
 import "./storefront.css";
 import type { Metadata } from "next";
 
+import { SkipNav } from "@skateshop/ui/components/skip-nav";
 import { cn } from "@skateshop/ui/lib/utils";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { notFound } from "next/navigation";
@@ -11,6 +12,7 @@ import { StoreFooter } from "@/components/store-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { fontArabic, fontMono, fontStore } from "@/lib/fonts";
+import { getTranslator } from "@/lib/i18n";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
 import { getStoreThemeStyle } from "@/lib/store-branding";
@@ -50,6 +52,7 @@ export default async function StoreLayout({
   const storefront = await getCurrentStorefront();
   if (!storefront) notFound();
 
+  const t = getTranslator(storefront.locale);
   const themeStyle = getStoreThemeStyle(storefront.store.accentColor);
 
   return (
@@ -66,6 +69,7 @@ export default async function StoreLayout({
       )}
     >
       <body style={themeStyle}>
+        <SkipNav>{t("store.skipToContent")}</SkipNav>
         <ThemeProvider>
           <CartProvider>
             <div className="flex min-h-dvh flex-col">
