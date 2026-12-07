@@ -64,6 +64,8 @@ Open source multi-store commerce built with Next.js. Every store gets its own su
 
    It signs in with `STRIPE_SECRET_KEY` and starts two listeners, since one can't forward thin and snapshot events: account events go to `/api/webhooks/stripe` and checkout events from connected accounts to `/api/webhooks/stripe/connect`. Both print the same signing secret, so put it in `STRIPE_WEBHOOK_SECRET` and `STRIPE_CONNECT_WEBHOOK_SECRET`. It stays the same between runs.
 
+   The demo stores take payments through one shared test-mode connected account. Make it once: in the sandbox's Stripe Dashboard, open Connect, create a connected account and finish its onboarding with [test data](https://docs.stripe.com/connect/testing). Put its `acct_` ID in `STRIPE_DEMO_ACCOUNT_ID` and seed again. The seed links it to every demo store and reads from Stripe whether it can take card payments, the same check the account webhook makes. Without it, the seed says the demo stores won't take payments. Demo stores show a banner with the test card `4242 4242 4242 4242`, and with live keys (`sk_live_` or `rk_live_`) their checkout stays off.
+
 6. Start the dev server.
 
    ```bash

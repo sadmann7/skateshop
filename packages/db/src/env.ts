@@ -16,3 +16,17 @@ export function getUnpooledDatabaseUrl() {
   if (!process.env.DATABASE_URL_UNPOOLED) return getDatabaseUrl();
   return unpooledDatabaseUrl.parse(process.env.DATABASE_URL_UNPOOLED);
 }
+
+const demoStripeAccountId = z
+  .string()
+  .regex(
+    /^acct_[A-Za-z0-9]+$/,
+    "STRIPE_DEMO_ACCOUNT_ID must be a Stripe account ID starting with acct_.",
+  )
+  .optional();
+
+export function getDemoStripeAccountId() {
+  return demoStripeAccountId.parse(
+    process.env.STRIPE_DEMO_ACCOUNT_ID || undefined,
+  );
+}
