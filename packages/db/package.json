@@ -12,7 +12,6 @@
     "./overview": "./src/overview.ts",
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",
-    "./seed-images": "./src/seed-images.ts",
     "./shipping": "./src/shipping.ts",
     "./storefront": "./src/storefront.ts",
     "./users": "./src/users.ts"
