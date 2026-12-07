@@ -28,7 +28,6 @@ import {
 } from "@skateshop/ui/components/select";
 import { Textarea } from "@skateshop/ui/components/textarea";
 import { ImageUpIcon, XIcon } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   type ReactNode,
@@ -39,14 +38,12 @@ import {
   useState,
 } from "react";
 
+import { PendingImagePreview } from "@/components/file-upload-status";
 import { maxProductImageBytes, productImageTypes } from "@/lib/product-images";
 import { toSlug } from "@/lib/slug";
 
 import { type ProductFormState, saveProductAction } from "./actions";
-import {
-  describeRejectedImages,
-  useProductImageUpload,
-} from "./product-images";
+import { describeRejectedImages, uploadProductImages } from "./product-images";
 
 export interface ProductFormVariant {
   key: string;
@@ -101,11 +98,6 @@ export function ProductForm({
   const [variants, setVariants] = useState(initialValues.variants);
   const [newImages, setNewImages] = useState<File[]>([]);
   const [imageError, setImageError] = useState("");
-  const {
-    upload: uploadImages,
-    isUploading,
-    progress,
-  } = useProductImageUpload(storeSlug, maxImages);
   const [state, formAction, isPending] = useActionState(
     async (previous: ProductFormState, formData: FormData) => {
       const result = await saveProductAction(
@@ -115,13 +107,15 @@ export function ProductForm({
         formData,
       );
       if (result.createdId) {
-        const upload =
-          newImages.length > 0
-            ? await uploadImages(result.createdId, newImages)
-            : null;
-        router.replace(
-          `/dashboard/${storeSlug}/products/${result.createdId}${upload?.error ? "?images=failed" : ""}`,
-        );
+        if (newImages.length > 0) {
+          void uploadProductImages(
+            storeSlug,
+            result.createdId,
+            maxImages,
+            newImages,
+          ).then(() => router.refresh());
+        }
+        router.replace(`/dashboard/${storeSlug}/products/${result.createdId}`);
         return result;
       }
       const submittedKeys = formData.getAll("variantKey");
@@ -526,15 +520,11 @@ export function ProductForm({
 
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={isPending}>
-          {isUploading
-            ? progress === 100
-              ? "Saving images…"
-              : `Uploading images… ${progress ?? 0}%`
-            : isPending
-              ? "Saving…"
-              : productId
-                ? "Save changes"
-                : "Create product"}
+          {isPending
+            ? "Saving…"
+            : productId
+              ? "Save changes"
+              : "Create product"}
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
           {!isPending && state.savedAt ? "Saved." : null}
@@ -542,20 +532,4 @@ export function ProductForm({
       </div>
     </form>
   );
-}
-
-function PendingImagePreview({ file }: { file: File }) {
-  const [url, setUrl] = useState<string>();
-
-  useEffect(() => {
-    const reader = new FileReader();
-    reader.addEventListener("load", () => {
-      if (typeof reader.result === "string") setUrl(reader.result);
-    });
-    reader.readAsDataURL(file);
-    return () => reader.abort();
-  }, [file]);
-
-  if (!url) return null;
-  return <Image src={url} alt="" fill unoptimized className="object-cover" />;
 }
