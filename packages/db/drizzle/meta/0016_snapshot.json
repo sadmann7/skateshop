@@ -104,14 +104,8 @@
           "tableFrom": "order_emails",
           "tableTo": "orders",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "order_id",
-            "store_id"
-          ],
-          "columnsTo": [
-            "id",
-            "store_id"
-          ],
+          "columnsFrom": ["order_id", "store_id"],
+          "columnsTo": ["id", "store_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -121,10 +115,7 @@
         "order_emails_orderId_key_unique": {
           "name": "order_emails_orderId_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "order_id",
-            "key"
-          ]
+          "columns": ["order_id", "key"]
         }
       },
       "policies": {},
@@ -228,14 +219,8 @@
           "tableFrom": "order_items",
           "tableTo": "orders",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "order_id",
-            "store_id"
-          ],
-          "columnsTo": [
-            "id",
-            "store_id"
-          ],
+          "columnsFrom": ["order_id", "store_id"],
+          "columnsTo": ["id", "store_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -244,14 +229,8 @@
           "tableFrom": "order_items",
           "tableTo": "variants",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "variant_id",
-            "store_id"
-          ],
-          "columnsTo": [
-            "id",
-            "store_id"
-          ],
+          "columnsFrom": ["variant_id", "store_id"],
+          "columnsTo": ["id", "store_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -454,12 +433,8 @@
           "tableFrom": "orders",
           "tableTo": "stores",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -469,24 +444,17 @@
         "orders_stripeCheckoutSessionId_unique": {
           "name": "orders_stripeCheckoutSessionId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "stripe_checkout_session_id"
-          ]
+          "columns": ["stripe_checkout_session_id"]
         },
         "orders_stripePaymentIntentId_unique": {
           "name": "orders_stripePaymentIntentId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "stripe_payment_intent_id"
-          ]
+          "columns": ["stripe_payment_intent_id"]
         },
         "orders_id_storeId_unique": {
           "name": "orders_id_storeId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "store_id"
-          ]
+          "columns": ["id", "store_id"]
         }
       },
       "policies": {},
@@ -606,14 +574,8 @@
           "tableFrom": "product_images",
           "tableTo": "products",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "product_id",
-            "store_id"
-          ],
-          "columnsTo": [
-            "id",
-            "store_id"
-          ],
+          "columnsFrom": ["product_id", "store_id"],
+          "columnsTo": ["id", "store_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -623,9 +585,7 @@
         "product_images_key_unique": {
           "name": "product_images_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
+          "columns": ["key"]
         }
       },
       "policies": {},
@@ -699,14 +659,8 @@
           "tableFrom": "product_translations",
           "tableTo": "products",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "product_id",
-            "store_id"
-          ],
-          "columnsTo": [
-            "id",
-            "store_id"
-          ],
+          "columnsFrom": ["product_id", "store_id"],
+          "columnsTo": ["id", "store_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -714,21 +668,14 @@
       "compositePrimaryKeys": {
         "product_translations_product_id_locale_pk": {
           "name": "product_translations_product_id_locale_pk",
-          "columns": [
-            "product_id",
-            "locale"
-          ]
+          "columns": ["product_id", "locale"]
         }
       },
       "uniqueConstraints": {
         "product_translations_storeId_locale_slug_unique": {
           "name": "product_translations_storeId_locale_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "store_id",
-            "locale",
-            "slug"
-          ]
+          "columns": ["store_id", "locale", "slug"]
         }
       },
       "policies": {},
@@ -803,12 +750,8 @@
           "tableFrom": "products",
           "tableTo": "stores",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -818,10 +761,7 @@
         "products_id_storeId_unique": {
           "name": "products_id_storeId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "store_id"
-          ]
+          "columns": ["id", "store_id"]
         }
       },
       "policies": {},
@@ -878,14 +818,8 @@
           "tableFrom": "variant_translations",
           "tableTo": "variants",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "variant_id",
-            "store_id"
-          ],
-          "columnsTo": [
-            "id",
-            "store_id"
-          ],
+          "columnsFrom": ["variant_id", "store_id"],
+          "columnsTo": ["id", "store_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -893,10 +827,7 @@
       "compositePrimaryKeys": {
         "variant_translations_variant_id_locale_pk": {
           "name": "variant_translations_variant_id_locale_pk",
-          "columns": [
-            "variant_id",
-            "locale"
-          ]
+          "columns": ["variant_id", "locale"]
         }
       },
       "uniqueConstraints": {},
@@ -1026,14 +957,8 @@
           "tableFrom": "variants",
           "tableTo": "products",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "product_id",
-            "store_id"
-          ],
-          "columnsTo": [
-            "id",
-            "store_id"
-          ],
+          "columnsFrom": ["product_id", "store_id"],
+          "columnsTo": ["id", "store_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1043,10 +968,7 @@
         "variants_id_storeId_unique": {
           "name": "variants_id_storeId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "store_id"
-          ]
+          "columns": ["id", "store_id"]
         }
       },
       "policies": {},
@@ -1129,12 +1051,8 @@
           "tableFrom": "shipping_rates",
           "tableTo": "stores",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "store_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1144,10 +1062,7 @@
         "shipping_rates_id_storeId_unique": {
           "name": "shipping_rates_id_storeId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "store_id"
-          ]
+          "columns": ["id", "store_id"]
         }
       },
       "policies": {},
@@ -1359,12 +1274,8 @@
           "tableFrom": "stores",
           "tableTo": "users",
           "schemaTo": "skateshop",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1374,9 +1285,7 @@
         "stores_slug_unique": {
           "name": "stores_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -1482,22 +1391,12 @@
     "skateshop.order_status": {
       "name": "order_status",
       "schema": "skateshop",
-      "values": [
-        "pending",
-        "paid",
-        "fulfilled",
-        "canceled",
-        "refunded"
-      ]
+      "values": ["pending", "paid", "fulfilled", "canceled", "refunded"]
     },
     "skateshop.product_status": {
       "name": "product_status",
       "schema": "skateshop",
-      "values": [
-        "draft",
-        "active",
-        "archived"
-      ]
+      "values": ["draft", "active", "archived"]
     }
   },
   "schemas": {
