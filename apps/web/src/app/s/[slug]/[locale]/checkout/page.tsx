@@ -155,6 +155,21 @@ async function CheckoutSummary({
                 </li>
               ))}
             </ul>
+            {order.discountTotal > 0 ? (
+              <div className="flex items-baseline justify-between gap-4 border-t pt-4">
+                <span className="flex flex-col">
+                  <span className="font-medium">{t("checkout.discount")}</span>
+                  {order.discountCode ? (
+                    <bdi className="text-sm text-muted-foreground">
+                      {order.discountCode}
+                    </bdi>
+                  ) : null}
+                </span>
+                <span className="tabular-nums">
+                  −{price(order.discountTotal)}
+                </span>
+              </div>
+            ) : null}
             {order.shippingTotal > 0 || order.shippingRateName ? (
               <div className="flex items-baseline justify-between gap-4 border-t pt-4">
                 <span className="flex flex-col">

@@ -49,7 +49,7 @@ export const discountCodes = skateshop.table(
       .where(sql`${table.deletedAt} is null`),
     check(
       "discount_codes_code_format",
-      sql`${table.code} ~ '^[A-Z0-9_-]{3,32}$'`,
+      sql`${table.code} ~ '^[A-Z0-9-]{3,32}$'`,
     ),
     check(
       "discount_codes_value",

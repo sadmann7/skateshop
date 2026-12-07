@@ -6,7 +6,7 @@ import { formatPrice } from "./format.ts";
 import { parsePrice } from "./product-form.ts";
 import { getNextDayStart, parseTimeZone } from "./time-zone.ts";
 
-const codePattern = /^[A-Z0-9_-]{3,32}$/;
+const codePattern = /^[A-Z0-9-]{3,32}$/;
 const datePattern = /^(\d{4})-(\d{2})-(\d{2})$/;
 const maxRedemptionLimit = 1_000_000;
 
@@ -57,8 +57,7 @@ export function parseDiscountForm(
   const code = normalizeDiscountCode(values.code);
   if (!code) errors.code = "Enter a code, such as SPRING20.";
   else if (!codePattern.test(code)) {
-    errors.code =
-      "Use 3 to 32 letters, numbers, dashes or underscores, without spaces.";
+    errors.code = "Use 3 to 32 letters, numbers or dashes, without spaces.";
   }
 
   const kind: DiscountKind = values.kind === "amount" ? "amount" : "percent";

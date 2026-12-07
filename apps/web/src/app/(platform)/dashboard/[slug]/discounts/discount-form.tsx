@@ -165,7 +165,7 @@ export function DiscountForm({
           className="font-mono uppercase placeholder:normal-case"
         />
         <FieldDescription id={`${id}-code-description`} className="sr-only">
-          Letters, numbers, dashes or underscores.
+          Letters, numbers or dashes.
         </FieldDescription>
         <FieldError id={`${id}-code-error`}>{errors.code}</FieldError>
       </Field>

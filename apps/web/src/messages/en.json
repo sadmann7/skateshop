@@ -23,6 +23,7 @@
     "failed": "Checkout couldn't start. Try again in a moment.",
     "summary": "Order summary",
     "total": "Total",
+    "discount": "Discount",
     "backToStore": "Back to the store",
     "paid": {
       "title": "Thanks for your order",

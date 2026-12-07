@@ -114,19 +114,22 @@ describe("getSessionDiscount", () => {
         discounts: [
           {
             coupon: "coupon_1",
-            promotion_code: { code: "SPRING20" } as Stripe.PromotionCode,
+            promotion_code: {
+              id: "promo_1",
+              code: "SPRING20",
+            } as Stripe.PromotionCode,
           },
         ],
         total_details: { ...totals, amount_discount: 9000 },
       }),
-      { code: "SPRING20", amount: 9000 },
+      { code: "SPRING20", promotionCodeId: "promo_1", amount: 9000 },
     );
     assert.deepEqual(
       getSessionDiscount({
         discounts: [{ coupon: "coupon_1", promotion_code: "promo_1" }],
         total_details: { ...totals, amount_discount: 500 },
       }),
-      { code: null, amount: 500 },
+      { code: null, promotionCodeId: "promo_1", amount: 500 },
     );
   });
 });

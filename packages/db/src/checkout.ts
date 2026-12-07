@@ -262,10 +262,15 @@ export async function markOrderPaid(
     shippingAddress: ShippingAddress | null;
     shippingTotal: number;
     shippingRateName: string | null;
-    discount: { code: string | null; amount: number } | null;
+    discount: {
+      code: string | null;
+      promotionCodeId: string | null;
+      amount: number;
+    } | null;
   },
 ) {
   const discountCode = payment.discount?.code ?? null;
+  const promotionCodeId = payment.discount?.promotionCodeId ?? null;
   const updated = await db
     .update(orders)
     .set({
@@ -278,18 +283,30 @@ export async function markOrderPaid(
       shippingRateName: payment.shippingRateName,
       discountCode,
       discountTotal: payment.discount?.amount ?? 0,
-      discountCodeId: discountCode
-        ? sql`(${db
-            .select({ id: discountCodes.id })
-            .from(discountCodes)
-            .where(
-              and(
-                eq(discountCodes.storeId, orders.storeId),
-                eq(discountCodes.code, discountCode.toUpperCase()),
-                isNull(discountCodes.deletedAt),
-              ),
-            )})`
-        : null,
+      discountCodeId:
+        promotionCodeId && discountCode
+          ? sql`coalesce((${db
+              .select({ id: discountCodes.id })
+              .from(discountCodes)
+              .where(
+                and(
+                  eq(discountCodes.storeId, orders.storeId),
+                  eq(discountCodes.stripeAccountId, stripeAccountId),
+                  eq(discountCodes.stripePromotionCodeId, promotionCodeId),
+                ),
+              )}), (${db
+              .select({ id: discountCodes.id })
+              .from(discountCodes)
+              .where(
+                and(
+                  eq(discountCodes.storeId, orders.storeId),
+                  eq(discountCodes.stripeAccountId, stripeAccountId),
+                  eq(discountCodes.code, discountCode.toUpperCase()),
+                  isNull(discountCodes.deletedAt),
+                  isNull(discountCodes.endedAt),
+                ),
+              )}))`
+          : null,
       paidAt: new Date(),
     })
     .where(
@@ -487,6 +504,8 @@ export async function getOrderBySession(
       total: true,
       shippingTotal: true,
       shippingRateName: true,
+      discountCode: true,
+      discountTotal: true,
       trackingNumber: true,
     },
     where: and(

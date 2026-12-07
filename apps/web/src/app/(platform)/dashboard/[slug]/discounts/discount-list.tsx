@@ -137,7 +137,7 @@ export function DiscountList({
             const status = getDiscountStatus(discount, now);
             const conditions = [
               discount.minimumAmount !== null
-                ? `Orders over ${formatPrice(discount.minimumAmount, discount.currency, "en")}`
+                ? `Orders from ${formatPrice(discount.minimumAmount, discount.currency, "en")}`
                 : null,
               discount.expiresAt
                 ? `${status === "expired" ? "Ended" : "Through"} ${formatDay(discount.expiresAt, now, timeZone)}`

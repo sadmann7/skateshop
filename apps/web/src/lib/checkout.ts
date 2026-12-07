@@ -123,6 +123,10 @@ export function getSessionDiscount(
       promotionCode && typeof promotionCode !== "string"
         ? promotionCode.code
         : null,
+    promotionCodeId:
+      typeof promotionCode === "string"
+        ? promotionCode
+        : (promotionCode?.id ?? null),
     amount,
   };
 }

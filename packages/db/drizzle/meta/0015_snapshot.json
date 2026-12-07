@@ -1,5 +1,5 @@
 {
-  "id": "5548da7d-79ff-4dd9-ac0e-cd5da28f00d2",
+  "id": "25657aaa-2f5c-4bec-8c1b-b332023b1612",
   "prevId": "988b3186-162e-4757-b089-5be6b0b27385",
   "version": "7",
   "dialect": "postgresql",
@@ -183,7 +183,7 @@
       "checkConstraints": {
         "discount_codes_code_format": {
           "name": "discount_codes_code_format",
-          "value": "\"skateshop\".\"discount_codes\".\"code\" ~ '^[A-Z0-9_-]{3,32}$'"
+          "value": "\"skateshop\".\"discount_codes\".\"code\" ~ '^[A-Z0-9-]{3,32}$'"
         },
         "discount_codes_value": {
           "name": "discount_codes_value",

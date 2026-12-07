@@ -98,6 +98,7 @@ describe("parseDiscountForm", () => {
     assert.ok(errors({ code: "" }).code);
     assert.ok(errors({ code: "spring sale" }).code);
     assert.ok(errors({ code: "AB" }).code);
+    assert.ok(errors({ code: "SPRING_20" }).code);
     assert.ok(errors({ value: "0" }).value);
     assert.ok(errors({ value: "101" }).value);
     assert.ok(errors({ value: "12.5" }).value);

@@ -121,6 +121,11 @@ async function removeStripeCoupon(stripeAccountId: string, couponId: string) {
   }
 }
 
+async function removeStripeDiscount(discount: StripeDiscount) {
+  await setPromotionCodeActive(discount, false);
+  await removeStripeCoupon(discount.stripeAccountId, discount.stripeCouponId);
+}
+
 async function setPromotionCodeActive(
   discount: Pick<StripeDiscount, "stripeAccountId" | "stripePromotionCodeId">,
   isActive: boolean,
@@ -173,12 +178,15 @@ export async function createDiscountAction(
     return getStripeFormError(error);
   }
 
-  const id = await addDiscountCode(db, store.id, terms, stripeDiscount);
+  let id: string | null;
+  try {
+    id = await addDiscountCode(db, store.id, terms, stripeDiscount);
+  } catch (error) {
+    await removeStripeDiscount(stripeDiscount);
+    throw error;
+  }
   if (!id) {
-    await removeStripeCoupon(
-      stripeDiscount.stripeAccountId,
-      stripeDiscount.stripeCouponId,
-    );
+    await removeStripeDiscount(stripeDiscount);
     return takenError(terms.code);
   }
 
@@ -230,18 +238,22 @@ export async function updateDiscountAction(
     return getStripeFormError(error);
   }
 
-  const isReplaced = await replaceDiscountCode(
-    db,
-    store.id,
-    discountId,
-    terms,
-    stripeDiscount,
-  );
-  if (!isReplaced) {
-    await removeStripeCoupon(
-      stripeDiscount.stripeAccountId,
-      stripeDiscount.stripeCouponId,
+  let isReplaced: boolean;
+  try {
+    isReplaced = await replaceDiscountCode(
+      db,
+      store.id,
+      discountId,
+      terms,
+      stripeDiscount,
     );
+  } catch (error) {
+    await removeStripeDiscount(stripeDiscount);
+    await setPromotionCodeActive(current, true);
+    throw error;
+  }
+  if (!isReplaced) {
+    await removeStripeDiscount(stripeDiscount);
     revalidateDiscounts(slug);
     return { errors: { form: "This code has ended, so it can't be edited." } };
   }

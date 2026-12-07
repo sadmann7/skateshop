@@ -116,7 +116,7 @@ test("an owner's code takes money off a buyer's order and shows on it", async ({
   });
   await expect(codeRow(page, minimumCode)).toContainText("$5.00 off");
   await expect(codeRow(page, minimumCode)).toContainText(
-    "Orders over $10,000.00",
+    "Orders from $10,000.00",
   );
 
   await startCheckout(page);
