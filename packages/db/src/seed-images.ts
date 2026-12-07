@@ -1,6 +1,17 @@
+const licenses = {
+  "Unsplash License": "https://unsplash.com/license",
+  "CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/",
+  "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+  CC0: "https://creativecommons.org/publicdomain/zero/1.0/",
+};
+
+type License = keyof typeof licenses;
+
 export interface SeedPhoto {
   size: number;
-  credit: string;
+  author: string;
+  license: License;
+  source: string;
 }
 
 export interface SeedImage {
@@ -16,26 +27,32 @@ export const seedImageDirectory = "/images/seed";
 function unsplash(id: string, author: string, size = 1200): SeedPhoto {
   return {
     size,
-    credit: `${author}, Unsplash License, https://images.unsplash.com/photo-${id}`,
+    author,
+    license: "Unsplash License",
+    source: `https://images.unsplash.com/photo-${id}`,
   };
 }
 
 function flickr(id: string, size = 1024): SeedPhoto {
   return {
     size,
-    credit: `Martin Talavášek, CC BY 2.0, https://www.flickr.com/photos/116118903@N04/${id}`,
+    author: "Martin Talavášek",
+    license: "CC BY 2.0",
+    source: `https://www.flickr.com/photos/116118903@N04/${id}`,
   };
 }
 
 function commons(
   file: string,
   author: string,
-  license: string,
+  license: License,
   size = 1200,
 ): SeedPhoto {
   return {
     size,
-    credit: `${author}, ${license}, https://commons.wikimedia.org/wiki/File:${file}`,
+    author,
+    license,
+    source: `https://commons.wikimedia.org/wiki/File:${file}`,
   };
 }
 
@@ -111,11 +128,6 @@ export const seedPhotos: Record<string, SeedPhoto[]> = {
       "CC BY-SA 4.0",
     ),
     commons(
-      "Globe_Front_Clear_Grip_Tape_Bamboo_TOP.JPG",
-      "Yannik Ullersperger",
-      "CC BY-SA 4.0",
-    ),
-    commons(
       "Globe_Front_Clear_Grip_Tape_Bamboo_SIDE.JPG",
       "Yannik Ullersperger",
       "CC BY-SA 4.0",
@@ -181,6 +193,27 @@ export function seedImages(key: string, alts: string[]): SeedImage[] {
     width: photo.size,
     height: photo.size,
     alt: alts[position] ?? "",
-    credit: photo.credit,
+    credit: `${photo.author}, ${photo.license}, ${photo.source}`,
   }));
+}
+
+export function seedCreditsMarkdown() {
+  const rows = Object.entries(seedPhotos).flatMap(([key, photos]) =>
+    photos.map(
+      (photo, position) =>
+        `| ${seedImageUrl(key, position).slice(seedImageDirectory.length + 1)} | ${photo.author} | [${photo.license}](${licenses[photo.license]}) | ${photo.source} |`,
+    ),
+  );
+  return [
+    "# Seed image credits",
+    "",
+    "The demo seed uses these photos. Each one is cropped or padded to a square, resized and saved as WebP. Each photo is covered by its own license below, not by the repository license, and an edited CC BY-SA photo stays under CC BY-SA.",
+    "",
+    "Run `pnpm -F @skateshop/db seed:credits` after changing `seed-images.ts`.",
+    "",
+    "| File | Author | License | Source |",
+    "| --- | --- | --- | --- |",
+    ...rows,
+    "",
+  ].join("\n");
 }

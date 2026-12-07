@@ -503,8 +503,7 @@ export const demoStores: SeedStore[] = [
         isShowcase: true,
         images: seedImages("kickflip/clear-grip-tape", [
           "Clear grip tape over a bamboo deck up close",
-          "Clear grip tape around a drop-through cutout",
-          "Clear grip tape from the edge",
+          "Clear grip tape from the edge of the deck",
         ]),
         translations: [
           {

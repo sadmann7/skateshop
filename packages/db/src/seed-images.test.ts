@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, test } from "node:test";
 
 import { demoStores } from "./seed-data.ts";
-import { seedImageDirectory } from "./seed-images.ts";
+import { seedCreditsMarkdown, seedImageDirectory } from "./seed-images.ts";
 
 const publicDirectory = new URL("../../../apps/web/public", import.meta.url)
   .pathname;
@@ -78,6 +78,12 @@ describe("seed images", () => {
       );
       assert.equal(new Set(urls).size, urls.length, store.slug);
       for (const product of store.products) {
+        const credits = product.images.map((image) => image.credit);
+        assert.equal(
+          new Set(credits).size,
+          credits.length,
+          `${product.translations[0]?.slug} repeats a photo.`,
+        );
         assert.ok(
           product.images.length >= 2 && product.images.length <= 5,
           `${product.translations[0]?.slug} has ${product.images.length} images.`,
@@ -86,7 +92,7 @@ describe("seed images", () => {
     }
   });
 
-  test("every file in the seed image directory is used", () => {
+  test("every file in the seed image directory is used and credited", () => {
     const directory = join(publicDirectory, seedImageDirectory);
     const used = new Set(
       products.flatMap(({ product }) =>
@@ -94,9 +100,14 @@ describe("seed images", () => {
       ),
     );
     for (const path of listFiles(directory)) {
-      assert.ok(statSync(path).isFile());
+      if (path === join(directory, "CREDITS.md")) continue;
       const url = `/${relative(publicDirectory, path)}`;
       assert.ok(used.has(url), `${url} is not used by the seed.`);
     }
+    assert.equal(
+      readFileSync(join(directory, "CREDITS.md"), "utf8"),
+      seedCreditsMarkdown(),
+      "CREDITS.md is out of date. Run pnpm -F @skateshop/db seed:credits.",
+    );
   });
 });
