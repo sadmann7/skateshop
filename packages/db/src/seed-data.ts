@@ -1088,7 +1088,7 @@ export const demoStores: SeedStore[] = [
             locale: "ar",
             name: "ألواح",
             description: "ألواح للشارع والكروزر.",
-            slug: "ألواح",
+            slug: "decks",
           },
           {
             locale: "en",
@@ -1105,7 +1105,7 @@ export const demoStores: SeedStore[] = [
             locale: "ar",
             name: "عجلات",
             description: "عجلات صلبة للشارع.",
-            slug: "عجلات",
+            slug: "wheels",
           },
           {
             locale: "en",
@@ -1122,7 +1122,7 @@ export const demoStores: SeedStore[] = [
             locale: "ar",
             name: "محاور",
             description: "محاور قياسية لكل عرض.",
-            slug: "محاور",
+            slug: "trucks",
           },
           {
             locale: "en",
@@ -1139,7 +1139,7 @@ export const demoStores: SeedStore[] = [
             locale: "ar",
             name: "قطع التركيب",
             description: "محامل وشريط جريب وكل ما يلزم للتركيب.",
-            slug: "قطع-التركيب",
+            slug: "hardware",
           },
           {
             locale: "en",
