@@ -76,6 +76,7 @@
     "remove": "Quitar",
     "onlyLeft": "Solo quedan {count}",
     "soldOut": "Agotado",
+    "summary": "Resumen",
     "subtotal": "Subtotal",
     "checkout": "Pagar",
     "secure": "Pago seguro con Stripe. Sin necesidad de cuenta.",

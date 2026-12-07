@@ -4,8 +4,9 @@ import {
   type GoogleFont,
   hasArabicScript,
   ogColors,
-  ogFonts,
   splitRtlTokens,
+  storeOgColors,
+  storeOgFonts,
 } from "./og-helpers.ts";
 
 export {
@@ -21,6 +22,8 @@ export {
   ogSize,
   splitRtlTokens,
   storeImageHeaders,
+  storeOgColors,
+  storeOgFonts,
   type GoogleFont,
   type StoreOgPalette,
 } from "./og-helpers.ts";
@@ -45,8 +48,8 @@ export function OgLogoMark({ size }: { size: number }) {
 export function OgStoreTile({
   initial,
   size,
-  backgroundColor = ogColors.foreground,
-  color = ogColors.background,
+  backgroundColor = storeOgColors.action,
+  color = storeOgColors.actionForeground,
   logoDataUri,
 }: {
   initial: string;
@@ -55,7 +58,7 @@ export function OgStoreTile({
   color?: string;
   logoDataUri?: string | null;
 }) {
-  const borderRadius = Math.round(size / 4);
+  const borderRadius = Math.round(size * 0.22);
 
   if (logoDataUri) {
     return (
@@ -67,7 +70,7 @@ export function OgStoreTile({
           height: size,
           borderRadius,
           overflow: "hidden",
-          backgroundColor: "#ffffff",
+          backgroundColor: storeOgColors.background,
         }}
       >
         {/* oxlint-disable-next-line nextjs/no-img-element -- Satori requires plain img elements inside ImageResponse. */}
@@ -94,8 +97,8 @@ export function OgStoreTile({
         borderRadius,
         backgroundColor,
         color,
-        fontSize: Math.round(size * 0.54),
-        fontWeight: 800,
+        fontSize: Math.round(size * 0.52),
+        fontWeight: 600,
       }}
     >
       {initial}
@@ -115,7 +118,8 @@ export function OgText({
   lineHeight,
   maxWidth,
   maxLines = 3,
-  letterSpacing = "-0.04em",
+  letterSpacing = "-0.02em",
+  fontWeight = 600,
   color,
   isBlock = true,
 }: {
@@ -125,6 +129,7 @@ export function OgText({
   maxWidth?: number;
   maxLines?: number;
   letterSpacing?: string;
+  fontWeight?: 400 | 600;
   color?: string;
   isBlock?: boolean;
 }) {
@@ -136,10 +141,10 @@ export function OgText({
           ...(isBlock ? { width: "100%" } : {}),
           ...(maxWidth ? { maxWidth } : {}),
           ...(color ? { color } : {}),
-          fontFamily: ogFonts.wide.family,
+          fontFamily: storeOgFonts.sans.family,
           fontSize,
           lineHeight,
-          fontWeight: 800,
+          fontWeight,
           letterSpacing,
           lineClamp: maxLines,
           wordBreak: "break-word",
@@ -168,10 +173,10 @@ export function OgText({
         ...(color ? { color } : {}),
         maxHeight,
         overflow: "hidden",
-        fontFamily: ogFonts.arabic.family,
+        fontFamily: storeOgFonts.arabic.family,
         fontSize,
         lineHeight: arabicLineHeight,
-        fontWeight: 700,
+        fontWeight: 600,
       }}
     >
       {tokens.map((token, index) => {
@@ -231,14 +236,14 @@ export async function loadOgFonts(fonts: [GoogleFont, string | undefined][]) {
   return valid.length > 0 ? valid : undefined;
 }
 
-export function loadStoreOgFonts(text: string, monoText?: string) {
+export function loadStoreOgFonts(text: string, bodyText?: string) {
   const requests: [GoogleFont, string | undefined][] = [];
   if (hasArabicScript(text)) {
     // Load the full Arabic face so Google Fonts subsetting keeps contextual shaping glyphs.
-    requests.push([ogFonts.arabic, undefined]);
+    requests.push([storeOgFonts.arabic, undefined]);
   }
   const nonArabicText = text.replace(/[\p{Script=Arabic}]/gu, "").trim();
-  if (nonArabicText) requests.push([ogFonts.wide, nonArabicText]);
-  if (monoText) requests.push([ogFonts.mono, monoText]);
+  if (nonArabicText) requests.push([storeOgFonts.sans, nonArabicText]);
+  if (bodyText) requests.push([storeOgFonts.body, bodyText]);
   return loadOgFonts(requests);
 }
