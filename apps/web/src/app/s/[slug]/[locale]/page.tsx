@@ -61,7 +61,7 @@ export default async function StorePage() {
   return (
     <>
       <StoreHeader storefront={storefront} alternates={alternates} />
-      <main id={MAIN_CONTENT_ID} className="flex flex-1 scroll-mt-24 flex-col">
+      <main id={MAIN_CONTENT_ID} className="flex flex-1 flex-col">
         <section
           style={
             hasPhotoCover

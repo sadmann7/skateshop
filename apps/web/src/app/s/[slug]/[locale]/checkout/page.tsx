@@ -61,7 +61,7 @@ export default async function CheckoutPage({
         fallback={
           <main
             id={MAIN_CONTENT_ID}
-            className="mx-auto min-h-96 max-w-2xl scroll-mt-24"
+            className="mx-auto min-h-96 max-w-2xl"
             aria-busy="true"
           />
         }
@@ -109,7 +109,7 @@ async function CheckoutSummary({
       )}
       <main
         id={MAIN_CONTENT_ID}
-        className="mx-auto flex max-w-2xl scroll-mt-24 flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16"
+        className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16"
       >
         <div className="flex flex-col gap-4">
           <StatusIcon status={status} />

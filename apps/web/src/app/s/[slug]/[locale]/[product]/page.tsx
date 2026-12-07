@@ -142,7 +142,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       />
       <main
         id={MAIN_CONTENT_ID}
-        className="mx-auto grid w-full max-w-7xl flex-1 scroll-mt-24 items-start gap-6 px-4 pb-12 sm:px-10 sm:py-10 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)] lg:gap-x-14 lg:pb-18"
+        className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-6 px-4 pb-12 sm:px-10 sm:py-10 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)] lg:gap-x-14 lg:pb-18"
       >
         <div className="-mx-4 flex flex-col gap-3 sm:mx-0">
           <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-muted sm:rounded-[14px]">

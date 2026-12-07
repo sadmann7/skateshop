@@ -6,9 +6,7 @@ export default function ShellLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <PlatformHeader />
-      <div id={MAIN_CONTENT_ID} className="scroll-mt-16">
-        {children}
-      </div>
+      <div id={MAIN_CONTENT_ID}>{children}</div>
     </>
   );
 }

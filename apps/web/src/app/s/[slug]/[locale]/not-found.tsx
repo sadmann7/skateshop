@@ -23,7 +23,7 @@ export default async function StoreNotFound() {
       />
       <main
         id={MAIN_CONTENT_ID}
-        className="mx-auto flex max-w-6xl scroll-mt-24 flex-col items-start gap-4 px-4 py-16 sm:px-6 sm:py-24"
+        className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-16 sm:px-6 sm:py-24"
       >
         <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance font-stretch-expanded sm:text-6xl">
           {t("store.notFound")}
