@@ -214,6 +214,15 @@ export async function listProductStock(db: Database, storeId: string) {
     .groupBy(products.id);
 }
 
+/** Loads whether a store can take payments. */
+export async function getStoreCanAcceptPayments(db: Database, storeId: string) {
+  const [row] = await db
+    .select({ canAcceptPayments: stores.canAcceptPayments })
+    .from(stores)
+    .where(eq(stores.id, storeId));
+  return row?.canAcceptPayments ?? false;
+}
+
 /** Loads the stock of each variant of a store's product, and whether the store can take payments. */
 export async function getProductStock(
   db: Database,

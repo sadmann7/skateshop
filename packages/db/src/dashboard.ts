@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, ne } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -115,16 +115,22 @@ export async function claimStripeAccount(
   return linked?.stripeAccountId ?? null;
 }
 
-/** Records whether the store linked to a Stripe account can take payments. */
+/** Records whether the store linked to a Stripe account can take payments, and returns the stores whose status changed. */
 export async function setCanAcceptPayments(
   db: Database,
   stripeAccountId: string,
   canAcceptPayments: boolean,
 ) {
-  await db
+  return db
     .update(stores)
     .set({ canAcceptPayments })
-    .where(eq(stores.stripeAccountId, stripeAccountId));
+    .where(
+      and(
+        eq(stores.stripeAccountId, stripeAccountId),
+        ne(stores.canAcceptPayments, canAcceptPayments),
+      ),
+    )
+    .returning({ id: stores.id });
 }
 
 /** The most stores one account can own. */

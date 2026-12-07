@@ -1,6 +1,7 @@
 import {
   getProductStock,
   getStoreBySlug,
+  getStoreCanAcceptPayments,
   getStoreProduct,
   listProductStock,
   listStoreProducts,
@@ -119,6 +120,11 @@ export const getLiveProductStocks = cache(async (storeId: string) => {
   const rows = await listProductStock(await getDb(), storeId);
   return new Map(rows.map((row) => [row.id, row.stock]));
 });
+
+export async function getLiveCanAcceptPayments(storeId: string) {
+  await connection();
+  return getStoreCanAcceptPayments(await getDb(), storeId);
+}
 
 export async function getLiveProductStock(storeId: string, productId: string) {
   await connection();

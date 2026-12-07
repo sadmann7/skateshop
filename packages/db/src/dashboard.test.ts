@@ -117,6 +117,21 @@ describe("setCanAcceptPayments", () => {
       .where(eq(stores.canAcceptPayments, true));
     assert.deepEqual(rows, [{ slug: "kickflip", canAcceptPayments: true }]);
   });
+
+  test("returns only the stores whose status changed", async () => {
+    const store = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(store?.stripeAccountId);
+    const accountId = store.stripeAccountId;
+    await setCanAcceptPayments(db, accountId, false);
+
+    assert.deepEqual(await setCanAcceptPayments(db, accountId, true), [
+      { id: store.id },
+    ]);
+    assert.deepEqual(await setCanAcceptPayments(db, accountId, true), []);
+    assert.deepEqual(await setCanAcceptPayments(db, accountId, false), [
+      { id: store.id },
+    ]);
+  });
 });
 
 describe("replacing a closed account", () => {

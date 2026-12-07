@@ -1,5 +1,6 @@
 import { claimStripeAccount } from "@skateshop/db/dashboard";
 
+import { expireStoreCache } from "@/lib/cache-tags";
 import {
   accountSessionComponents,
   getAccountCreateParams,
@@ -51,6 +52,7 @@ export async function POST(
       closedAccountId,
     );
     if (!accountId) throw new Error("Could not link the Stripe account.");
+    expireStoreCache(store.id);
   }
 
   const session = await stripe.accountSessions.create({

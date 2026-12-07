@@ -1,5 +1,6 @@
 import { setCanAcceptPayments } from "@skateshop/db/dashboard";
 
+import { expireStoreCache } from "@/lib/cache-tags";
 import { accountIncludes, canAccountAcceptPayments } from "@/lib/connect";
 import { getDb } from "@/lib/db";
 import { getStripe } from "@/lib/stripe";
@@ -9,6 +10,11 @@ export async function syncStripeAccount(accountId: string) {
     include: accountIncludes,
   });
   const canAcceptPayments = canAccountAcceptPayments(account);
-  await setCanAcceptPayments(await getDb(), accountId, canAcceptPayments);
+  const changed = await setCanAcceptPayments(
+    await getDb(),
+    accountId,
+    canAcceptPayments,
+  );
+  for (const store of changed) expireStoreCache(store.id);
   return canAcceptPayments;
 }
