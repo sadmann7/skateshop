@@ -648,7 +648,10 @@ describe("product translations", () => {
     });
 
     assert.deepEqual(result, { error: "slug-taken", locale: "es" });
-    const listed = await listOwnerProducts(db, kickflipId, "en");
+    const { products: listed } = await listOwnerProducts(db, kickflipId, {
+      locale: "en",
+      name: "Clashing",
+    });
     assert.equal(
       listed.some((row) => row.slug === "clashing-truck"),
       false,
