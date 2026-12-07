@@ -37,9 +37,13 @@ test("orders counts the same 30 days as the overview", async ({ page }) => {
     .locator("xpath=following-sibling::dd[1]");
   await expect(overviewOrders).toHaveText(/^\d+$/);
   const count = Number(await overviewOrders.textContent());
+  const sales = await page
+    .locator("dt", { hasText: /^Sales$/ })
+    .locator("xpath=following-sibling::dd[1]")
+    .textContent();
 
   await page.goto(getPlatformUrl(`/dashboard/${store}/orders`));
   await expect(page.getByText(/in the last 30 days$/)).toHaveText(
-    new RegExp(`^${count === 1 ? "1 order" : `${count} orders`} · `),
+    `${count === 1 ? "1 order" : `${count} orders`} · ${sales} in the last 30 days`,
   );
 });
