@@ -7,6 +7,7 @@ import { ArrowUpRightIcon, PackageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
@@ -18,9 +19,9 @@ import {
 } from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
 
+import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
 import { OrderStatusPill } from "../order-status-pill";
-
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -33,14 +34,46 @@ export async function generateMetadata({
   };
 }
 
-export default async function OrderDetailPage({
+export default function OrderDetailPage({
   params,
 }: PageProps<"/dashboard/[slug]/orders/[orderId]">) {
+  return (
+    <Suspense
+      fallback={
+        <main aria-busy="true" className="flex flex-col gap-6 md:gap-8">
+          <div className="flex flex-col gap-1.5">
+            <nav
+              aria-label="Breadcrumb"
+              className="flex items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
+            >
+              <Link
+                href="../orders"
+                className="transition-colors hover:text-foreground"
+              >
+                Orders
+              </Link>
+              <span aria-hidden="true">/</span>
+            </nav>
+            <Skeleton className="h-7.5 w-40" />
+            <Skeleton className="h-4.5 w-56" />
+          </div>
+          <Skeleton className="h-96 rounded-xl" />
+        </main>
+      }
+    >
+      <OrderDetail params={params} />
+    </Suspense>
+  );
+}
+
+async function OrderDetail({
+  params,
+}: Pick<PageProps<"/dashboard/[slug]/orders/[orderId]">, "params">) {
   const { slug, orderId } = await params;
   const store = await requireOwnerStore(slug);
   if (!isOrderId(orderId)) notFound();
 
-  const order = await getStoreOrder(getDb(), store.id, orderId);
+  const order = await getStoreOrder(await getDb(), store.id, orderId);
   if (!order) notFound();
 
   const now = new Date();

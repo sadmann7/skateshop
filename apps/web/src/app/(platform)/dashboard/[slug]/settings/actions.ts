@@ -31,7 +31,7 @@ export async function updateStoreSettingsAction(
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn();
 
-  const db = getDb();
+  const db = await getDb();
   const store = await getOwnerStore(db, userId, slug);
   if (!store) notFound();
 
@@ -86,7 +86,7 @@ export async function archiveStoreAction(
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn();
 
-  const db = getDb();
+  const db = await getDb();
   const store = await getOwnerStore(db, userId, slug);
   if (!store) redirect("/dashboard");
 

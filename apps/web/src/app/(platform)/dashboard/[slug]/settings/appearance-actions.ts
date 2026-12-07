@@ -81,7 +81,7 @@ export async function saveStoreAppearanceAction(
     maxCoverTaglineLength,
   );
 
-  const db = getDb();
+  const db = await getDb();
   const isSaved = await updateStoreAppearance(db, store.id, {
     accentColor: normalizedColor,
     coverHeadline,
@@ -102,7 +102,7 @@ export async function saveStoreAppearanceAction(
 
 export async function removeStoreLogoAction(slug: string) {
   const store = await requireOwnerStore(slug);
-  const removedKey = await removeStoreLogo(getDb(), store.id);
+  const removedKey = await removeStoreLogo(await getDb(), store.id);
   scheduleFileDelete(removedKey);
   revalidateStore(slug, store.id);
   return true;
@@ -110,7 +110,7 @@ export async function removeStoreLogoAction(slug: string) {
 
 export async function removeStoreCoverAction(slug: string) {
   const store = await requireOwnerStore(slug);
-  const removedKey = await removeStoreCoverImage(getDb(), store.id);
+  const removedKey = await removeStoreCoverImage(await getDb(), store.id);
   scheduleFileDelete(removedKey);
   revalidateStore(slug, store.id);
   return true;

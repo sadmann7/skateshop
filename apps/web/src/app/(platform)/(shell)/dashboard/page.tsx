@@ -6,19 +6,23 @@ import { Button } from "@skateshop/ui/components/button";
 import { ExternalLinkIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 export const metadata: Metadata = { title: "Your stores" };
 
-export default async function DashboardPage() {
+const getStores = cache(async () => {
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn();
 
-  const stores = await listOwnerStores(getDb(), userId);
+  const stores = await listOwnerStores(await getDb(), userId);
   const host = (await headers()).get("host") ?? "";
+  return { stores, host };
+});
 
+export default function DashboardPage() {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -26,16 +30,54 @@ export default async function DashboardPage() {
           <h1 className="text-3xl font-extrabold tracking-tight font-stretch-expanded">
             Your stores
           </h1>
-          {stores.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              {stores.length} of {maxStoresPerOwner} stores
-            </p>
-          )}
+          <Suspense>
+            <StoreCount />
+          </Suspense>
         </div>
-        {stores.length > 0 && stores.length < maxStoresPerOwner && (
-          <Button render={<Link href="/dashboard/new" />}>New store</Button>
-        )}
+        <Suspense>
+          <NewStoreAction />
+        </Suspense>
       </div>
+      <Suspense
+        fallback={
+          <div
+            aria-hidden="true"
+            className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
+          >
+            <div className="h-44 rounded-xl bg-muted motion-safe:animate-pulse" />
+            <div className="h-44 rounded-xl bg-muted motion-safe:animate-pulse" />
+          </div>
+        }
+      >
+        <StoreList />
+      </Suspense>
+    </main>
+  );
+}
+
+async function StoreCount() {
+  const { stores } = await getStores();
+  if (stores.length === 0) return null;
+
+  return (
+    <p className="text-sm text-muted-foreground">
+      {stores.length} of {maxStoresPerOwner} stores
+    </p>
+  );
+}
+
+async function NewStoreAction() {
+  const { stores } = await getStores();
+  if (stores.length === 0 || stores.length >= maxStoresPerOwner) return null;
+
+  return <Button render={<Link href="/dashboard/new" />}>New store</Button>;
+}
+
+async function StoreList() {
+  const { stores, host } = await getStores();
+
+  return (
+    <>
       {stores.length > 0 ? (
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {stores.map((store) => {
@@ -103,6 +145,6 @@ export default async function DashboardPage() {
           </Button>
         </div>
       )}
-    </main>
+    </>
   );
 }

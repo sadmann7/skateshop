@@ -4,7 +4,7 @@ import { getUserEmail, upsertClerkUser } from "@skateshop/db/users";
 import { getDb } from "@/lib/db";
 
 export async function getSignedInUserEmail(userId: string) {
-  const db = getDb();
+  const db = await getDb();
   const email = await getUserEmail(db, userId);
   if (email) return email;
 

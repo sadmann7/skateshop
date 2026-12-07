@@ -50,7 +50,7 @@ export async function listCartVariants(
   cart: Cart,
   variantIds: string[],
 ) {
-  const db = getDb();
+  const db = await getDb();
   const [variants, hold] = await Promise.all([
     listCheckoutVariants(db, storefront.store, storefront.locale, variantIds),
     cart.checkout
@@ -96,7 +96,7 @@ export async function releaseCartCheckout(
 ): Promise<CartCheckoutRelease> {
   if (!cart.checkout) return { status: "none" };
   const { sessionId, orderId } = cart.checkout;
-  const order = await getOrderBySession(getDb(), storeId, sessionId);
+  const order = await getOrderBySession(await getDb(), storeId, sessionId);
   if (order?.id !== orderId) return { status: "none" };
   if (order.status === "canceled") return { status: "released" };
   if (order.status !== "pending") return { status: "completed", sessionId };
