@@ -17,7 +17,7 @@ const points = [
 const storeName = "Kickflip Supply";
 const storeHeadline = "Decks pressed for street.";
 
-export const alt = `Skateshop. ${headline} ${points.join(", ")}.`;
+export const alt = `Skateshop. ${headline} On its own address, in the languages its buyers read, and paid into its own Stripe account.`;
 export const size = ogSize;
 export const contentType = "image/png";
 

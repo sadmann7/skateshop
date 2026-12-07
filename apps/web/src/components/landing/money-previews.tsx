@@ -1,9 +1,9 @@
 import { cn } from "@skateshop/ui/lib/utils";
 
 const payouts = [
-  { date: "Dec 7", amount: "$412.30", status: "On the way" },
-  { date: "Dec 6", amount: "$238.97", status: "Paid" },
-  { date: "Dec 5", amount: "$633.23", status: "Paid" },
+  { date: "Dec 8", amount: "$401.10", status: "On the way" },
+  { date: "Dec 7", amount: "$232.04", status: "Paid" },
+  { date: "Dec 6", amount: "$614.11", status: "Paid" },
 ];
 
 export function PayoutPreview() {
@@ -29,7 +29,7 @@ export function PayoutPreview() {
           Paid out in the last 30 days
         </span>
         <span className="text-[32px]/9 font-[450] tracking-[-0.04em] tabular-nums">
-          $1,284.50
+          $1,247.25
         </span>
       </div>
       <table className="w-full text-sm">

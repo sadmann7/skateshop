@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { LogoMark } from "@/components/logo-mark";
+import { demoStoreSlug } from "@/lib/site";
 
 import { githubUrl, navLinkClassName } from "./landing-header";
 import { StoreLink } from "./store-link";
@@ -14,7 +15,7 @@ export function LandingFooter() {
           Open source under the MIT license.
         </p>
         <nav aria-label="Footer" className="-ms-2 flex flex-wrap gap-1">
-          <StoreLink slug="kickflip" className={navLinkClassName}>
+          <StoreLink slug={demoStoreSlug} className={navLinkClassName}>
             Kickflip
           </StoreLink>
           <StoreLink slug="rayo" className={navLinkClassName}>

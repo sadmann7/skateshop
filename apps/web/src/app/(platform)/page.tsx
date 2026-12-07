@@ -22,6 +22,7 @@ import {
 } from "@/components/landing/money-previews";
 import { StoreLink } from "@/components/landing/store-link";
 import { StorePreview } from "@/components/landing/store-preview";
+import { demoStoreSlug } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
 
 const stack = [
@@ -102,7 +103,7 @@ export default function Page() {
               <div className="flex flex-wrap gap-3">
                 <OpenStoreButton />
                 <StoreLink
-                  slug="kickflip"
+                  slug={demoStoreSlug}
                   className={cn(
                     buttonVariants({ variant: "outline", size: "lg" }),
                     pillClassName,

@@ -3,6 +3,7 @@ import { Button } from "@skateshop/ui/components/button";
 import Link from "next/link";
 
 import { LogoMark } from "@/components/logo-mark";
+import { demoStoreSlug } from "@/lib/site";
 
 import { StoreLink } from "./store-link";
 
@@ -27,7 +28,7 @@ export function LandingHeader() {
         skateshop
       </Link>
       <nav aria-label="Main" className="ms-4 hidden items-center gap-1 sm:flex">
-        <StoreLink slug="kickflip" className={navLinkClassName}>
+        <StoreLink slug={demoStoreSlug} className={navLinkClassName}>
           Demo store
         </StoreLink>
         <a href={githubUrl} className={navLinkClassName}>

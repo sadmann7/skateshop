@@ -22,7 +22,7 @@ const stats = [
   { label: "Sales", value: "$1,284.50", note: "+18% on last month" },
   { label: "Orders", value: "23", note: "2 waiting on payment" },
   { label: "Average order", value: "$55.85", note: "1.6 items per order" },
-  { label: "Stripe balance", value: "$412.30", note: "Next payout Dec 8" },
+  { label: "Stripe balance", value: "$401.10", note: "Next payout Dec 8" },
 ];
 
 const dailySales = [
