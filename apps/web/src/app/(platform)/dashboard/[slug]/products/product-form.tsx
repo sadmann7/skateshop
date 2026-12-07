@@ -26,6 +26,12 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@skateshop/ui/components/radio-group";
+import {
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "@skateshop/ui/components/tabs";
 import { Textarea } from "@skateshop/ui/components/textarea";
 import { useShortcut, useShortcutHint } from "@skateshop/ui/hooks/use-shortcut";
 import { ChevronLeftIcon, ImageUpIcon, XIcon } from "lucide-react";
@@ -40,8 +46,14 @@ import {
   useState,
 } from "react";
 
+import type { StoreLanguage } from "@/lib/locales";
+
 import { PendingImagePreview } from "@/components/file-upload-status";
-import { formatPriceInput, getProductSlugError } from "@/lib/product-form";
+import {
+  formatPriceInput,
+  getProductSlugError,
+  translationField,
+} from "@/lib/product-form";
 import {
   editProductHandle,
   type ProductHandle,
@@ -61,6 +73,13 @@ export interface ProductFormVariant {
   inventory: string;
   loadedInventory?: string;
   isOrdered: boolean;
+  names: Partial<Record<string, string>>;
+}
+
+export interface ProductFormTranslation {
+  name: string;
+  slug: string;
+  description: string;
 }
 
 export interface ProductFormValues {
@@ -69,6 +88,13 @@ export interface ProductFormValues {
   slug: string;
   description: string;
   variants: ProductFormVariant[];
+  translations: Partial<Record<string, ProductFormTranslation>>;
+}
+
+interface TranslationState {
+  name: string;
+  handle: ProductHandle;
+  description: string;
 }
 
 interface ProductFormProps {
@@ -76,6 +102,8 @@ interface ProductFormProps {
   productId: string | null;
   currency: string;
   storeUrlPreview: string;
+  languages: StoreLanguage[];
+  initialLanguage?: string;
   initialValues: ProductFormValues;
   maxImages: number;
   images?: ReactNode;
@@ -120,8 +148,60 @@ function getValuesKey(values: ProductFormValues) {
       variant.sku,
       variant.price,
       variant.inventory,
+      Object.entries(variant.names).filter(([, name]) => name),
     ]),
+    Object.entries(values.translations)
+      .filter(
+        ([, translation]) =>
+          translation?.name || translation?.slug || translation?.description,
+      )
+      .map(([locale, translation]) => [
+        locale,
+        translation?.name,
+        translation?.slug,
+        translation?.description,
+      ]),
   ]);
+}
+
+function toTranslationStates(
+  translations: ProductFormValues["translations"],
+): Partial<Record<string, TranslationState>> {
+  return Object.fromEntries(
+    Object.entries(translations).map(([locale, translation]) => [
+      locale,
+      translation && {
+        name: translation.name,
+        description: translation.description,
+        handle: {
+          value: translation.slug,
+          isEdited: Boolean(translation.slug),
+        },
+      },
+    ]),
+  );
+}
+
+function fromTranslationStates(
+  translations: Partial<Record<string, TranslationState>>,
+): ProductFormValues["translations"] {
+  return Object.fromEntries(
+    Object.entries(translations).map(([locale, translation]) => [
+      locale,
+      translation && {
+        name: translation.name,
+        slug: translation.handle.value,
+        description: translation.description,
+      },
+    ]),
+  );
+}
+
+function getErrorLocale(key: string, defaultLocale: string) {
+  const [field, locale] = key.split(".");
+  if (field === "translations") return locale;
+  if (field === "name" || field === "description") return defaultLocale;
+  return undefined;
 }
 
 export function ProductForm({
@@ -129,12 +209,31 @@ export function ProductForm({
   productId,
   currency,
   storeUrlPreview,
+  languages,
+  initialLanguage,
   initialValues,
   maxImages,
   images,
   archiveAction,
   restoreAction,
 }: ProductFormProps) {
+  const defaultLocale = languages[0]?.locale ?? "en";
+  const defaultLanguage = languages[0];
+  const [language, setLanguage] = useState(
+    languages.some((item) => item.locale === initialLanguage)
+      ? (initialLanguage ?? defaultLocale)
+      : defaultLocale,
+  );
+  const [translations, setTranslations] = useState(() =>
+    toTranslationStates(initialValues.translations),
+  );
+
+  function showLanguage(locale: string) {
+    setLanguage(locale);
+    const url = new URL(window.location.href);
+    url.searchParams.set("language", locale);
+    window.history.replaceState(null, "", url);
+  }
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const isSavingRef = useRef(false);
@@ -148,6 +247,7 @@ export function ProductForm({
     isEdited: productId !== null,
   });
   const [isHandleTouched, setIsHandleTouched] = useState(false);
+  const [touchedHandles, setTouchedHandles] = useState<string[]>([]);
   const [description, setDescription] = useState(initialValues.description);
   const [status, setStatus] = useState(initialValues.status);
   const [state, formAction, isPending] = useActionState(
@@ -160,6 +260,10 @@ export function ProductForm({
       ).finally(() => {
         isSavingRef.current = false;
       });
+      const firstError = Object.keys(result.errors ?? {})[0];
+      const errorLocale =
+        firstError && getErrorLocale(firstError, defaultLocale);
+      if (errorLocale) showLanguage(errorLocale);
       if (result.createdId) {
         if (newImages.length > 0) {
           void uploadProductImages(
@@ -204,6 +308,7 @@ export function ProductForm({
         description,
         status,
         variants: variants.map(applySaved),
+        translations: fromTranslationStates(translations),
       });
       return result;
     },
@@ -225,6 +330,7 @@ export function ProductForm({
       description,
       status,
       variants,
+      translations: fromTranslationStates(translations),
     }) !== getValuesKey(savedValues);
   const handleError =
     (isHandleTouched ? getProductSlugError(handle.value) : null) ?? errors.slug;
@@ -279,9 +385,11 @@ export function ProductForm({
     if (!invalid) return;
     const [field, index, part] = invalid.split(".");
     const id =
-      field === "variants" && index && part
-        ? `${formId}-variant-${index}-${part}`
-        : `${formId}-${field}`;
+      field === "translations"
+        ? `${formId}-${invalid}`
+        : field === "variants" && index && part
+          ? `${formId}-variant-${index}-${part}`
+          : `${formId}-${field}`;
     const target = document.getElementById(id);
     const element =
       (field === "status"
@@ -309,17 +417,37 @@ export function ProductForm({
         price: current.at(-1)?.price ?? "",
         inventory: "0",
         isOrdered: false,
+        names: {},
       },
     ]);
+  }
+
+  function updateTranslation(
+    locale: string,
+    changes: (current: TranslationState) => Partial<TranslationState>,
+  ) {
+    setTranslations((current) => {
+      const translation = current[locale] ?? {
+        name: "",
+        description: "",
+        handle: { value: "", isEdited: false },
+      };
+      return {
+        ...current,
+        [locale]: { ...translation, ...changes(translation) },
+      };
+    });
   }
 
   function discardChanges() {
     setName(savedValues.name);
     setHandle({ value: savedValues.slug, isEdited: !isNew });
     setIsHandleTouched(false);
+    setTouchedHandles([]);
     setDescription(savedValues.description);
     setStatus(savedValues.status);
     setVariants(savedValues.variants);
+    setTranslations(toTranslationStates(savedValues.translations));
     setNewImages([]);
     setImageError("");
     setDismissedState(state);
@@ -329,8 +457,303 @@ export function ProductForm({
   const variantFieldId = (index: number, part: string) =>
     `${formId}-variant-${index}-${part}`;
 
+  const defaultFields = (
+    <FieldGroup>
+      <Field data-invalid={errors.name ? true : undefined}>
+        <FieldLabel htmlFor={fieldId("name")}>Name</FieldLabel>
+        <Input
+          id={fieldId("name")}
+          name="name"
+          required={language === defaultLocale}
+          lang={defaultLocale}
+          dir={defaultLanguage?.direction}
+          maxLength={120}
+          autoComplete="off"
+          placeholder="Classic popsicle deck 8.25″"
+          value={name}
+          aria-invalid={errors.name ? true : undefined}
+          aria-describedby={describedBy(errors.name && fieldId("name-error"))}
+          onChange={(event) => {
+            setName(event.target.value);
+            setHandle((current) =>
+              renameProductHandle(current, event.target.value),
+            );
+          }}
+        />
+        <FieldError id={fieldId("name-error")}>{errors.name}</FieldError>
+      </Field>
+
+      <Field data-invalid={errors.description ? true : undefined}>
+        <FieldLabel htmlFor={fieldId("description")}>Description</FieldLabel>
+        <Textarea
+          id={fieldId("description")}
+          name="description"
+          lang={defaultLocale}
+          dir={defaultLanguage?.direction}
+          rows={6}
+          maxLength={5000}
+          placeholder="What it’s made of, its size and how it rides. For example: seven-ply Canadian maple, medium concave, 8.25 × 31.9 inches."
+          value={description}
+          className="min-h-36 resize-y"
+          aria-invalid={errors.description ? true : undefined}
+          aria-describedby={describedBy(
+            errors.description && fieldId("description-error"),
+          )}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+        <FieldError id={fieldId("description-error")}>
+          {errors.description}
+        </FieldError>
+      </Field>
+    </FieldGroup>
+  );
+
+  const languageTabs = (
+    <Tabs
+      value={language}
+      onValueChange={(value) => {
+        if (value) showLanguage(value);
+      }}
+      className="flex flex-col gap-6"
+    >
+      <div className="flex flex-col gap-2">
+        <TabsList aria-label="Product language" className="self-start">
+          {languages.map((item) => {
+            const isMissing =
+              item.locale !== defaultLocale &&
+              !savedValues.translations[item.locale]?.name;
+            return (
+              <TabsTab
+                key={item.locale}
+                value={item.locale}
+                aria-label={
+                  isMissing ? `${item.label}, not translated` : undefined
+                }
+              >
+                {item.label}
+                {item.locale === defaultLocale && (
+                  <span className="text-xs font-normal text-muted-foreground">
+                    Default
+                  </span>
+                )}
+                {isMissing && (
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-warning"
+                  />
+                )}
+              </TabsTab>
+            );
+          })}
+        </TabsList>
+        <p className="text-sm text-muted-foreground">
+          Shoppers see the language they pick. Anything left empty shows the{" "}
+          {defaultLanguage?.label} text.
+        </p>
+      </div>
+      <TabsPanel value={defaultLocale} keepMounted>
+        {defaultFields}
+      </TabsPanel>
+      {languages.slice(1).map((item) => (
+        <TabsPanel key={item.locale} value={item.locale} keepMounted>
+          {renderTranslationFields(item)}
+        </TabsPanel>
+      ))}
+    </Tabs>
+  );
+
+  function renderTranslationFields(item: StoreLanguage) {
+    const translation = translations[item.locale];
+    const field = (part: Parameters<typeof translationField>[1]) =>
+      translationField(item.locale, part);
+    const nameError = errors[field("name")];
+    const descriptionError = errors[field("description")];
+    const slugError =
+      (touchedHandles.includes(item.locale) &&
+      translation?.name &&
+      translation.handle.value
+        ? getProductSlugError(translation.handle.value)
+        : null) ?? errors[field("slug")];
+    const translatedSlug = translation?.handle.value ?? "";
+    const showsDefaultText = item.direction === defaultLanguage?.direction;
+
+    return (
+      <FieldGroup>
+        {!savedValues.translations[item.locale]?.name && !translation?.name && (
+          <div className="flex items-start gap-2.5 rounded-[10px] bg-warning/14 px-3 py-2.5 text-[0.8125rem] leading-4.5 text-foreground">
+            <span
+              aria-hidden="true"
+              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
+            />
+            <p>
+              Not translated yet, so {item.label} shoppers see the{" "}
+              {defaultLanguage?.label} name and description. Add a name to
+              start.
+            </p>
+          </div>
+        )}
+
+        <Field data-invalid={nameError ? true : undefined}>
+          <FieldLabel htmlFor={fieldId(field("name"))}>
+            Name in {item.label}
+          </FieldLabel>
+          <Input
+            id={fieldId(field("name"))}
+            name={field("name")}
+            maxLength={120}
+            autoComplete="off"
+            lang={item.locale}
+            dir={item.direction}
+            placeholder={showsDefaultText ? name : undefined}
+            value={translation?.name ?? ""}
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={describedBy(
+              nameError && fieldId(`${field("name")}-error`),
+            )}
+            onChange={(event) => {
+              const value = event.target.value;
+              updateTranslation(item.locale, (current) => ({
+                name: value,
+                handle: renameProductHandle(current.handle, value),
+              }));
+            }}
+          />
+          <FieldError id={fieldId(`${field("name")}-error`)}>
+            {nameError}
+          </FieldError>
+        </Field>
+
+        <Field data-invalid={descriptionError ? true : undefined}>
+          <FieldLabel htmlFor={fieldId(field("description"))}>
+            Description in {item.label}
+          </FieldLabel>
+          <Textarea
+            id={fieldId(field("description"))}
+            name={field("description")}
+            rows={6}
+            maxLength={5000}
+            lang={item.locale}
+            dir={item.direction}
+            placeholder={showsDefaultText ? description : undefined}
+            value={translation?.description ?? ""}
+            className="min-h-36 resize-y"
+            aria-invalid={descriptionError ? true : undefined}
+            aria-describedby={describedBy(
+              descriptionError && fieldId(`${field("description")}-error`),
+            )}
+            onChange={(event) => {
+              const value = event.target.value;
+              updateTranslation(item.locale, () => ({ description: value }));
+            }}
+          />
+          <FieldError id={fieldId(`${field("description")}-error`)}>
+            {descriptionError}
+          </FieldError>
+        </Field>
+
+        <Field data-invalid={slugError ? true : undefined}>
+          <FieldLabel htmlFor={fieldId(field("slug"))}>
+            URL handle in {item.label}
+          </FieldLabel>
+          <Input
+            id={fieldId(field("slug"))}
+            name={field("slug")}
+            maxLength={100}
+            autoCapitalize="none"
+            autoComplete="off"
+            spellCheck={false}
+            dir="ltr"
+            placeholder={handle.value}
+            value={translatedSlug}
+            className="font-mono"
+            aria-invalid={slugError ? true : undefined}
+            aria-describedby={describedBy(
+              fieldId(`${field("slug")}-preview`),
+              slugError && fieldId(`${field("slug")}-error`),
+            )}
+            onChange={(event) => {
+              const value = event.target.value;
+              updateTranslation(item.locale, () => ({
+                handle: editProductHandle(value),
+              }));
+            }}
+            onBlur={() =>
+              setTouchedHandles((current) => [...current, item.locale])
+            }
+          />
+          <p
+            id={fieldId(`${field("slug")}-preview`)}
+            dir="ltr"
+            className="font-mono text-xs leading-5 break-all text-muted-foreground"
+          >
+            <span className="sr-only">Store link: </span>
+            {storeUrlPreview}/{item.locale}/
+            <span className="text-foreground">
+              {translatedSlug || handle.value || "classic-popsicle-deck"}
+            </span>
+          </p>
+          <FieldError id={fieldId(`${field("slug")}-error`)}>
+            {slugError}
+          </FieldError>
+        </Field>
+
+        <FieldSet>
+          <FieldLegend variant="label">
+            Variant names in {item.label}
+          </FieldLegend>
+          <FieldDescription>
+            Empty ones show the {defaultLanguage?.label} name.
+          </FieldDescription>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {variants.map((variant, index) => {
+              const key = `${field("variantName")}.${index}`;
+              const variantError = errors[key];
+              return (
+                <Field
+                  key={variant.key}
+                  data-invalid={variantError ? true : undefined}
+                >
+                  <FieldLabel htmlFor={fieldId(key)}>
+                    {variant.name || `Variant ${index + 1}`}
+                    <span className="sr-only"> in {item.label}</span>
+                  </FieldLabel>
+                  <Input
+                    id={fieldId(key)}
+                    name={field("variantName")}
+                    maxLength={80}
+                    autoComplete="off"
+                    lang={item.locale}
+                    dir={item.direction}
+                    placeholder={showsDefaultText ? variant.name : undefined}
+                    value={variant.names[item.locale] ?? ""}
+                    aria-invalid={variantError ? true : undefined}
+                    aria-describedby={describedBy(
+                      variantError && fieldId(`${key}-error`),
+                    )}
+                    onChange={(event) =>
+                      updateVariant(variant.key, {
+                        names: {
+                          ...variant.names,
+                          [item.locale]: event.target.value,
+                        },
+                      })
+                    }
+                  />
+                  <FieldError id={fieldId(`${key}-error`)}>
+                    {variantError}
+                  </FieldError>
+                </Field>
+              );
+            })}
+          </div>
+        </FieldSet>
+      </FieldGroup>
+    );
+  }
+
   return (
     <form
+      noValidate={languages.length > 1}
       ref={formRef}
       action={formAction}
       onSubmit={(event) => {
@@ -341,6 +764,7 @@ export function ProductForm({
       aria-labelledby={fieldId("title")}
       className="flex flex-col [html:has(&)]:scroll-pt-44 md:[html:has(&)]:scroll-pt-28"
     >
+      <input type="hidden" name="defaultLocale" value={defaultLocale} />
       <div className="sticky top-14 z-10 -mx-4 -mt-5 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 md:-mx-10 md:-mt-7 md:px-10">
         <div className="mx-auto flex max-w-5xl items-center gap-3 py-3 md:py-4">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -384,7 +808,15 @@ export function ProductForm({
             disabled={!isDirty || isPending}
             onClick={() => {
               discardChanges();
-              document.getElementById(fieldId("name"))?.focus();
+              document
+                .getElementById(
+                  fieldId(
+                    language === defaultLocale
+                      ? "name"
+                      : translationField(language, "name"),
+                  ),
+                )
+                ?.focus();
             }}
           >
             Discard
@@ -422,54 +854,7 @@ export function ProductForm({
               {errors.form}
             </p>
           )}
-          <FieldGroup>
-            <Field data-invalid={errors.name ? true : undefined}>
-              <FieldLabel htmlFor={fieldId("name")}>Name</FieldLabel>
-              <Input
-                id={fieldId("name")}
-                name="name"
-                required
-                maxLength={120}
-                autoComplete="off"
-                placeholder="Classic popsicle deck 8.25″"
-                value={name}
-                aria-invalid={errors.name ? true : undefined}
-                aria-describedby={describedBy(
-                  errors.name && fieldId("name-error"),
-                )}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setHandle((current) =>
-                    renameProductHandle(current, event.target.value),
-                  );
-                }}
-              />
-              <FieldError id={fieldId("name-error")}>{errors.name}</FieldError>
-            </Field>
-
-            <Field data-invalid={errors.description ? true : undefined}>
-              <FieldLabel htmlFor={fieldId("description")}>
-                Description
-              </FieldLabel>
-              <Textarea
-                id={fieldId("description")}
-                name="description"
-                rows={6}
-                maxLength={5000}
-                placeholder="What it’s made of, its size and how it rides. For example: seven-ply Canadian maple, medium concave, 8.25 × 31.9 inches."
-                value={description}
-                className="min-h-36 resize-y"
-                aria-invalid={errors.description ? true : undefined}
-                aria-describedby={describedBy(
-                  errors.description && fieldId("description-error"),
-                )}
-                onChange={(event) => setDescription(event.target.value)}
-              />
-              <FieldError id={fieldId("description-error")}>
-                {errors.description}
-              </FieldError>
-            </Field>
-          </FieldGroup>
+          {languages.length > 1 ? languageTabs : defaultFields}
 
           {images ?? (
             <FieldSet>
@@ -766,6 +1151,12 @@ export function ProductForm({
                           part === "sku" ? "characters" : undefined
                         }
                         spellCheck={part === "name" ? undefined : false}
+                        lang={part === "name" ? defaultLocale : undefined}
+                        dir={
+                          part === "name"
+                            ? defaultLanguage?.direction
+                            : undefined
+                        }
                         value={variant[part]}
                         className={
                           part === "price" || part === "inventory"

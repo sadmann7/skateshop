@@ -14,8 +14,13 @@ import { UTApi } from "uploadthing/server";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
+import { isLocale } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
-import { parseProductForm, type ProductFormErrors } from "@/lib/product-form";
+import {
+  parseProductForm,
+  type ProductFormErrors,
+  translationField,
+} from "@/lib/product-form";
 import { isProductId } from "@/lib/product-id";
 import { maxImageAltLength } from "@/lib/product-images";
 
@@ -57,13 +62,30 @@ export async function saveProductAction(
     return { errors: saveErrors["not-found"] };
   }
 
+  if (formData.get("defaultLocale") !== store.defaultLocale) {
+    return {
+      errors: {
+        form: "The store's default language changed. Reload the page and try again.",
+      },
+    };
+  }
+
   const { product, errors } = parseProductForm(formData, {
     currency: store.currency,
     locale: store.defaultLocale,
+    translationLocales: store.locales.filter(isLocale),
   });
   if (!product) return { errors };
 
   const result = await saveProduct(await getDb(), store.id, productId, product);
+  if (result.error === "slug-taken" && result.locale) {
+    return {
+      errors: {
+        [translationField(result.locale, "slug")]:
+          saveErrors["slug-taken"].slug,
+      },
+    };
+  }
   if (result.error) return { errors: saveErrors[result.error] };
 
   revalidatePath(`/dashboard/${slug}`, "layout");

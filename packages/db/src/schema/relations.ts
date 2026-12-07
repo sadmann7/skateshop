@@ -6,6 +6,7 @@ import {
   products,
   productTranslations,
   variants,
+  variantTranslations,
 } from "./products.ts";
 import { stores } from "./stores.ts";
 import { users } from "./users.ts";
@@ -37,12 +38,23 @@ export const productTranslationsRelations = relations(
   }),
 );
 
-export const variantsRelations = relations(variants, ({ one }) => ({
+export const variantsRelations = relations(variants, ({ one, many }) => ({
   product: one(products, {
     fields: [variants.productId],
     references: [products.id],
   }),
+  translations: many(variantTranslations),
 }));
+
+export const variantTranslationsRelations = relations(
+  variantTranslations,
+  ({ one }) => ({
+    variant: one(variants, {
+      fields: [variantTranslations.variantId],
+      references: [variants.id],
+    }),
+  }),
+);
 
 export const productImagesRelations = relations(productImages, ({ one }) => ({
   product: one(products, {
