@@ -26,7 +26,9 @@ import { getDb } from "@/lib/db";
 import { getStorefront } from "@/lib/storefront";
 import { getStripe } from "@/lib/stripe";
 import {
+  getCustomDomainHostname,
   getDeploymentHostnames,
+  getDomainStoreSegment,
   getRootDomain,
   getStoreOrigin,
   getStoreSegment,
@@ -48,12 +50,22 @@ function getField(formData: FormData, name: string) {
 async function resolveStorefront(slug: string, localeSegment: string) {
   const host = (await headers()).get("host") ?? "";
   const rootDomain = getRootDomain();
-  const origin = getStoreOrigin(
+  const deploymentHostnames = getDeploymentHostnames();
+  const domainHostname = getCustomDomainHostname(
     host,
-    slug,
     rootDomain,
-    getDeploymentHostnames(),
+    deploymentHostnames,
   );
+  if (domainHostname) {
+    const storefront = await getStorefront(
+      getDomainStoreSegment(slug, host),
+      localeSegment,
+    );
+    if (storefront?.store.domain?.hostname !== domainHostname) return null;
+    return storefront.origin ? { origin: storefront.origin, storefront } : null;
+  }
+
+  const origin = getStoreOrigin(host, slug, rootDomain, deploymentHostnames);
   if (!origin) return null;
   const storefront = await getStorefront(
     getStoreSegment(slug, host, rootDomain),

@@ -6,6 +6,7 @@ import {
   productImages,
   products,
   productTranslations,
+  storeDomains,
   stores,
   variants,
   variantTranslations,
@@ -22,7 +23,7 @@ const imageColumns = {
 
 /** Loads the public fields of an active store by its slug. */
 export async function getStoreBySlug(db: Database, slug: string) {
-  return db.query.stores.findFirst({
+  const store = await db.query.stores.findFirst({
     columns: {
       id: true,
       slug: true,
@@ -38,8 +39,25 @@ export async function getStoreBySlug(db: Database, slug: string) {
       coverHeadline: true,
       coverTagline: true,
     },
+    with: {
+      domains: {
+        columns: { hostname: true, verifiedAt: true },
+        where: isNull(storeDomains.removedAt),
+        limit: 1,
+      },
+    },
     where: and(eq(stores.slug, slug), isNull(stores.archivedAt)),
   });
+  if (!store) return undefined;
+
+  const { domains, ...rest } = store;
+  const [domain] = domains;
+  return {
+    ...rest,
+    domain: domain
+      ? { hostname: domain.hostname, isVerified: domain.verifiedAt !== null }
+      : null,
+  };
 }
 
 /** Lists the name and description of the active stores with these slugs, in the order given. */
