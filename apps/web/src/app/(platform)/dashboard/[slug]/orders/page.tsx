@@ -50,7 +50,7 @@ async function loadOrders({ params, searchParams }: OrdersPageProps) {
 
 export default function OrdersPage(props: OrdersPageProps) {
   return (
-    <main className="flex flex-col gap-4 md:gap-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 md:gap-6">
       <PageHeader
         title="Orders"
         description={

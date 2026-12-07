@@ -38,7 +38,7 @@ async function getStoreBalance(
 }
 
 const amountClassName =
-  "font-mono text-[1.75rem] leading-8.5 font-medium tracking-[-0.03em] text-foreground tabular-nums";
+  "font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5";
 const noteClassName = "text-xs leading-4 text-muted-foreground";
 
 export async function StripeBalanceStat({ store }: { store: OwnerStore }) {
