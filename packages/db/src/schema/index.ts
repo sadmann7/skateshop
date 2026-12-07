@@ -1,3 +1,4 @@
+export * from "./discounts.ts";
 export * from "./orders.ts";
 export * from "./pg-schema.ts";
 export * from "./products.ts";

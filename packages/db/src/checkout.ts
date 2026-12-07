@@ -2,9 +2,12 @@ import {
   and,
   asc,
   eq,
+  exists,
+  gt,
   gte,
   inArray,
   isNull,
+  or,
   sql,
   TransactionRollbackError,
 } from "drizzle-orm";
@@ -12,6 +15,7 @@ import {
 import type { Database } from "./index.ts";
 
 import {
+  discountCodes,
   orderItems,
   orders,
   productImages,
@@ -24,7 +28,7 @@ import {
 } from "./schema/index.ts";
 import { pickVariantName } from "./storefront.ts";
 
-/** Loads what checkout needs from a store: its Stripe account and whether it can take payments. */
+/** Loads what checkout needs from a store: its Stripe account, whether it can take payments, and whether it has codes buyers can enter. */
 export async function getCheckoutStore(db: Database, storeId: string) {
   const [store] = await db
     .select({
@@ -33,6 +37,22 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       currency: stores.currency,
       stripeAccountId: stores.stripeAccountId,
       canAcceptPayments: stores.canAcceptPayments,
+      hasDiscountCodes: exists(
+        db
+          .select({ id: discountCodes.id })
+          .from(discountCodes)
+          .where(
+            and(
+              eq(discountCodes.storeId, stores.id),
+              isNull(discountCodes.deletedAt),
+              isNull(discountCodes.endedAt),
+              or(
+                isNull(discountCodes.expiresAt),
+                gt(discountCodes.expiresAt, sql`now()`),
+              ),
+            ),
+          ),
+      ),
     })
     .from(stores)
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
@@ -241,8 +261,10 @@ export async function markOrderPaid(
     shippingAddress: ShippingAddress | null;
     shippingTotal: number;
     shippingRateName: string | null;
+    discount: { code: string | null; amount: number } | null;
   },
 ) {
+  const discountCode = payment.discount?.code ?? null;
   const updated = await db
     .update(orders)
     .set({
@@ -253,6 +275,20 @@ export async function markOrderPaid(
       shippingAddress: payment.shippingAddress,
       shippingTotal: payment.shippingTotal,
       shippingRateName: payment.shippingRateName,
+      discountCode,
+      discountTotal: payment.discount?.amount ?? 0,
+      discountCodeId: discountCode
+        ? sql`(${db
+            .select({ id: discountCodes.id })
+            .from(discountCodes)
+            .where(
+              and(
+                eq(discountCodes.storeId, orders.storeId),
+                eq(discountCodes.code, discountCode.toUpperCase()),
+                isNull(discountCodes.deletedAt),
+              ),
+            )})`
+        : null,
       paidAt: new Date(),
     })
     .where(

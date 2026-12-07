@@ -1,0 +1,191 @@
+import { and, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+
+import type { Database } from "./index.ts";
+
+import {
+  discountCodes,
+  type DiscountKind,
+  orders,
+  type Order,
+} from "./schema/index.ts";
+
+export const usedOrderStatuses: Order["status"][] = [
+  "paid",
+  "fulfilled",
+  "refunded",
+];
+
+export interface DiscountTerms {
+  code: string;
+  kind: DiscountKind;
+  percentOff: number | null;
+  amountOff: number | null;
+  currency: string;
+  minimumAmount: number | null;
+  maxRedemptions: number | null;
+  expiresAt: Date | null;
+}
+
+export interface StripeDiscount {
+  stripeAccountId: string;
+  stripeCouponId: string;
+  stripePromotionCodeId: string;
+}
+
+function liveCode(storeId: string, id: string) {
+  return and(
+    eq(discountCodes.id, id),
+    eq(discountCodes.storeId, storeId),
+    isNull(discountCodes.deletedAt),
+  );
+}
+
+/** Lists a store's discount codes, newest first, with how many paid orders used each. */
+export async function listDiscountCodes(db: Database, storeId: string) {
+  return db
+    .select({
+      id: discountCodes.id,
+      code: discountCodes.code,
+      kind: discountCodes.kind,
+      percentOff: discountCodes.percentOff,
+      amountOff: discountCodes.amountOff,
+      currency: discountCodes.currency,
+      minimumAmount: discountCodes.minimumAmount,
+      maxRedemptions: discountCodes.maxRedemptions,
+      expiresAt: discountCodes.expiresAt,
+      endedAt: discountCodes.endedAt,
+      createdAt: discountCodes.createdAt,
+      uses: count(orders.id),
+    })
+    .from(discountCodes)
+    .leftJoin(
+      orders,
+      and(
+        eq(orders.discountCodeId, discountCodes.id),
+        eq(orders.storeId, discountCodes.storeId),
+        inArray(orders.status, usedOrderStatuses),
+      ),
+    )
+    .where(
+      and(eq(discountCodes.storeId, storeId), isNull(discountCodes.deletedAt)),
+    )
+    .groupBy(discountCodes.id)
+    .orderBy(desc(discountCodes.createdAt), desc(discountCodes.id));
+}
+
+export type DiscountCodeListItem = Awaited<
+  ReturnType<typeof listDiscountCodes>
+>[number];
+
+/** Loads one of a store's discount codes with its Stripe IDs and how many paid orders used it. */
+export async function getDiscountCode(
+  db: Database,
+  storeId: string,
+  id: string,
+) {
+  const [code] = await db
+    .select()
+    .from(discountCodes)
+    .where(liveCode(storeId, id));
+  if (!code) return undefined;
+
+  const [used] = await db
+    .select({ count: count() })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.storeId, storeId),
+        eq(orders.discountCodeId, id),
+        inArray(orders.status, usedOrderStatuses),
+      ),
+    );
+  return { ...code, uses: used?.count ?? 0 };
+}
+
+/** Tells whether a store already has a code with this text, other than the one being edited. */
+export async function isDiscountCodeTaken(
+  db: Database,
+  storeId: string,
+  code: string,
+  exceptId?: string,
+) {
+  const [existing] = await db
+    .select({ id: discountCodes.id })
+    .from(discountCodes)
+    .where(
+      and(
+        eq(discountCodes.storeId, storeId),
+        eq(discountCodes.code, code),
+        isNull(discountCodes.deletedAt),
+        exceptId ? ne(discountCodes.id, exceptId) : undefined,
+      ),
+    );
+  return Boolean(existing);
+}
+
+/** Records a discount code already created in Stripe, or returns null when the store has that code already. */
+export async function addDiscountCode(
+  db: Database,
+  storeId: string,
+  terms: DiscountTerms,
+  stripe: StripeDiscount,
+) {
+  const [added] = await db
+    .insert(discountCodes)
+    .values({ storeId, ...terms, ...stripe })
+    .onConflictDoNothing()
+    .returning({ id: discountCodes.id });
+  return added?.id ?? null;
+}
+
+/** Points a store's code that hasn't ended at new terms and the Stripe objects that carry them. */
+export async function replaceDiscountCode(
+  db: Database,
+  storeId: string,
+  id: string,
+  terms: DiscountTerms,
+  stripe: StripeDiscount,
+) {
+  const updated = await db
+    .update(discountCodes)
+    .set({ ...terms, ...stripe })
+    .where(and(liveCode(storeId, id), isNull(discountCodes.endedAt)))
+    .returning({ id: discountCodes.id });
+  return updated.length > 0;
+}
+
+/** Ends a store's code once, so buyers can no longer use it, and returns its Stripe IDs. */
+export async function endDiscountCode(
+  db: Database,
+  storeId: string,
+  id: string,
+) {
+  const [ended] = await db
+    .update(discountCodes)
+    .set({ endedAt: new Date() })
+    .where(and(liveCode(storeId, id), isNull(discountCodes.endedAt)))
+    .returning({
+      stripeAccountId: discountCodes.stripeAccountId,
+      stripeCouponId: discountCodes.stripeCouponId,
+      stripePromotionCodeId: discountCodes.stripePromotionCodeId,
+    });
+  return ended ?? null;
+}
+
+/** Removes a store's code from its list while orders that used it keep pointing to it, and returns its Stripe IDs. */
+export async function deleteDiscountCode(
+  db: Database,
+  storeId: string,
+  id: string,
+) {
+  const [deleted] = await db
+    .update(discountCodes)
+    .set({ deletedAt: new Date() })
+    .where(liveCode(storeId, id))
+    .returning({
+      stripeAccountId: discountCodes.stripeAccountId,
+      stripeCouponId: discountCodes.stripeCouponId,
+      stripePromotionCodeId: discountCodes.stripePromotionCodeId,
+    });
+  return deleted ?? null;
+}

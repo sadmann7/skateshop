@@ -226,6 +226,8 @@ export async function getStoreOrder(
       shippingAddress: orders.shippingAddress,
       shippingTotal: orders.shippingTotal,
       shippingRateName: orders.shippingRateName,
+      discountCode: orders.discountCode,
+      discountTotal: orders.discountTotal,
       trackingNumber: orders.trackingNumber,
       refundedAmount: orders.refundedAmount,
       paidAt: orders.paidAt,
