@@ -1,15 +1,5 @@
 import type Stripe from "stripe";
 
-type Account = Stripe.V2.Core.Account;
-
-export function canAccountAcceptPayments(account: Account) {
-  return (
-    !account.closed &&
-    account.configuration?.merchant?.capabilities?.card_payments?.status ===
-      "active"
-  );
-}
-
 export function getAccountCreateParams(store: {
   name: string;
   country: string;
@@ -34,9 +24,6 @@ export function getAccountCreateParams(store: {
     include: ["configuration.merchant"],
   };
 }
-
-export const accountIncludes: Stripe.V2.Core.AccountRetrieveParams["include"] =
-  ["configuration.merchant"];
 
 export const accountSessionComponents: Stripe.AccountSessionCreateParams.Components =
   {

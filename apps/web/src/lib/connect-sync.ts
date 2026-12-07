@@ -1,7 +1,10 @@
 import { setCanAcceptPayments } from "@skateshop/db/dashboard";
+import {
+  accountIncludes,
+  canAccountAcceptPayments,
+} from "@skateshop/db/stripe-account";
 
 import { cacheTags } from "@/lib/cache-tags";
-import { accountIncludes, canAccountAcceptPayments } from "@/lib/connect";
 import { getDb } from "@/lib/db";
 import { getStripe } from "@/lib/stripe";
 
