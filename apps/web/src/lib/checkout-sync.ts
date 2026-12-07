@@ -15,6 +15,7 @@ import {
   isGoneStripeError,
 } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
+import { deliverOrderEmails } from "@/lib/order-email-delivery";
 import { getStripe } from "@/lib/stripe";
 
 const sessionExpand = { expand: ["shipping_cost.shipping_rate"] };
@@ -144,16 +145,19 @@ export async function syncChargeRefund(
     amountRefunded: charge.amount_refunded,
     isFullyRefunded: charge.refunded,
   };
-  const result = await syncOrderRefund(await getDb(), stripeAccountId, refund);
-  if (result !== "missing") return result;
+  let result = await syncOrderRefund(await getDb(), stripeAccountId, refund);
+  if (result === "missing") {
+    // The refund can arrive before the order's payment was recorded.
+    const sessions = await stripe.checkout.sessions.list(
+      { payment_intent: paymentIntentId, limit: 1 },
+      stripeAccount,
+    );
+    const [session] = sessions.data;
+    if (!session) return "missing";
+    await syncCheckoutSession(stripeAccountId, session.id);
+    result = await syncOrderRefund(await getDb(), stripeAccountId, refund);
+  }
 
-  // The refund can arrive before the order's payment was recorded.
-  const sessions = await stripe.checkout.sessions.list(
-    { payment_intent: paymentIntentId, limit: 1 },
-    stripeAccount,
-  );
-  const [session] = sessions.data;
-  if (!session) return "missing";
-  await syncCheckoutSession(stripeAccountId, session.id);
-  return syncOrderRefund(await getDb(), stripeAccountId, refund);
+  await deliverOrderEmails({ stripeAccountId, paymentIntentId });
+  return result;
 }

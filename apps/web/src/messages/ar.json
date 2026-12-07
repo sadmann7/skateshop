@@ -72,5 +72,42 @@
     "shippingFrom": "يُضاف الشحن بدءًا من {price} عند الدفع.",
     "shippingFree": "الشحن مجاني.",
     "shippingFreeOption": "الشحن المجاني متاح عند الدفع."
+  },
+  "orderEmails": {
+    "orderNumber": "الطلب {number}",
+    "items": "المنتجات",
+    "quantity": "الكمية {count}",
+    "subtotal": "المجموع الفرعي",
+    "shipping": "الشحن",
+    "total": "الإجمالي",
+    "refunded": "المبلغ المسترد",
+    "shipTo": "الشحن إلى",
+    "tracking": "رقم التتبع",
+    "newOrder": {
+      "subject": "طلب جديد {number} · {total}",
+      "heading": "لديك طلب جديد",
+      "intro": "دفع {buyer} مبلغ {total} مقابل {count, plural, zero {# منتج} one {منتج واحد} two {منتجين} few {# منتجات} many {# منتجًا} other {# منتج}}. اشحنه من لوحة التحكم عندما يكون جاهزًا.",
+      "unknownBuyer": "أحد المشترين",
+      "action": "عرض الطلب",
+      "footer": "تصلك هذه الرسالة لأنك تملك متجر {store} على skateshop."
+    },
+    "confirmation": {
+      "subject": "طلبك {number} من {store}",
+      "heading": "شكرًا لطلبك",
+      "intro": "تمت عملية الدفع ووصل طلبك إلى {store}. سنراسلك مجددًا عند شحنه."
+    },
+    "shipped": {
+      "subject": "طلبك {number} من {store} في الطريق",
+      "heading": "طلبك في الطريق",
+      "intro": "شحن {store} طلبك."
+    },
+    "refund": {
+      "subject": "ردّ {store} مبلغ {amount} من الطلب {number}",
+      "heading": "تم رد {amount}",
+      "intro": "ردّ {store} مبلغ {amount} من طلبك. قد يستغرق ظهوره في كشف حسابك من 5 إلى 10 أيام عمل.",
+      "introFull": "ردّ {store} كامل مبلغ طلبك. قد يستغرق ظهوره في كشف حسابك من 5 إلى 10 أيام عمل."
+    },
+    "visitStore": "زيارة {store}",
+    "buyerFooter": "تصلك هذه الرسالة لأنك طلبت من {store}."
   }
 }

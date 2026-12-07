@@ -1,0 +1,175 @@
+import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
+
+import type { Database } from "./index.ts";
+
+import { getStoreOrder } from "./orders.ts";
+import {
+  type OrderEmailKind,
+  orderEmails,
+  orders,
+  stores,
+  users,
+} from "./schema/index.ts";
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+const claimLeaseMs = 5 * 60 * 1000;
+
+export interface QueuedOrderEmail {
+  kind: OrderEmailKind;
+  key: string;
+  amount?: number;
+}
+
+export async function queueOrderEmails(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+  emails: QueuedOrderEmail[],
+) {
+  if (emails.length === 0) return;
+  await tx
+    .insert(orderEmails)
+    .values(
+      emails.map((email) => ({
+        orderId: order.id,
+        storeId: order.storeId,
+        kind: email.kind,
+        key: email.key,
+        amount: email.amount ?? null,
+      })),
+    )
+    .onConflictDoNothing({ target: [orderEmails.orderId, orderEmails.key] });
+}
+
+export type OrderEmailScope =
+  | { stripeAccountId: string; sessionId: string }
+  | { stripeAccountId: string; paymentIntentId: string }
+  | { storeId: string; orderId: string };
+
+function scopeFilter(scope: OrderEmailScope) {
+  if ("orderId" in scope) {
+    return and(eq(orders.id, scope.orderId), eq(orders.storeId, scope.storeId));
+  }
+  if ("sessionId" in scope) {
+    return and(
+      eq(orders.stripeAccountId, scope.stripeAccountId),
+      eq(orders.stripeCheckoutSessionId, scope.sessionId),
+    );
+  }
+  return and(
+    eq(orders.stripeAccountId, scope.stripeAccountId),
+    eq(orders.stripePaymentIntentId, scope.paymentIntentId),
+  );
+}
+
+/** Lists the IDs of an order's emails that are neither sent nor skipped, oldest first. */
+export async function listUnsentOrderEmails(
+  db: Database,
+  scope: OrderEmailScope,
+) {
+  const rows = await db
+    .select({ id: orderEmails.id })
+    .from(orderEmails)
+    .innerJoin(
+      orders,
+      and(
+        eq(orders.id, orderEmails.orderId),
+        eq(orders.storeId, orderEmails.storeId),
+      ),
+    )
+    .where(
+      and(
+        scopeFilter(scope),
+        isNull(orderEmails.sentAt),
+        isNull(orderEmails.skippedAt),
+      ),
+    )
+    .orderBy(asc(orderEmails.createdAt), asc(orderEmails.key));
+  return rows.map((row) => row.id);
+}
+
+/** Claims an unsent order email for one sender and loads what it needs, or returns null when another sender holds it, it's done, or it has no one to go to, which marks it skipped. */
+export async function claimOrderEmail(
+  db: Database,
+  emailId: string,
+  now = new Date(),
+) {
+  const [email] = await db
+    .update(orderEmails)
+    .set({ claimedAt: now })
+    .where(
+      and(
+        eq(orderEmails.id, emailId),
+        isNull(orderEmails.sentAt),
+        isNull(orderEmails.skippedAt),
+        or(
+          isNull(orderEmails.claimedAt),
+          lt(orderEmails.claimedAt, new Date(now.getTime() - claimLeaseMs)),
+        ),
+      ),
+    )
+    .returning();
+  if (!email) return null;
+
+  const [store] = await db
+    .select({
+      id: stores.id,
+      name: stores.name,
+      slug: stores.slug,
+      logo: stores.logo,
+      accentColor: stores.accentColor,
+      defaultLocale: stores.defaultLocale,
+      ownerEmail: users.email,
+    })
+    .from(stores)
+    .leftJoin(users, and(eq(users.id, stores.ownerId), isNull(users.deletedAt)))
+    .where(eq(stores.id, email.storeId));
+  const order = await getStoreOrder(db, email.storeId, email.orderId);
+
+  const recipient =
+    email.kind === "new_order"
+      ? store?.ownerEmail
+        ? { email: store.ownerEmail, locale: store.defaultLocale }
+        : null
+      : order?.email
+        ? { email: order.email, locale: order.locale }
+        : null;
+
+  if (!store || !order || !recipient) {
+    await db
+      .update(orderEmails)
+      .set({ skippedAt: now })
+      .where(eq(orderEmails.id, email.id));
+    return null;
+  }
+
+  const { ownerEmail: _ownerEmail, ...brand } = store;
+  return {
+    id: email.id,
+    kind: email.kind,
+    amount: email.amount,
+    recipient,
+    store: brand,
+    order,
+  };
+}
+
+export type ClaimedOrderEmail = NonNullable<
+  Awaited<ReturnType<typeof claimOrderEmail>>
+>;
+
+/** Marks a claimed order email sent. */
+export async function markOrderEmailSent(db: Database, emailId: string) {
+  await db
+    .update(orderEmails)
+    .set({ sentAt: sql`now()` })
+    .where(eq(orderEmails.id, emailId));
+}
+
+/** Gives up the claim on an order email that failed to send, so the next delivery tries it again. */
+export async function releaseOrderEmail(db: Database, emailId: string) {
+  await db
+    .update(orderEmails)
+    .set({ claimedAt: null })
+    .where(and(eq(orderEmails.id, emailId), isNull(orderEmails.sentAt)));
+}

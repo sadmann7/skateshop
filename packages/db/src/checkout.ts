@@ -11,6 +11,7 @@ import {
 
 import type { Database } from "./index.ts";
 
+import { queueOrderEmails } from "./order-emails.ts";
 import {
   orderItems,
   orders,
@@ -229,7 +230,7 @@ function orderForAccount(stripeAccountId: string, sessionId: string) {
   );
 }
 
-/** Marks a pending order paid once, and only for the account its checkout session was created on. */
+/** Marks a pending order paid once, and only for the account its checkout session was created on, queueing the owner's and buyer's emails. */
 export async function markOrderPaid(
   db: Database,
   stripeAccountId: string,
@@ -243,26 +244,34 @@ export async function markOrderPaid(
     shippingRateName: string | null;
   },
 ) {
-  const updated = await db
-    .update(orders)
-    .set({
-      status: "paid",
-      email: payment.email,
-      total: payment.total,
-      stripePaymentIntentId: payment.stripePaymentIntentId,
-      shippingAddress: payment.shippingAddress,
-      shippingTotal: payment.shippingTotal,
-      shippingRateName: payment.shippingRateName,
-      paidAt: new Date(),
-    })
-    .where(
-      and(
-        orderForAccount(stripeAccountId, payment.sessionId),
-        eq(orders.status, "pending"),
-      ),
-    )
-    .returning({ id: orders.id });
-  return updated.length > 0;
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .update(orders)
+      .set({
+        status: "paid",
+        email: payment.email,
+        total: payment.total,
+        stripePaymentIntentId: payment.stripePaymentIntentId,
+        shippingAddress: payment.shippingAddress,
+        shippingTotal: payment.shippingTotal,
+        shippingRateName: payment.shippingRateName,
+        paidAt: new Date(),
+      })
+      .where(
+        and(
+          orderForAccount(stripeAccountId, payment.sessionId),
+          eq(orders.status, "pending"),
+        ),
+      )
+      .returning({ id: orders.id, storeId: orders.storeId });
+    if (!order) return false;
+
+    await queueOrderEmails(tx, order, [
+      { kind: "new_order", key: "new_order" },
+      { kind: "order_confirmation", key: "order_confirmation" },
+    ]);
+    return true;
+  });
 }
 
 async function restockOrder(
@@ -326,34 +335,47 @@ export async function listPendingCheckouts(db: Database, storeId: string) {
     .where(and(eq(orders.storeId, storeId), eq(orders.status, "pending")));
 }
 
-/** Marks a store's paid order shipped, or updates the tracking number of one already shipped. */
+/** Marks a store's paid order shipped, queueing the buyer's email the first time, or updates the tracking number of one already shipped. */
 export async function markOrderShipped(
   db: Database,
   storeId: string,
   orderId: string,
   trackingNumber: string | null,
 ) {
-  const updated = await db
-    .update(orders)
-    .set({
-      status: "fulfilled",
-      trackingNumber,
-      shippedAt: sql`coalesce(${orders.shippedAt}, now())`,
-    })
-    .where(
-      and(
-        eq(orders.id, orderId),
-        eq(orders.storeId, storeId),
-        inArray(orders.status, ["paid", "fulfilled"]),
-      ),
-    )
-    .returning({ id: orders.id });
-  return updated.length > 0;
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .select({ shippedAt: orders.shippedAt })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.storeId, storeId),
+          inArray(orders.status, ["paid", "fulfilled"]),
+        ),
+      )
+      .for("update");
+    if (!order) return false;
+
+    await tx
+      .update(orders)
+      .set({
+        status: "fulfilled",
+        trackingNumber,
+        shippedAt: order.shippedAt ?? sql`now()`,
+      })
+      .where(eq(orders.id, orderId));
+    if (!order.shippedAt) {
+      await queueOrderEmails(tx, { id: orderId, storeId }, [
+        { kind: "order_shipped", key: "order_shipped" },
+      ]);
+    }
+    return true;
+  });
 }
 
 export type RefundSyncResult = "missing" | "ignored" | "partial" | "refunded";
 
-/** Records what Stripe has refunded on an order's charge, and on a full refund marks it refunded once and puts back the stock it hasn't shipped. */
+/** Records what Stripe has refunded on an order's charge, queueing the buyer's email when the refunded amount grows, and on a full refund marks it refunded once and puts back the stock it hasn't shipped. */
 export async function syncOrderRefund(
   db: Database,
   stripeAccountId: string,
@@ -371,6 +393,7 @@ export async function syncOrderRefund(
         storeId: orders.storeId,
         status: orders.status,
         total: orders.total,
+        refundedAmount: orders.refundedAmount,
       })
       .from(orders)
       .where(
@@ -393,6 +416,16 @@ export async function syncOrderRefund(
             Math.round((order.total * charge.amountRefunded) / charge.amount),
           )
         : 0;
+
+    if (refundedAmount > order.refundedAmount) {
+      await queueOrderEmails(tx, order, [
+        {
+          kind: "order_refunded",
+          key: `order_refunded:${refundedAmount}`,
+          amount: refundedAmount - order.refundedAmount,
+        },
+      ]);
+    }
 
     if (!charge.isFullyRefunded) {
       await tx

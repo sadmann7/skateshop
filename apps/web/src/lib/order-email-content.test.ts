@@ -1,0 +1,196 @@
+import type { ClaimedOrderEmail } from "@skateshop/db/order-emails";
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, test } from "node:test";
+
+import { formatEmailFrom } from "./email.ts";
+import {
+  type EmailMessages,
+  getOrderEmailContent,
+} from "./order-email-content.ts";
+
+function readMessages(locale: string): EmailMessages["en"] {
+  return JSON.parse(
+    readFileSync(
+      new URL(`../messages/${locale}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
+}
+
+const messages = {
+  en: readMessages("en"),
+  es: readMessages("es"),
+  de: readMessages("de"),
+  ar: readMessages("ar"),
+} satisfies EmailMessages;
+
+const options = {
+  messages,
+  siteUrl: new URL("https://skateshop.dev"),
+  rootDomain: "skateshop.dev",
+};
+
+function claimed(
+  overrides: Partial<Omit<ClaimedOrderEmail, "order" | "store">> & {
+    order?: Partial<ClaimedOrderEmail["order"]>;
+    store?: Partial<ClaimedOrderEmail["store"]>;
+  } = {},
+) {
+  const { order, store, ...email } = overrides;
+  return {
+    id: "email_1",
+    kind: "order_confirmation",
+    amount: null,
+    recipient: { email: "buyer@example.com", locale: "en" },
+    ...email,
+    store: {
+      id: "store_1",
+      name: "Rayo",
+      slug: "rayo",
+      logo: null,
+      accentColor: "#1D4ED8",
+      defaultLocale: "ar",
+      ...store,
+    },
+    order: {
+      id: "0c912054-7edc-46d0-b1fe-65e54c0f498a",
+      email: "buyer@example.com",
+      locale: "en",
+      currency: "aed",
+      subtotal: 45000,
+      total: 47500,
+      shippingTotal: 2500,
+      shippingRateName: "Standard",
+      shippingAddress: {
+        name: "Layla Haddad",
+        line1: "12 Marina Walk",
+        city: "Dubai",
+        postalCode: "00000",
+        country: "ae",
+      },
+      trackingNumber: null,
+      refundedAmount: 0,
+      items: [
+        {
+          id: "item_1",
+          productName: "Rayo Deck",
+          variantName: "8.25",
+          sku: null,
+          unitPrice: 22500,
+          quantity: 2,
+          image: null,
+        },
+      ],
+      ...order,
+    },
+  } as ClaimedOrderEmail;
+}
+
+describe("getOrderEmailContent", () => {
+  test("writes the buyer's confirmation in the language they checked out in", () => {
+    const english = getOrderEmailContent(claimed(), options);
+    assert.equal(english.locale, "en");
+    assert.equal(english.direction, "ltr");
+    assert.equal(english.subject, "Your Rayo order #0C912054");
+    assert.equal(english.action.href, "https://rayo.skateshop.dev/en");
+
+    const arabic = getOrderEmailContent(
+      claimed({ recipient: { email: "buyer@example.com", locale: "ar" } }),
+      options,
+    );
+    assert.equal(arabic.locale, "ar");
+    assert.equal(arabic.direction, "rtl");
+    assert.equal(arabic.subject, "طلبك #0C912054 من Rayo");
+    assert.equal(arabic.action.href, "https://rayo.skateshop.dev/");
+    assert.match(arabic.totals.at(-1)?.value ?? "", /475\.00/);
+  });
+
+  test("falls back to English for a language without messages", () => {
+    const content = getOrderEmailContent(
+      claimed({ recipient: { email: "buyer@example.com", locale: "fr" } }),
+      options,
+    );
+    assert.equal(content.locale, "en");
+  });
+
+  test("links the owner to the order in the dashboard", () => {
+    const content = getOrderEmailContent(
+      claimed({
+        kind: "new_order",
+        recipient: { email: "owner@example.com", locale: "ar" },
+      }),
+      options,
+    );
+    assert.equal(content.direction, "rtl");
+    assert.equal(
+      content.action.href,
+      "https://skateshop.dev/dashboard/rayo/orders/0c912054-7edc-46d0-b1fe-65e54c0f498a",
+    );
+    assert.match(content.intro, /buyer@example\.com/);
+    assert.match(content.intro, /منتجين/);
+  });
+
+  test("uses the store's accent only when text on it stays readable", () => {
+    const blue = getOrderEmailContent(claimed(), options);
+    assert.deepEqual(
+      [blue.brand.accent, blue.brand.accentForeground],
+      ["#1D4ED8", "#FFFFFF"],
+    );
+
+    const pale = getOrderEmailContent(
+      claimed({ store: { accentColor: "#787878" } }),
+      options,
+    );
+    assert.equal(pale.brand.accent, "#0A0A0A");
+  });
+
+  test("shows the tracking number once shipped", () => {
+    const content = getOrderEmailContent(
+      claimed({ kind: "order_shipped", order: { trackingNumber: "1Z999" } }),
+      options,
+    );
+    assert.deepEqual(content.tracking, {
+      label: "Tracking number",
+      value: "1Z999",
+    });
+  });
+
+  test("tells the buyer how much was refunded", () => {
+    const partial = getOrderEmailContent(
+      claimed({
+        kind: "order_refunded",
+        amount: 5000,
+        order: { refundedAmount: 5000 },
+      }),
+      options,
+    );
+    assert.match(partial.heading, /^AED\s50\.00 refunded$/);
+    assert.match(partial.intro, /refunded AED\s50\.00 on your order/);
+    assert.equal(partial.shipTo, null);
+
+    const full = getOrderEmailContent(
+      claimed({
+        kind: "order_refunded",
+        amount: 47500,
+        order: { refundedAmount: 47500 },
+      }),
+      options,
+    );
+    assert.match(full.intro, /in full/);
+  });
+});
+
+describe("formatEmailFrom", () => {
+  test("names the sender after the store without breaking the header", () => {
+    assert.equal(
+      formatEmailFrom('Rayo "Skate" <Co>', "orders@skateshop.dev"),
+      '"Rayo Skate Co" <orders@skateshop.dev>',
+    );
+    assert.equal(
+      formatEmailFrom("  ", "orders@skateshop.dev"),
+      "orders@skateshop.dev",
+    );
+  });
+});

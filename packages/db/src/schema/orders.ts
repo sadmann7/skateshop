@@ -106,5 +106,42 @@ export const orderItems = skateshop.table(
   ],
 );
 
+export const orderEmailKind = skateshop.enum("order_email_kind", [
+  "new_order",
+  "order_confirmation",
+  "order_shipped",
+  "order_refunded",
+]);
+
+export const orderEmails = skateshop.table(
+  "order_emails",
+  {
+    id: id(),
+    orderId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    kind: orderEmailKind().notNull(),
+    key: text().notNull(),
+    amount: integer(),
+    claimedAt: timestamp({ withTimezone: true }),
+    sentAt: timestamp({ withTimezone: true }),
+    skippedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    unique().on(table.orderId, table.key),
+    foreignKey({
+      name: "order_emails_order_fk",
+      columns: [table.orderId, table.storeId],
+      foreignColumns: [orders.id, orders.storeId],
+    }).onDelete("cascade"),
+    check(
+      "order_emails_amount_non_negative",
+      sql`${table.amount} is null or ${table.amount} >= 0`,
+    ),
+  ],
+);
+
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
+export type OrderEmail = typeof orderEmails.$inferSelect;
+export type OrderEmailKind = OrderEmail["kind"];

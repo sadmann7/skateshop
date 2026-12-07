@@ -1,0 +1,209 @@
+import type { ClaimedOrderEmail } from "@skateshop/db/order-emails";
+
+import { createTranslator } from "use-intl/core";
+
+import type en from "../messages/en.json";
+
+import { formatPrice } from "./format.ts";
+import { getDirection, isLocale, type Locale } from "./locales.ts";
+import { formatOrderNumber } from "./orders.ts";
+import {
+  getStoreBrandInitial,
+  resolveAccentContrast,
+} from "./store-branding.ts";
+import { getStoreUrl } from "./tenancy.ts";
+
+export type EmailMessages = Record<Locale, typeof en>;
+
+const fallbackAccent = { background: "#0A0A0A", foreground: "#FFFFFF" };
+
+export interface OrderEmailContent {
+  locale: Locale;
+  direction: "ltr" | "rtl";
+  subject: string;
+  preview: string;
+  brand: {
+    name: string;
+    initial: string;
+    logoUrl: string | null;
+    accent: string;
+    accentForeground: string;
+  };
+  heading: string;
+  intro: string;
+  orderLabel: string;
+  tracking: { label: string; value: string } | null;
+  itemsLabel: string;
+  items: {
+    name: string;
+    variant: string | null;
+    quantity: string;
+    price: string;
+    imageUrl: string | null;
+  }[];
+  totals: { label: string; value: string; isStrong?: boolean }[];
+  shipTo: { label: string; lines: string[] } | null;
+  action: { label: string; href: string };
+  footer: string;
+}
+
+function getAccent(accentColor: string | null) {
+  const contrast = accentColor ? resolveAccentContrast(accentColor) : null;
+  if (!contrast?.isAccessible) return fallbackAccent;
+  return { background: contrast.hex, foreground: contrast.foreground };
+}
+
+function getAddressLines(
+  address: ClaimedOrderEmail["order"]["shippingAddress"],
+  locale: Locale,
+) {
+  if (!address) return null;
+  let country = address.country;
+  try {
+    country =
+      new Intl.DisplayNames([locale], { type: "region" }).of(
+        address.country.toUpperCase(),
+      ) ?? address.country;
+  } catch {}
+  return [
+    address.name,
+    address.line1,
+    address.line2,
+    [address.postalCode, address.city, address.state].filter(Boolean).join(" "),
+    country,
+  ].filter((line): line is string => Boolean(line));
+}
+
+export function getOrderEmailLocale(locale: string, fallback: Locale = "en") {
+  return isLocale(locale) ? locale : fallback;
+}
+
+export function getOrderEmailContent(
+  email: ClaimedOrderEmail,
+  options: {
+    messages: EmailMessages;
+    siteUrl: URL;
+    rootDomain: string;
+  },
+): OrderEmailContent {
+  const { order, store } = email;
+  const locale = getOrderEmailLocale(email.recipient.locale);
+  const t = createTranslator({
+    locale,
+    messages: options.messages[locale],
+    namespace: "orderEmails",
+  });
+  const price = (amount: number) => formatPrice(amount, order.currency, locale);
+  const number = formatOrderNumber(order.id);
+  const total = price(order.total);
+  const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const accent = getAccent(store.accentColor);
+  const isOwner = email.kind === "new_order";
+
+  const storeHref = new URL(
+    locale === store.defaultLocale ? "/" : `/${locale}`,
+    getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
+  ).toString();
+  const orderHref = new URL(
+    `/dashboard/${store.slug}/orders/${order.id}`,
+    options.siteUrl,
+  ).toString();
+
+  const totals: OrderEmailContent["totals"] = [];
+  if (order.shippingTotal > 0) {
+    totals.push({ label: t("subtotal"), value: price(order.subtotal) });
+    totals.push({
+      label: order.shippingRateName
+        ? `${t("shipping")} · ${order.shippingRateName}`
+        : t("shipping"),
+      value: price(order.shippingTotal),
+    });
+  }
+  totals.push({ label: t("total"), value: total, isStrong: true });
+  if (email.kind === "order_refunded" && order.refundedAmount > 0) {
+    totals.push({
+      label: t("refunded"),
+      value: `−${price(order.refundedAmount)}`,
+    });
+  }
+
+  const refundAmount = price(email.amount ?? order.refundedAmount);
+  const copy = {
+    new_order: {
+      subject: t("newOrder.subject", { number, total }),
+      heading: t("newOrder.heading"),
+      intro: t("newOrder.intro", {
+        buyer: order.email ?? t("newOrder.unknownBuyer"),
+        total,
+        count: itemCount,
+      }),
+    },
+    order_confirmation: {
+      subject: t("confirmation.subject", { store: store.name, number }),
+      heading: t("confirmation.heading"),
+      intro: t("confirmation.intro", { store: store.name }),
+    },
+    order_shipped: {
+      subject: t("shipped.subject", { store: store.name, number }),
+      heading: t("shipped.heading"),
+      intro: t("shipped.intro", { store: store.name }),
+    },
+    order_refunded: {
+      subject: t("refund.subject", {
+        store: store.name,
+        amount: refundAmount,
+        number,
+      }),
+      heading: t("refund.heading", { amount: refundAmount }),
+      intro:
+        (email.amount ?? 0) >= order.total
+          ? t("refund.introFull", { store: store.name })
+          : t("refund.intro", { store: store.name, amount: refundAmount }),
+    },
+  }[email.kind];
+
+  const addressLines = getAddressLines(order.shippingAddress, locale);
+
+  return {
+    locale,
+    direction: getDirection(locale),
+    subject: copy.subject,
+    preview: copy.intro,
+    brand: {
+      name: store.name,
+      initial: getStoreBrandInitial(store),
+      logoUrl: store.logo?.startsWith("https://") ? store.logo : null,
+      accent: accent.background,
+      accentForeground: accent.foreground,
+    },
+    heading: copy.heading,
+    intro: copy.intro,
+    orderLabel: t("orderNumber", { number }),
+    tracking:
+      email.kind === "order_shipped" && order.trackingNumber
+        ? { label: t("tracking"), value: order.trackingNumber }
+        : null,
+    itemsLabel: t("items"),
+    items: order.items.map((item) => ({
+      name: item.productName,
+      variant:
+        item.variantName && item.variantName !== "Default"
+          ? item.variantName
+          : null,
+      quantity: t("quantity", { count: item.quantity }),
+      price: price(item.unitPrice * item.quantity),
+      imageUrl: item.image?.url.startsWith("https://") ? item.image.url : null,
+    })),
+    totals,
+    shipTo:
+      addressLines && email.kind !== "order_refunded"
+        ? { label: t("shipTo"), lines: addressLines }
+        : null,
+    action: isOwner
+      ? { label: t("newOrder.action"), href: orderHref }
+      : { label: t("visitStore", { store: store.name }), href: storeHref },
+    footer: isOwner
+      ? t("newOrder.footer", { store: store.name })
+      : t("buyerFooter", { store: store.name }),
+  };
+}
