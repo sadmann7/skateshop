@@ -74,19 +74,11 @@ function stripeIds(stripeAccountId: string) {
   };
 }
 
-async function promotionCodeOf(id: string) {
-  const [row] = await db
-    .select({ id: discountCodes.stripePromotionCodeId })
-    .from(discountCodes)
-    .where(eq(discountCodes.id, id));
-  assert.ok(row);
-  return row.id;
-}
-
 async function add(storeId: string, overrides: Partial<DiscountTerms> = {}) {
   const id = await addDiscountCode(
     db,
     storeId,
+    randomUUID(),
     terms(overrides),
     stripeIds(storeId === kickflip ? "acct_kickflip" : "acct_rayo"),
   );
@@ -97,7 +89,7 @@ async function add(storeId: string, overrides: Partial<DiscountTerms> = {}) {
 async function payOrderWithCode(
   storeId: string,
   code: string | null,
-  options: { isPaid?: boolean; promotionCodeId?: string } = {},
+  options: { isPaid?: boolean; discountCodeId?: string } = {},
 ) {
   const [variant] = await db
     .select({ id: variants.id })
@@ -142,7 +134,7 @@ async function payOrderWithCode(
       discount: code
         ? {
             code,
-            promotionCodeId: options.promotionCodeId ?? "promo_elsewhere",
+            discountCodeId: options.discountCodeId ?? null,
             amount: 1200,
           }
         : null,
@@ -189,12 +181,11 @@ describe("discount codes", () => {
 
   test("credits the code the buyer redeemed, even after its text is reused", async () => {
     const original = await add(kickflip);
-    const redeemed = await promotionCodeOf(original);
     await deleteDiscountCode(db, kickflip, original);
     const replacement = await add(kickflip);
 
     const orderId = await payOrderWithCode(kickflip, "SPRING20", {
-      promotionCodeId: redeemed,
+      discountCodeId: original,
     });
     const [row] = await db
       .select({ discountCodeId: orders.discountCodeId })
@@ -202,6 +193,21 @@ describe("discount codes", () => {
       .where(eq(orders.id, orderId));
     assert.equal(row?.discountCodeId, original);
     assert.equal((await getDiscountCode(db, kickflip, replacement))?.uses, 0);
+  });
+
+  test("credits a code renamed after the buyer applied it", async () => {
+    const id = await add(kickflip);
+    assert.ok(
+      await replaceDiscountCode(
+        db,
+        kickflip,
+        id,
+        terms({ code: "SPRING25", percentOff: 25 }),
+        stripeIds("acct_kickflip"),
+      ),
+    );
+    await payOrderWithCode(kickflip, "SPRING20", { discountCodeId: id });
+    assert.equal((await getDiscountCode(db, kickflip, id))?.uses, 1);
   });
 
   test("won't credit a code that ended to a same-named code from elsewhere", async () => {
@@ -218,7 +224,13 @@ describe("discount codes", () => {
   test("refuses a second live code with the same text in a store", async () => {
     await add(kickflip);
     assert.equal(
-      await addDiscountCode(db, kickflip, terms(), stripeIds("acct_kickflip")),
+      await addDiscountCode(
+        db,
+        kickflip,
+        randomUUID(),
+        terms(),
+        stripeIds("acct_kickflip"),
+      ),
       null,
     );
     assert.equal(await isDiscountCodeTaken(db, kickflip, "SPRING20"), true);
@@ -356,7 +368,7 @@ describe("discount codes across stores", () => {
   test("won't point an order at another store's code", async () => {
     const kickflipCode = await add(kickflip, { code: "ONLYKICKFLIP" });
     const rayoOrder = await payOrderWithCode(rayo, "ONLYKICKFLIP", {
-      promotionCodeId: await promotionCodeOf(kickflipCode),
+      discountCodeId: kickflipCode,
     });
 
     const [row] = await db

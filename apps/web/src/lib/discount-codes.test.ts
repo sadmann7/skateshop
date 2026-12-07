@@ -134,12 +134,12 @@ describe("Stripe coupon and promotion code", () => {
         maxRedemptions: "100",
         endsOn: "2026-12-31",
       }),
-      "coupon_1",
-      0,
+      { id: "discount_1", couponId: "coupon_1", uses: 0 },
     );
     assert.deepEqual(params, {
       promotion: { type: "coupon", coupon: "coupon_1" },
       code: "SPRING20",
+      metadata: { discountCodeId: "discount_1" },
       max_redemptions: 100,
       expires_at: Date.UTC(2027, 0, 1) / 1000,
       restrictions: { minimum_amount: 5000, minimum_amount_currency: "usd" },
@@ -147,16 +147,28 @@ describe("Stripe coupon and promotion code", () => {
   });
 
   test("leaves out the limits a code doesn't have", () => {
-    assert.deepEqual(getPromotionCodeParams(terms(), "coupon_1", 0), {
-      promotion: { type: "coupon", coupon: "coupon_1" },
-      code: "SPRING20",
-    });
+    assert.deepEqual(
+      getPromotionCodeParams(terms(), {
+        id: "discount_1",
+        couponId: "coupon_1",
+        uses: 0,
+      }),
+      {
+        promotion: { type: "coupon", coupon: "coupon_1" },
+        code: "SPRING20",
+        metadata: { discountCodeId: "discount_1" },
+      },
+    );
   });
 
   test("counts earlier uses against the limit when a code is edited", () => {
     const edited = terms({ maxRedemptions: "10" });
     assert.equal(
-      getPromotionCodeParams(edited, "coupon_2", 7).max_redemptions,
+      getPromotionCodeParams(edited, {
+        id: "discount_1",
+        couponId: "coupon_2",
+        uses: 7,
+      }).max_redemptions,
       3,
     );
     assert.equal(getUsedLimitError(10, 7), null);

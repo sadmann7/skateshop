@@ -127,12 +127,13 @@ export async function isDiscountCodeTaken(
 export async function addDiscountCode(
   db: Database,
   storeId: string,
+  id: string,
   terms: DiscountTerms,
   stripe: StripeDiscount,
 ) {
   const [added] = await db
     .insert(discountCodes)
-    .values({ storeId, ...terms, ...stripe })
+    .values({ id, storeId, ...terms, ...stripe })
     .onConflictDoNothing()
     .returning({ id: discountCodes.id });
   return added?.id ?? null;

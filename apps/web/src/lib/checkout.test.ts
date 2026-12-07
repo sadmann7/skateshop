@@ -103,6 +103,28 @@ describe("getCheckoutSessionParams", () => {
 });
 
 describe("getSessionDiscount", () => {
+  test("ignores a code id that isn't one", () => {
+    assert.equal(
+      getSessionDiscount({
+        discounts: [
+          {
+            coupon: "coupon_1",
+            promotion_code: {
+              code: "MADEINSTRIPE",
+              metadata: { discountCodeId: "1; drop table" },
+            } as unknown as Stripe.PromotionCode,
+          },
+        ],
+        total_details: {
+          amount_discount: 100,
+          amount_shipping: 0,
+          amount_tax: 0,
+        },
+      })?.discountCodeId,
+      null,
+    );
+  });
+
   test("reads the code and amount the buyer saved, or none", () => {
     const totals = { amount_discount: 0, amount_shipping: 0, amount_tax: 0 };
     assert.equal(
@@ -117,19 +139,26 @@ describe("getSessionDiscount", () => {
             promotion_code: {
               id: "promo_1",
               code: "SPRING20",
-            } as Stripe.PromotionCode,
+              metadata: {
+                discountCodeId: "7f1c1b9e-3c3a-4b6e-9a5e-2d4f0c8b1a11",
+              },
+            } as unknown as Stripe.PromotionCode,
           },
         ],
         total_details: { ...totals, amount_discount: 9000 },
       }),
-      { code: "SPRING20", promotionCodeId: "promo_1", amount: 9000 },
+      {
+        code: "SPRING20",
+        discountCodeId: "7f1c1b9e-3c3a-4b6e-9a5e-2d4f0c8b1a11",
+        amount: 9000,
+      },
     );
     assert.deepEqual(
       getSessionDiscount({
         discounts: [{ coupon: "coupon_1", promotion_code: "promo_1" }],
         total_details: { ...totals, amount_discount: 500 },
       }),
-      { code: null, promotionCodeId: "promo_1", amount: 500 },
+      { code: null, discountCodeId: null, amount: 500 },
     );
   });
 });

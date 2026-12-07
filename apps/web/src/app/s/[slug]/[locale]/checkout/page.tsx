@@ -165,9 +165,9 @@ async function CheckoutSummary({
                     </bdi>
                   ) : null}
                 </span>
-                <span className="tabular-nums">
+                <bdi dir="ltr" className="tabular-nums">
                   −{price(order.discountTotal)}
-                </span>
+                </bdi>
               </div>
             ) : null}
             {order.shippingTotal > 0 || order.shippingRateName ? (

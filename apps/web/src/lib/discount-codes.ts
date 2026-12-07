@@ -140,12 +140,13 @@ export function getCouponParams(
 /** Builds the promotion code for a coupon, counting uses the code had before an edit against its limit. */
 export function getPromotionCodeParams(
   terms: DiscountTerms,
-  couponId: string,
-  uses: number,
+  discount: { id: string; couponId: string; uses: number },
 ): Stripe.PromotionCodeCreateParams {
+  const { uses } = discount;
   return {
-    promotion: { type: "coupon", coupon: couponId },
+    promotion: { type: "coupon", coupon: discount.couponId },
     code: terms.code,
+    metadata: { discountCodeId: discount.id },
     ...(terms.maxRedemptions !== null
       ? { max_redemptions: terms.maxRedemptions - uses }
       : {}),

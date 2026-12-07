@@ -110,6 +110,17 @@ export function getShippingCost(
   };
 }
 
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function getDiscountCodeId(
+  promotionCode: string | Stripe.PromotionCode | null | undefined,
+) {
+  if (!promotionCode || typeof promotionCode === "string") return null;
+  const id = promotionCode.metadata?.discountCodeId;
+  return id && uuidPattern.test(id) ? id : null;
+}
+
 export function getSessionDiscount(
   session: Pick<Stripe.Checkout.Session, "discounts" | "total_details">,
 ) {
@@ -123,10 +134,7 @@ export function getSessionDiscount(
       promotionCode && typeof promotionCode !== "string"
         ? promotionCode.code
         : null,
-    promotionCodeId:
-      typeof promotionCode === "string"
-        ? promotionCode
-        : (promotionCode?.id ?? null),
+    discountCodeId: getDiscountCodeId(promotionCode),
     amount,
   };
 }

@@ -13,6 +13,7 @@ import {
   type StripeDiscount,
 } from "@skateshop/db/discounts";
 import { revalidatePath } from "next/cache";
+import { randomUUID } from "node:crypto";
 import { Stripe } from "stripe";
 import * as z from "zod";
 
@@ -83,7 +84,7 @@ function getStripeFormError(error: unknown): DiscountFormState {
 async function createStripeDiscount(
   stripeAccountId: string,
   terms: DiscountTerms,
-  uses: number,
+  discount: { id: string; uses: number },
 ): Promise<StripeDiscount> {
   const stripe = getStripe();
   const stripeAccount = { stripeAccount: stripeAccountId };
@@ -93,7 +94,7 @@ async function createStripeDiscount(
   );
   try {
     const promotionCode = await stripe.promotionCodes.create(
-      getPromotionCodeParams(terms, coupon.id, uses),
+      getPromotionCodeParams(terms, { ...discount, couponId: coupon.id }),
       stripeAccount,
     );
     return {
@@ -167,20 +168,20 @@ export async function createDiscountAction(
     return takenError(terms.code);
   }
 
+  const discountId = randomUUID();
   let stripeDiscount: StripeDiscount;
   try {
-    stripeDiscount = await createStripeDiscount(
-      store.stripeAccountId,
-      terms,
-      0,
-    );
+    stripeDiscount = await createStripeDiscount(store.stripeAccountId, terms, {
+      id: discountId,
+      uses: 0,
+    });
   } catch (error) {
     return getStripeFormError(error);
   }
 
   let id: string | null;
   try {
-    id = await addDiscountCode(db, store.id, terms, stripeDiscount);
+    id = await addDiscountCode(db, store.id, discountId, terms, stripeDiscount);
   } catch (error) {
     await removeStripeDiscount(stripeDiscount);
     throw error;
@@ -228,11 +229,10 @@ export async function updateDiscountAction(
 
   let stripeDiscount: StripeDiscount;
   try {
-    stripeDiscount = await createStripeDiscount(
-      store.stripeAccountId,
-      terms,
-      current.uses,
-    );
+    stripeDiscount = await createStripeDiscount(store.stripeAccountId, terms, {
+      id: discountId,
+      uses: current.uses,
+    });
   } catch (error) {
     await setPromotionCodeActive(current, true);
     return getStripeFormError(error);
