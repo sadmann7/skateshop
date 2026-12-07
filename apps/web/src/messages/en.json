@@ -1,6 +1,7 @@
 {
   "store": {
     "language": "Language",
+    "skipToContent": "Skip to content",
     "catalogTitle": "Everything in the shop",
     "productCountOne": "{count} product",
     "productCountMany": "{count} products",

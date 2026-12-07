@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SignIn } from "@clerk/nextjs";
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -21,7 +22,10 @@ export default function SignInPage() {
           skateshop
         </Link>
       </header>
-      <main className="flex flex-1 items-start justify-center px-4 pt-8 pb-16 sm:items-center sm:p-6 sm:pb-16">
+      <main
+        id={MAIN_CONTENT_ID}
+        className="flex flex-1 items-start justify-center px-4 pt-8 pb-16 sm:items-center sm:p-6 sm:pb-16"
+      >
         <Suspense>
           <SignIn
             withSignUp
