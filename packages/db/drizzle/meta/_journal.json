@@ -106,6 +106,13 @@
       "when": 1796667966737,
       "tag": "0014_variant_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796682228661,
+      "tag": "0015_store_domains",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 
+import { storeDomains } from "./domains.ts";
 import { orderItems, orders } from "./orders.ts";
 import {
   productImages,
@@ -19,6 +20,14 @@ export const storesRelations = relations(stores, ({ one, many }) => ({
   owner: one(users, { fields: [stores.ownerId], references: [users.id] }),
   products: many(products),
   orders: many(orders),
+  domains: many(storeDomains),
+}));
+
+export const storeDomainsRelations = relations(storeDomains, ({ one }) => ({
+  store: one(stores, {
+    fields: [storeDomains.storeId],
+    references: [stores.id],
+  }),
 }));
 
 export const productsRelations = relations(products, ({ one, many }) => ({
