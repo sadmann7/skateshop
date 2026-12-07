@@ -122,6 +122,7 @@ export const orderEmails = skateshop.table(
     kind: orderEmailKind().notNull(),
     key: text().notNull(),
     amount: integer(),
+    refundedTotal: integer(),
     claimedAt: timestamp({ withTimezone: true }),
     sentAt: timestamp({ withTimezone: true }),
     skippedAt: timestamp({ withTimezone: true }),
@@ -138,7 +139,7 @@ export const orderEmails = skateshop.table(
     }).onDelete("cascade"),
     check(
       "order_emails_amount_non_negative",
-      sql`${table.amount} is null or ${table.amount} >= 0`,
+      sql`coalesce(${table.amount}, 0) >= 0 and coalesce(${table.refundedTotal}, 0) >= 0`,
     ),
   ],
 );

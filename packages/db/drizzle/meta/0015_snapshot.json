@@ -1,5 +1,5 @@
 {
-  "id": "d41222df-8b4b-40a5-a2d6-b8ceaac21929",
+  "id": "39944b94-9cef-4a44-8935-5302c2524593",
   "prevId": "988b3186-162e-4757-b089-5be6b0b27385",
   "version": "7",
   "dialect": "postgresql",
@@ -42,6 +42,12 @@
         },
         "amount": {
           "name": "amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refunded_total": {
+          "name": "refunded_total",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -116,7 +122,7 @@
       "checkConstraints": {
         "order_emails_amount_non_negative": {
           "name": "order_emails_amount_non_negative",
-          "value": "\"skateshop\".\"order_emails\".\"amount\" is null or \"skateshop\".\"order_emails\".\"amount\" >= 0"
+          "value": "coalesce(\"skateshop\".\"order_emails\".\"amount\", 0) >= 0 and coalesce(\"skateshop\".\"order_emails\".\"refunded_total\", 0) >= 0"
         }
       },
       "isRLSEnabled": false

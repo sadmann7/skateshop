@@ -15,9 +15,9 @@ import { getDb } from "@/lib/db";
 import {
   type EmailSender,
   formatEmailFrom,
+  getEmailErrorKind,
   getEmailFromAddress,
   getEmailSender,
-  isRetryableEmailError,
 } from "@/lib/email";
 import { messages } from "@/lib/i18n";
 import { getOrderEmailContent } from "@/lib/order-email-content";
@@ -45,7 +45,12 @@ async function buildMessage(email: ClaimedOrderEmail) {
 
 async function sendOrderEmails(ids: string[], sender: EmailSender) {
   const db = await getDb();
-  const result = { sent: 0, failed: 0, retryable: [] as unknown[] };
+  const result = {
+    sent: 0,
+    failed: 0,
+    transient: [] as unknown[],
+    waiting: new Set<string>(),
+  };
 
   for (const id of ids) {
     const email = await claimOrderEmail(db, id);
@@ -56,13 +61,22 @@ async function sendOrderEmails(ids: string[], sender: EmailSender) {
       message = await buildMessage(email);
       await sender.send(message);
     } catch (error) {
-      if (message && isRetryableEmailError(error)) {
-        await releaseOrderEmail(db, email.id);
-        result.retryable.push(error);
-      } else {
+      const kind = getEmailErrorKind(error, message ? "transient" : "message");
+      if (kind === "message") {
         console.error(`Order email ${email.id} can't be sent`, error);
         await markOrderEmailFailed(db, email.id, String(error));
         result.failed += 1;
+      } else {
+        await releaseOrderEmail(db, email.id);
+        if (kind === "transient") {
+          result.transient.push(error);
+        } else {
+          console.error(
+            `Order email ${email.id} waits for the email settings`,
+            error,
+          );
+          result.waiting.add(email.id);
+        }
       }
       continue;
     }
@@ -72,37 +86,57 @@ async function sendOrderEmails(ids: string[], sender: EmailSender) {
   return result;
 }
 
-/** Sends an order's queued emails, each at most once, and throws when any is left open, so a webhook fails and Stripe retries it. */
+/** Sends an order's queued emails, each at most once, and throws while any is left to retry soon, so a webhook fails and Stripe retries it. */
 export async function deliverOrderEmails(
   scope: OrderEmailScope,
   sender: EmailSender = getEmailSender(),
 ) {
   const db = await getDb();
-  const { retryable } = await sendOrderEmails(
+  const { transient, waiting } = await sendOrderEmails(
     await listUnsentOrderEmails(db, scope),
     sender,
   );
-  const open = await listUnsentOrderEmails(db, scope);
+  const open = (await listUnsentOrderEmails(db, scope)).filter(
+    (id) => !waiting.has(id),
+  );
   if (open.length > 0) {
     throw new AggregateError(
-      retryable,
+      transient,
       `${open.length} order emails are still waiting to be sent`,
     );
   }
 }
 
-/** Sends emails of any store that stayed open past the webhook retries, such as a shipped email whose first send failed. */
+/** Sends emails of any store that stayed open past the webhook retries, such as a shipped email whose first send failed, until the run's time budget is spent. */
 export async function deliverStaleOrderEmails(
   sender: EmailSender = getEmailSender(),
-  now = new Date(),
+  budgetMs = 45_000,
 ) {
   const db = await getDb();
-  const ids = await listStaleOrderEmails(
-    db,
-    new Date(now.getTime() - staleAfterMs),
-    50,
-    now,
-  );
-  const { sent, failed, retryable } = await sendOrderEmails(ids, sender);
-  return { found: ids.length, sent, failed, retrying: retryable.length };
+  const startedAt = Date.now();
+  const tried = new Set<string>();
+  const totals = { sent: 0, failed: 0, left: 0 };
+
+  while (Date.now() - startedAt < budgetMs) {
+    const now = new Date();
+    const ids = (
+      await listStaleOrderEmails(
+        db,
+        new Date(now.getTime() - staleAfterMs),
+        50,
+        now,
+      )
+    ).filter((id) => !tried.has(id));
+    if (ids.length === 0) break;
+
+    for (const id of ids) tried.add(id);
+    const { sent, failed, transient, waiting } = await sendOrderEmails(
+      ids,
+      sender,
+    );
+    totals.sent += sent;
+    totals.failed += failed;
+    totals.left += transient.length + waiting.size;
+  }
+  return totals;
 }

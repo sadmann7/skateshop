@@ -8,8 +8,8 @@ import {
   createEmailError,
   defaultEmailFrom,
   formatEmailFrom,
+  getEmailErrorKind,
   getEmailFromAddress,
-  isRetryableEmailError,
 } from "./email.ts";
 import {
   type EmailMessages,
@@ -171,7 +171,8 @@ describe("getOrderEmailContent", () => {
       claimed({
         kind: "order_refunded",
         amount: 5000,
-        order: { refundedAmount: 5000 },
+        refundedTotal: 5000,
+        order: { refundedAmount: 47500 },
       }),
       options,
     );
@@ -182,7 +183,8 @@ describe("getOrderEmailContent", () => {
     const full = getOrderEmailContent(
       claimed({
         kind: "order_refunded",
-        amount: 47500,
+        amount: 42500,
+        refundedTotal: 47500,
         order: { refundedAmount: 47500 },
       }),
       options,
@@ -205,15 +207,12 @@ describe("formatEmailFrom", () => {
 });
 
 describe("email errors", () => {
-  test("retries outages and limits, not rejected messages", () => {
-    assert.equal(isRetryableEmailError(new Error("socket hang up")), true);
+  test("retries outages soon, account problems once fixed, and bad messages never", () => {
+    assert.equal(getEmailErrorKind(new Error("socket hang up")), "transient");
+    assert.equal(getEmailErrorKind(new Error("render"), "message"), "message");
     assert.equal(
-      isRetryableEmailError(createEmailError("rate limited", true)),
-      true,
-    );
-    assert.equal(
-      isRetryableEmailError(createEmailError("invalid from", false)),
-      false,
+      getEmailErrorKind(createEmailError("quota", "account"), "message"),
+      "account",
     );
   });
 
@@ -225,7 +224,7 @@ describe("email errors", () => {
     );
     assert.throws(
       () => getEmailFromAddress({ RESEND_API_KEY: "re_x" }),
-      (error) => !isRetryableEmailError(error),
+      (error) => getEmailErrorKind(error) === "account",
     );
   });
 });

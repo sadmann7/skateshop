@@ -126,14 +126,15 @@ export function getOrderEmailContent(
     });
   }
   totals.push({ label: t("total"), value: total, isStrong: true });
-  if (email.kind === "order_refunded" && order.refundedAmount > 0) {
+  const refundedTotal = email.refundedTotal ?? order.refundedAmount;
+  if (email.kind === "order_refunded" && refundedTotal > 0) {
     totals.push({
       label: t("refunded"),
-      value: `−${price(order.refundedAmount)}`,
+      value: `−${price(refundedTotal)}`,
     });
   }
 
-  const refundAmount = price(email.amount ?? order.refundedAmount);
+  const refundAmount = price(email.amount ?? refundedTotal);
   const copy = {
     new_order: {
       subject: t("newOrder.subject", { number, total }),
@@ -162,7 +163,7 @@ export function getOrderEmailContent(
       }),
       heading: t("refund.heading", { amount: refundAmount }),
       intro:
-        order.refundedAmount >= order.total
+        refundedTotal >= order.total
           ? t("refund.introFull", { store: storeName })
           : t("refund.intro", { store: storeName, amount: refundAmount }),
     },

@@ -18,24 +18,36 @@ export interface EmailSender {
 
 export const defaultEmailFrom = "orders@skateshop.localhost";
 
-const retryableResendErrors = new Set([
-  "rate_limit_exceeded",
-  "daily_quota_exceeded",
-  "concurrent_idempotent_requests",
-  "application_error",
-  "internal_server_error",
-]);
+/** How a failed send recovers: `transient` by retrying soon, `account` once a setting or quota is fixed, `message` never. */
+export type EmailErrorKind = "transient" | "account" | "message";
 
-export function createEmailError(message: string, isRetryable: boolean) {
-  return Object.assign(new Error(message), { isRetryable });
+const resendErrorKinds: Record<string, EmailErrorKind> = {
+  rate_limit_exceeded: "transient",
+  concurrent_idempotent_requests: "transient",
+  application_error: "transient",
+  internal_server_error: "transient",
+  invalid_parameter: "message",
+  missing_required_field: "message",
+  invalid_attachment: "message",
+  invalid_idempotency_key: "message",
+  invalid_idempotent_request: "message",
+};
+
+export function createEmailError(message: string, kind: EmailErrorKind) {
+  return Object.assign(new Error(message), { kind });
 }
 
-/** Whether a failed send can succeed later: provider outages and limits can, a rejected message can't. */
-export function isRetryableEmailError(error: unknown) {
-  if (error instanceof Error && "isRetryable" in error) {
-    return error.isRetryable === true;
+export function getEmailErrorKind(
+  error: unknown,
+  fallback: EmailErrorKind = "transient",
+): EmailErrorKind {
+  if (error instanceof Error && "kind" in error) {
+    const { kind } = error;
+    if (kind === "transient" || kind === "account" || kind === "message") {
+      return kind;
+    }
   }
-  return true;
+  return fallback;
 }
 
 export function createResendSender(apiKey: string): EmailSender {
@@ -46,7 +58,7 @@ export function createResendSender(apiKey: string): EmailSender {
       if (error) {
         throw createEmailError(
           `Resend: ${error.name}: ${error.message}`,
-          retryableResendErrors.has(error.name),
+          resendErrorKinds[error.name] ?? "account",
         );
       }
     },
@@ -92,7 +104,7 @@ export function getEmailFromAddress(env: EmailEnv = process.env) {
   if (env.RESEND_API_KEY) {
     throw createEmailError(
       "EMAIL_FROM is not set, so Resend has no verified sender.",
-      false,
+      "account",
     );
   }
   return defaultEmailFrom;

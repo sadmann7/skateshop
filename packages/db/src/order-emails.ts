@@ -19,6 +19,7 @@ export interface QueuedOrderEmail {
   kind: OrderEmailKind;
   key: string;
   amount?: number;
+  refundedTotal?: number;
 }
 
 export async function queueOrderEmails(
@@ -36,6 +37,7 @@ export async function queueOrderEmails(
         kind: email.kind,
         key: email.key,
         amount: email.amount ?? null,
+        refundedTotal: email.refundedTotal ?? null,
       })),
     )
     .onConflictDoNothing({ target: [orderEmails.orderId, orderEmails.key] });
@@ -44,7 +46,7 @@ export async function queueOrderEmails(
 export async function queueRefundEmail(
   tx: Transaction,
   order: { id: string; storeId: string },
-  amount: number,
+  refund: { amount: number; refundedTotal: number },
 ) {
   const [row] = await tx
     .select({ count: count() })
@@ -59,7 +61,7 @@ export async function queueRefundEmail(
     {
       kind: "order_refunded",
       key: `order_refunded:${(row?.count ?? 0) + 1}`,
-      amount,
+      ...refund,
     },
   ]);
 }
@@ -188,6 +190,7 @@ export async function claimOrderEmail(
     id: email.id,
     kind: email.kind,
     amount: email.amount,
+    refundedTotal: email.refundedTotal,
     recipient,
     store: brand,
     order,

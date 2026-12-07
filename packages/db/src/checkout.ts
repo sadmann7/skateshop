@@ -418,7 +418,10 @@ export async function syncOrderRefund(
         : 0;
 
     if (refundedAmount > order.refundedAmount) {
-      await queueRefundEmail(tx, order, refundedAmount - order.refundedAmount);
+      await queueRefundEmail(tx, order, {
+        amount: refundedAmount - order.refundedAmount,
+        refundedTotal: refundedAmount,
+      });
     }
 
     if (!charge.isFullyRefunded) {
