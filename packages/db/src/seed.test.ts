@@ -9,8 +9,10 @@ import { after, describe, test } from "node:test";
 import { isLocalDatabaseUrl } from "./local-database.ts";
 import * as schema from "./schema/index.ts";
 import {
+  collections,
   orderItems,
   orders,
+  productCollections,
   productImages,
   products,
   shippingRates,
@@ -41,6 +43,8 @@ async function countRows() {
     products,
     variants,
     productImages,
+    collections,
+    productCollections,
     shippingRates,
     orders,
     orderItems,
@@ -91,6 +95,16 @@ describe("seed", () => {
     assert.equal(firstCounts.orders, orderCount);
     assert.ok((firstCounts.orderItems ?? 0) >= orderCount);
     assert.ok((firstCounts.shippingRates ?? 0) > 0);
+    assert.equal(
+      firstCounts.collections,
+      demoStores.reduce((sum, store) => sum + store.collections.length, 0),
+    );
+    assert.equal(
+      firstCounts.productCollections,
+      demoStores
+        .flatMap((store) => store.collections)
+        .reduce((sum, collection) => sum + collection.products.length, 0),
+    );
 
     const imageless = await db
       .select({ id: products.id })

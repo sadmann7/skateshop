@@ -4,8 +4,11 @@ import { getUnpooledDatabaseUrl } from "./env.ts";
 import { createDb, type Database } from "./index.ts";
 import { assertLocalDatabase } from "./local-database.ts";
 import {
+  collections,
+  collectionTranslations,
   orderItems,
   orders,
+  productCollections,
   productImages,
   products,
   productTranslations,
@@ -35,6 +38,7 @@ export interface SeededStore {
   defaultLocale: string;
   isConnected: boolean;
   products: number;
+  collections: number;
   variants: number;
   images: number;
   shippingRates: number;
@@ -95,6 +99,7 @@ export async function seed(
     for (const demoStore of demoStores) {
       const {
         products: storeProducts,
+        collections: storeCollections,
         shippingRates: storeRates,
         buyers,
         orderCount,
@@ -116,12 +121,14 @@ export async function seed(
         defaultLocale: storeValues.defaultLocale ?? "en",
         isConnected,
         products: 0,
+        collections: 0,
         variants: 0,
         images: 0,
         shippingRates: 0,
         orders: {},
       };
       const orderVariants: Parameters<typeof buildDemoOrders>[1] = [];
+      const productIds = new Map<string, string>();
 
       for (const product of storeProducts) {
         if (isMinimal && product.isShowcase) continue;
@@ -180,6 +187,7 @@ export async function seed(
         if (variantNames.length > 0) {
           await tx.insert(variantTranslations).values(variantNames);
         }
+        productIds.set(defaultSlug, productId);
         summary.products += 1;
         summary.variants += variantRows.length;
 
@@ -210,6 +218,49 @@ export async function seed(
           );
           summary.images += product.images.length;
         }
+      }
+
+      for (const [position, collection] of storeCollections.entries()) {
+        const defaultSlug = collection.translations.find(
+          (translation) => translation.locale === summary.defaultLocale,
+        )?.slug;
+        if (!defaultSlug) {
+          throw new Error(
+            `A ${storeValues.slug} collection has no ${summary.defaultLocale} translation.`,
+          );
+        }
+        const collectionId = seedId(
+          `${storeValues.slug}:collection:${defaultSlug}`,
+        );
+        await tx
+          .insert(collections)
+          .values({ id: collectionId, storeId, position });
+        await tx.insert(collectionTranslations).values(
+          collection.translations.map((translation) => ({
+            ...translation,
+            collectionId,
+            storeId,
+          })),
+        );
+        const members = collection.products.flatMap((slug) => {
+          const productId = productIds.get(slug);
+          if (productId) return [productId];
+          if (isMinimal) return [];
+          throw new Error(
+            `The ${storeValues.slug} collection ${defaultSlug} lists ${slug}, which isn't a product.`,
+          );
+        });
+        if (members.length > 0) {
+          await tx.insert(productCollections).values(
+            members.map((productId, index) => ({
+              collectionId,
+              productId,
+              storeId,
+              position: index,
+            })),
+          );
+        }
+        summary.collections += 1;
       }
 
       if (!isMinimal) {
@@ -273,7 +324,7 @@ function formatSummary(seeded: SeededStore[], ownerId: string) {
       : `https://${store.slug}.${rootDomain}`;
     lines.push(
       `${store.name} (${store.slug})`,
-      `  ${store.products} products, ${store.variants} variants, ${store.images} images, ${store.shippingRates} shipping rates`,
+      `  ${store.products} products, ${store.collections} collections, ${store.variants} variants, ${store.images} images, ${store.shippingRates} shipping rates`,
       `  Orders: ${orderCounts || "none"}`,
       `  Checkout: ${store.isConnected ? "on, through the linked Stripe account" : "off, no Stripe account"}`,
       `  Storefront: ${storefront}  or  ${platform}/s/${store.slug}`,
