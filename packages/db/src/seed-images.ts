@@ -67,7 +67,6 @@ export const seedPhotos: Record<string, SeedPhoto[]> = {
     flickr("15024219744"),
     flickr("15458983477", 1023),
     flickr("15642278421"),
-    unsplash("1761772782870-e59783ba47f7", "Pict4life"),
   ],
   "kickflip/standard-trucks": [
     flickr("15621254236"),
@@ -76,8 +75,8 @@ export const seedPhotos: Record<string, SeedPhoto[]> = {
     unsplash("1646215321483-f81e5280f7a4", "Drakery 3D"),
   ],
   "kickflip/grip-tape": [
-    unsplash("1495361276969-f11591d57520", "The Nigmatic"),
     unsplash("1764567386744-090d5ff67d66", "Ed Parker"),
+    unsplash("1495361276969-f11591d57520", "The Nigmatic"),
   ],
   "kickflip/cruiser-complete-22": [
     unsplash("1531565637446-32307b194362", "Max Tarkhov"),
@@ -92,7 +91,6 @@ export const seedPhotos: Record<string, SeedPhoto[]> = {
   ],
   "kickflip/pro-deck": [
     unsplash("1650214700263-fcd98551b837", "ksama"),
-    unsplash("1568072101824-9ec975d5856a", "The Nigmatic"),
     unsplash("1616667870981-b0550584498a", "Pia Kamp"),
     unsplash("1536318431364-5cc762cfc8ec", "Lukas Bato"),
   ],
@@ -105,7 +103,7 @@ export const seedPhotos: Record<string, SeedPhoto[]> = {
   "kickflip/hollow-trucks": [
     flickr("15645797712", 1023),
     flickr("15024814373", 1023),
-    unsplash("1763369520292-b05a075a2f9e", "Igor Shalyminov"),
+    flickr("15645797492"),
   ],
   "kickflip/riser-pads": [
     unsplash("1753429703464-14395d44188a", "Kiko Camaclang"),
@@ -143,9 +141,9 @@ export const seedPhotos: Record<string, SeedPhoto[]> = {
     unsplash("1632949946065-ff32b33b3c1a", "Jan Kopřiva"),
   ],
   "rayo/lightning-deck": [
-    unsplash("1567606940890-717aec672c0f", "Oleg Gospodarec"),
-    unsplash("1607822775841-940a09c90117", "Linpaul Rodney"),
+    unsplash("1688318375271-b25e13f196ca", "Tasha Kostyuk"),
     unsplash("1738666829947-50830005d40e", "Declan Sun"),
+    unsplash("1575321539738-12cdc5ee584e", "Lucas Kohoko"),
   ],
   "rayo/fast-bearings": [
     flickr("15458321299"),
@@ -158,9 +156,9 @@ export const seedPhotos: Record<string, SeedPhoto[]> = {
     unsplash("1753429704089-94010a251e36", "Kiko Camaclang"),
   ],
   "rayo/cruiser-complete-27": [
-    unsplash("1466074395296-41cba23ce4f8", "Imani Bahati"),
-    unsplash("1593925627619-0dfa98c2fb17", "Haidan"),
     unsplash("1586718103582-a89a7f441600", "Dan Farrell"),
+    unsplash("1593925627619-0dfa98c2fb17", "Haidan"),
+    unsplash("1466074395296-41cba23ce4f8", "Imani Bahati"),
   ],
   "rayo/grip-tape": [
     commons("Skateboard_upside.jpg", "Cynroya", "CC0"),

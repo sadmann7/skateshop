@@ -130,7 +130,6 @@ export const demoStores: SeedStore[] = [
           "Four blue swirl street wheels",
           "Street wheels stacked in pairs",
           "Street wheels in a row",
-          "Street wheels mounted on trucks",
         ]),
         translations: [
           {
@@ -203,8 +202,8 @@ export const demoStores: SeedStore[] = [
       },
       {
         images: seedImages("kickflip/grip-tape", [
-          "Black grip tape on a deck",
-          "Grip tape going onto a deck",
+          "Printed grip tape going onto a deck",
+          "Grip tape on top of a deck",
         ]),
         translations: [
           {
@@ -293,7 +292,6 @@ export const demoStores: SeedStore[] = [
         isShowcase: true,
         images: seedImages("kickflip/pro-deck", [
           "Pro Deck with stickers",
-          "Pro Deck against a ledge",
           "Pro Deck from below at the park",
           "Pro Deck flipped against the sky",
         ]),
@@ -367,7 +365,7 @@ export const demoStores: SeedStore[] = [
         images: seedImages("kickflip/hollow-trucks", [
           "Pair of purple hollow trucks",
           "Hollow trucks from the side",
-          "Hollow trucks in a row of colors",
+          "Hollow trucks from the front",
         ]),
         translations: [
           {
@@ -744,9 +742,9 @@ export const demoStores: SeedStore[] = [
     products: [
       {
         images: seedImages("rayo/lightning-deck", [
-          "لوح البرق على صخرة بجانب النهر",
-          "لوحان باللونين الأسود والأصفر",
-          "ألواح معلقة على الحائط",
+          "رف مليء بألواح التزلج",
+          "ألواح خشبية معلقة على الحائط",
+          "ألواح ملونة معلقة على الحائط",
         ]),
         translations: [
           {
@@ -844,9 +842,9 @@ export const demoStores: SeedStore[] = [
       {
         isShowcase: true,
         images: seedImages("rayo/cruiser-complete-27", [
-          "لوح كروزر رمادي من الجانب",
-          "لوح كروزر أزرق على الحائط",
           "لوح كروزر أسود على الأرض",
+          "لوح كروزر أزرق على الحائط",
+          "لوح كروزر رمادي من الجانب",
         ]),
         translations: [
           {
