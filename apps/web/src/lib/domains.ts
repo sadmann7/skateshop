@@ -74,7 +74,6 @@ export function createLocalProvider(
   };
 }
 
-/** Picks the domain provider for this environment: Vercel when its token is set, memory in development, and none otherwise. */
 export function createDomains(env: Env = process.env): DomainClient | null {
   const token = env.VERCEL_TOKEN;
   if (token) {
@@ -126,7 +125,6 @@ export function getReservedDomainZones(
 
 // Vercel attaches a hostname under any zone the team owns without asking for
 // proof, so a store could otherwise take a subdomain of the team's domains.
-/** Reads the hostname an owner typed, accepting a pasted URL. */
 export function parseDomainInput(
   input: string,
   rootDomain: string,
