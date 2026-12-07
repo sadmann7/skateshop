@@ -46,7 +46,7 @@ export interface StripeDiscount {
 
 const otherStores = aliasedTable(stores, "other_stores");
 
-/** Matches a Stripe account that more than one store uses, as the demo stores can, where a promotion code would work in every one of them. */
+/** Matches a Stripe account that another open store also uses, as demo stores can, where a promotion code would work in both. */
 export function isStripeAccountShared(
   db: Database,
   store: { id: AnyColumn | string; stripeAccountId: AnyColumn | string },
@@ -59,6 +59,7 @@ export function isStripeAccountShared(
         and(
           eq(otherStores.stripeAccountId, store.stripeAccountId),
           ne(otherStores.id, store.id),
+          isNull(otherStores.archivedAt),
         ),
       ),
   );

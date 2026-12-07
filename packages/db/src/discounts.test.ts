@@ -354,10 +354,19 @@ describe("checkout's promotion code field", () => {
         (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
         false,
       );
+
+      await db
+        .update(stores)
+        .set({ archivedAt: new Date() })
+        .where(eq(stores.id, rayo));
+      assert.equal(
+        (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
+        true,
+      );
     } finally {
       await db
         .update(stores)
-        .set({ stripeAccountId: "acct_rayo" })
+        .set({ stripeAccountId: "acct_rayo", archivedAt: null })
         .where(eq(stores.id, rayo));
     }
   });
