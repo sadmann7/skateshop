@@ -1,7 +1,4 @@
-import type {
-  AppearanceOptions,
-  CssFontSource,
-} from "@stripe/connect-js";
+import type { AppearanceOptions, CssFontSource } from "@stripe/connect-js";
 
 // Stripe's iframes can't read the page's CSS variables or next/font files, so
 // the font comes from a stylesheet Stripe loads itself and colors are resolved values.

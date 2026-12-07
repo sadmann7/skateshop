@@ -78,9 +78,7 @@ export function PaymentsOnboarding({
 
   return (
     <div className="relative min-h-80">
-      {isShown ? null : (
-        <Skeleton className="absolute inset-0 rounded-lg" />
-      )}
+      {isShown ? null : <Skeleton className="absolute inset-0 rounded-lg" />}
       <ConnectComponentsProvider connectInstance={connectInstance}>
         <ConnectAccountOnboarding
           onExit={onExit}

@@ -8,7 +8,6 @@ import type { PaymentsOnboardingProps } from "./payments-onboarding";
 
 export const PaymentsOnboardingLoader: ComponentType<PaymentsOnboardingProps> =
   dynamic(
-    () =>
-      import("./payments-onboarding").then((mod) => mod.PaymentsOnboarding),
+    () => import("./payments-onboarding").then((mod) => mod.PaymentsOnboarding),
     { ssr: false },
   );

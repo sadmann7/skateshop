@@ -35,5 +35,8 @@ test("the Stripe appearance takes its colors from the platform tokens", () => {
   assert.equal(variables?.colorText, tokens.foreground);
   assert.equal(variables?.colorBackground, tokens.card);
   assert.equal(variables?.buttonPrimaryColorText, tokens["primary-foreground"]);
-  assert.equal(variables?.badgeSuccessColorBackground, "rgba(26, 127, 55, 0.12)");
+  assert.equal(
+    variables?.badgeSuccessColorBackground,
+    "rgba(26, 127, 55, 0.12)",
+  );
 });

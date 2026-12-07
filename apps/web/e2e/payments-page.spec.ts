@@ -71,9 +71,10 @@ test("payments shows the store's status and payouts on a phone without shifting"
   await expect(
     page.getByRole("heading", { level: 2, name: /on the way$/ }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: /Open Stripe/ }),
-  ).toHaveAttribute("href", /^https:\/\/dashboard\.stripe\.com\/acct_/);
+  await expect(page.getByRole("link", { name: /Open Stripe/ })).toHaveAttribute(
+    "href",
+    /^https:\/\/dashboard\.stripe\.com\/acct_/,
+  );
 
   await page.waitForTimeout(4_000);
   const layoutShift = await page.evaluate(

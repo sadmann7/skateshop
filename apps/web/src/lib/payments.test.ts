@@ -84,6 +84,10 @@ describe("getPaymentsState", () => {
   });
 });
 
+function payout(id: string, status: string, arrival: number, currency = "usd") {
+  return { id, amount: 100, currency, status, arrival_date: arrival };
+}
+
 describe("summarizePayouts", () => {
   const balance = {
     available: [
@@ -92,13 +96,6 @@ describe("summarizePayouts", () => {
     ],
     pending: [{ amount: 3400, currency: "usd" }],
   };
-  const payout = (
-    id: string,
-    status: string,
-    arrival: number,
-    currency = "usd",
-  ) => ({ id, amount: 100, currency, status, arrival_date: arrival });
-
   test("sums the store's currency and lists upcoming payouts before recent ones", () => {
     const summary = summarizePayouts(
       balance,
