@@ -298,6 +298,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      stripe:
+        specifier: 23.2.0
+        version: 23.2.0(@types/node@24.19.4)
       zod:
         specifier: ^4.6.7
         version: 4.6.7

@@ -4,6 +4,7 @@ import { after, describe, test } from "node:test";
 
 import { getOwnerStore } from "./dashboard.ts";
 import { getStoreOrder, listStoreOrders } from "./orders.ts";
+import { getStoreOverview } from "./overview.ts";
 import { orderItems, orders, products, variants } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -214,6 +215,45 @@ describe("dashboard orders queries", () => {
       unknownSort.orders.map((order) => order.id),
       all.orders.map((order) => order.id),
     );
+  });
+
+  test("counts the same 30 days of paid orders as the overview", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(kickflip);
+
+    const now = new Date("2027-03-10T12:00:00Z");
+    const paidOrder = {
+      storeId: kickflip.id,
+      status: "paid" as const,
+      email: "window@example.com",
+      locale: "en",
+      currency: "usd",
+      subtotal: 2500,
+      total: 2500,
+      stripeAccountId: "acct_kickflip",
+    };
+    await db.insert(orders).values([
+      {
+        ...paidOrder,
+        stripeCheckoutSessionId: "cs_window_before",
+        paidAt: new Date("2027-02-08T18:00:00Z"),
+        createdAt: new Date("2027-02-08T18:00:00Z"),
+      },
+      {
+        ...paidOrder,
+        stripeCheckoutSessionId: "cs_window_today",
+        paidAt: new Date("2027-03-10T09:00:00Z"),
+        createdAt: new Date("2027-03-10T09:00:00Z"),
+      },
+    ]);
+
+    const list = await listStoreOrders(db, kickflip.id, { now });
+    const overview = await getStoreOverview(db, kickflip, { now });
+    assert.deepEqual(list.last30Days, { count: 1, total: 2500 });
+    assert.deepEqual(list.last30Days, {
+      count: overview.orders30d,
+      total: overview.sales30d,
+    });
   });
 
   test("loads one order with its items and SKU and refuses cross-store lookups", async () => {

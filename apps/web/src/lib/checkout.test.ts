@@ -41,6 +41,25 @@ function params(
 }
 
 describe("getCheckoutSessionParams", () => {
+  test("shows a notice above the pay button only when given one", () => {
+    assert.equal(params("en").custom_text, undefined);
+    const session = getCheckoutSessionParams({
+      orderId: "order_1",
+      currency: "aed",
+      country: "ae",
+      locale: "en",
+      notice: "Demo store.",
+      items: [],
+      shippingRates: [],
+      successUrl: "https://rayo.skateshop.dev/checkout",
+      cancelUrl: "https://rayo.skateshop.dev/cart",
+      now,
+    });
+    assert.deepEqual(session.custom_text, {
+      submit: { message: "Demo store." },
+    });
+  });
+
   test("charges the stored price in the store's currency", () => {
     const [lineItem] = params("en").line_items ?? [];
     assert.equal(lineItem?.quantity, 2);
