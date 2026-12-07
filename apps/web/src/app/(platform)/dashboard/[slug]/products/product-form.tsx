@@ -802,7 +802,15 @@ export function ProductForm({
             disabled={!isDirty || isPending}
             onClick={() => {
               discardChanges();
-              document.getElementById(fieldId("name"))?.focus();
+              document
+                .getElementById(
+                  fieldId(
+                    language === defaultLocale
+                      ? "name"
+                      : translationField(language, "name"),
+                  ),
+                )
+                ?.focus();
             }}
           >
             Discard
