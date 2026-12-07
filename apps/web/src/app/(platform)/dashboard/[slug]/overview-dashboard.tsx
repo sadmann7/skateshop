@@ -91,7 +91,7 @@ export function OverviewDashboard({
       languageNames.of(missing.missingLocale) ?? missing.missingLocale;
     attentionItems.push({
       key: `i18n-${missing.productId}-${missing.missingLocale}`,
-      href: `/dashboard/${store.slug}/products/${missing.productId}`,
+      href: `/dashboard/${store.slug}/products/${missing.productId}?language=${missing.missingLocale}`,
       title: `\u2068${missing.productName}\u2069 has no ${missingLanguage} copy`,
       detail:
         missing.missingLocale === store.defaultLocale

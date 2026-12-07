@@ -62,8 +62,8 @@ async function getPlaceholderContrast(input: Locator) {
 test("every text field shows a readable placeholder", async ({ page }) => {
   const fields = [
     page.getByLabel("Name", { exact: true }),
-    page.getByLabel("Description"),
-    page.getByLabel("URL handle"),
+    page.getByLabel("Description", { exact: true }),
+    page.getByLabel("URL handle", { exact: true }),
     page.getByLabel("SKU"),
     page.getByLabel("Price"),
   ];
@@ -82,11 +82,13 @@ test("every text field shows a readable placeholder", async ({ page }) => {
 
 test("the URL handle follows the name until it's edited", async ({ page }) => {
   const name = page.getByLabel("Name", { exact: true });
-  const handle = page.getByLabel("URL handle");
+  const handle = page.getByLabel("URL handle", { exact: true });
 
   await name.fill('Classic popsicle deck 8.25"');
   await expect(handle).toHaveValue("classic-popsicle-deck-8-25");
-  await expect(page.getByText("/classic-popsicle-deck-8-25")).toBeVisible();
+  await expect(handle).toHaveAccessibleDescription(
+    /\/classic-popsicle-deck-8-25$/,
+  );
 
   await handle.fill("classic-deck");
   await name.fill("Street wheels 52mm");
@@ -122,7 +124,7 @@ test("the header tracks unsaved changes and Discard reverts them", async ({
 
   await discard.click();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
-  await expect(page.getByLabel("URL handle")).toHaveValue("");
+  await expect(page.getByLabel("URL handle", { exact: true })).toHaveValue("");
   await expect(discard).toBeDisabled();
 });
 

@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
+import { getOwnerProduct } from "./catalog.ts";
 import {
   archiveStore,
   claimStripeAccount,
@@ -25,6 +26,8 @@ import {
   products,
   productTranslations,
   stores,
+  variants,
+  variantTranslations,
 } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 import { ensureUser } from "./users.ts";
@@ -34,6 +37,21 @@ const { client, db } = await createTestDb();
 after(async () => {
   await client.close();
 });
+
+async function getOwnerProductOfVariant(variantId: string, locale: string) {
+  const [variant] = await db
+    .select({ productId: variants.productId, storeId: variants.storeId })
+    .from(variants)
+    .where(eq(variants.id, variantId));
+  assert.ok(variant);
+  const product = await getOwnerProduct(
+    db,
+    variant.storeId,
+    variant.productId,
+    locale,
+  );
+  return product?.variants.find((item) => item.id === variantId);
+}
 
 describe("owner stores", () => {
   test("lists only the stores a user owns", async () => {
@@ -372,6 +390,49 @@ describe("getStoreSidebarCounts", () => {
 });
 
 describe("updateStoreSettings", () => {
+  test("keeps each variant name in its language when the default language changes", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(kickflip);
+    const [deck] = await db
+      .select({ id: variants.id, name: variants.name })
+      .from(variants)
+      .where(eq(variants.storeId, kickflip.id))
+      .limit(1);
+    assert.ok(deck);
+    await db.insert(variantTranslations).values({
+      variantId: deck.id,
+      storeId: kickflip.id,
+      locale: "es",
+      name: "Rojo",
+    });
+    const settings = {
+      name: kickflip.name,
+      description: kickflip.description,
+      locales: ["en", "es"],
+    };
+
+    await updateStoreSettings(db, kickflip.id, "user_test", {
+      ...settings,
+      defaultLocale: "es",
+    });
+    const product = await getOwnerProductOfVariant(deck.id, "es");
+    assert.equal(product?.name, "Rojo");
+    assert.deepEqual(product?.translations, [
+      { locale: "en", name: deck.name },
+    ]);
+
+    await updateStoreSettings(db, kickflip.id, "user_test", {
+      ...settings,
+      defaultLocale: "en",
+    });
+    const restored = await getOwnerProductOfVariant(deck.id, "en");
+    assert.equal(restored?.name, deck.name);
+    assert.deepEqual(restored?.translations, [{ locale: "es", name: "Rojo" }]);
+    await db
+      .delete(variantTranslations)
+      .where(eq(variantTranslations.variantId, deck.id));
+  });
+
   test("updates store details and region before Stripe is connected", async () => {
     const rayo = await getOwnerStore(db, "user_test", "rayo");
     assert.ok(rayo);
