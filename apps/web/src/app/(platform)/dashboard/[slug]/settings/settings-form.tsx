@@ -458,7 +458,7 @@ export function SettingsForm({
                     ? `${primaryMissing.firstProductName} has no ${missingLanguageLabel} copy, ${missingFallbackClause}`
                     : `${primaryMissing.firstProductName} and ${primaryMissing.count - 1} other ${primaryMissing.count - 1 === 1 ? "product have" : "products have"} no ${missingLanguageLabel} copy, ${missingFallbackClause}`}{" "}
                   <Link
-                    href={`/dashboard/${storeSlug}/products/${primaryMissing.firstProductId}`}
+                    href={`/dashboard/${storeSlug}/products/${primaryMissing.firstProductId}?language=${primaryMissing.locale}`}
                     className="underline underline-offset-2 transition-colors hover:text-foreground/80"
                   >
                     Add it

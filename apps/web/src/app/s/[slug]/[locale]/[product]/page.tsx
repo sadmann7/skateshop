@@ -12,6 +12,7 @@ import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { getTextLanguage } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
 import { hasStoreAccent } from "@/lib/store-branding";
 import {
@@ -189,7 +190,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
               >
                 {t("store.allProducts")}
               </Link>
-              <h1 className="text-2xl/7.5 font-semibold tracking-[-0.02em] text-balance wrap-anywhere text-(--s-foreground) lg:text-[30px]/9 lg:tracking-normal rtl:tracking-normal rtl:lg:leading-11">
+              <h1
+                {...getTextLanguage(product.locale, storefront.locale)}
+                className="text-2xl/7.5 font-semibold tracking-[-0.02em] text-balance wrap-anywhere text-(--s-foreground) lg:text-[30px]/9 lg:tracking-normal rtl:tracking-normal rtl:lg:leading-11"
+              >
                 {product.name}
               </h1>
               <Suspense
@@ -215,7 +219,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
             <div className="order-4 flex flex-col gap-5 px-4 py-6 lg:col-start-1 lg:row-start-2 lg:gap-6 lg:px-0 lg:py-0">
               {product.description ? (
-                <p className="text-[15px]/6 text-pretty wrap-anywhere text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
+                <p
+                  {...getTextLanguage(
+                    product.descriptionLocale,
+                    storefront.locale,
+                  )}
+                  className="text-[15px]/6 text-pretty wrap-anywhere text-(--s-body) lg:text-base/6 rtl:lg:leading-7"
+                >
                   {product.description}
                 </p>
               ) : null}
@@ -301,7 +311,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
                         />
                       </div>
                       <div className="flex flex-col gap-0.5 text-sm/5">
-                        <span className="truncate text-(--s-foreground)">
+                        <span
+                          {...getTextLanguage(item.locale, storefront.locale)}
+                          className="truncate text-(--s-foreground)"
+                        >
                           {item.name}
                         </span>
                         <Suspense
