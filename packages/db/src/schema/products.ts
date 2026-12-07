@@ -92,6 +92,25 @@ export const variants = skateshop.table(
   ],
 );
 
+export const variantTranslations = skateshop.table(
+  "variant_translations",
+  {
+    variantId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    locale: text().notNull(),
+    name: text().notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.variantId, table.locale] }),
+    foreignKey({
+      name: "variant_translations_variant_fk",
+      columns: [table.variantId, table.storeId],
+      foreignColumns: [variants.id, variants.storeId],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const productImages = skateshop.table(
   "product_images",
   {
@@ -123,4 +142,5 @@ export const productImages = skateshop.table(
 export type Product = typeof products.$inferSelect;
 export type ProductTranslation = typeof productTranslations.$inferSelect;
 export type Variant = typeof variants.$inferSelect;
+export type VariantTranslation = typeof variantTranslations.$inferSelect;
 export type ProductImage = typeof productImages.$inferSelect;
