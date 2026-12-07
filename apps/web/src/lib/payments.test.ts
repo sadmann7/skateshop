@@ -3,6 +3,8 @@ import { describe, test } from "node:test";
 
 import {
   describePayoutSchedule,
+  formatBankName,
+  getDueItems,
   getPaymentsState,
   getPayoutAccount,
   getStripeDashboardUrl,
@@ -72,6 +74,7 @@ describe("getPaymentsState", () => {
     assert.equal(
       getPaymentsState(active, {
         kind: "bank account",
+        bankName: null,
         last4: "2227",
         hasFailed: true,
       }).status,
@@ -83,7 +86,10 @@ describe("getPaymentsState", () => {
     assert.deepEqual(getPaymentsState(active), {
       status: "taking-payments",
       canTakePayments: true,
+      canPayOut: true,
       deadline: null,
+      dueItems: [],
+      dueReason: null,
     });
   });
 
@@ -113,7 +119,10 @@ describe("getPaymentsState", () => {
       {
         status: "needs-details",
         canTakePayments: true,
+        canPayOut: true,
         deadline: 1_800_000_000_000,
+        dueItems: ["Your ID number"],
+        dueReason: null,
       },
     );
   });
@@ -262,7 +271,12 @@ describe("getPayoutAccount", () => {
         ],
         "usd",
       ),
-      { kind: "bank account", last4: "6789", hasFailed: false },
+      {
+        kind: "bank account",
+        bankName: null,
+        last4: "6789",
+        hasFailed: false,
+      },
     );
   });
 
@@ -272,5 +286,34 @@ describe("getPayoutAccount", () => {
       true,
     );
     assert.equal(getPayoutAccount([], "usd"), null);
+  });
+});
+
+describe("getDueItems", () => {
+  test("names what Stripe needs in plain words, once each", () => {
+    assert.deepEqual(
+      getDueItems([
+        "business_profile.url",
+        "individual.dob.day",
+        "individual.dob.month",
+        "individual.verification.document",
+        "external_account",
+        "individual.address.line1",
+      ]),
+      [
+        "Business details",
+        "Your date of birth",
+        "A photo of your ID",
+        "The bank account payouts go to",
+        "Personal details",
+      ],
+    );
+  });
+});
+
+describe("formatBankName", () => {
+  test("softens Stripe's all-caps bank names and keeps mixed case", () => {
+    assert.equal(formatBankName("STRIPE TEST BANK"), "Stripe Test Bank");
+    assert.equal(formatBankName("JPMorgan Chase"), "JPMorgan Chase");
   });
 });

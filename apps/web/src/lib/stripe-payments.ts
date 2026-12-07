@@ -22,7 +22,7 @@ export async function getStorePayments(
   const [account, balance, payouts] = await Promise.all([
     stripe.accounts.retrieve(stripeAccountId, {}, { timeout: 8000 }),
     stripe.balance.retrieve({}, options),
-    stripe.payouts.list({ limit: 10 }, options),
+    stripe.payouts.list({ limit: 10, expand: ["data.destination"] }, options),
   ]);
   const payoutAccount = getPayoutAccount(
     account.external_accounts?.data ?? [],

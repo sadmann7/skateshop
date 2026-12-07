@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
+import { buttonVariants } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
-import { ArrowUpRightIcon } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 
 import { formatPrice } from "@/lib/format";
@@ -15,23 +15,36 @@ import { getStorePayments, type StorePayments } from "@/lib/stripe-payments";
 
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
-import { PaymentsOnboardingLoader } from "./payments-onboarding-loader";
+import { PaymentsSetup } from "./payments-setup";
 
 export const metadata: Metadata = { title: "Payments" };
 
 type PaymentsParams = PageProps<"/dashboard/[slug]/payments">["params"];
+type Tone = "success" | "warning" | "destructive" | "neutral";
 
 const dayFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
   timeZone: "UTC",
 });
+const regionNames = new Intl.DisplayNames("en", { type: "region" });
+const dayInMs = 24 * 60 * 60 * 1000;
+const stripeSupportUrl = "https://support.stripe.com/contact";
+const stripeVerificationUrl =
+  "https://support.stripe.com/questions/know-your-customer-obligations";
+
+const cardClassName = "rounded-xl border border-border bg-card";
+const linkClassName =
+  "inline-flex items-center rounded-sm text-[0.8125rem] leading-5 font-medium whitespace-nowrap text-foreground underline decoration-1 underline-offset-3 hover:decoration-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+const actionClassName = buttonVariants({
+  className: "rounded-md px-3 text-[0.8125rem]",
+});
 
 export default function PaymentsPage({
   params,
 }: PageProps<"/dashboard/[slug]/payments">) {
   return (
-    <main className="flex flex-col gap-6 md:gap-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-7">
       <PageHeader
         title="Payments"
         description="Your store sells through its own Stripe account. Money goes to you; skateshop never holds it."
@@ -44,249 +57,556 @@ export default function PaymentsPage({
 }
 
 function PaymentsLayout({
-  status,
   aside,
   children,
 }: {
-  status: ReactNode;
-  aside?: ReactNode;
+  aside: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:gap-y-5">
-      <div className="lg:col-start-2 lg:row-start-1">{status}</div>
-      <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-        {children}
-      </div>
-      {aside ? (
-        <div className="flex flex-col gap-5 lg:col-start-2 lg:row-start-2">
-          {aside}
-        </div>
-      ) : null}
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10">
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
+      <div className="flex flex-col gap-4">{aside}</div>
     </div>
   );
 }
 
 function PaymentsSkeleton() {
   return (
-    <PaymentsLayout status={<Skeleton className="h-27 rounded-xl" />}>
-      <Skeleton className="h-80 rounded-xl" />
+    <PaymentsLayout aside={<Skeleton className="h-24 rounded-xl" />}>
+      <Skeleton className="h-32 rounded-xl" />
+      <Skeleton className="h-28 rounded-xl" />
+      <Skeleton className="h-64 rounded-xl" />
     </PaymentsLayout>
   );
 }
 
+type LoadedPayments = StorePayments & { daysLeft: number | null };
+
 async function loadPayments(stripeAccountId: string, currency: string) {
   try {
-    return await getStorePayments(stripeAccountId, currency);
+    const payments = await getStorePayments(stripeAccountId, currency);
+    const daysLeft = payments.deadline
+      ? Math.max(0, Math.ceil((payments.deadline - Date.now()) / dayInMs))
+      : null;
+    return { ...payments, daysLeft };
   } catch (error) {
     console.error("Could not load payments from Stripe", error);
     return null;
   }
 }
 
+function ExternalLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={linkClassName}>
+      {children} ↗<span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+function ExternalAction({
+  href,
+  children,
+}: {
+  href: string;
+  children: string;
+}) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className={actionClassName}>
+      {children} ↗<span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
 async function Payments({ params }: { params: PaymentsParams }) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
-  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null;
   const payments = store.stripeAccountId
     ? await loadPayments(store.stripeAccountId, store.currency)
     : null;
-  const status: PageStatus = payments
+  const status: PaymentsStatus | "unavailable" = payments
     ? payments.status
     : store.stripeAccountId
       ? "unavailable"
       : "not-started";
-  const isSetupDue = status === "not-started" || status === "needs-details";
+  const dashboardUrl = store.stripeAccountId
+    ? getStripeDashboardUrl(store.stripeAccountId)
+    : null;
+  const isBlockedBySetup =
+    status === "not-started" ||
+    (status === "needs-details" && !payments?.canTakePayments);
+
+  const fees = (
+    <AsideSection title="Fees">
+      Stripe&apos;s standard pricing. skateshop adds nothing on top.
+    </AsideSection>
+  );
+  const haveTheseReady = (
+    <AsideSection title="Have these ready">
+      A photo ID, your date of birth, and the bank account payouts go to. About
+      5 minutes.
+    </AsideSection>
+  );
 
   return (
     <PaymentsLayout
-      status={<StatusCard status={status} payments={payments} />}
       aside={
         <>
           {status === "not-started" ? (
-            <AsideSection title="Have these ready">
-              <ul className="flex flex-col gap-1">
-                <li>A photo ID</li>
-                <li>The bank account payouts go to</li>
-                <li>Your business address</li>
-              </ul>
-            </AsideSection>
-          ) : store.stripeAccountId ? (
-            <AsideSection title="Manage everything else">
-              <p>
-                Refunds, disputes, tax and bank details live in your Stripe
-                Dashboard.{" "}
-                <a
-                  href={getStripeDashboardUrl(store.stripeAccountId)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-0.5 whitespace-nowrap text-foreground underline underline-offset-2 hover:decoration-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  Open Stripe
-                  <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              </p>
+            <AsideSection title="Not taking payments yet">
+              Buyers see your products, but the Buy button says the store
+              isn&apos;t taking orders.
             </AsideSection>
           ) : null}
-          <AsideSection title="Fees" isSeparated>
-            <p>
-              Stripe charges its standard fees. skateshop adds nothing on top.
-            </p>
-          </AsideSection>
+          {isBlockedBySetup ? haveTheseReady : null}
+          {!isBlockedBySetup && dashboardUrl ? (
+            <AsideSection title="Bank, tax and disputes">
+              Bank details, tax forms, refunds and disputes live in your Stripe
+              dashboard.{" "}
+              <ExternalLink href={dashboardUrl}>
+                Open Stripe dashboard
+              </ExternalLink>
+            </AsideSection>
+          ) : null}
+          {fees}
         </>
       }
     >
-      {payments && status !== "not-started" ? (
-        <PayoutsCard payments={payments} currency={store.currency} />
-      ) : null}
-      {store.stripeAccountId && !payments ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-border p-5 text-sm leading-5 text-muted-foreground"
-        >
-          Stripe didn't answer, so your balance and payouts aren't shown. Reload
-          the page to try again.
-        </p>
-      ) : null}
-      {isSetupDue ? (
-        <section
-          aria-labelledby="payments-setup-heading"
-          className="flex flex-col gap-5 rounded-xl border border-border p-5 sm:p-7"
-        >
-          <h2
-            id="payments-setup-heading"
-            className="text-lg leading-5.5 font-semibold text-foreground"
-          >
-            {status === "not-started" ? "Set up payments" : "Finish setup"}
-          </h2>
-          {publishableKey ? (
-            <PaymentsOnboardingLoader
-              slug={store.slug}
-              publishableKey={publishableKey}
-            />
-          ) : (
-            <p className="text-sm leading-5 text-muted-foreground">
-              Payments aren't configured on this deployment.
-            </p>
-          )}
-        </section>
+      <StatusSection
+        status={status}
+        payments={payments}
+        slug={store.slug}
+        publishableKey={publishableKey}
+        dashboardUrl={dashboardUrl}
+        storeCountry={store.country}
+        storeCurrency={store.currency}
+      />
+      {payments && !isBlockedBySetup ? (
+        <>
+          <BalanceCard payments={payments} currency={store.currency} />
+          <PayoutsCard payments={payments} currency={store.currency} />
+        </>
       ) : null}
     </PaymentsLayout>
   );
 }
 
-type PageStatus = PaymentsStatus | "unavailable";
+function StatusSection({
+  status,
+  payments,
+  slug,
+  publishableKey,
+  dashboardUrl,
+  storeCountry,
+  storeCurrency,
+}: {
+  status: PaymentsStatus | "unavailable";
+  payments: LoadedPayments | null;
+  slug: string;
+  publishableKey: string | null;
+  dashboardUrl: string | null;
+  storeCountry: string;
+  storeCurrency: string;
+}) {
+  if (status === "not-started") {
+    return (
+      <PaymentsSetup
+        slug={slug}
+        publishableKey={publishableKey}
+        label="Connect Stripe"
+        note={`Store country: ${regionNames.of(storeCountry.toUpperCase()) ?? storeCountry} · ${storeCurrency.toUpperCase()}`}
+        labelledBy="payments-connect-heading"
+        className="gap-5 p-6"
+      >
+        <div
+          aria-hidden="true"
+          className="flex size-10 items-center justify-center rounded-[0.625rem] bg-[#635bff] text-lg leading-10 font-bold text-white"
+        >
+          S
+        </div>
+        <div className="flex flex-col gap-1">
+          <h2
+            id="payments-connect-heading"
+            className="text-lg leading-6.5 font-medium tracking-[-0.012em] text-foreground"
+          >
+            Take payments with Stripe
+          </h2>
+          <p className="text-sm leading-5.5 text-soft-foreground">
+            Connect a Stripe account to start selling. Until then buyers can
+            browse but not check out.
+          </p>
+        </div>
+        <Checklist
+          items={[
+            "Buyers pay by card, Apple Pay and Google Pay.",
+            "Money goes to your own Stripe account. skateshop never holds it.",
+            "Stripe pays out to your bank on a schedule you pick.",
+          ]}
+        />
+      </PaymentsSetup>
+    );
+  }
 
-const statusCopy: Record<
-  PageStatus,
-  { title: string; tone: "success" | "warning" | "neutral" }
-> = {
-  "taking-payments": { title: "Taking payments", tone: "success" },
-  "needs-details": { title: "Stripe needs a few details", tone: "warning" },
-  "payouts-paused": { title: "Payouts paused", tone: "warning" },
-  "in-review": { title: "Stripe is checking your details", tone: "neutral" },
-  disabled: { title: "Stripe paused this account", tone: "warning" },
-  unavailable: { title: "Payment status unavailable", tone: "neutral" },
-  "not-started": { title: "Not taking payments yet", tone: "warning" },
-};
+  if (status === "unavailable" || !payments) {
+    return (
+      <StatusCard tone="neutral" title="Payment status unavailable">
+        <p role="alert">
+          Stripe didn&apos;t answer, so your status, balance and payouts
+          aren&apos;t shown. Reload the page to check again.
+        </p>
+      </StatusCard>
+    );
+  }
 
-function getStatusDescription(
-  status: PageStatus,
-  payments: StorePayments | null,
-) {
+  const { payoutAccount } = payments;
+  const destination = payoutAccount
+    ? `${payoutAccount.bankName ?? `the ${payoutAccount.kind}`} •••• ${payoutAccount.last4}`
+    : null;
+  const openStripe = dashboardUrl ? (
+    <ExternalLink href={dashboardUrl}>Open Stripe dashboard</ExternalLink>
+  ) : null;
+
   switch (status) {
     case "taking-payments": {
-      const payoutAccount = payments?.payoutAccount;
-      if (!payoutAccount) return "Card payments are on.";
-      const destination = `the ${payoutAccount.kind} ending ${payoutAccount.last4}`;
-      return payments.schedule
-        ? `Card payments are on. Payouts go to ${destination} ${payments.schedule}.`
-        : `Card payments are on. Payouts go to ${destination} when you start one in Stripe.`;
+      const intro =
+        payments.payouts.length === 0
+          ? "Card payments are on. You're ready for your first sale"
+          : "Card payments are on";
+      const payoutLine = destination
+        ? payments.schedule
+          ? `payouts go to ${destination} ${payments.schedule}.`
+          : `payouts go to ${destination} when you start one in Stripe.`
+        : null;
+      return (
+        <StatusCard tone="success" title="Taking payments" actions={openStripe}>
+          {payoutLine ? `${intro}; ${payoutLine}` : `${intro}.`}
+        </StatusCard>
+      );
     }
-    case "needs-details":
-      if (!payments?.canTakePayments) {
-        return "Buyers can't pay until you finish setup.";
+    case "needs-details": {
+      if (!payments.canTakePayments) {
+        return (
+          <PaymentsSetup
+            slug={slug}
+            publishableKey={publishableKey}
+            label="Finish setup"
+            note={
+              payments.dueItems.length > 0
+                ? `${payments.dueItems.length} left`
+                : undefined
+            }
+            isInitiallyOpen
+            ariaLabel="Payments status"
+            className="gap-4 p-5"
+          >
+            <StatusHeading tone="warning" title="Stripe needs a few details" />
+            <StatusBody>
+              Until these are in, buyers see your products but can&apos;t check
+              out.
+            </StatusBody>
+            {payments.dueItems.length > 0 ? (
+              <Checklist items={payments.dueItems} />
+            ) : null}
+          </PaymentsSetup>
+        );
       }
-      return payments.deadline
-        ? `Card payments stay on until ${dayFormatter.format(payments.deadline)}. Finish setup to keep them on.`
-        : "Finish setup so Stripe keeps payments and payouts on.";
-    case "payouts-paused": {
-      const payoutAccount = payments?.payoutAccount;
-      return payoutAccount?.hasFailed
-        ? `Card payments are on, but Stripe couldn't pay out to the ${payoutAccount.kind} ending ${payoutAccount.last4}. Update it in Stripe.`
-        : "Card payments are on, but Stripe is holding payouts. Open Stripe to see why.";
+      const isPayoutsPaused = !payments.canPayOut;
+      return (
+        <PaymentsSetup
+          slug={slug}
+          publishableKey={publishableKey}
+          label="Finish setup"
+          secondary={
+            <ExternalLink href={stripeVerificationUrl}>
+              Why Stripe asks
+            </ExternalLink>
+          }
+          ariaLabel="Payments status"
+          className="gap-4 p-5"
+        >
+          <StatusHeading
+            tone={isPayoutsPaused ? "destructive" : "warning"}
+            title={
+              isPayoutsPaused
+                ? "Payouts are paused"
+                : "Stripe needs a few details"
+            }
+          />
+          <StatusBody>
+            {payments.dueReason ? `${payments.dueReason} ` : null}
+            {isPayoutsPaused
+              ? "Card payments still work and your balance is safe; it pays out once this is done."
+              : "Card payments and payouts stay on while you finish."}
+          </StatusBody>
+          {payments.deadline && payments.daysLeft !== null ? (
+            <Deadline
+              deadline={payments.deadline}
+              daysLeft={payments.daysLeft}
+            />
+          ) : null}
+        </PaymentsSetup>
+      );
     }
-    case "in-review":
-      return "This usually takes a few minutes. The store takes orders as soon as Stripe is done.";
+    case "payouts-paused":
+      return (
+        <StatusCard
+          tone="destructive"
+          title="Payouts are paused"
+          actions={
+            dashboardUrl ? (
+              <ExternalAction href={dashboardUrl}>
+                {payoutAccount?.hasFailed
+                  ? "Update bank in Stripe"
+                  : "Open Stripe dashboard"}
+              </ExternalAction>
+            ) : null
+          }
+        >
+          {payoutAccount?.hasFailed
+            ? `Stripe couldn't pay out to ${destination}. Card payments still work and your balance is safe; update the bank account in Stripe to get paid.`
+            : "Card payments still work and your balance is safe. Stripe is holding payouts; open Stripe to see why."}
+        </StatusCard>
+      );
     case "disabled":
-      return "Buyers can't pay right now. Open Stripe to see why and what to do next.";
-    case "unavailable":
-      return "Reload the page to check again.";
-    case "not-started":
-      return "Buyers see your products, but the Buy button says the store isn't taking orders.";
+      return (
+        <StatusCard
+          tone="destructive"
+          title="Card payments are off"
+          actions={
+            <>
+              {dashboardUrl ? (
+                <ExternalAction href={dashboardUrl}>
+                  Open Stripe dashboard
+                </ExternalAction>
+              ) : null}
+              <ExternalLink href={stripeSupportUrl}>
+                Contact Stripe support
+              </ExternalLink>
+            </>
+          }
+        >
+          {payments.dueReason
+            ? `${payments.dueReason} `
+            : "Stripe turned off card payments for this account. "}
+          Buyers see your products but the Buy button says the store isn&apos;t
+          taking orders.
+        </StatusCard>
+      );
+    case "in-review":
+      return (
+        <StatusCard
+          tone="neutral"
+          title="Stripe is checking your details"
+          actions={openStripe}
+        >
+          This usually takes a few minutes. The store takes orders as soon as
+          Stripe is done.
+        </StatusCard>
+      );
   }
 }
 
-function StatusCard({
-  status,
-  payments,
-}: {
-  status: PageStatus;
-  payments: StorePayments | null;
-}) {
-  const { title, tone } = statusCopy[status];
+const toneDotClassName: Record<Tone, string> = {
+  success: "bg-success",
+  warning: "bg-warning",
+  destructive: "bg-destructive",
+  neutral: "bg-muted-foreground",
+};
 
+function StatusHeading({ tone, title }: { tone: Tone; title: string }) {
+  return (
+    <h2 className="flex items-center gap-2 text-[0.9375rem] leading-5.5 font-medium text-foreground">
+      <span
+        aria-hidden="true"
+        className={cn("size-2 shrink-0 rounded-full", toneDotClassName[tone])}
+      />
+      {title}
+    </h2>
+  );
+}
+
+function StatusBody({ children }: { children: ReactNode }) {
+  return (
+    <div className="text-sm leading-5.5 text-soft-foreground">{children}</div>
+  );
+}
+
+function StatusCard({
+  tone,
+  title,
+  actions,
+  children,
+}: {
+  tone: Tone;
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section
       aria-label="Payments status"
-      className={cn(
-        "flex flex-col gap-2.5 rounded-xl p-4",
-        tone === "success" && "bg-success/8",
-        tone === "warning" && "bg-warning/10",
-        tone === "neutral" && "bg-muted",
-      )}
+      className={cn(cardClassName, "flex flex-col gap-4 p-5")}
     >
-      <p className="flex items-center gap-2 text-sm leading-4.5 font-medium text-foreground">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "size-1.5 shrink-0 rounded-full",
-            tone === "success" && "bg-success",
-            tone === "warning" && "bg-warning",
-            tone === "neutral" && "bg-muted-foreground",
-          )}
-        />
-        {title}
-      </p>
-      <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-        {getStatusDescription(status, payments)}
-      </p>
+      <StatusHeading tone={tone} title={title} />
+      <StatusBody>{children}</StatusBody>
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
     </section>
+  );
+}
+
+function Checklist({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {items.map((item) => (
+        <li
+          key={item}
+          className="flex items-start gap-2.5 text-sm leading-5 text-foreground"
+        >
+          <span
+            aria-hidden="true"
+            className="mt-px size-4.5 shrink-0 rounded-full ring-[1.5px] ring-muted-foreground/60 ring-inset"
+          />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Deadline({
+  deadline,
+  daysLeft,
+}: {
+  deadline: number;
+  daysLeft: number;
+}) {
+  return (
+    <p className="rounded-lg bg-secondary px-3 py-2.5 text-[0.8125rem] leading-5 text-muted-foreground">
+      <span className="font-medium text-foreground">
+        Due {dayFormatter.format(deadline)}
+      </span>{" "}
+      · {daysLeft === 1 ? "1 day" : `${daysLeft} days`} left. After that, card
+      payments stop too.
+    </p>
   );
 }
 
 function AsideSection({
   title,
-  isSeparated = false,
   children,
 }: {
   title: string;
-  isSeparated?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section
-      className={cn(
-        "flex flex-col gap-2.5 text-[0.8125rem] leading-4.5 text-muted-foreground",
-        isSeparated && "border-t border-border pt-4",
-      )}
-    >
-      <h2 className="text-sm leading-4.5 font-medium text-foreground">
-        {title}
-      </h2>
-      {children}
+    <section className="flex flex-col gap-1.5 border-t border-border pt-4 text-[0.8125rem] leading-5 text-muted-foreground">
+      <h2 className="font-medium text-foreground">{title}</h2>
+      <p>{children}</p>
     </section>
+  );
+}
+
+function getBalanceNotes(payments: StorePayments, currency: string) {
+  const isHeld =
+    payments.status === "payouts-paused" ||
+    (payments.status === "needs-details" && !payments.canPayOut);
+  const hasNoPayouts = payments.payouts.length === 0;
+
+  const available = isHeld
+    ? "Held until payouts resume"
+    : payments.available > 0
+      ? "Ready to pay out"
+      : hasNoPayouts
+        ? "Nothing to pay out yet"
+        : "Nothing to pay out";
+
+  let next: { value: string; note: string };
+  if (payments.status === "disabled") {
+    next = { value: "—", note: "No payouts while payments are off" };
+  } else if (isHeld) {
+    next = { value: "Paused", note: "Resumes once this is fixed" };
+  } else if (payments.onTheWay) {
+    next = {
+      value: dayFormatter.format(payments.onTheWay.arrivalDate),
+      note: `${formatPrice(payments.onTheWay.amount, currency, "en")} on the way`,
+    };
+  } else if (!payments.schedule) {
+    next = { value: "Manual", note: "Start one from your Stripe dashboard" };
+  } else if (hasNoPayouts) {
+    next = { value: "—", note: "After your first sale" };
+  } else {
+    next = { value: "—", note: `Stripe pays out ${payments.schedule}` };
+  }
+
+  return { available, next };
+}
+
+function BalanceCard({
+  payments,
+  currency,
+}: {
+  payments: StorePayments;
+  currency: string;
+}) {
+  const notes = getBalanceNotes(payments, currency);
+  const stats = [
+    {
+      label: "Available",
+      value: formatPrice(payments.available, currency, "en"),
+      note: notes.available,
+    },
+    {
+      label: "Pending",
+      value: formatPrice(payments.pending, currency, "en"),
+      note: "From recent sales",
+    },
+    { label: "Next payout", ...notes.next },
+  ];
+
+  return (
+    <section aria-label="Balance" className={cn(cardClassName, "p-5")}>
+      <dl className="grid gap-4 sm:grid-cols-3 sm:gap-6">
+        {stats.map((stat) => (
+          <div key={stat.label} className="flex flex-col gap-1">
+            <dt className="text-[0.8125rem] leading-5 text-muted-foreground">
+              {stat.label}
+            </dt>
+            <dd className="text-2xl leading-8 font-medium tracking-[-0.02em] text-foreground tabular-nums">
+              {stat.value}
+            </dd>
+            <dd className="text-xs leading-4 text-muted-foreground">
+              {stat.note}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+const payoutDotClassName: Record<string, string> = {
+  pending: "bg-ring",
+  in_transit: "bg-warning",
+  paid: "bg-success",
+  failed: "bg-destructive",
+  canceled: "bg-destructive",
+};
+
+function PayoutStatus({ status }: { status: string }) {
+  return (
+    <span className="inline-flex h-5.5 items-center gap-1.5 rounded-full px-2 text-xs leading-5 font-medium whitespace-nowrap text-soft-foreground ring-1 ring-border">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          payoutDotClassName[status] ?? "bg-muted-foreground",
+        )}
+      />
+      {getPayoutStatusLabel(status)}
+    </span>
   );
 }
 
@@ -297,73 +617,108 @@ function PayoutsCard({
   payments: StorePayments;
   currency: string;
 }) {
-  const { onTheWay } = payments;
+  const { payoutAccount, schedule } = payments;
+  const summary = [
+    schedule ? schedule.charAt(0).toUpperCase() + schedule.slice(1) : "Manual",
+    payoutAccount ? `to •••• ${payoutAccount.last4}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <section
       aria-labelledby="payouts-heading"
-      className="flex flex-col gap-5 rounded-xl border border-border p-5 sm:p-7"
+      className={cn(cardClassName, "flex flex-col overflow-clip")}
     >
-      <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
         <h2
           id="payouts-heading"
-          className="text-lg leading-5.5 font-semibold text-foreground"
+          className="text-[0.9375rem] leading-5.5 font-medium text-foreground"
         >
-          {onTheWay
-            ? `${formatPrice(onTheWay.amount, currency, "en")} on the way`
-            : "No payout on the way"}
+          Payouts
         </h2>
-        <p className="text-sm leading-4.5 text-muted-foreground">
-          {onTheWay
-            ? `Expected in your bank on ${dayFormatter.format(onTheWay.arrivalDate)}`
-            : payments.status === "payouts-paused"
-              ? "Payouts start again once Stripe can pay you out."
-              : payments.schedule
-                ? `Stripe pays out ${payments.schedule} once funds are available.`
-                : "Payouts are manual. Start one from your Stripe Dashboard."}
-        </p>
+        <p className="text-xs leading-4 text-muted-foreground">{summary}</p>
       </div>
-      <dl className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1">
-          <dt className="text-xs leading-4 text-muted-foreground">Available</dt>
-          <dd className="font-mono text-base leading-5 text-foreground tabular-nums">
-            {formatPrice(payments.available, currency, "en")}
-          </dd>
+      {payments.payouts.length === 0 ? (
+        <div className="mx-5 mb-5 flex flex-col items-center gap-1.5 rounded-lg border border-border px-6 py-6 text-center">
+          <p className="text-[0.8125rem] leading-5 font-medium text-foreground">
+            No payouts yet
+          </p>
+          <p className="max-w-90 text-xs leading-5 text-muted-foreground">
+            {schedule
+              ? `After your first sale, Stripe pays out ${schedule}.`
+              : "Payouts are manual: start one from your Stripe dashboard."}{" "}
+            Each payout shows here with when it reaches your bank.
+          </p>
         </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-xs leading-4 text-muted-foreground">Pending</dt>
-          <dd className="font-mono text-base leading-5 text-foreground tabular-nums">
-            {formatPrice(payments.pending, currency, "en")}
-          </dd>
-        </div>
-      </dl>
-      {payments.payouts.length > 0 ? (
-        <ul aria-label="Payouts" className="flex flex-col">
-          {payments.payouts.map((payout) => (
-            <li
-              key={payout.id}
-              className="flex h-11 shrink-0 items-center justify-between gap-4 border-t border-border text-sm leading-4.5 text-foreground last:border-b"
-            >
-              <span>
-                {dayFormatter.format(payout.arrivalDate)} ·{" "}
-                <span
-                  className={cn(
-                    payout.status === "failed" && "text-destructive",
-                  )}
-                >
-                  {getPayoutStatusLabel(payout.status)}
-                </span>
-              </span>
-              <span className="font-mono text-[0.8125rem] leading-4 tabular-nums">
-                {formatPrice(payout.amount, currency, "en")}
-              </span>
-            </li>
-          ))}
-        </ul>
       ) : (
-        <p className="border-t border-border pt-4 text-sm leading-4.5 text-muted-foreground">
-          No payouts yet. They show here once Stripe sends one.
-        </p>
+        <>
+          <table className="hidden w-full text-sm leading-5 sm:table">
+            <thead className="border-t border-border bg-background text-xs leading-4 text-muted-foreground">
+              <tr>
+                <th
+                  scope="col"
+                  className="w-35 py-2 ps-5 text-start font-normal"
+                >
+                  Amount
+                </th>
+                <th
+                  scope="col"
+                  className="w-35 py-2 ps-4 text-start font-normal"
+                >
+                  Status
+                </th>
+                <th scope="col" className="py-2 ps-4 text-start font-normal">
+                  Arrives
+                </th>
+                <th scope="col" className="w-30 py-2 pe-5 text-end font-normal">
+                  Bank
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.payouts.map((payout) => (
+                <tr key={payout.id} className="h-11 border-t border-border">
+                  <td className="ps-5 font-medium text-foreground tabular-nums">
+                    {formatPrice(payout.amount, currency, "en")}
+                  </td>
+                  <td className="ps-4">
+                    <PayoutStatus status={payout.status} />
+                  </td>
+                  <td className="ps-4 text-soft-foreground">
+                    {dayFormatter.format(payout.arrivalDate)}
+                  </td>
+                  <td className="pe-5 text-end font-mono text-[0.8125rem] text-muted-foreground">
+                    {payout.destinationLast4
+                      ? `•••• ${payout.destinationLast4}`
+                      : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <ul aria-label="Payouts" className="flex flex-col sm:hidden">
+            {payments.payouts.map((payout) => (
+              <li
+                key={payout.id}
+                className="flex items-center justify-between gap-4 border-t border-border px-4 py-3"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[0.9375rem] leading-5.5 font-medium text-foreground tabular-nums">
+                    {formatPrice(payout.amount, currency, "en")}
+                  </span>
+                  <span className="text-xs leading-4 text-muted-foreground">
+                    {dayFormatter.format(payout.arrivalDate)}
+                    {payout.destinationLast4
+                      ? ` · •••• ${payout.destinationLast4}`
+                      : null}
+                  </span>
+                </div>
+                <PayoutStatus status={payout.status} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

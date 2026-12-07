@@ -4,10 +4,14 @@ type PaymentsAccount = Pick<
   Stripe.Account,
   "charges_enabled" | "payouts_enabled" | "details_submitted"
 > & {
-  requirements?: Pick<
-    Stripe.Account.Requirements,
-    "currently_due" | "past_due" | "current_deadline" | "disabled_reason"
-  > | null;
+  requirements?:
+    | (Pick<
+        Stripe.Account.Requirements,
+        "currently_due" | "past_due" | "current_deadline" | "disabled_reason"
+      > & {
+        errors?: Pick<Stripe.Account.Requirements.Error, "reason">[] | null;
+      })
+    | null;
 };
 
 export type PaymentsStatus =
@@ -20,6 +24,7 @@ export type PaymentsStatus =
 
 export interface PayoutAccount {
   kind: "card" | "bank account";
+  bankName: string | null;
   last4: string;
   hasFailed: boolean;
 }
@@ -27,7 +32,45 @@ export interface PayoutAccount {
 export interface PaymentsState {
   status: PaymentsStatus;
   canTakePayments: boolean;
+  canPayOut: boolean;
   deadline: number | null;
+  dueItems: string[];
+  dueReason: string | null;
+}
+
+const dueItemNames: [test: (requirement: string) => boolean, name: string][] = [
+  [
+    (item) =>
+      item.startsWith("business_profile") ||
+      item.startsWith("company") ||
+      item === "business_type",
+    "Business details",
+  ],
+  [(item) => item.includes(".dob"), "Your date of birth"],
+  [
+    (item) =>
+      item.includes("verification.document") ||
+      item.includes("verification.additional_document"),
+    "A photo of your ID",
+  ],
+  [
+    (item) => item.includes("id_number") || item.includes("ssn_last_4"),
+    "Your ID number",
+  ],
+  [
+    (item) => item.startsWith("external_account"),
+    "The bank account payouts go to",
+  ],
+  [(item) => item.startsWith("tos_acceptance"), "Stripe's terms of service"],
+];
+
+export function getDueItems(requirements: string[]) {
+  const names = new Set<string>();
+  for (const requirement of requirements) {
+    const match = dueItemNames.find(([test]) => test(requirement));
+    names.add(match ? match[1] : "Personal details");
+  }
+  return [...names];
 }
 
 const reviewReasons = new Set([
@@ -49,6 +92,11 @@ export function getPaymentsState(
     : null;
   const disabledReason = requirements?.disabled_reason ?? null;
   const canTakePayments = account.charges_enabled;
+  const dueItems = getDueItems([
+    ...(requirements?.past_due ?? []),
+    ...(requirements?.currently_due ?? []),
+  ]);
+  const dueReason = requirements?.errors?.[0]?.reason ?? null;
 
   let status: PaymentsStatus;
   if (disabledReason?.startsWith("rejected.")) {
@@ -68,7 +116,14 @@ export function getPaymentsState(
     status = "taking-payments";
   }
 
-  return { status, canTakePayments, deadline };
+  return {
+    status,
+    canTakePayments,
+    canPayOut: account.payouts_enabled,
+    deadline,
+    dueItems,
+    dueReason,
+  };
 }
 
 interface ExternalAccount {
@@ -77,6 +132,14 @@ interface ExternalAccount {
   default_for_currency?: boolean | null;
   last4: string;
   status?: string | null;
+  bank_name?: string | null;
+}
+
+export function formatBankName(name: string) {
+  if (name !== name.toUpperCase()) return name;
+  return name
+    .toLowerCase()
+    .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
 export function getPayoutAccount(
@@ -90,6 +153,9 @@ export function getPayoutAccount(
   if (!payoutAccount) return null;
   return {
     kind: payoutAccount.object === "card" ? "card" : "bank account",
+    bankName: payoutAccount.bank_name
+      ? formatBankName(payoutAccount.bank_name)
+      : null,
     last4: payoutAccount.last4,
     hasFailed:
       payoutAccount.status === "errored" ||
@@ -101,13 +167,14 @@ type BalanceFunds = Pick<Stripe.Balance.Available, "amount" | "currency">;
 type PayoutSource = Pick<
   Stripe.Payout,
   "id" | "amount" | "currency" | "arrival_date" | "status"
->;
+> & { destination?: unknown };
 
 export interface PayoutRow {
   id: string;
   amount: number;
   arrivalDate: number;
   status: string;
+  destinationLast4: string | null;
 }
 
 export interface PayoutsSummary {
@@ -115,6 +182,13 @@ export interface PayoutsSummary {
   pending: number;
   onTheWay: PayoutRow | null;
   payouts: PayoutRow[];
+}
+
+function getLast4(destination: unknown) {
+  if (typeof destination !== "object" || destination === null) return null;
+  return "last4" in destination && typeof destination.last4 === "string"
+    ? destination.last4
+    : null;
 }
 
 function isOnTheWay(payout: { status: string }) {
@@ -140,6 +214,7 @@ export function summarizePayouts(
       amount: payout.amount,
       arrivalDate: payout.arrival_date * 1000,
       status: payout.status,
+      destinationLast4: getLast4(payout.destination),
     }));
   const upcoming = rows
     .filter(isOnTheWay)
@@ -158,7 +233,7 @@ export function summarizePayouts(
 
 const payoutStatusLabels: Record<string, string> = {
   paid: "Paid",
-  pending: "Pending",
+  pending: "Scheduled",
   in_transit: "In transit",
   failed: "Failed",
   canceled: "Canceled",

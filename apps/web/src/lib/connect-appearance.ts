@@ -49,7 +49,7 @@ export function getConnectAppearance(tokens: ConnectTokens): AppearanceOptions {
       badgeBorderRadius: "9999px",
       overlayBorderRadius: "12px",
       colorPrimary: tokens.primary,
-      colorBackground: tokens.background,
+      colorBackground: tokens.card,
       colorText: tokens.foreground,
       colorSecondaryText: tokens["muted-foreground"],
       colorBorder: tokens.input,
