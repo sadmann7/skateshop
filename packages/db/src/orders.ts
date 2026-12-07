@@ -13,6 +13,7 @@ import {
 
 import type { Database } from "./index.ts";
 
+import { getLast30Days } from "./sales-window.ts";
 import {
   type Order,
   orderItems,
@@ -52,8 +53,7 @@ export async function listStoreOrders(
 ) {
   const paging = getTablePaging(options, 20);
   const search = options.query?.trim().replace(/^#/, "") ?? "";
-  const now = options.now ?? new Date();
-  const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const last30Days = getLast30Days(options.now ?? new Date());
   const orderDate = sql<Date>`coalesce(${orders.paidAt}, ${orders.createdAt})`;
 
   const filters = [eq(orders.storeId, storeId)];
@@ -105,7 +105,8 @@ export async function listStoreOrders(
         and(
           eq(orders.storeId, storeId),
           inArray(orders.status, ["paid", "fulfilled"]),
-          gte(orderDate, since),
+          gte(orderDate, last30Days.start),
+          lt(orderDate, last30Days.end),
         ),
       ),
     db.select({ count: count() }).from(orders).where(where),

@@ -15,6 +15,7 @@ export function getCheckoutSessionParams(checkout: {
   currency: string;
   country: string;
   locale: Locale;
+  notice?: string;
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
   successUrl: string;
@@ -55,6 +56,9 @@ export function getCheckoutSessionParams(checkout: {
         }
       : {}),
     locale: checkoutLocales[checkout.locale] ?? "auto",
+    ...(checkout.notice
+      ? { custom_text: { submit: { message: checkout.notice } } }
+      : {}),
     expires_at:
       Math.floor(checkout.now.getTime() / 1000) + checkoutExpiresInSeconds,
     success_url: `${checkout.successUrl}?session_id={CHECKOUT_SESSION_ID}`,

@@ -23,8 +23,10 @@ import {
 } from "@/lib/cart-cookie";
 import { getCheckoutSessionParams } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
+import { isDemoCheckoutBlocked } from "@/lib/demo-store";
+import { getTranslator } from "@/lib/i18n";
 import { getStorefront } from "@/lib/storefront";
-import { getStripe } from "@/lib/stripe";
+import { getStripe, isStripeLiveMode } from "@/lib/stripe";
 import {
   getDeploymentHostnames,
   getRootDomain,
@@ -37,7 +39,7 @@ export type AddToCartState =
   | { error: "soldOut" | "limit" | "full" | "unavailable" };
 
 export interface CheckoutState {
-  error: "soldOut" | "empty" | "unavailable" | "failed";
+  error: "soldOut" | "empty" | "unavailable" | "demo" | "failed";
 }
 
 function getField(formData: FormData, name: string) {
@@ -127,6 +129,9 @@ export async function checkoutCart(
 
   const db = await getDb();
   const store = await getCheckoutStore(db, storefront.store.id);
+  if (store && isDemoCheckoutBlocked(store, isStripeLiveMode())) {
+    return { error: "demo" };
+  }
   if (!store?.canAcceptPayments || !store.stripeAccountId) {
     return { error: "unavailable" };
   }
@@ -169,6 +174,9 @@ export async function checkoutCart(
         currency: store.currency,
         country: store.country,
         locale: storefront.locale,
+        notice: store.isDemo
+          ? getTranslator(storefront.locale)("demo.stripeNotice")
+          : undefined,
         items,
         shippingRates,
         successUrl: new URL(storefront.href("/checkout"), origin).href,

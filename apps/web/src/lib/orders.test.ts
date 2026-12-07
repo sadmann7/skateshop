@@ -2,21 +2,44 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  formatCityLine,
   formatOrderDate,
   formatOrderDateTime,
   formatOrderNumber,
   getStripeOrderDashboardUrl,
-  truncateStripeId,
 } from "./orders.ts";
 
 describe("orders helpers", () => {
-  test("formats short order numbers and Stripe IDs", () => {
+  test("formats short order numbers", () => {
     assert.equal(
       formatOrderNumber("550e8400-e29b-41d4-a716-446655440000"),
       "#550E8400",
     );
-    assert.equal(truncateStripeId("pi_3QH8abcdefghf2Lk"), "pi_3QH8a…f2Lk");
-    assert.equal(truncateStripeId("pi_short"), "pi_short");
+  });
+
+  test("writes the city line in the order the address's country uses", () => {
+    assert.equal(
+      formatCityLine({
+        city: "Honolulu",
+        state: "HI",
+        postalCode: "96815",
+        country: "us",
+      }),
+      "Honolulu, HI 96815",
+    );
+    assert.equal(
+      formatCityLine({
+        city: "Sydney",
+        state: "NSW",
+        postalCode: "2000",
+        country: "AU",
+      }),
+      "Sydney NSW 2000",
+    );
+    assert.equal(
+      formatCityLine({ city: "Berlin", postalCode: "10115", country: "DE" }),
+      "10115 Berlin",
+    );
   });
 
   test("builds connected-account Stripe Dashboard URLs for payment intents and checkout sessions", () => {

@@ -12,16 +12,18 @@ import { Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import {
+  formatCityLine,
   formatOrderNumber,
   getStripeOrderDashboardUrl,
   isOrderId,
-  truncateStripeId,
 } from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
 
 import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
 import { OrderStatusPill } from "../order-status-pill";
+import { ShipOrderForm } from "./ship-order-form";
+
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -40,7 +42,10 @@ export default function OrderDetailPage({
   return (
     <Suspense
       fallback={
-        <main aria-busy="true" className="flex flex-col gap-6 md:gap-8">
+        <main
+          aria-busy="true"
+          className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
+        >
           <div className="flex flex-col gap-1.5">
             <nav
               aria-label="Breadcrumb"
@@ -87,8 +92,7 @@ async function OrderDetail({
     order.status === "paid" ||
     order.status === "fulfilled" ||
     order.status === "refunded";
-  const paymentReference =
-    order.stripePaymentIntentId ?? order.stripeCheckoutSessionId;
+  const canShip = order.status === "paid" || order.status === "fulfilled";
 
   const history: {
     id: string;
@@ -158,7 +162,7 @@ async function OrderDetail({
     : null;
 
   return (
-    <main className="flex flex-col gap-6 md:gap-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <nav
@@ -201,7 +205,15 @@ async function OrderDetail({
       </div>
 
       <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-10">
-        <div className="flex w-full flex-1 flex-col gap-8">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-8">
+          {canShip ? (
+            <ShipOrderForm
+              slug={store.slug}
+              orderId={order.id}
+              isShipped={order.status === "fulfilled"}
+              trackingNumber={order.trackingNumber}
+            />
+          ) : null}
           <section aria-labelledby="order-items-heading">
             <h2
               id="order-items-heading"
@@ -344,7 +356,7 @@ async function OrderDetail({
                           : "bg-muted-foreground",
                     )}
                   />
-                  <span className="flex-1 text-sm leading-4.5 text-foreground">
+                  <span className="min-w-0 flex-1 text-sm leading-4.5 wrap-anywhere text-foreground">
                     {event.label}
                   </span>
                   <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
@@ -386,13 +398,7 @@ async function OrderDetail({
                     </>
                   ) : null}
                   <br />
-                  {[
-                    order.shippingAddress.postalCode,
-                    order.shippingAddress.city,
-                    order.shippingAddress.state,
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
+                  {formatCityLine(order.shippingAddress)}
                   {shippingCountry ? (
                     <>
                       <br />
@@ -415,14 +421,25 @@ async function OrderDetail({
             <h2 className="text-sm leading-4.5 font-medium text-foreground">
               Payment
             </h2>
-            <p
-              title={paymentReference}
-              className="font-mono text-xs leading-4 text-muted-foreground"
-            >
-              {truncateStripeId(paymentReference)}
-            </p>
             <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-              Refunds happen in your Stripe Dashboard.
+              {isPaid ? (
+                <>
+                  Paid through Stripe Checkout. Refunds happen in your{" "}
+                  <a
+                    href={stripeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-foreground underline underline-offset-2"
+                  >
+                    Stripe Dashboard
+                  </a>
+                  .
+                </>
+              ) : order.status === "pending" ? (
+                "Waiting for the buyer to pay in Stripe Checkout."
+              ) : (
+                "Not paid. The checkout expired."
+              )}
             </p>
           </section>
         </aside>
