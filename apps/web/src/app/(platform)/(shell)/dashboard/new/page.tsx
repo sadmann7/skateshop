@@ -21,7 +21,7 @@ const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 export default function NewStorePage() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
       <div className="flex flex-col gap-3">
         <Link
           href="/dashboard"

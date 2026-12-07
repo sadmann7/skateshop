@@ -40,7 +40,10 @@ export default function OrderDetailPage({
   return (
     <Suspense
       fallback={
-        <main aria-busy="true" className="flex flex-col gap-6 md:gap-8">
+        <main
+          aria-busy="true"
+          className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
+        >
           <div className="flex flex-col gap-1.5">
             <nav
               aria-label="Breadcrumb"
@@ -158,7 +161,7 @@ async function OrderDetail({
     : null;
 
   return (
-    <main className="flex flex-col gap-6 md:gap-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <nav
