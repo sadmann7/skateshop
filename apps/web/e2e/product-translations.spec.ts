@@ -74,3 +74,26 @@ test("a product shows in English until its Spanish and Arabic text is saved", as
   await page.goto(getPlatformUrl(`${store}/curb-wax`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Curb Wax");
 });
+
+test("a new product with only a Spanish name points back to the English name", async ({
+  page,
+}) => {
+  const ownerId = await getOwnerId();
+  await createStoreWithProduct(slug, ownerId, ["en", "es"]);
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/products/new`));
+
+  await page.getByRole("tab", { name: /Spanish/ }).click();
+  await expect(page).toHaveURL(/\?language=es$/);
+  await page.getByLabel("Name in Spanish").fill("Cera nueva");
+  await page.getByLabel("Price").fill("8");
+  await page.getByRole("button", { name: /^Create/ }).click();
+
+  await expect(page.getByRole("tab", { name: /English/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  const name = page.getByLabel("Name", { exact: true });
+  await expect(name).toBeFocused();
+  await expect(page.getByText("Name the product.")).toBeVisible();
+});

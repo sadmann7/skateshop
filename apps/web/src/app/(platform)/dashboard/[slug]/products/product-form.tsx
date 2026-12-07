@@ -483,32 +483,43 @@ export function ProductForm({
     <Tabs
       value={language}
       onValueChange={(value) => {
-        if (value) setLanguage(value);
+        if (!value) return;
+        setLanguage(value);
+        const url = new URL(window.location.href);
+        url.searchParams.set("language", value);
+        window.history.replaceState(null, "", url);
       }}
       className="flex flex-col gap-6"
     >
       <div className="flex flex-col gap-2">
         <TabsList aria-label="Product language" className="self-start">
-          {languages.map((item) => (
-            <TabsTab key={item.locale} value={item.locale}>
-              {item.label}
-              {item.locale === defaultLocale ? (
-                <span className="text-xs font-normal text-muted-foreground">
-                  Default
-                </span>
-              ) : (
-                !translations[item.locale]?.name && (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full bg-warning"
-                    />
-                    <span className="sr-only">, not translated</span>
-                  </>
-                )
-              )}
-            </TabsTab>
-          ))}
+          {languages.map((item) => {
+            const isMissing =
+              item.locale !== defaultLocale &&
+              !savedValues.translations[item.locale]?.name;
+            return (
+              <TabsTab
+                key={item.locale}
+                value={item.locale}
+                aria-label={
+                  isMissing ? `${item.label}, not translated` : undefined
+                }
+              >
+                {item.label}
+                {item.locale === defaultLocale && (
+                  <span className="text-xs font-normal text-muted-foreground">
+                    Default
+                  </span>
+                )}
+                {isMissing && (
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-warning"
+                  />
+                )}
+              </TabsTab>
+            );
+          })}
         </TabsList>
         <p className="text-sm text-muted-foreground">
           Shoppers see the language they pick. Anything left empty shows the{" "}
@@ -541,7 +552,7 @@ export function ProductForm({
 
     return (
       <FieldGroup>
-        {!translation?.name && (
+        {!savedValues.translations[item.locale]?.name && (
           <div className="flex items-start gap-2.5 rounded-[10px] bg-warning/14 px-3 py-2.5 text-[0.8125rem] leading-4.5 text-foreground">
             <span
               aria-hidden="true"
@@ -715,6 +726,7 @@ export function ProductForm({
 
   return (
     <form
+      noValidate={languages.length > 1}
       ref={formRef}
       action={formAction}
       onSubmit={(event) => {
