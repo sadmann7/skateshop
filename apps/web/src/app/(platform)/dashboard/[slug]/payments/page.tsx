@@ -35,7 +35,7 @@ const stripeVerificationUrl =
 
 const cardClassName = "rounded-xl border border-border bg-card";
 const linkClassName =
-  "inline-flex items-center rounded-sm text-[0.8125rem] leading-5 font-medium whitespace-nowrap text-foreground underline decoration-1 underline-offset-3 hover:decoration-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+  "inline-flex items-center rounded-sm text-[0.8125rem] leading-5 font-medium whitespace-nowrap text-foreground underline decoration-1 underline-offset-3 transition-colors hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
 const actionClassName = buttonVariants({
   className: "rounded-md px-3 text-[0.8125rem]",
 });
@@ -44,7 +44,7 @@ export default function PaymentsPage({
   params,
 }: PageProps<"/dashboard/[slug]/payments">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-7">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 sm:gap-7">
       <PageHeader
         title="Payments"
         description="Your store sells through its own Stripe account. Money goes to you; skateshop never holds it."
@@ -261,7 +261,7 @@ function StatusSection({
 
   const { payoutAccount } = payments;
   const destination = payoutAccount
-    ? `${payoutAccount.bankName ?? `the ${payoutAccount.kind}`} •••• ${payoutAccount.last4}`
+    ? `${payoutAccount.bankName ?? `the ${payoutAccount.kind}`}\u00a0••••\u00a0${payoutAccount.last4}`
     : null;
   const openStripe = dashboardUrl ? (
     <ExternalLink href={dashboardUrl}>Open Stripe dashboard</ExternalLink>
@@ -510,9 +510,7 @@ function AsideSection({
 }
 
 function getBalanceNotes(payments: StorePayments, currency: string) {
-  const isHeld =
-    payments.status === "payouts-paused" ||
-    (payments.status === "needs-details" && !payments.canPayOut);
+  const isHeld = !payments.canPayOut || payments.status === "payouts-paused";
   const hasNoPayouts = payments.payouts.length === 0;
 
   const available = isHeld
@@ -534,7 +532,7 @@ function getBalanceNotes(payments: StorePayments, currency: string) {
       note: `${formatPrice(payments.onTheWay.amount, currency, "en")} on the way`,
     };
   } else if (!payments.schedule) {
-    next = { value: "Manual", note: "Start one from your Stripe dashboard" };
+    next = { value: "Manual", note: "You start each one in Stripe" };
   } else if (hasNoPayouts) {
     next = { value: "—", note: "After your first sale" };
   } else {
@@ -595,6 +593,10 @@ const payoutDotClassName: Record<string, string> = {
   canceled: "bg-destructive",
 };
 
+function hasArrivalDate(status: string) {
+  return status !== "failed" && status !== "canceled";
+}
+
 function PayoutStatus({ status }: { status: string }) {
   return (
     <span className="inline-flex h-5.5 items-center gap-1.5 rounded-full px-2 text-xs leading-5 font-medium whitespace-nowrap text-soft-foreground ring-1 ring-border">
@@ -619,8 +621,10 @@ function PayoutsCard({
 }) {
   const { payoutAccount, schedule } = payments;
   const summary = [
-    schedule ? schedule.charAt(0).toUpperCase() + schedule.slice(1) : "Manual",
-    payoutAccount ? `to •••• ${payoutAccount.last4}` : null,
+    schedule
+      ? schedule.charAt(0).toUpperCase() + schedule.slice(1)
+      : "Manual payouts",
+    payoutAccount ? `to ••••\u00a0${payoutAccount.last4}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -630,7 +634,7 @@ function PayoutsCard({
       aria-labelledby="payouts-heading"
       className={cn(cardClassName, "flex flex-col overflow-clip")}
     >
-      <div className="flex items-center justify-between gap-4 px-5 py-4">
+      <div className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">
         <h2
           id="payouts-heading"
           className="text-[0.9375rem] leading-5.5 font-medium text-foreground"
@@ -640,7 +644,7 @@ function PayoutsCard({
         <p className="text-xs leading-4 text-muted-foreground">{summary}</p>
       </div>
       {payments.payouts.length === 0 ? (
-        <div className="mx-5 mb-5 flex flex-col items-center gap-1.5 rounded-lg border border-border px-6 py-6 text-center">
+        <div className="mx-4 mb-4 flex flex-col items-center gap-1.5 rounded-lg border border-border px-6 py-6 text-center sm:mx-5 sm:mb-5">
           <p className="text-[0.8125rem] leading-5 font-medium text-foreground">
             No payouts yet
           </p>
@@ -686,11 +690,13 @@ function PayoutsCard({
                     <PayoutStatus status={payout.status} />
                   </td>
                   <td className="ps-4 text-soft-foreground">
-                    {dayFormatter.format(payout.arrivalDate)}
+                    {hasArrivalDate(payout.status)
+                      ? dayFormatter.format(payout.arrivalDate)
+                      : "—"}
                   </td>
                   <td className="pe-5 text-end font-mono text-[0.8125rem] text-muted-foreground">
                     {payout.destinationLast4
-                      ? `•••• ${payout.destinationLast4}`
+                      ? `••••\u00a0${payout.destinationLast4}`
                       : "—"}
                   </td>
                 </tr>
@@ -708,10 +714,16 @@ function PayoutsCard({
                     {formatPrice(payout.amount, currency, "en")}
                   </span>
                   <span className="text-xs leading-4 text-muted-foreground">
-                    {dayFormatter.format(payout.arrivalDate)}
-                    {payout.destinationLast4
-                      ? ` · •••• ${payout.destinationLast4}`
-                      : null}
+                    {[
+                      hasArrivalDate(payout.status)
+                        ? dayFormatter.format(payout.arrivalDate)
+                        : null,
+                      payout.destinationLast4
+                        ? `••••\u00a0${payout.destinationLast4}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                 </div>
                 <PayoutStatus status={payout.status} />

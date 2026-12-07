@@ -158,7 +158,14 @@ describe("getPaymentsState", () => {
 });
 
 function payout(id: string, status: string, arrival: number, currency = "usd") {
-  return { id, amount: 100, currency, status, arrival_date: arrival };
+  return {
+    id,
+    amount: 100,
+    currency,
+    status,
+    arrival_date: arrival,
+    destination: null,
+  };
 }
 
 describe("summarizePayouts", () => {
@@ -315,5 +322,12 @@ describe("formatBankName", () => {
   test("softens Stripe's all-caps bank names and keeps mixed case", () => {
     assert.equal(formatBankName("STRIPE TEST BANK"), "Stripe Test Bank");
     assert.equal(formatBankName("JPMorgan Chase"), "JPMorgan Chase");
+    assert.equal(formatBankName("BANK OF AMERICA"), "Bank of America");
+    assert.equal(formatBankName("CRÉDIT AGRICOLE"), "Crédit Agricole");
+    assert.equal(
+      formatBankName("PEOPLE'S UNITED BANK"),
+      "People's United Bank",
+    );
+    assert.equal(formatBankName("PNC BANK"), "PNC Bank");
   });
 });

@@ -3,6 +3,7 @@
 import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { PaymentsOnboardingLoader } from "./payments-onboarding-loader";
 
@@ -32,18 +33,20 @@ export function PaymentsSetup({
   children,
 }: PaymentsSetupProps) {
   const [isOpen, setIsOpen] = React.useState(isInitiallyOpen);
-  const [focusRequests, setFocusRequests] = React.useState(0);
   const embedRef = React.useRef<HTMLDivElement>(null);
 
-  React.useEffect(() => {
-    if (focusRequests === 0) return;
-    embedRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    embedRef.current?.focus({ preventScroll: true });
-  }, [focusRequests]);
-
   function onAction() {
-    setIsOpen(true);
-    setFocusRequests((count) => count + 1);
+    flushSync(() => setIsOpen(true));
+    const embed = embedRef.current;
+    if (!embed) return;
+    const isReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    embed.scrollIntoView({
+      block: "start",
+      behavior: isReduced ? "auto" : "smooth",
+    });
+    embed.focus({ preventScroll: true });
   }
 
   return (

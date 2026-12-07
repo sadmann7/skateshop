@@ -135,11 +135,21 @@ interface ExternalAccount {
   bank_name?: string | null;
 }
 
+const lowercaseBankWords = new Set(["of", "and", "the", "de", "du", "la"]);
+
 export function formatBankName(name: string) {
   if (name !== name.toUpperCase()) return name;
   return name
-    .toLowerCase()
-    .replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
+    .split(" ")
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (index > 0 && lowercaseBankWords.has(lower)) return lower;
+      if (word.length <= 3 && /^\p{L}+$/u.test(word)) return word;
+      return lower.replace(/(?<![\p{L}'’])\p{L}/gu, (letter) =>
+        letter.toUpperCase(),
+      );
+    })
+    .join(" ");
 }
 
 export function getPayoutAccount(
@@ -166,8 +176,8 @@ export function getPayoutAccount(
 type BalanceFunds = Pick<Stripe.Balance.Available, "amount" | "currency">;
 type PayoutSource = Pick<
   Stripe.Payout,
-  "id" | "amount" | "currency" | "arrival_date" | "status"
-> & { destination?: unknown };
+  "id" | "amount" | "currency" | "arrival_date" | "status" | "destination"
+>;
 
 export interface PayoutRow {
   id: string;
@@ -184,11 +194,9 @@ export interface PayoutsSummary {
   payouts: PayoutRow[];
 }
 
-function getLast4(destination: unknown) {
+function getLast4(destination: PayoutSource["destination"]) {
   if (typeof destination !== "object" || destination === null) return null;
-  return "last4" in destination && typeof destination.last4 === "string"
-    ? destination.last4
-    : null;
+  return "last4" in destination ? destination.last4 : null;
 }
 
 function isOnTheWay(payout: { status: string }) {
