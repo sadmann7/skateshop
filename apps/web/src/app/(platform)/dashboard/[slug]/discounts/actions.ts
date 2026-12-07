@@ -10,6 +10,7 @@ import {
   getDiscountCode,
   isDiscountCodeTaken,
   replaceDiscountCode,
+  sharesStripeAccount,
   type StripeDiscount,
 } from "@skateshop/db/discounts";
 import { revalidatePath } from "next/cache";
@@ -39,6 +40,8 @@ export interface DiscountActionResult {
 }
 
 const stripeFailed = "Stripe couldn't save the code. Try again in a moment.";
+const sharedAccount =
+  "Another store uses this Stripe account, so codes are off for this store.";
 
 function getText(formData: FormData, name: string) {
   const value = formData.get(name);
@@ -159,11 +162,20 @@ export async function createDiscountAction(
     return { errors: { form: "Set up payments before adding codes." } };
   }
 
+  const db = await getDb();
+  if (
+    await sharesStripeAccount(db, {
+      id: store.id,
+      stripeAccountId: store.stripeAccountId,
+    })
+  ) {
+    return { errors: { form: sharedAccount } };
+  }
+
   const parsed = readForm(formData, store);
   if ("errors" in parsed) return parsed;
   const { terms } = parsed;
 
-  const db = await getDb();
   if (await isDiscountCodeTaken(db, store.id, terms.code)) {
     return takenError(terms.code);
   }
@@ -210,6 +222,14 @@ export async function updateDiscountAction(
   const current = await getDiscountCode(db, store.id, discountId);
   if (!current || current.endedAt) {
     return { errors: { form: "This code has ended, so it can't be edited." } };
+  }
+  if (
+    await sharesStripeAccount(db, {
+      id: store.id,
+      stripeAccountId: store.stripeAccountId,
+    })
+  ) {
+    return { errors: { form: sharedAccount } };
   }
 
   const parsed = readForm(formData, store);

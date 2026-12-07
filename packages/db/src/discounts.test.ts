@@ -13,6 +13,7 @@ import {
   isDiscountCodeTaken,
   listDiscountCodes,
   replaceDiscountCode,
+  sharesStripeAccount,
 } from "./discounts.ts";
 import { getStoreOrder } from "./orders.ts";
 import { discountCodes, orders, stores, variants } from "./schema/index.ts";
@@ -325,6 +326,40 @@ describe("checkout's promotion code field", () => {
       true,
     );
     assert.equal((await getCheckoutStore(db, rayo))?.hasDiscountCodes, false);
+  });
+
+  test("stays off while another store uses the same Stripe account", async () => {
+    await add(kickflip);
+    assert.equal(
+      await sharesStripeAccount(db, {
+        id: kickflip,
+        stripeAccountId: "acct_kickflip",
+      }),
+      false,
+    );
+
+    await db
+      .update(stores)
+      .set({ stripeAccountId: "acct_kickflip" })
+      .where(eq(stores.id, rayo));
+    try {
+      assert.equal(
+        await sharesStripeAccount(db, {
+          id: kickflip,
+          stripeAccountId: "acct_kickflip",
+        }),
+        true,
+      );
+      assert.equal(
+        (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
+        false,
+      );
+    } finally {
+      await db
+        .update(stores)
+        .set({ stripeAccountId: "acct_rayo" })
+        .where(eq(stores.id, rayo));
+    }
   });
 });
 

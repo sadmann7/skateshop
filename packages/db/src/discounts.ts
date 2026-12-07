@@ -1,4 +1,15 @@
-import { and, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import {
+  aliasedTable,
+  and,
+  type AnyColumn,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  ne,
+} from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -7,6 +18,7 @@ import {
   type DiscountKind,
   type Order,
   orders,
+  stores,
 } from "./schema/index.ts";
 
 export const usedOrderStatuses: Order["status"][] = [
@@ -30,6 +42,38 @@ export interface StripeDiscount {
   stripeAccountId: string;
   stripeCouponId: string;
   stripePromotionCodeId: string;
+}
+
+const otherStores = aliasedTable(stores, "other_stores");
+
+/** Matches a Stripe account that more than one store uses, as the demo stores can, where a promotion code would work in every one of them. */
+export function isStripeAccountShared(
+  db: Database,
+  store: { id: AnyColumn | string; stripeAccountId: AnyColumn | string },
+) {
+  return exists(
+    db
+      .select({ id: otherStores.id })
+      .from(otherStores)
+      .where(
+        and(
+          eq(otherStores.stripeAccountId, store.stripeAccountId),
+          ne(otherStores.id, store.id),
+        ),
+      ),
+  );
+}
+
+/** Tells whether another store uses this store's Stripe account, so codes made here would work there too. */
+export async function sharesStripeAccount(
+  db: Database,
+  store: { id: string; stripeAccountId: string },
+) {
+  const [row] = await db
+    .select({ isShared: isStripeAccountShared(db, store).mapWith(Boolean) })
+    .from(stores)
+    .where(eq(stores.id, store.id));
+  return row?.isShared ?? false;
 }
 
 function liveCode(storeId: string, id: string) {

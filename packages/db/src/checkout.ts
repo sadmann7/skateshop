@@ -7,6 +7,7 @@ import {
   gte,
   inArray,
   isNull,
+  not,
   or,
   sql,
   TransactionRollbackError,
@@ -14,6 +15,7 @@ import {
 
 import type { Database } from "./index.ts";
 
+import { isStripeAccountShared } from "./discounts.ts";
 import {
   discountCodes,
   orderItems,
@@ -45,6 +47,7 @@ export async function getCheckoutStore(db: Database, storeId: string) {
             and(
               eq(discountCodes.storeId, stores.id),
               eq(discountCodes.stripeAccountId, stores.stripeAccountId),
+              not(isStripeAccountShared(db, stores)),
               isNull(discountCodes.deletedAt),
               isNull(discountCodes.endedAt),
               or(
