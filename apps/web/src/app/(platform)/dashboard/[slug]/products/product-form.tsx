@@ -579,7 +579,7 @@ export function ProductForm({
 
     return (
       <FieldGroup>
-        {!savedValues.translations[item.locale]?.name && (
+        {!savedValues.translations[item.locale]?.name && !translation?.name && (
           <div className="flex items-start gap-2.5 rounded-[10px] bg-warning/14 px-3 py-2.5 text-[0.8125rem] leading-4.5 text-foreground">
             <span
               aria-hidden="true"
