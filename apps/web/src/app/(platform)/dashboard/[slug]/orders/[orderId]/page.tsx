@@ -266,6 +266,25 @@ async function OrderDetail({
                   </dd>
                 </div>
               ) : null}
+              {order.discountTotal > 0 ? (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    {order.discountCode ? (
+                      <>
+                        Discount ·{" "}
+                        <span className="font-mono text-[0.8125rem]">
+                          {order.discountCode}
+                        </span>
+                      </>
+                    ) : (
+                      "Discount"
+                    )}
+                  </dt>
+                  <dd className="font-mono text-[0.8125rem] text-foreground tabular-nums">
+                    −{formatPrice(order.discountTotal, order.currency, "en")}
+                  </dd>
+                </div>
+              ) : null}
               {order.shippingTotal > 0 ? (
                 <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-muted-foreground">

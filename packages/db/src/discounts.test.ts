@@ -3,11 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import {
-  getCheckoutStore,
-  markOrderPaid,
-  reserveOrder,
-} from "./checkout.ts";
+import { getCheckoutStore, markOrderPaid, reserveOrder } from "./checkout.ts";
 import {
   addDiscountCode,
   deleteDiscountCode,
@@ -236,27 +232,42 @@ describe("discount codes", () => {
 
 describe("checkout's promotion code field", () => {
   test("shows only while the store has a code that hasn't ended or expired", async () => {
-    assert.equal((await getCheckoutStore(db, kickflip))?.hasDiscountCodes, false);
+    assert.equal(
+      (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
+      false,
+    );
 
     await add(kickflip, {
       code: "PAST",
       expiresAt: new Date(Date.now() - 60_000),
     });
-    assert.equal((await getCheckoutStore(db, kickflip))?.hasDiscountCodes, false);
+    assert.equal(
+      (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
+      false,
+    );
 
     const ended = await add(kickflip, { code: "ENDED" });
     await endDiscountCode(db, kickflip, ended);
-    assert.equal((await getCheckoutStore(db, kickflip))?.hasDiscountCodes, false);
+    assert.equal(
+      (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
+      false,
+    );
 
     const deleted = await add(kickflip, { code: "GONE" });
     await deleteDiscountCode(db, kickflip, deleted);
-    assert.equal((await getCheckoutStore(db, kickflip))?.hasDiscountCodes, false);
+    assert.equal(
+      (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
+      false,
+    );
 
     await add(kickflip, {
       code: "LATER",
       expiresAt: new Date(Date.now() + 60_000),
     });
-    assert.equal((await getCheckoutStore(db, kickflip))?.hasDiscountCodes, true);
+    assert.equal(
+      (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
+      true,
+    );
     assert.equal((await getCheckoutStore(db, rayo))?.hasDiscountCodes, false);
   });
 });
@@ -283,7 +294,10 @@ describe("discount codes across stores", () => {
     );
     assert.equal(await endDiscountCode(db, rayo, kickflipCode), null);
     assert.equal(await deleteDiscountCode(db, rayo, kickflipCode), null);
-    assert.equal((await getDiscountCode(db, kickflip, kickflipCode))?.percentOff, 20);
+    assert.equal(
+      (await getDiscountCode(db, kickflip, kickflipCode))?.percentOff,
+      20,
+    );
 
     const rayoOrder = await payOrderWithCode(rayo, "SPRING20");
     const [row] = await db

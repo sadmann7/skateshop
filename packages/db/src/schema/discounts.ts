@@ -47,7 +47,10 @@ export const discountCodes = skateshop.table(
     uniqueIndex("discount_codes_store_code_live")
       .on(table.storeId, table.code)
       .where(sql`${table.deletedAt} is null`),
-    check("discount_codes_code_format", sql`${table.code} ~ '^[A-Z0-9_-]{3,32}$'`),
+    check(
+      "discount_codes_code_format",
+      sql`${table.code} ~ '^[A-Z0-9_-]{3,32}$'`,
+    ),
     check(
       "discount_codes_value",
       sql`(${table.kind} = 'percent' and ${table.percentOff} between 1 and 100 and ${table.amountOff} is null) or (${table.kind} = 'amount' and ${table.amountOff} > 0 and ${table.percentOff} is null)`,
@@ -56,7 +59,10 @@ export const discountCodes = skateshop.table(
       "discount_codes_limits_positive",
       sql`${table.minimumAmount} > 0 and ${table.maxRedemptions} > 0`,
     ),
-    check("discount_codes_currency_format", sql`${table.currency} ~ '^[a-z]{3}$'`),
+    check(
+      "discount_codes_currency_format",
+      sql`${table.currency} ~ '^[a-z]{3}$'`,
+    ),
   ],
 );
 

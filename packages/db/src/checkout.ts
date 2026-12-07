@@ -44,6 +44,7 @@ export async function getCheckoutStore(db: Database, storeId: string) {
           .where(
             and(
               eq(discountCodes.storeId, stores.id),
+              eq(discountCodes.stripeAccountId, stores.stripeAccountId),
               isNull(discountCodes.deletedAt),
               isNull(discountCodes.endedAt),
               or(
@@ -52,7 +53,7 @@ export async function getCheckoutStore(db: Database, storeId: string) {
               ),
             ),
           ),
-      ),
+      ).mapWith(Boolean),
     })
     .from(stores)
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));

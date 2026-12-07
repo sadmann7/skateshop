@@ -171,6 +171,7 @@ export async function checkoutCart(
         locale: storefront.locale,
         items,
         shippingRates,
+        allowPromotionCodes: store.hasDiscountCodes,
         successUrl: new URL(storefront.href("/checkout"), origin).href,
         cancelUrl: new URL(
           `${storefront.href("/cart")}?checkout=canceled`,

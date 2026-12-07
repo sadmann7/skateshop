@@ -17,6 +17,7 @@ export function getCheckoutSessionParams(checkout: {
   locale: Locale;
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
+  allowPromotionCodes: boolean;
   successUrl: string;
   cancelUrl: string;
   now: Date;
@@ -54,6 +55,7 @@ export function getCheckoutSessionParams(checkout: {
           })),
         }
       : {}),
+    ...(checkout.allowPromotionCodes ? { allow_promotion_codes: true } : {}),
     locale: checkoutLocales[checkout.locale] ?? "auto",
     expires_at:
       Math.floor(checkout.now.getTime() / 1000) + checkoutExpiresInSeconds,
@@ -105,6 +107,23 @@ export function getShippingCost(
   return {
     total: cost.amount_total,
     rateName: rate && typeof rate !== "string" ? rate.display_name : null,
+  };
+}
+
+export function getSessionDiscount(
+  session: Pick<Stripe.Checkout.Session, "discounts" | "total_details">,
+) {
+  const amount = session.total_details?.amount_discount ?? 0;
+  if (amount === 0) return null;
+  const promotionCode = session.discounts?.find(
+    (discount) => discount.promotion_code,
+  )?.promotion_code;
+  return {
+    code:
+      promotionCode && typeof promotionCode !== "string"
+        ? promotionCode.code
+        : null,
+    amount,
   };
 }
 

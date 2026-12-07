@@ -5,8 +5,8 @@ import type { Database } from "./index.ts";
 import {
   discountCodes,
   type DiscountKind,
-  orders,
   type Order,
+  orders,
 } from "./schema/index.ts";
 
 export const usedOrderStatuses: Order["status"][] = [
