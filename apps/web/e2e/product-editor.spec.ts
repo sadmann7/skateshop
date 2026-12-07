@@ -1,0 +1,124 @@
+import { expect, type Locator, test } from "@playwright/test";
+import { placeholderOwnerId } from "@skateshop/db/seed";
+
+import {
+  getOwnerId,
+  getPlatformUrl,
+  setDemoStoreOwner,
+  signInAsOwner,
+} from "./helpers";
+
+const store = "rayo";
+
+test.afterAll(async () => {
+  await setDemoStoreOwner(store, placeholderOwnerId);
+});
+
+test.beforeEach(async ({ page }) => {
+  const ownerId = await getOwnerId();
+  await setDemoStoreOwner(store, ownerId);
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${store}/products/new`));
+});
+
+function getLuminance([r = 0, g = 0, b = 0]: number[]) {
+  const [red = 0, green = 0, blue = 0] = [r, g, b].map((value) => {
+    const channel = value / 255;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+async function getPlaceholderContrast(input: Locator) {
+  const [placeholder = [], ...backgrounds] = await input.evaluate((element) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("No canvas context.");
+    const colors = [getComputedStyle(element, "::placeholder").color];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      colors.push(getComputedStyle(node).backgroundColor);
+    }
+    return colors.map((color) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    });
+  });
+  const background = backgrounds.find((color) => color[3] !== 0) ?? [];
+  const [lighter = 0, darker = 0] = [
+    getLuminance(placeholder),
+    getLuminance(background),
+  ].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test("every text field shows a readable placeholder", async ({ page }) => {
+  const fields = [
+    page.getByLabel("Name", { exact: true }),
+    page.getByLabel("Description"),
+    page.getByLabel("URL handle"),
+    page.getByLabel("SKU"),
+    page.getByLabel("Price"),
+  ];
+
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.evaluate((theme) => {
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    }, scheme);
+    for (const field of fields) {
+      await expect(field).toHaveAttribute("placeholder", /\S/);
+      expect(await getPlaceholderContrast(field)).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
+test("the URL handle follows the name until it's edited", async ({ page }) => {
+  const name = page.getByLabel("Name", { exact: true });
+  const handle = page.getByLabel("URL handle");
+
+  await name.fill('Classic popsicle deck 8.25"');
+  await expect(handle).toHaveValue("classic-popsicle-deck-8-25");
+  await expect(page.getByText("/classic-popsicle-deck-8-25")).toBeVisible();
+
+  await handle.fill("classic-deck");
+  await name.fill("Street wheels 52mm");
+  await expect(handle).toHaveValue("classic-deck");
+
+  await handle.fill("Bad handle!");
+  await handle.blur();
+  await expect(page.locator("[data-slot=field-error]")).toHaveText(
+    "Use lowercase letters, numbers and single hyphens.",
+  );
+  await expect(handle).toHaveAttribute("aria-invalid", "true");
+});
+
+test("the header tracks unsaved changes and Discard reverts them", async ({
+  page,
+}) => {
+  const status = page.getByRole("status");
+  const discard = page.getByRole("button", { name: "Discard" });
+
+  await expect(discard).toBeDisabled();
+  await page.evaluate(() => {
+    window.addEventListener("keydown", (event) => {
+      document.body.dataset.savePrevented = String(event.defaultPrevented);
+    });
+  });
+  await page.getByLabel("Name", { exact: true }).press("ControlOrMeta+s");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-save-prevented",
+    "true",
+  );
+  await page.getByLabel("Name", { exact: true }).fill("Grip tape sheet");
+  await expect(status).toHaveText("Unsaved changes");
+
+  await discard.click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("URL handle")).toHaveValue("");
+  await expect(discard).toBeDisabled();
+});

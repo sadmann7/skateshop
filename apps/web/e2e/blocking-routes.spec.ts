@@ -1,42 +1,17 @@
-import { createClerkClient } from "@clerk/backend";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { placeholderOwnerId } from "@skateshop/db/seed";
 
-import { getPlatformUrl, setDemoStoreOwner } from "./helpers";
+import {
+  getOwnerId,
+  getPlatformUrl,
+  setDemoStoreOwner,
+  signInAsOwner,
+} from "./helpers";
 
 // Caching kickflip, the demo store, would hide the Stripe account other specs connect later.
 const store = "rayo";
-const ownerEmail = "skateshop-e2e+clerk_test@example.com";
 const blockingRoute =
   /^Error: Route "([^"]+)": (Next\.js encountered|Could not validate `instant`)/;
-
-async function signInAsOwner(page: Page, ownerId: string) {
-  const clerk = createClerkClient({
-    secretKey: process.env.CLERK_SECRET_KEY,
-  });
-  const { token } = await clerk.signInTokens.createSignInToken({
-    userId: ownerId,
-    expiresInSeconds: 300,
-  });
-  await page.goto(getPlatformUrl(`/sign-in?__clerk_ticket=${token}`));
-  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
-}
-
-async function getOwnerId() {
-  const clerk = createClerkClient({
-    secretKey: process.env.CLERK_SECRET_KEY,
-  });
-  const { data: users } = await clerk.users.getUserList({
-    emailAddress: [ownerEmail],
-  });
-  const owner =
-    users[0] ??
-    (await clerk.users.createUser({
-      emailAddress: [ownerEmail],
-      skipPasswordRequirement: true,
-    }));
-  return owner.id;
-}
 
 test.afterAll(async () => {
   await setDemoStoreOwner(store, placeholderOwnerId);

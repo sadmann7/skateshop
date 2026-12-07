@@ -305,7 +305,7 @@ export function ProductForm({
       ref={formRef}
       action={formAction}
       aria-labelledby={fieldId("title")}
-      className="flex flex-col"
+      className="flex flex-col [html:has(&)]:scroll-pt-36 md:[html:has(&)]:scroll-pt-28"
     >
       <div className="sticky top-14 z-10 -mx-4 -mt-5 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 md:-mx-10 md:-mt-7 md:px-10">
         <div className="mx-auto flex max-w-5xl items-center gap-3 py-3 md:py-4">
@@ -394,7 +394,7 @@ export function ProductForm({
                 required
                 maxLength={120}
                 autoComplete="off"
-                placeholder='Classic popsicle deck 8.25"'
+                placeholder="Classic popsicle deck 8.25″"
                 value={name}
                 aria-invalid={errors.name ? true : undefined}
                 aria-describedby={describedBy(
@@ -419,7 +419,7 @@ export function ProductForm({
                 name="description"
                 rows={6}
                 maxLength={5000}
-                placeholder="What it's made of, its size and how it rides. For example: seven-ply Canadian maple, medium concave, 8.25 × 31.9 inches."
+                placeholder="What it’s made of, its size and how it rides. For example: seven-ply Canadian maple, medium concave, 8.25 × 31.9 inches."
                 value={description}
                 className="min-h-36 resize-y"
                 aria-invalid={errors.description ? true : undefined}
@@ -608,6 +608,7 @@ export function ProductForm({
             <p
               id={fieldId("slug-preview")}
               dir="ltr"
+              translate="no"
               className="font-mono text-xs leading-5 break-all text-muted-foreground"
             >
               <span className="sr-only">Store link: </span>
@@ -687,7 +688,7 @@ export function ProductForm({
                         part: "name",
                         label: "Variant",
                         input: "variantName",
-                        placeholder: '8.25"',
+                        placeholder: "8.25″",
                       },
                       {
                         part: "sku",
@@ -737,6 +738,11 @@ export function ProductForm({
                         }
                         spellCheck={part === "name" ? undefined : false}
                         value={variant[part]}
+                        className={
+                          part === "price" || part === "inventory"
+                            ? "tabular-nums"
+                            : undefined
+                        }
                         aria-invalid={error(part) ? true : undefined}
                         aria-describedby={describedBy(
                           error(part) && `${variantFieldId(index, part)}-error`,
