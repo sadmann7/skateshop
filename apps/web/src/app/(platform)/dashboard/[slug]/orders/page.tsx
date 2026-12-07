@@ -70,11 +70,12 @@ async function OrdersSummary(props: OrdersPageProps) {
   const { store, result } = await loadOrders(props);
   if (result.counts.all === 0) return "Paid orders land here, newest first.";
 
+  const { count, total } = result.last30Days;
   return (
     <span className="hidden sm:inline">
-      {result.counts.all === 1 ? "1 order" : `${result.counts.all} orders`} ·{" "}
-      {formatPrice(result.last30Days.total, store.currency, "en")} in the last
-      30 days
+      {count === 0
+        ? "No paid orders in the last 30 days"
+        : `${count === 1 ? "1 order" : `${count} orders`} · ${formatPrice(total, store.currency, "en")} in the last 30 days`}
     </span>
   );
 }
