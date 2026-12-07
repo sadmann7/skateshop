@@ -1,3 +1,4 @@
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
 
 import { StoreHeader } from "@/components/store-header";
@@ -20,7 +21,10 @@ export default async function StoreNotFound() {
         storefront={storefront}
         alternates={mapLocalePaths(homePaths, storefront.href)}
       />
-      <main className="mx-auto flex w-full max-w-360 flex-col items-start gap-4 px-4 py-16 md:px-6 md:py-24 lg:px-12">
+      <main
+        id={MAIN_CONTENT_ID}
+        className="mx-auto flex w-full max-w-360 flex-col items-start gap-4 px-4 py-16 md:px-6 md:py-24 lg:px-12"
+      >
         <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-balance text-(--s-foreground) md:text-[32px]/10 md:tracking-normal rtl:tracking-normal">
           {t("store.notFound")}
         </h1>

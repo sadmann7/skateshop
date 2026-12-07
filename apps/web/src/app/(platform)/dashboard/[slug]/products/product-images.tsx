@@ -290,7 +290,7 @@ export function ProductImages({
   }
 
   return (
-    <FieldSet className="max-w-2xl">
+    <FieldSet>
       <FieldLegend>Images</FieldLegend>
       <FieldDescription>
         The first image shows in the store's product list. Changes here save
