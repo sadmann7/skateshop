@@ -23,6 +23,7 @@ const colors = {
   card: "#FFFFFF",
   text: "#0A0A0A",
   muted: "#71717A",
+  footer: "#52525B",
   border: "#E4E4E7",
   subtle: "#FAFAFA",
 };
@@ -48,6 +49,8 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
       </Head>
       <Preview>{content.preview}</Preview>
       <Body
+        dir={content.direction}
+        lang={content.locale}
         style={{
           margin: 0,
           padding: "32px 12px",
@@ -321,7 +324,7 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
             fontSize: 12,
             lineHeight: "18px",
             textAlign: "center",
-            color: colors.muted,
+            color: colors.footer,
           }}
         >
           {content.footer}

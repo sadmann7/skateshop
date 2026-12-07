@@ -53,6 +53,20 @@ function getAccent(accentColor: string | null) {
   return { background: contrast.hex, foreground: contrast.foreground };
 }
 
+type ShippingAddressInput = ClaimedOrderEmail["order"]["shippingAddress"];
+
+const cityFirstCountries = new Set(["us", "ca", "au", "nz", "gb", "ie", "ae"]);
+
+function getCityLine(address: NonNullable<ShippingAddressInput>) {
+  if (cityFirstCountries.has(address.country.toLowerCase())) {
+    const cityState = [address.city, address.state].filter(Boolean).join(", ");
+    return [cityState, address.postalCode].filter(Boolean).join(" ");
+  }
+  return [address.postalCode, address.city, address.state]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function getAddressLines(
   address: ClaimedOrderEmail["order"]["shippingAddress"],
   locale: Locale,
@@ -69,7 +83,7 @@ function getAddressLines(
     address.name,
     address.line1,
     address.line2,
-    [address.postalCode, address.city, address.state].filter(Boolean).join(" "),
+    getCityLine(address),
     country,
   ].filter((line): line is string => Boolean(line));
 }
@@ -140,7 +154,11 @@ export function getOrderEmailContent(
       subject: t("newOrder.subject", { number, total }),
       heading: t("newOrder.heading"),
       intro: t("newOrder.intro", {
-        buyer: order.email ? isolate(order.email) : t("newOrder.unknownBuyer"),
+        buyer: isolate(
+          order.shippingAddress?.name ??
+            order.email ??
+            t("newOrder.unknownBuyer"),
+        ),
         total,
         count: itemCount,
       }),
@@ -175,7 +193,7 @@ export function getOrderEmailContent(
     locale,
     direction,
     subject: copy.subject,
-    preview: copy.intro,
+    preview: copy.intro.replace(/[\u2068\u2069]/g, ""),
     brand: {
       name: store.name,
       initial: getStoreBrandInitial(store),

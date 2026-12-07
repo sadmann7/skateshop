@@ -116,6 +116,41 @@ describe("getOrderEmailContent", () => {
     assert.match(arabic.totals.at(-1)?.value ?? "", /475\.00/);
   });
 
+  test("writes the city line the way the destination country does", () => {
+    const us = getOrderEmailContent(
+      claimed({
+        order: {
+          shippingAddress: {
+            name: "Alex Rivera",
+            line1: "185 Berry St",
+            city: "San Francisco",
+            state: "CA",
+            postalCode: "94107",
+            country: "us",
+          },
+        },
+      }),
+      options,
+    );
+    assert.ok(us.shipTo?.lines.includes("San Francisco, CA 94107"));
+
+    const de = getOrderEmailContent(
+      claimed({
+        order: {
+          shippingAddress: {
+            name: "Jonas Weber",
+            line1: "Torstraße 1",
+            city: "Berlin",
+            postalCode: "10119",
+            country: "de",
+          },
+        },
+      }),
+      options,
+    );
+    assert.ok(de.shipTo?.lines.includes("10119 Berlin"));
+  });
+
   test("falls back to English for a language without messages", () => {
     const content = getOrderEmailContent(
       claimed({ recipient: { email: "buyer@example.com", locale: "fr" } }),
@@ -137,7 +172,8 @@ describe("getOrderEmailContent", () => {
       content.action.href,
       "https://skateshop.dev/dashboard/rayo/orders/0c912054-7edc-46d0-b1fe-65e54c0f498a",
     );
-    assert.match(content.intro, /buyer@example\.com/);
+    assert.match(content.intro, /Layla Haddad/);
+    assert.doesNotMatch(content.preview, /[\u2068\u2069]/);
     assert.match(content.intro, /منتجين/);
   });
 
