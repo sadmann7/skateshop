@@ -324,6 +324,13 @@ export async function updateStoreSettings(
       .for("update");
     if (!existing) return { error: "not-found" };
 
+    const isRegionChangeRequested =
+      (input.country !== undefined && input.country !== existing.country) ||
+      (input.currency !== undefined && input.currency !== existing.currency);
+    if (existing.stripeAccountId !== null && isRegionChangeRequested) {
+      return { error: "region-locked" };
+    }
+
     // variants.name holds the default locale, so its other names swap with it.
     if (input.defaultLocale !== existing.defaultLocale) {
       await tx.execute(sql`
@@ -343,13 +350,6 @@ export async function updateStoreSettings(
             eq(variantTranslations.locale, input.defaultLocale),
           ),
         );
-    }
-
-    const isRegionChangeRequested =
-      (input.country !== undefined && input.country !== existing.country) ||
-      (input.currency !== undefined && input.currency !== existing.currency);
-    if (existing.stripeAccountId !== null && isRegionChangeRequested) {
-      return { error: "region-locked" };
     }
 
     const canChangeRegion =

@@ -62,6 +62,14 @@ export async function saveProductAction(
     return { errors: saveErrors["not-found"] };
   }
 
+  if (formData.get("defaultLocale") !== store.defaultLocale) {
+    return {
+      errors: {
+        form: "The store's default language changed. Reload the page and try again.",
+      },
+    };
+  }
+
   const { product, errors } = parseProductForm(formData, {
     currency: store.currency,
     locale: store.defaultLocale,

@@ -227,6 +227,13 @@ export function ProductForm({
   const [translations, setTranslations] = useState(() =>
     toTranslationStates(initialValues.translations),
   );
+
+  function showLanguage(locale: string) {
+    setLanguage(locale);
+    const url = new URL(window.location.href);
+    url.searchParams.set("language", locale);
+    window.history.replaceState(null, "", url);
+  }
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const isSavingRef = useRef(false);
@@ -256,7 +263,7 @@ export function ProductForm({
       const firstError = Object.keys(result.errors ?? {})[0];
       const errorLocale =
         firstError && getErrorLocale(firstError, defaultLocale);
-      if (errorLocale) setLanguage(errorLocale);
+      if (errorLocale) showLanguage(errorLocale);
       if (result.createdId) {
         if (newImages.length > 0) {
           void uploadProductImages(
@@ -505,11 +512,7 @@ export function ProductForm({
     <Tabs
       value={language}
       onValueChange={(value) => {
-        if (!value) return;
-        setLanguage(value);
-        const url = new URL(window.location.href);
-        url.searchParams.set("language", value);
-        window.history.replaceState(null, "", url);
+        if (value) showLanguage(value);
       }}
       className="flex flex-col gap-6"
     >
@@ -566,7 +569,9 @@ export function ProductForm({
     const nameError = errors[field("name")];
     const descriptionError = errors[field("description")];
     const slugError =
-      (touchedHandles.includes(item.locale) && translation?.handle.value
+      (touchedHandles.includes(item.locale) &&
+      translation?.name &&
+      translation.handle.value
         ? getProductSlugError(translation.handle.value)
         : null) ?? errors[field("slug")];
     const translatedSlug = translation?.handle.value ?? "";
@@ -759,6 +764,7 @@ export function ProductForm({
       aria-labelledby={fieldId("title")}
       className="flex flex-col [html:has(&)]:scroll-pt-44 md:[html:has(&)]:scroll-pt-28"
     >
+      <input type="hidden" name="defaultLocale" value={defaultLocale} />
       <div className="sticky top-14 z-10 -mx-4 -mt-5 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 md:-mx-10 md:-mt-7 md:px-10">
         <div className="mx-auto flex max-w-5xl items-center gap-3 py-3 md:py-4">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
