@@ -76,6 +76,22 @@ describe("orders table search params", () => {
     );
   });
 
+  test("starts a day that skips midnight at its first real hour", () => {
+    const query = ordersTableConfig.parse("?date=2026-09-06");
+    const options = getOrdersListOptions(query, "America/Santiago");
+    assert.deepEqual(
+      [options.from, options.to],
+      [new Date("2026-09-06T04:00:00Z"), new Date("2026-09-07T03:00:00Z")],
+    );
+  });
+
+  test("ignores dates outside the calendar's years", () => {
+    const query = ordersTableConfig.parse("?date=8640000000000000");
+    const options = getOrdersListOptions(query, "America/New_York");
+    assert.equal(options.from, undefined);
+    assert.equal(options.to, undefined);
+  });
+
   test("ignores sorting by the order number", () => {
     const query = ordersTableConfig.parse("?sort=number.asc");
     assert.deepEqual(getOrdersListOptions(query).sorting, [

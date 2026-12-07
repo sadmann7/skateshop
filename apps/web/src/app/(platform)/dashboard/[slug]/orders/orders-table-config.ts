@@ -88,6 +88,8 @@ function getDateRange(
 
 function getUtcDay(value: string | undefined) {
   const date = parseFilterDate(value);
-  if (!date) return undefined;
+  if (!date || date.getFullYear() < 1 || date.getFullYear() > 9999) {
+    return undefined;
+  }
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 }

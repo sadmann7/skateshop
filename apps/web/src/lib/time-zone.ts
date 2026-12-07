@@ -40,7 +40,10 @@ function getTimeZoneOffset(time: number, timeZone: string) {
 
 export function getDayStart(utcMidnight: number, timeZone: string) {
   const guess = utcMidnight - getTimeZoneOffset(utcMidnight, timeZone);
-  return utcMidnight - getTimeZoneOffset(guess, timeZone);
+  const start = utcMidnight - getTimeZoneOffset(guess, timeZone);
+  return start + getTimeZoneOffset(start, timeZone) < utcMidnight
+    ? utcMidnight - getTimeZoneOffset(utcMidnight, timeZone)
+    : start;
 }
 
 export function getNextDayStart(utcMidnight: number, timeZone: string) {
