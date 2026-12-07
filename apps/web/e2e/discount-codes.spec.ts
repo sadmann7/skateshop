@@ -155,8 +155,7 @@ test("an owner's code takes money off a buyer's order and shows on it", async ({
   await expect(codeRow(page, limitedCode)).toContainText("1 / 1");
   await expect(codeRow(page, limitedCode)).toContainText("Used up");
 
-  await page.goto(getPlatformUrl("/dashboard/kickflip/orders"));
-  await page.getByRole("link", { name: /^#/ }).first().click();
+  await page.goto(getPlatformUrl(`/dashboard/kickflip/orders/${order?.id}`));
   await expect(page.getByText(`Discount · ${limitedCode}`)).toBeVisible();
 });
 

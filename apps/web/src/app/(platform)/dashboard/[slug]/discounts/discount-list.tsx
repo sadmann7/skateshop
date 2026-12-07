@@ -173,7 +173,9 @@ export function DiscountList({
                     ? ` / ${discount.maxRedemptions}`
                     : null}
                   <span className="sm:sr-only">
-                    {discount.uses === 1 ? " use" : " uses"}
+                    {discount.uses === 1 && discount.maxRedemptions === null
+                      ? " use"
+                      : " uses"}
                   </span>
                 </span>
                 <span className="col-start-2 row-start-1 inline-flex items-center gap-1.5 justify-self-end text-[0.8125rem] leading-4 text-muted-foreground sm:col-start-auto sm:row-start-auto sm:justify-self-start">

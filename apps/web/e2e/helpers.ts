@@ -499,6 +499,7 @@ export async function getOrderDiscount(storeId: string, sessionId: string) {
   const db = createE2eDb();
   try {
     const result = await db.$client.query<{
+      id: string;
       status: string;
       subtotal: number;
       total: number;
@@ -507,7 +508,7 @@ export async function getOrderDiscount(storeId: string, sessionId: string) {
       discountTotal: number;
       discountCodeId: string | null;
     }>(
-      `select status, subtotal, total, shipping_total as "shippingTotal", discount_code as "discountCode", discount_total as "discountTotal", discount_code_id as "discountCodeId"
+      `select id, status, subtotal, total, shipping_total as "shippingTotal", discount_code as "discountCode", discount_total as "discountTotal", discount_code_id as "discountCodeId"
        from skateshop.orders
        where store_id = $1 and stripe_checkout_session_id = $2`,
       [storeId, sessionId],
