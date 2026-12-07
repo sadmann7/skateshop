@@ -250,7 +250,7 @@ export function SettingsForm({
               </Field>
             </div>
 
-            <div className="divide-y divide-border border-t border-border">
+            <div className="divide-y divide-border border-t border-border empty:hidden">
               {isCountryLocked ? (
                 errors.country ? (
                   <div className="px-5 py-3.5">
@@ -463,7 +463,12 @@ export function SettingsForm({
             </div>
           </section>
 
-          <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3 shadow-edge-popover">
+          <div
+            className={cn(
+              "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3",
+              isDirty && "sticky bottom-3 z-10 shadow-edge-popover",
+            )}
+          >
             <p
               role="status"
               aria-live="polite"
@@ -475,7 +480,7 @@ export function SettingsForm({
               {errors.form
                 ? errors.form
                 : isDirty
-                  ? `Unsaved changes in ${dirtySections.join(" and ")}`
+                  ? `Unsaved changes in ${dirtySections.join(" and ")}.`
                   : state.savedAt
                     ? "Settings saved."
                     : "All changes saved."}
@@ -614,7 +619,12 @@ export function SettingsForm({
               Languages
             </dt>
             <dd className="font-medium text-foreground">
-              {chosenLanguages.map((language) => language.label).join(", ")}
+              {languages
+                .filter((language) =>
+                  initialValues.locales.includes(language.value),
+                )
+                .map((language) => language.label)
+                .join(", ")}
             </dd>
           </div>
         </dl>

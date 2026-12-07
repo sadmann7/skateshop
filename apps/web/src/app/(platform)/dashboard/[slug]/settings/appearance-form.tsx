@@ -184,7 +184,7 @@ export function StoreAppearanceForm({
     hasTaglineDiff ||
     hasCoverModeDiff;
 
-  useLeaveGuard(hasUnsavedChanges);
+  useLeaveGuard(hasUnsavedChanges && !isPending);
 
   async function uploadLogo(file: File) {
     setError("");
@@ -296,8 +296,8 @@ export function StoreAppearanceForm({
     if (contrast && !contrast.isAccessible) {
       setError(
         contrast.suggestion
-          ? `That color fails 4.5:1 contrast. Try ${contrast.suggestion}.`
-          : "Choose an accent color with at least 4.5:1 contrast.",
+          ? `That color is hard to read with black or white text. Try ${contrast.suggestion}.`
+          : "Choose an accent color that's easy to read with black or white text.",
       );
       return;
     }
@@ -765,7 +765,12 @@ export function StoreAppearanceForm({
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-4">
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-4",
+          hasUnsavedChanges && "sticky bottom-0 z-10",
+        )}
+      >
         <div className="min-w-0 text-[13px]">
           {error ? (
             <p role="alert" className="text-destructive">

@@ -7,8 +7,9 @@ const answeredClicks = new WeakSet<Event>();
 export function useLeaveGuard(isDirty: boolean) {
   useEffect(() => {
     if (!isDirty) return;
+    let isLeaving = false;
     function onBeforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault();
+      if (!isLeaving) event.preventDefault();
     }
     function onClick(event: MouseEvent) {
       if (event.defaultPrevented || answeredClicks.has(event)) return;
@@ -23,10 +24,19 @@ export function useLeaveGuard(isDirty: boolean) {
       if (!link || link.target === "_blank" || link.hasAttribute("download")) {
         return;
       }
+      const url = new URL(link.href, window.location.href);
+      if (
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname &&
+        url.search === window.location.search
+      ) {
+        return;
+      }
       answeredClicks.add(event);
       if (
         window.confirm("Leave this page? Your unsaved changes will be lost.")
       ) {
+        isLeaving = true;
         return;
       }
       event.preventDefault();
