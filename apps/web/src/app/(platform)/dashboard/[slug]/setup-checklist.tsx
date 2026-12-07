@@ -77,7 +77,7 @@ export function SetupChecklist({
   const isReady = doneCount === steps.length;
 
   return (
-    <main className="flex flex-col gap-6 md:gap-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <div className="flex flex-col gap-1.5">
         <h1 className="text-2xl leading-7.5 font-semibold tracking-tight text-foreground">
           {isReady

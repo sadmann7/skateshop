@@ -15,6 +15,7 @@
     "./seed": "./src/seed.ts",
     "./shipping": "./src/shipping.ts",
     "./storefront": "./src/storefront.ts",
+    "./stripe-account": "./src/stripe-account.ts",
     "./users": "./src/users.ts"
   },
   "scripts": {
@@ -31,6 +32,7 @@
   "dependencies": {
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
+    "stripe": "23.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

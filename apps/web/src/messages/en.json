@@ -73,6 +73,13 @@
     "shippingFree": "Shipping is free.",
     "shippingFreeOption": "Free shipping is available at checkout."
   },
+  "demo": {
+    "label": "Demo store",
+    "test": "Orders here aren't real. Pay with the test card <card>4242 4242 4242 4242</card>, any future date and any CVC.",
+    "live": "Checkout is turned off, so nothing here can be bought.",
+    "checkoutBlocked": "This is a demo store, so it can't take real payments.",
+    "stripeNotice": "This is a demo store and no real order is placed. Pay with the test card 4242 4242 4242 4242, any future date and any CVC."
+  },
   "orderEmails": {
     "orderNumber": "Order {number}",
     "items": "Items",

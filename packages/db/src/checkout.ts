@@ -34,6 +34,7 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       currency: stores.currency,
       stripeAccountId: stores.stripeAccountId,
       canAcceptPayments: stores.canAcceptPayments,
+      isDemo: stores.isDemo,
     })
     .from(stores)
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
