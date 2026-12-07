@@ -311,7 +311,7 @@ describe("reorderCollections and deleteCollection", () => {
   test("reorders only with every collection of the store listed once", async () => {
     const listed = await listOwnerCollections(db, kickflipId, "en");
     const ids = listed.map((item) => item.id);
-    const reversed = ids.toReversed();
+    const reversed = ids.map((_, index) => ids.at(-1 - index) ?? "");
 
     assert.equal(await reorderCollections(db, kickflipId, ids.slice(1)), false);
     assert.equal(

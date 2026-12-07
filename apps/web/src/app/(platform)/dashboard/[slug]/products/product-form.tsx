@@ -107,6 +107,7 @@ interface ProductFormProps {
   initialValues: ProductFormValues;
   maxImages: number;
   images?: ReactNode;
+  collections?: ReactNode;
   archiveAction?: () => Promise<void>;
   restoreAction?: () => Promise<void>;
 }
@@ -214,6 +215,7 @@ export function ProductForm({
   initialValues,
   maxImages,
   images,
+  collections,
   archiveAction,
   restoreAction,
 }: ProductFormProps) {
@@ -1053,6 +1055,7 @@ export function ProductForm({
             </p>
             <FieldError id={fieldId("slug-error")}>{handleError}</FieldError>
           </Field>
+          {collections}
         </aside>
 
         <FieldSet

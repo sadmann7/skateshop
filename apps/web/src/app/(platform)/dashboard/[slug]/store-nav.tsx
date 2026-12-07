@@ -3,6 +3,7 @@
 import { cn } from "@skateshop/ui/lib/utils";
 import {
   CreditCardIcon,
+  LayersIcon,
   LayoutGridIcon,
   PackageIcon,
   ReceiptIcon,
@@ -14,6 +15,7 @@ import { usePathname } from "next/navigation";
 
 export interface StoreNavCounts {
   productCount: number;
+  collectionCount: number;
   orderCount: number;
 }
 
@@ -45,6 +47,14 @@ function getStoreNavItems(
       icon: PackageIcon,
       isExact: false,
       count: counts.productCount,
+      hasSetupBadge: false,
+    },
+    {
+      href: `/dashboard/${slug}/collections`,
+      label: "Collections",
+      icon: LayersIcon,
+      isExact: false,
+      count: counts.collectionCount,
       hasSetupBadge: false,
     },
     {
