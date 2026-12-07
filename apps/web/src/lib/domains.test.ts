@@ -59,9 +59,18 @@ describe("parseDomainInput", () => {
     );
     assert.deepEqual(
       getReservedDomainZones("shop.skateshop.dev", {
-        RESERVED_DOMAIN_ZONES: " diceui.com, Tablecn.com ,",
+        RESERVED_DOMAIN_ZONES:
+          " diceui.com, Tablecn.com. ,https://shop.sadmn.com",
       }),
-      ["skateshop.dev", "diceui.com", "tablecn.com"],
+      ["skateshop.dev", "diceui.com", "tablecn.com", "shop.sadmn.com"],
+    );
+    assert.deepEqual(
+      parseDomainInput("x.shop.sadmn.com", "skateshop.dev", ["shop.sadmn.com"]),
+      { error: "platform" },
+    );
+    assert.deepEqual(
+      parseDomainInput("blog.sadmn.com", "skateshop.dev", ["shop.sadmn.com"]),
+      { hostname: "blog.sadmn.com" },
     );
     assert.deepEqual(getReservedDomainZones("localhost", {}), []);
   });

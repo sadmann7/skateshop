@@ -111,10 +111,15 @@ export function getReservedDomainZones(
   rootDomain: string,
   env: Env = process.env,
 ) {
-  const zones = (env.RESERVED_DOMAIN_ZONES ?? "")
-    .split(",")
-    .map((zone) => zone.trim().toLowerCase())
-    .filter(Boolean);
+  const zones = (env.RESERVED_DOMAIN_ZONES ?? "").split(",").flatMap((zone) => {
+    const value = zone.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+    if (!value) return [];
+    try {
+      return [normalizeHostname(value)];
+    } catch {
+      return [];
+    }
+  });
   const rootZone = parse(rootDomain).domain;
   return rootZone ? [rootZone, ...zones] : zones;
 }
@@ -146,7 +151,9 @@ export function parseDomainInput(
     hostname === rootDomain ||
     hostname.endsWith(`.${rootDomain}`) ||
     parsed.domain === "vercel.app" ||
-    reservedZones.includes(parsed.domain)
+    reservedZones.some(
+      (zone) => hostname === zone || hostname.endsWith(`.${zone}`),
+    )
   ) {
     return { error: "platform" };
   }
