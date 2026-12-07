@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { createSingleLanguageStore } from "./helpers";
+
 test("switching language keeps the product and the query", async ({ page }) => {
   await page.goto("/s/kickflip/classic-deck?sort=price");
   const trigger = page
@@ -41,9 +43,13 @@ test("an Arabic page lays the switcher out right to left", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 });
 
-test("a page with one language has no switcher", async ({ page }) => {
-  await page.goto("/s/kickflip/checkout");
-  await expect(page.getByRole("banner")).toBeVisible();
+test("a store with one language has no switcher", async ({ page }) => {
+  const slug = await createSingleLanguageStore();
+  await page.goto(`/s/${slug}`);
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Everything in the shop" }),
+  ).toBeVisible();
+  await expect(page.locator('[data-slot="menu-radio-item"]')).toHaveCount(0);
   await expect(
     page.getByRole("banner").getByRole("button", { name: /^Language/ }),
   ).toHaveCount(0);
