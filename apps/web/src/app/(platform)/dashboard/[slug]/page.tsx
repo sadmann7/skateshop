@@ -20,9 +20,12 @@ export default function StoreOverviewPage({
   return (
     <Suspense
       fallback={
-        <main aria-busy="true" className="flex flex-col gap-6 md:gap-8">
+        <main
+          aria-busy="true"
+          className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
+        >
           <Skeleton className="h-7 w-40" />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Skeleton className="h-28 rounded-xl" />
             <Skeleton className="h-28 rounded-xl" />
             <Skeleton className="h-28 rounded-xl" />

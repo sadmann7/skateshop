@@ -6,6 +6,7 @@ import {
   jsonb,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 import { id, timestamps } from "./columns.ts";
@@ -58,8 +59,9 @@ export const stores = skateshop.table(
       .default(sql`'{en}'::text[]`),
     country: text().notNull().default("us"),
     currency: text().notNull().default("usd"),
-    stripeAccountId: text().unique(),
+    stripeAccountId: text(),
     canAcceptPayments: boolean().notNull().default(false),
+    isDemo: boolean().notNull().default(false),
     logo: text(),
     logoKey: text(),
     accentColor: text(),
@@ -72,6 +74,10 @@ export const stores = skateshop.table(
   },
   (table) => [
     index().on(table.ownerId),
+    index().on(table.stripeAccountId),
+    uniqueIndex("stores_stripe_account_id_unique")
+      .on(table.stripeAccountId)
+      .where(sql`not ${table.isDemo}`),
     check(
       "stores_slug_format",
       sql`${table.slug} ~ '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$' and ${table.slug} !~ '--' and ${table.slug} not in (${reservedStoreSlugList})`,

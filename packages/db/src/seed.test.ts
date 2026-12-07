@@ -6,6 +6,8 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
+import type { canAccountAcceptPayments } from "./stripe-account.ts";
+
 import { isLocalDatabaseUrl } from "./local-database.ts";
 import * as schema from "./schema/index.ts";
 import {
@@ -21,7 +23,7 @@ import {
 } from "./schema/index.ts";
 import { demoStores } from "./seed-data.ts";
 import { demoOrderDays } from "./seed-orders.ts";
-import { seed } from "./seed.ts";
+import { loadDemoStripeAccount, seed } from "./seed.ts";
 
 const client = new PGlite({ extensions: { btree_gist } });
 const db = drizzle(client, { schema, casing: "snake_case" });
@@ -203,11 +205,15 @@ describe("seed", () => {
 });
 
 describe("seed with a Stripe account", () => {
-  test("links it to the first demo store only", async () => {
-    await seed(db, "user_owner", { now, stripeAccountId: "acct_seed_test" });
+  test("links it to every demo store with the status Stripe reports", async () => {
+    await seed(db, "user_owner", {
+      now,
+      stripeAccount: { id: "acct_seed_test", canAcceptPayments: true },
+    });
     const rows = await db
       .select({
         slug: stores.slug,
+        isDemo: stores.isDemo,
         stripeAccountId: stores.stripeAccountId,
         canAcceptPayments: stores.canAcceptPayments,
       })
@@ -216,10 +222,45 @@ describe("seed with a Stripe account", () => {
     assert.deepEqual(rows, [
       {
         slug: "kickflip",
+        isDemo: true,
         stripeAccountId: "acct_seed_test",
         canAcceptPayments: true,
       },
-      { slug: "rayo", stripeAccountId: null, canAcceptPayments: false },
+      {
+        slug: "rayo",
+        isDemo: true,
+        stripeAccountId: "acct_seed_test",
+        canAcceptPayments: true,
+      },
+    ]);
+  });
+
+  test("keeps checkout off while the account can't take payments", async () => {
+    await seed(db, "user_owner", {
+      now,
+      stripeAccount: { id: "acct_seed_test", canAcceptPayments: false },
+    });
+    const rows = await db
+      .select({ canAcceptPayments: stores.canAcceptPayments })
+      .from(stores);
+    assert.deepEqual(
+      rows.map((row) => row.canAcceptPayments),
+      [false, false],
+    );
+  });
+
+  test("leaves the demo stores without an account when there is none", async () => {
+    await seed(db, "user_owner", { now });
+    const rows = await db
+      .select({
+        isDemo: stores.isDemo,
+        stripeAccountId: stores.stripeAccountId,
+        canAcceptPayments: stores.canAcceptPayments,
+      })
+      .from(stores);
+    assert.deepEqual(rows, [
+      { isDemo: true, stripeAccountId: null, canAcceptPayments: false },
+      { isDemo: true, stripeAccountId: null, canAcceptPayments: false },
     ]);
   });
 });
@@ -234,10 +275,116 @@ describe("seed with a Stripe account another store uses", () => {
     });
     const before = await countRows();
     await assert.rejects(
-      seed(db, "user_owner", { now, stripeAccountId: "acct_taken" }),
+      seed(db, "user_owner", {
+        now,
+        stripeAccount: { id: "acct_taken", canAcceptPayments: true },
+      }),
       /other-shop/,
     );
     assert.deepEqual(await countRows(), before);
+  });
+
+  test("keeps a Stripe account to one store outside the demo", async () => {
+    await assert.rejects(
+      db.insert(stores).values({
+        slug: "copy-shop",
+        name: "Copy Shop",
+        ownerId: "user_other",
+        stripeAccountId: "acct_taken",
+      }),
+    );
+  });
+});
+
+describe("loadDemoStripeAccount", () => {
+  const original = {
+    STRIPE_DEMO_ACCOUNT_ID: process.env.STRIPE_DEMO_ACCOUNT_ID,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+  };
+  const activeAccount = {
+    closed: false,
+    configuration: {
+      merchant: { capabilities: { card_payments: { status: "active" } } },
+    },
+  } as Parameters<typeof canAccountAcceptPayments>[0];
+  const calls: string[][] = [];
+  async function retrieve(accountId: string, secretKey: string) {
+    calls.push([accountId, secretKey]);
+    return activeAccount;
+  }
+
+  function setEnv(accountId?: string, secretKey?: string) {
+    calls.length = 0;
+    for (const [name, value] of Object.entries({
+      STRIPE_DEMO_ACCOUNT_ID: accountId,
+      STRIPE_SECRET_KEY: secretKey,
+    })) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+
+  after(() => {
+    setEnv(original.STRIPE_DEMO_ACCOUNT_ID, original.STRIPE_SECRET_KEY);
+  });
+
+  test("says why there are no payments when the account is unset", async () => {
+    setEnv(undefined, "sk_test_123");
+    const result = await loadDemoStripeAccount(retrieve);
+    assert.equal(result.account, undefined);
+    assert.match(result.note ?? "", /STRIPE_DEMO_ACCOUNT_ID is not set/);
+    assert.equal(calls.length, 0);
+
+    setEnv("", "sk_test_123");
+    assert.equal((await loadDemoStripeAccount(retrieve)).account, undefined);
+  });
+
+  test("rejects a value that isn't an account ID", async () => {
+    setEnv("cus_123", "sk_test_123");
+    await assert.rejects(loadDemoStripeAccount(retrieve), /acct_/);
+  });
+
+  test("reads the account status from Stripe in test mode", async () => {
+    setEnv("acct_demo", "sk_test_123");
+    assert.deepEqual(await loadDemoStripeAccount(retrieve), {
+      account: { id: "acct_demo", canAcceptPayments: true },
+      note: undefined,
+    });
+    assert.deepEqual(calls, [["acct_demo", "sk_test_123"]]);
+  });
+
+  test("reports an account that can't take payments yet", async () => {
+    setEnv("acct_demo", "sk_test_123");
+    const result = await loadDemoStripeAccount(async () => ({
+      closed: false,
+      configuration: {},
+    }));
+    assert.deepEqual(result.account, {
+      id: "acct_demo",
+      canAcceptPayments: false,
+    });
+    assert.match(result.note ?? "", /can't take card payments yet/);
+  });
+
+  test("skips the account with live keys", async () => {
+    setEnv("acct_demo", "sk_live_123");
+    const result = await loadDemoStripeAccount(retrieve);
+    assert.equal(result.account, undefined);
+    assert.match(result.note ?? "", /live key/);
+    assert.equal(calls.length, 0);
+  });
+
+  test("fails without a secret key or when Stripe can't find the account", async () => {
+    setEnv("acct_demo", undefined);
+    await assert.rejects(loadDemoStripeAccount(retrieve), /STRIPE_SECRET_KEY/);
+
+    setEnv("acct_missing", "sk_test_123");
+    await assert.rejects(
+      loadDemoStripeAccount(async () => {
+        throw new Error("No such account: 'acct_missing'");
+      }),
+      /acct_missing \(No such account/,
+    );
   });
 });
 

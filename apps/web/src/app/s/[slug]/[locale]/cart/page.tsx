@@ -166,6 +166,7 @@ async function CartContent({
         soldOut: t("cart.changed"),
         empty: t("cart.emptyError"),
         unavailable: t("checkout.unavailable"),
+        demo: t("demo.checkoutBlocked"),
         failed: t("checkout.failed"),
       }}
     />
