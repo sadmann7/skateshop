@@ -129,7 +129,7 @@ describe("dashboard orders queries", () => {
     assert.equal(all.orders[1]?.itemCount, 3);
 
     const paidOnly = await listStoreOrders(db, kickflip.id, {
-      status: "paid",
+      statuses: ["paid"],
       now,
     });
     assert.equal(paidOnly.filteredTotal, 2);
@@ -146,7 +146,7 @@ describe("dashboard orders queries", () => {
 
     const paged = await listStoreOrders(db, kickflip.id, {
       page: 2,
-      pageSize: 2,
+      perPage: 2,
       now,
     });
     assert.deepEqual(
@@ -156,13 +156,63 @@ describe("dashboard orders queries", () => {
 
     const clamped = await listStoreOrders(db, kickflip.id, {
       page: 500_000_000_000_000_000,
-      pageSize: 2,
+      perPage: 2,
       now,
     });
     assert.equal(clamped.page, 2);
+    assert.equal(clamped.pageCount, 2);
     assert.deepEqual(
       clamped.orders.map((order) => order.id),
       [oldPaid.id],
+    );
+
+    const paidOrPending = await listStoreOrders(db, kickflip.id, {
+      statuses: ["paid", "pending"],
+      sorting: [{ id: "total", desc: false }],
+      now,
+    });
+    assert.deepEqual(
+      paidOrPending.orders.map((order) => order.total),
+      [1999, 4498, 5999],
+    );
+    assert.equal(paidOrPending.filteredTotal, 3);
+
+    const byBuyer = await listStoreOrders(db, kickflip.id, {
+      sorting: [{ id: "buyer", desc: true }],
+      now,
+    });
+    assert.deepEqual(
+      byBuyer.orders.map((order) => order.email),
+      ["sam@example.com", "old@example.com", "jo@example.com"],
+    );
+
+    const inRange = await listStoreOrders(db, kickflip.id, {
+      from: new Date("2026-12-06T00:00:00Z"),
+      to: new Date("2026-12-07T00:00:00Z"),
+      sorting: [{ id: "date", desc: false }],
+      now,
+    });
+    assert.deepEqual(
+      inRange.orders.map((order) => order.id),
+      [paidRecent.id, pendingOrder.id],
+    );
+
+    const beforeRange = await listStoreOrders(db, kickflip.id, {
+      to: new Date("2026-12-06T00:00:00Z"),
+      now,
+    });
+    assert.deepEqual(
+      beforeRange.orders.map((order) => order.id),
+      [oldPaid.id],
+    );
+
+    const unknownSort = await listStoreOrders(db, kickflip.id, {
+      sorting: [{ id: "stripeAccountId" as "total", desc: true }],
+      now,
+    });
+    assert.deepEqual(
+      unknownSort.orders.map((order) => order.id),
+      all.orders.map((order) => order.id),
     );
   });
 
