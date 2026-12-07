@@ -79,6 +79,11 @@ test("an owner makes a translated collection, fills it, orders it and picks it f
 
   await page.getByRole("button", { name: "Move Ledge Wax up" }).click();
   await expect(productRows(page)).toHaveText(["Ledge Wax", "Curb Wax"]);
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Ledge Wax moved to position 1." }),
+  ).toBeAttached();
   await page.reload();
   await expect(productRows(page)).toHaveText(["Ledge Wax", "Curb Wax"]);
   await expect(
