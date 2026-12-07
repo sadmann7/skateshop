@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { placeholderOwnerId } from "@skateshop/db/seed";
 
 import {
-  getE2eOwnerId,
+  getOwnerId,
   getPlatformUrl,
   setDemoStoreOwner,
   signInAsOwner,
@@ -21,7 +21,7 @@ test("dashboard and store routes render without blocking route errors", async ({
   page,
 }) => {
   test.setTimeout(240_000);
-  const ownerId = await getE2eOwnerId();
+  const ownerId = await getOwnerId();
   const { productId, productSlug } = await setDemoStoreOwner(store, ownerId);
 
   const blockedRoutes = new Set<string>();

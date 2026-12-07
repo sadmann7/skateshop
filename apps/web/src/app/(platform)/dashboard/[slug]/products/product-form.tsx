@@ -226,6 +226,7 @@ export function ProductForm({
   );
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
+  const isSavingRef = useRef(false);
   const [savedValues, setSavedValues] = useState(initialValues);
   const [variants, setVariants] = useState(initialValues.variants);
   const [newImages, setNewImages] = useState<File[]>([]);
@@ -245,12 +246,15 @@ export function ProductForm({
         productId,
         previous,
         formData,
-      );
+      ).finally(() => {
+        isSavingRef.current = false;
+      });
       const firstError = Object.keys(result.errors ?? {})[0];
       const errorLocale =
         firstError && getErrorLocale(firstError, defaultLocale);
       if (errorLocale) setLanguage(errorLocale);
       if (result.createdId) {
+        isSavingRef.current = true;
         if (newImages.length > 0) {
           void uploadProductImages(
             storeSlug,
@@ -330,6 +334,7 @@ export function ProductForm({
         : "";
 
   useShortcut("mod+s", () => formRef.current?.requestSubmit(), {
+    when: () => !isPending,
     description: isNew ? "Create product" : "Save product",
   });
 
@@ -352,9 +357,11 @@ export function ProductForm({
         : field === "variants" && index && part
           ? `${formId}-variant-${index}-${part}`
           : `${formId}-${field}`;
+    const target = document.getElementById(id);
     const element =
-      document.getElementById(id) ??
-      document.getElementById(`${formId}-variants`);
+      (field === "status"
+        ? target?.querySelector<HTMLElement>("[role=radio][aria-checked=true]")
+        : target) ?? document.getElementById(`${formId}-variants`);
     element?.focus();
   }, [state, formId]);
 
@@ -428,7 +435,7 @@ export function ProductForm({
           dir={defaultLanguage?.direction}
           maxLength={120}
           autoComplete="off"
-          placeholder='Classic popsicle deck 8.25"'
+          placeholder="Classic popsicle deck 8.25″"
           value={name}
           aria-invalid={errors.name ? true : undefined}
           aria-describedby={describedBy(errors.name && fieldId("name-error"))}
@@ -451,7 +458,7 @@ export function ProductForm({
           dir={defaultLanguage?.direction}
           rows={6}
           maxLength={5000}
-          placeholder="What it's made of, its size and how it rides. For example: seven-ply Canadian maple, medium concave, 8.25 × 31.9 inches."
+          placeholder="What it’s made of, its size and how it rides. For example: seven-ply Canadian maple, medium concave, 8.25 × 31.9 inches."
           value={description}
           className="min-h-36 resize-y"
           aria-invalid={errors.description ? true : undefined}
@@ -699,8 +706,13 @@ export function ProductForm({
     <form
       ref={formRef}
       action={formAction}
+      onSubmit={(event) => {
+        if (event.nativeEvent.submitter?.hasAttribute("formaction")) return;
+        if (isSavingRef.current) event.preventDefault();
+        isSavingRef.current = true;
+      }}
       aria-labelledby={fieldId("title")}
-      className="flex flex-col"
+      className="flex flex-col [html:has(&)]:scroll-pt-36 md:[html:has(&)]:scroll-pt-28"
     >
       <div className="sticky top-14 z-10 -mx-4 -mt-5 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 md:-mx-10 md:-mt-7 md:px-10">
         <div className="mx-auto flex max-w-5xl items-center gap-3 py-3 md:py-4">
@@ -851,7 +863,7 @@ export function ProductForm({
 
         <aside
           aria-label="Product settings"
-          className="flex flex-col gap-8 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+          className="flex flex-col gap-8 lg:col-start-2 lg:row-start-1"
         >
           {isArchived ? (
             <FieldSet>
@@ -867,9 +879,21 @@ export function ProductForm({
                     variant="outline"
                     formAction={restoreAction}
                     formNoValidate
+                    disabled={isDirty || isPending}
+                    aria-describedby={describedBy(
+                      isDirty && fieldId("unsaved-hint"),
+                    )}
                   >
                     Restore as draft
                   </Button>
+                )}
+                {isDirty && (
+                  <p
+                    id={fieldId("unsaved-hint")}
+                    className="text-sm text-muted-foreground"
+                  >
+                    Save or discard your changes first.
+                  </p>
                 )}
               </div>
             </FieldSet>
@@ -956,6 +980,7 @@ export function ProductForm({
             <p
               id={fieldId("slug-preview")}
               dir="ltr"
+              translate="no"
               className="font-mono text-xs leading-5 break-all text-muted-foreground"
             >
               <span className="sr-only">Store link: </span>
@@ -966,31 +991,11 @@ export function ProductForm({
             </p>
             <FieldError id={fieldId("slug-error")}>{handleError}</FieldError>
           </Field>
-
-          {archiveAction && !isArchived && (
-            <div className="flex flex-col items-start gap-3 border-t pt-6">
-              <div className="flex flex-col gap-1">
-                <h2 className="text-sm font-medium">Archive product</h2>
-                <p className="text-sm text-muted-foreground">
-                  The store stops showing it. Past orders keep their details,
-                  and you can restore it later.
-                </p>
-              </div>
-              <Button
-                type="submit"
-                variant="destructive"
-                formAction={archiveAction}
-                formNoValidate
-              >
-                Archive
-              </Button>
-            </div>
-          )}
         </aside>
 
         <FieldSet
           data-invalid={errors.variants ? true : undefined}
-          className="min-w-0 lg:col-start-1"
+          className="min-w-0 lg:col-start-1 lg:row-start-2"
         >
           <FieldLegend>Variants</FieldLegend>
           <FieldDescription>
@@ -1035,7 +1040,7 @@ export function ProductForm({
                         part: "name",
                         label: "Variant",
                         input: "variantName",
-                        placeholder: '8.25"',
+                        placeholder: "8.25″",
                       },
                       {
                         part: "sku",
@@ -1091,6 +1096,11 @@ export function ProductForm({
                             : undefined
                         }
                         value={variant[part]}
+                        className={
+                          part === "price" || part === "inventory"
+                            ? "tabular-nums"
+                            : undefined
+                        }
                         aria-invalid={error(part) ? true : undefined}
                         aria-describedby={describedBy(
                           error(part) && `${variantFieldId(index, part)}-error`,
@@ -1137,6 +1147,36 @@ export function ProductForm({
             </Button>
           </div>
         </FieldSet>
+
+        {archiveAction && !isArchived && (
+          <div className="flex flex-col items-start gap-3 border-t pt-6 lg:col-start-2 lg:row-start-2 lg:self-start">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-sm font-medium">Archive product</h2>
+              <p className="text-sm text-muted-foreground">
+                The store stops showing it. Past orders keep their details, and
+                you can restore it later.
+              </p>
+            </div>
+            <Button
+              type="submit"
+              variant="destructive"
+              formAction={archiveAction}
+              disabled={isDirty || isPending}
+              aria-describedby={describedBy(isDirty && fieldId("unsaved-hint"))}
+              formNoValidate
+            >
+              Archive
+            </Button>
+            {isDirty && (
+              <p
+                id={fieldId("unsaved-hint")}
+                className="text-sm text-muted-foreground"
+              >
+                Save or discard your changes first.
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </form>
   );

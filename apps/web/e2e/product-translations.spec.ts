@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   createStoreWithProduct,
-  getE2eOwnerId,
+  getOwnerId,
   getPlatformUrl,
   removeStore,
   signInAsOwner,
@@ -19,7 +19,7 @@ test("a product shows in English until its Spanish and Arabic text is saved", as
   page,
 }) => {
   test.setTimeout(240_000);
-  const ownerId = await getE2eOwnerId();
+  const ownerId = await getOwnerId();
   const { productId } = await createStoreWithProduct(slug, ownerId, [
     "en",
     "es",

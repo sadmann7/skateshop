@@ -70,36 +70,6 @@ export async function findActiveConnectedAccount(
   );
 }
 
-const ownerEmail = "skateshop-e2e+clerk_test@example.com";
-
-export async function getE2eOwnerId() {
-  const clerk = createClerkClient({
-    secretKey: process.env.CLERK_SECRET_KEY,
-  });
-  const { data: users } = await clerk.users.getUserList({
-    emailAddress: [ownerEmail],
-  });
-  const owner =
-    users[0] ??
-    (await clerk.users.createUser({
-      emailAddress: [ownerEmail],
-      skipPasswordRequirement: true,
-    }));
-  return owner.id;
-}
-
-export async function signInAsOwner(page: Page, ownerId: string) {
-  const clerk = createClerkClient({
-    secretKey: process.env.CLERK_SECRET_KEY,
-  });
-  const { token } = await clerk.signInTokens.createSignInToken({
-    userId: ownerId,
-    expiresInSeconds: 300,
-  });
-  await page.goto(getPlatformUrl(`/sign-in?__clerk_ticket=${token}`));
-  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
-}
-
 export async function createStoreWithProduct(
   slug: string,
   ownerId: string,
@@ -178,6 +148,22 @@ export async function setDemoStoreOwner(slug: string, ownerId: string) {
     const [store] = result.rows;
     if (!store) throw new Error(`Seeded ${slug} store was not found.`);
     return store;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function createSingleLanguageStore() {
+  const slug = `solo-${Date.now().toString(36)}`;
+  const db = createE2eDb();
+  try {
+    await ensureUser(db, placeholderOwnerId);
+    await db.$client.query(
+      `insert into skateshop.stores (slug, name, owner_id, default_locale, locales)
+       values ($1, 'Solo Skate', $2, 'en', '{en}')`,
+      [slug, placeholderOwnerId],
+    );
+    return slug;
   } finally {
     await db.$client.end();
   }
@@ -408,4 +394,33 @@ export async function deliverSignedConnectWebhook(
       `Webhook ${options.type} returned ${response.status}: ${await response.text()}`,
     );
   }
+}
+
+const ownerEmail = "skateshop-e2e+clerk_test@example.com";
+
+function createE2eClerk() {
+  return createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+}
+
+export async function getOwnerId() {
+  const clerk = createE2eClerk();
+  const { data: users } = await clerk.users.getUserList({
+    emailAddress: [ownerEmail],
+  });
+  const owner =
+    users[0] ??
+    (await clerk.users.createUser({
+      emailAddress: [ownerEmail],
+      skipPasswordRequirement: true,
+    }));
+  return owner.id;
+}
+
+export async function signInAsOwner(page: Page, ownerId: string) {
+  const { token } = await createE2eClerk().signInTokens.createSignInToken({
+    userId: ownerId,
+    expiresInSeconds: 300,
+  });
+  await page.goto(getPlatformUrl(`/sign-in?__clerk_ticket=${token}`));
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
 }
