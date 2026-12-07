@@ -137,6 +137,7 @@ export function ProductForm({
 }: ProductFormProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
+  const isSavingRef = useRef(false);
   const [savedValues, setSavedValues] = useState(initialValues);
   const [variants, setVariants] = useState(initialValues.variants);
   const [newImages, setNewImages] = useState<File[]>([]);
@@ -156,8 +157,11 @@ export function ProductForm({
         productId,
         previous,
         formData,
-      );
+      ).finally(() => {
+        isSavingRef.current = false;
+      });
       if (result.createdId) {
+        isSavingRef.current = true;
         if (newImages.length > 0) {
           void uploadProductImages(
             storeSlug,
@@ -235,6 +239,7 @@ export function ProductForm({
         : "";
 
   useShortcut("mod+s", () => formRef.current?.requestSubmit(), {
+    when: () => !isPending,
     description: isNew ? "Create product" : "Save product",
   });
 
@@ -255,9 +260,11 @@ export function ProductForm({
       field === "variants" && index && part
         ? `${formId}-variant-${index}-${part}`
         : `${formId}-${field}`;
+    const target = document.getElementById(id);
     const element =
-      document.getElementById(id) ??
-      document.getElementById(`${formId}-variants`);
+      (field === "status"
+        ? target?.querySelector<HTMLElement>("[role=radio][aria-checked=true]")
+        : target) ?? document.getElementById(`${formId}-variants`);
     element?.focus();
   }, [state, formId]);
 
@@ -304,6 +311,11 @@ export function ProductForm({
     <form
       ref={formRef}
       action={formAction}
+      onSubmit={(event) => {
+        if (event.nativeEvent.submitter?.hasAttribute("formaction")) return;
+        if (isSavingRef.current) event.preventDefault();
+        isSavingRef.current = true;
+      }}
       aria-labelledby={fieldId("title")}
       className="flex flex-col [html:has(&)]:scroll-pt-36 md:[html:has(&)]:scroll-pt-28"
     >
@@ -519,9 +531,21 @@ export function ProductForm({
                     variant="outline"
                     formAction={restoreAction}
                     formNoValidate
+                    disabled={isDirty || isPending}
+                    aria-describedby={describedBy(
+                      isDirty && fieldId("unsaved-hint"),
+                    )}
                   >
                     Restore as draft
                   </Button>
+                )}
+                {isDirty && (
+                  <p
+                    id={fieldId("unsaved-hint")}
+                    className="text-sm text-muted-foreground"
+                  >
+                    Save or discard your changes first.
+                  </p>
                 )}
               </div>
             </FieldSet>
@@ -783,10 +807,20 @@ export function ProductForm({
               type="submit"
               variant="destructive"
               formAction={archiveAction}
+              disabled={isDirty || isPending}
+              aria-describedby={describedBy(isDirty && fieldId("unsaved-hint"))}
               formNoValidate
             >
               Archive
             </Button>
+            {isDirty && (
+              <p
+                id={fieldId("unsaved-hint")}
+                className="text-sm text-muted-foreground"
+              >
+                Save or discard your changes first.
+              </p>
+            )}
           </div>
         )}
       </div>

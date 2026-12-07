@@ -9,9 +9,12 @@ import {
 } from "./helpers";
 
 const store = "rayo";
+// Rayo's handles are Arabic, which the handle check rejects, so saving uses kickflip.
+const savingStore = "kickflip";
 
 test.afterAll(async () => {
   await setDemoStoreOwner(store, placeholderOwnerId);
+  await setDemoStoreOwner(savingStore, placeholderOwnerId);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -121,4 +124,24 @@ test("the header tracks unsaved changes and Discard reverts them", async ({
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("URL handle")).toHaveValue("");
   await expect(discard).toBeDisabled();
+});
+
+test("saving twice in a row changes stock only once", async ({ page }) => {
+  const { productId } = await setDemoStoreOwner(
+    savingStore,
+    await getOwnerId(),
+  );
+  await page.goto(
+    getPlatformUrl(`/dashboard/${savingStore}/products/${productId}`),
+  );
+  const stock = page.getByLabel("Stock").first();
+  const target = String(Number(await stock.inputValue()) + 5);
+
+  await stock.fill(target);
+  await stock.press("ControlOrMeta+s");
+  await stock.press("ControlOrMeta+s");
+  await expect(page.getByRole("status").first()).toHaveText("Saved");
+
+  await page.reload();
+  await expect(page.getByLabel("Stock").first()).toHaveValue(target);
 });
