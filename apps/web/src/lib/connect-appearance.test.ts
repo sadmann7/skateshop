@@ -33,7 +33,7 @@ test("the Stripe appearance takes its colors from the platform tokens", () => {
 
   assert.equal(variables?.fontFamily, "Geist, system-ui, sans-serif");
   assert.equal(variables?.colorText, tokens.foreground);
-  assert.equal(variables?.colorBackground, tokens.card);
+  assert.equal(variables?.colorBackground, tokens.background);
   assert.equal(variables?.buttonPrimaryColorText, tokens["primary-foreground"]);
   assert.equal(
     variables?.badgeSuccessColorBackground,
