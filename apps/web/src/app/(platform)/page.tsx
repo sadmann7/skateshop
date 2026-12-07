@@ -86,7 +86,7 @@ export default function Page() {
   return (
     <>
       <LandingHeader />
-      <main>
+      <main className="overflow-x-clip">
         <section
           aria-labelledby="hero-heading"
           className="mx-auto max-w-300 px-4 pt-16 sm:px-6 sm:pt-28"
@@ -131,6 +131,7 @@ export default function Page() {
               <StorePreview
                 store={kickflipPreview}
                 imageSizes="(min-width: 1200px) 270px, (min-width: 640px) 24vw, 45vw"
+                isAboveFold
               />
             </BrowserFrame>
           </div>
@@ -241,7 +242,7 @@ export default function Page() {
               ))}
             </dl>
             <div className="flex flex-col items-start gap-4 lg:col-span-4">
-              <pre className="w-full overflow-x-auto rounded-lg bg-card px-4 py-3 font-mono text-[13px]/5 shadow-edge">
+              <pre className="w-full rounded-lg bg-card px-4 py-3 font-mono text-[13px]/5 break-all whitespace-pre-wrap shadow-edge">
                 <code>git clone {githubUrl}.git</code>
               </pre>
               <Button

@@ -29,10 +29,12 @@ export function StorePreview({
   store,
   className,
   imageSizes,
+  isAboveFold = false,
 }: {
   store: PreviewStore;
   className?: string;
   imageSizes: string;
+  isAboveFold?: boolean;
 }) {
   const isRtl = getDirection(store.locale) === "rtl";
 
@@ -50,7 +52,7 @@ export function StorePreview({
         <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
           <span
             aria-hidden="true"
-            className="flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-[800]"
+            className="flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-extrabold"
             style={{
               backgroundColor: store.accentColor,
               color: store.accentInk,
@@ -76,7 +78,7 @@ export function StorePreview({
         className="flex flex-col justify-end gap-2 px-4 pt-10 pb-6 sm:px-6 sm:pt-14 sm:pb-8"
         style={{ backgroundColor: store.accentColor, color: store.accentInk }}
       >
-        <p className="text-[28px]/[30px] font-[800] tracking-[-0.04em] text-balance sm:text-[40px]/[42px]">
+        <p className="text-[28px]/[30px] font-extrabold tracking-[-0.04em] text-balance sm:text-[40px]/[42px]">
           {store.headline}
         </p>
         <p className="max-w-md text-[13px]/5 opacity-85">{store.tagline}</p>
@@ -94,10 +96,12 @@ export function StorePreview({
                 width={product.image.width}
                 height={product.image.height}
                 sizes={imageSizes}
+                preload={isAboveFold && index === 0}
+                loading={isAboveFold ? "eager" : "lazy"}
                 className="size-full object-cover"
               />
               {product.note ? (
-                <span className="absolute start-2 top-2 rounded-full bg-card px-2 py-0.5 text-[11px] text-foreground shadow-edge">
+                <span className="absolute inset-s-2 top-2 rounded-full bg-card px-2 py-0.5 text-[11px] text-foreground shadow-edge">
                   {product.note}
                 </span>
               ) : null}

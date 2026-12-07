@@ -58,7 +58,7 @@ export function DashboardPreview() {
     <div className="flex bg-background text-start">
       <div className="hidden w-56 shrink-0 flex-col gap-4 border-e p-3 md:flex">
         <div className="flex items-center gap-2 rounded-lg bg-card p-2 shadow-edge">
-          <span className="flex size-7 items-center justify-center rounded-md bg-[#ffc800] text-xs font-[800] text-[#171717]">
+          <span className="flex size-7 items-center justify-center rounded-md bg-[#ffc800] text-xs font-extrabold text-[#171717]">
             K
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
