@@ -3,7 +3,6 @@ import { createDb, getDatabaseUrl } from "@skateshop/db";
 import { placeholderOwnerId } from "@skateshop/db/seed";
 
 import {
-  connectDemoStore,
   getOwnerId,
   getPlatformUrl,
   setDemoStoreOwner,
@@ -36,15 +35,17 @@ test("an owner marks a paid order shipped with a tracking number", async ({
   page,
 }) => {
   test.setTimeout(120_000);
-  const { storeId, stripeAccountId } = await connectDemoStore();
+  const [{ id: storeId } = { id: "" }] = await query<{ id: string }>(
+    "select id from skateshop.stores where slug = $1",
+    [store],
+  );
   const [order] = await query<{ id: string }>(
     `insert into skateshop.orders
        (store_id, status, email, locale, currency, subtotal, total, stripe_account_id, stripe_checkout_session_id, shipping_address, paid_at)
-     values ($1, 'paid', 'ship@example.com', 'en', 'usd', 5999, 5999, $2, 'cs_e2e_' || gen_random_uuid(), $3, now())
+     values ($1, 'paid', 'ship@example.com', 'en', 'usd', 5999, 5999, 'acct_e2e_ship', 'cs_e2e_' || gen_random_uuid(), $2, now())
      returning id`,
     [
       storeId,
-      stripeAccountId,
       JSON.stringify({
         name: "Kai Lani",
         line1: "2005 Kalia Rd",
@@ -72,12 +73,23 @@ test("an owner marks a paid order shipped with a tracking number", async ({
   await expect(
     page.getByText("Shipped · tracking 1Z999AA10123456784"),
   ).toBeVisible();
+  const tracking = page.getByLabel(/Tracking number/);
+  await tracking.fill("1Z999AA10123456799");
+  await tracking.press("Enter");
+  await expect(
+    page.getByText("Shipped · tracking 1Z999AA10123456799"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Saved." }),
+  ).toBeVisible();
+  await expect(tracking).toBeFocused();
+
   const [saved] = await query<{ status: string; tracking_number: string }>(
     "select status, tracking_number from skateshop.orders where id = $1",
     [orderId],
   );
   expect(saved).toEqual({
     status: "fulfilled",
-    tracking_number: "1Z999AA10123456784",
+    tracking_number: "1Z999AA10123456799",
   });
 });

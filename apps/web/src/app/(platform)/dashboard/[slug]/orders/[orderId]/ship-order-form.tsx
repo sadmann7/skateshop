@@ -1,15 +1,10 @@
 "use client";
 
 import { Button } from "@skateshop/ui/components/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@skateshop/ui/components/field";
+import { Field, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
 import { TruckIcon } from "lucide-react";
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 
 import {
   markOrderShippedAction,
@@ -33,12 +28,14 @@ export function ShipOrderForm({
     markOrderShippedAction.bind(null, slug, orderId),
     {} satisfies MarkShippedState,
   );
+  const [tracking, setTracking] = useState(trackingNumber ?? "");
   const id = useId();
 
   return (
     <form
       action={formAction}
       aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-description`}
       className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5"
     >
       <div className="flex items-start gap-3">
@@ -55,15 +52,18 @@ export function ShipOrderForm({
           >
             {isShipped ? "Shipped" : "Ready to ship"}
           </h2>
-          <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
+          <p
+            id={`${id}-description`}
+            className="text-[0.8125rem] leading-4.5 text-muted-foreground"
+          >
             {isShipped
-              ? "The buyer sees the tracking number on their order page."
-              : "Mark it shipped once it's on its way. The buyer sees the tracking number on their order page."}
+              ? "The buyer's order page says it's on its way, with the tracking number if there is one."
+              : "Mark it shipped once it's on its way. A refund after that doesn't put the stock back."}
           </p>
         </div>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <Field data-invalid={state.error ? true : undefined} className="flex-1">
+        <Field className="flex-1">
           <FieldLabel htmlFor={`${id}-tracking`}>
             Tracking number{" "}
             <span className="font-normal text-muted-foreground">
@@ -71,7 +71,6 @@ export function ShipOrderForm({
             </span>
           </FieldLabel>
           <Input
-            key={trackingNumber ?? ""}
             id={`${id}-tracking`}
             name="trackingNumber"
             maxLength={100}
@@ -79,9 +78,8 @@ export function ShipOrderForm({
             spellCheck={false}
             dir="ltr"
             placeholder="1Z999AA10123456784"
-            defaultValue={trackingNumber ?? ""}
-            aria-invalid={state.error ? true : undefined}
-            aria-describedby={state.error ? `${id}-error` : undefined}
+            value={tracking}
+            onChange={(event) => setTracking(event.target.value)}
             className="font-mono"
           />
         </Field>
@@ -93,10 +91,14 @@ export function ShipOrderForm({
           {isShipped ? "Save tracking" : "Mark as shipped"}
         </Button>
       </div>
-      <FieldError id={`${id}-error`}>{state.error}</FieldError>
-      <FieldDescription role="status" className="sr-only">
-        {state.shippedAt && !isPending ? "Shipping details saved." : ""}
-      </FieldDescription>
+      {state.error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {state.error}
+        </p>
+      ) : null}
+      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+        {state.shippedAt && !isPending ? "Saved." : ""}
+      </p>
     </form>
   );
 }

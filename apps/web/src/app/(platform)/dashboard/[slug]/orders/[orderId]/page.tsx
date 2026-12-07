@@ -419,16 +419,11 @@ async function OrderDetail({
               Payment
             </h2>
             <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-              Paid through Stripe Checkout. Refunds happen in your{" "}
-              <a
-                href={stripeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-foreground underline underline-offset-2"
-              >
-                Stripe Dashboard
-              </a>
-              .
+              {isPaid
+                ? "Paid through Stripe Checkout. Refunds happen in your Stripe Dashboard."
+                : order.status === "pending"
+                  ? "Waiting for the buyer to pay in Stripe Checkout."
+                  : "Not paid. The checkout expired."}
             </p>
           </section>
         </aside>
