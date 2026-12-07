@@ -11,6 +11,7 @@ import {
   notInArray,
   sql,
 } from "drizzle-orm";
+import { alias, type PgSelect } from "drizzle-orm/pg-core";
 
 import type { Database } from "./index.ts";
 
@@ -23,6 +24,13 @@ import {
   variants,
   variantTranslations,
 } from "./schema/index.ts";
+import {
+  clampTablePage,
+  escapeLike,
+  getKnownSorting,
+  getTablePaging,
+  type TablePageInput,
+} from "./table-query.ts";
 
 export interface ProductVariantInput {
   id?: string;
@@ -116,44 +124,154 @@ function getConstraintError(error: unknown) {
   return null;
 }
 
-/** Lists every product in a store, named in the given locale, newest first. */
+export const ownerProductSortIds = [
+  "name",
+  "status",
+  "price",
+  "inventory",
+  "updatedAt",
+] as const;
+
+export type OwnerProductSortId = (typeof ownerProductSortIds)[number];
+
+export interface ListOwnerProductsOptions extends TablePageInput<OwnerProductSortId> {
+  locale: string;
+  name?: string;
+  statuses?: Product["status"][];
+}
+
+/** Lists one page of a store's products, named in the given locale, with search, status filter and sorting done in the database. */
 export async function listOwnerProducts(
   db: Database,
   storeId: string,
-  locale: string,
+  options: ListOwnerProductsOptions,
 ) {
-  const rows = await db.query.products.findMany({
-    columns: { id: true, status: true, updatedAt: true },
-    where: eq(products.storeId, storeId),
-    orderBy: [desc(products.updatedAt)],
-    with: {
-      translations: {
-        columns: { locale: true, name: true, slug: true },
-        orderBy: [asc(productTranslations.locale)],
-      },
-      variants: { columns: { price: true, inventory: true } },
-    },
-  });
+  const paging = getTablePaging(options, 10);
+  const localized = alias(productTranslations, "localized_translation");
+  const fallback = db
+    .selectDistinctOn([productTranslations.productId], {
+      productId: productTranslations.productId,
+      name: productTranslations.name,
+      slug: productTranslations.slug,
+    })
+    .from(productTranslations)
+    .where(eq(productTranslations.storeId, storeId))
+    .orderBy(productTranslations.productId, asc(productTranslations.locale))
+    .as("fallback_translation");
+  const stats = db
+    .select({
+      productId: variants.productId,
+      variantCount: sql<number>`count(*)::int`.as("variant_count"),
+      minPrice: sql<number>`min(${variants.price})`.as("min_price"),
+      maxPrice: sql<number>`max(${variants.price})`.as("max_price"),
+      inventory: sql<number>`sum(${variants.inventory})::int`.as("inventory"),
+    })
+    .from(variants)
+    .where(eq(variants.storeId, storeId))
+    .groupBy(variants.productId)
+    .as("variant_stats");
 
-  return rows.map((row) => {
-    const prices = row.variants.map((variant) => variant.price);
-    const translation =
-      row.translations.find((item) => item.locale === locale) ??
-      row.translations[0];
-    return {
-      id: row.id,
-      status: row.status,
-      name: translation?.name ?? null,
-      slug: translation?.slug ?? null,
-      variantCount: row.variants.length,
-      minPrice: prices.length > 0 ? Math.min(...prices) : null,
-      maxPrice: prices.length > 0 ? Math.max(...prices) : null,
-      inventory: row.variants.reduce(
-        (total, variant) => total + variant.inventory,
-        0,
-      ),
-    };
-  });
+  const name = sql<
+    string | null
+  >`coalesce(${localized.name}, ${fallback.name})`;
+  const inventory = sql<number>`coalesce(${stats.inventory}, 0)`;
+
+  const filters = [eq(products.storeId, storeId)];
+  if (options.statuses && options.statuses.length > 0) {
+    filters.push(inArray(products.status, options.statuses));
+  }
+  const search = options.name?.trim() ?? "";
+  if (search) {
+    filters.push(sql`${name} ilike ${`%${escapeLike(search)}%`} escape '\\'`);
+  }
+  const where = and(...filters);
+
+  function withJoins<TQuery extends PgSelect>(query: TQuery) {
+    return query
+      .leftJoin(
+        localized,
+        and(
+          eq(localized.productId, products.id),
+          eq(localized.locale, options.locale),
+        ),
+      )
+      .leftJoin(fallback, eq(fallback.productId, products.id))
+      .leftJoin(stats, eq(stats.productId, products.id));
+  }
+
+  const sortColumns = {
+    name: sql`lower(${name})`,
+    status: products.status,
+    price: stats.minPrice,
+    inventory,
+    updatedAt: products.updatedAt,
+  } satisfies Record<OwnerProductSortId, unknown>;
+  const sorting = getKnownSorting(options.sorting, ownerProductSortIds);
+  const orderBy = [
+    ...(sorting.length > 0
+      ? sorting.map((item) =>
+          item.desc
+            ? sql`${sortColumns[item.id]} desc nulls last`
+            : sql`${sortColumns[item.id]} asc nulls last`,
+        )
+      : [desc(products.updatedAt)]),
+    asc(products.id),
+  ];
+
+  const [[totalRow], statusRows] = await Promise.all([
+    withJoins(db.select({ count: count() }).from(products).$dynamic()).where(
+      where,
+    ),
+    db
+      .select({ status: products.status, count: count() })
+      .from(products)
+      .where(eq(products.storeId, storeId))
+      .groupBy(products.status),
+  ]);
+
+  const total = totalRow?.count ?? 0;
+  const page = clampTablePage(paging.page, paging.perPage, total);
+  const rows =
+    total === 0
+      ? []
+      : await withJoins(
+          db
+            .select({
+              id: products.id,
+              status: products.status,
+              name,
+              slug: sql<
+                string | null
+              >`coalesce(${localized.slug}, ${fallback.slug})`,
+              variantCount: sql<number>`coalesce(${stats.variantCount}, 0)`,
+              minPrice: stats.minPrice,
+              maxPrice: stats.maxPrice,
+              inventory,
+              updatedAt: products.updatedAt,
+            })
+            .from(products)
+            .$dynamic(),
+        )
+          .where(where)
+          .orderBy(...orderBy)
+          .limit(paging.perPage)
+          .offset((page - 1) * paging.perPage);
+
+  const statusCounts: Record<Product["status"], number> = {
+    draft: 0,
+    active: 0,
+    archived: 0,
+  };
+  for (const row of statusRows) statusCounts[row.status] = row.count;
+
+  return {
+    products: rows,
+    total,
+    page,
+    perPage: paging.perPage,
+    pageCount: Math.ceil(total / paging.perPage),
+    statusCounts,
+  };
 }
 
 /** Loads one product of a store with its translation in the given locale, its translations in every other locale, and its variants. */

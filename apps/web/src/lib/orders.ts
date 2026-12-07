@@ -1,26 +1,5 @@
 import type { OrderStatus } from "@skateshop/db/orders";
 
-export type OrderStatusFilter = "all" | OrderStatus;
-
-const validStatusFilters = new Set<OrderStatusFilter>([
-  "all",
-  "paid",
-  "pending",
-  "canceled",
-  "fulfilled",
-  "refunded",
-]);
-
-export function parseOrderStatusFilter(
-  value: string | string[] | undefined,
-): OrderStatusFilter {
-  const raw = Array.isArray(value) ? value[0] : value;
-  if (raw && validStatusFilters.has(raw as OrderStatusFilter)) {
-    return raw as OrderStatusFilter;
-  }
-  return "all";
-}
-
 export function formatOrderNumber(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }

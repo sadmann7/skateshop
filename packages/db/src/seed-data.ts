@@ -1,14 +1,6 @@
 import type { NewStore, ShippingAddress } from "./schema/index.ts";
 
-import { demoImages as images } from "./seed-images.ts";
-
-export interface SeedImage {
-  url: string;
-  width: number;
-  height: number;
-  alt: string;
-  credit: string;
-}
+import { type SeedImage, seedImages } from "./seed-images.ts";
 
 interface SeedProduct {
   isShowcase?: boolean;
@@ -90,13 +82,12 @@ export const demoStores: SeedStore[] = [
     },
     products: [
       {
-        images: [
-          {
-            ...images.deckOnWall,
-            alt: "Classic Deck leaning on a yellow wall",
-          },
-          { ...images.threeDecks, alt: "Three decks with fresh grip" },
-        ],
+        images: seedImages("kickflip/classic-deck", [
+          "Classic Deck leaning on a yellow wall",
+          "Classic Deck flipped against the sky",
+          "A wall of decks in the shop",
+          "Classic Deck on the ground with its shadow",
+        ]),
         translations: [
           {
             locale: "en",
@@ -136,16 +127,11 @@ export const demoStores: SeedStore[] = [
         ],
       },
       {
-        images: [
-          {
-            ...images.threeWheels,
-            alt: "Three urethane wheels stacked on a bench",
-          },
-          {
-            ...images.wheelsFromBack,
-            alt: "Wheels and bearings seen from the back",
-          },
-        ],
+        images: seedImages("kickflip/street-wheels-52mm", [
+          "Four blue swirl street wheels",
+          "Street wheels stacked in pairs",
+          "Street wheels in a row",
+        ]),
         translations: [
           {
             locale: "en",
@@ -178,13 +164,12 @@ export const demoStores: SeedStore[] = [
         ],
       },
       {
-        images: [
-          { ...images.truck, alt: "Standard truck with forged baseplate" },
-          {
-            ...images.boardOnSide,
-            alt: "Trucks mounted on a board resting on its side",
-          },
-        ],
+        images: seedImages("kickflip/standard-trucks", [
+          "Pair of blue standard trucks",
+          "Standard trucks from the side",
+          "Standard trucks with red bushings",
+          "Used standard trucks on concrete",
+        ]),
         translations: [
           {
             locale: "en",
@@ -217,10 +202,10 @@ export const demoStores: SeedStore[] = [
         ],
       },
       {
-        images: [
-          { ...images.gripTape, alt: "Black grip tape on a deck" },
-          { ...images.gripFromAbove, alt: "Grip tape seen from above" },
-        ],
+        images: seedImages("kickflip/grip-tape", [
+          "Printed grip tape going onto a deck",
+          "Grip tape on top of a deck",
+        ]),
         translations: [
           {
             locale: "en",
@@ -247,7 +232,12 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [{ ...images.cruiser, alt: "Red cruiser on a crosswalk" }],
+        images: seedImages("kickflip/cruiser-complete-22", [
+          "Red cruiser on a crosswalk",
+          "Mint cruiser on a court",
+          "Red and blue cruisers on a railing",
+          "Cruiser on a step",
+        ]),
         translations: [
           {
             locale: "en",
@@ -284,7 +274,11 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [{ ...images.bearings, alt: "Steel bearings on a table" }],
+        images: seedImages("kickflip/precision-bearings", [
+          "Eight red bearings in their case",
+          "Bearings stacked on their case",
+          "Bearings in a travel box",
+        ]),
         translations: [
           {
             locale: "en",
@@ -311,10 +305,11 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [
-          { ...images.deckUnderside, alt: "Pro deck from below" },
-          { ...images.ledge, alt: "Skater on a ledge with the pro deck" },
-        ],
+        images: seedImages("kickflip/pro-deck", [
+          "Pro Deck with stickers",
+          "Pro Deck from below at the park",
+          "Pro Deck flipped against the sky",
+        ]),
         translations: [
           {
             locale: "en",
@@ -350,9 +345,12 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [
-          { ...images.threeWheels, alt: "Soft cruiser wheels on a table" },
-        ],
+        images: seedImages("kickflip/cruiser-wheels-60mm", [
+          "Four red cruiser wheels",
+          "Red cruiser wheels stacked",
+          "Red cruiser wheels side by side",
+          "Soft cruiser wheel up close",
+        ]),
         translations: [
           {
             locale: "en",
@@ -379,9 +377,11 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [
-          { ...images.truck, alt: "Hollow truck with a light baseplate" },
-        ],
+        images: seedImages("kickflip/hollow-trucks", [
+          "Pair of purple hollow trucks",
+          "Hollow trucks from the side",
+          "Hollow trucks from the front",
+        ]),
         translations: [
           {
             locale: "en",
@@ -416,12 +416,10 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [
-          {
-            ...images.boardOnSide,
-            alt: "Deck on its side showing the riser pads",
-          },
-        ],
+        images: seedImages("kickflip/riser-pads", [
+          "Truck baseplate bolted to a deck",
+          "Truck mounted under a deck",
+        ]),
         translations: [
           {
             locale: "en",
@@ -448,7 +446,11 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [{ ...images.truck, alt: "Truck with mounting bolts" }],
+        images: seedImages("kickflip/hardware-set", [
+          "Black hardware set",
+          "Bolts and wheels laid out for assembly",
+          "Hardware set bolts in a row",
+        ]),
         translations: [
           {
             locale: "en",
@@ -481,12 +483,11 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [
-          {
-            ...images.boardOnSide,
-            alt: "Deck on its side next to a skate tool",
-          },
-        ],
+        images: seedImages("kickflip/skate-tool", [
+          "Skate tool tightening a wheel nut",
+          "Skate tool on an axle",
+          "Skater adjusting a board with a skate tool",
+        ]),
         translations: [
           {
             locale: "en",
@@ -513,9 +514,10 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [
-          { ...images.gripFromAbove, alt: "Clear grip tape seen from above" },
-        ],
+        images: seedImages("kickflip/clear-grip-tape", [
+          "Clear grip tape over a bamboo deck up close",
+          "Clear grip tape from the edge of the deck",
+        ]),
         translations: [
           {
             locale: "en",
@@ -542,7 +544,11 @@ export const demoStores: SeedStore[] = [
       {
         isShowcase: true,
         status: "draft",
-        images: [{ ...images.threeDecks, alt: "Mini decks in a row" }],
+        images: seedImages("kickflip/mini-deck-75", [
+          "Mini deck with a bright graphic",
+          "Black mini deck",
+          "Mini deck on the street",
+        ]),
         translations: [
           {
             locale: "en",
@@ -571,7 +577,10 @@ export const demoStores: SeedStore[] = [
       {
         isShowcase: true,
         status: "archived",
-        images: [{ ...images.deckOnWall, alt: "First edition deck on a wall" }],
+        images: seedImages("kickflip/classic-deck-first-edition", [
+          "First edition deck on the ground",
+          "First edition deck on a rail",
+        ]),
         translations: [
           {
             locale: "en",
@@ -747,10 +756,11 @@ export const demoStores: SeedStore[] = [
     },
     products: [
       {
-        images: [
-          { ...images.deckUnderside, alt: "لوح البرق من الأسفل" },
-          { ...images.ledge, alt: "متزلج على حافة بلوح البرق" },
-        ],
+        images: seedImages("rayo/lightning-deck", [
+          "رف مليء بألواح التزلج",
+          "ألواح خشبية معلقة على الحائط",
+          "ألواح ملونة معلقة على الحائط",
+        ]),
         translations: [
           {
             locale: "ar",
@@ -783,7 +793,11 @@ export const demoStores: SeedStore[] = [
         ],
       },
       {
-        images: [{ ...images.bearings, alt: "محامل فولاذية على طاولة" }],
+        images: seedImages("rayo/fast-bearings", [
+          "محامل خضراء مصفوفة",
+          "محامل مكدسة",
+          "محامل في علبتها",
+        ]),
         translations: [
           {
             locale: "ar",
@@ -804,10 +818,11 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [
-          { ...images.wheelsFromBack, alt: "عجلات ومحامل من الخلف" },
-          { ...images.threeWheels, alt: "ثلاث عجلات على طاولة" },
-        ],
+        images: seedImages("rayo/street-wheels-54mm", [
+          "أربع عجلات حمراء في غلافها",
+          "عجلات حمراء في غلافها",
+          "عجلة شارع عن قرب",
+        ]),
         translations: [
           {
             locale: "ar",
@@ -841,7 +856,11 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [{ ...images.cruiser, alt: "لوح كروزر على ممر مشاة" }],
+        images: seedImages("rayo/cruiser-complete-27", [
+          "لوح كروزر أسود على الأرض",
+          "لوح كروزر أزرق على الحائط",
+          "لوح كروزر رمادي من الجانب",
+        ]),
         translations: [
           {
             locale: "ar",
@@ -876,7 +895,10 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [{ ...images.gripTape, alt: "شريط جريب أسود على لوح" }],
+        images: seedImages("rayo/grip-tape", [
+          "شريط جريب أسود على لوح",
+          "شريط جريب من الأعلى",
+        ]),
         translations: [
           {
             locale: "ar",
@@ -902,7 +924,11 @@ export const demoStores: SeedStore[] = [
       },
       {
         isShowcase: true,
-        images: [{ ...images.truck, alt: "محور ألمنيوم بقاعدة مطروقة" }],
+        images: seedImages("rayo/standard-trucks", [
+          "محوران أحمران بقاعدة زرقاء",
+          "محاور قياسية من الجانب",
+          "محاور قياسية بقاعدة زرقاء",
+        ]),
         translations: [
           {
             locale: "ar",
@@ -930,7 +956,10 @@ export const demoStores: SeedStore[] = [
       {
         isShowcase: true,
         status: "draft",
-        images: [{ ...images.deckOnWall, alt: "لوح بألوان الرمال على الحائط" }],
+        images: seedImages("rayo/desert-deck", [
+          "لوحان بلون الرمال",
+          "لوح الصحراء في الضوء",
+        ]),
         translations: [
           {
             locale: "ar",

@@ -93,10 +93,13 @@ describe("saveProduct", () => {
       ],
     );
 
-    const listed = (await listOwnerProducts(db, kickflipId, "en")).find(
-      (row) => row.id === productId,
-    );
-    assert.deepEqual(listed, {
+    const listed = (
+      await listOwnerProducts(db, kickflipId, { locale: "en", perPage: 100 })
+    ).products.find((row) => row.id === productId);
+    assert.ok(listed);
+    const { updatedAt, ...listedFields } = listed;
+    assert.ok(updatedAt instanceof Date);
+    assert.deepEqual(listedFields, {
       id: productId,
       status: "draft",
       name: "Street Truck",
@@ -186,9 +189,12 @@ describe("saveProduct", () => {
       variants: [{ name: "One", sku: "KF-DECK-80", price: 100, inventory: 1 }],
     });
     assert.deepEqual(result, { error: "sku-taken" });
-    const listed = await listOwnerProducts(db, kickflipId, "en");
+    const listed = await listOwnerProducts(db, kickflipId, {
+      locale: "en",
+      perPage: 100,
+    });
     assert.equal(
-      listed.some((row) => row.slug === "sku-clash"),
+      listed.products.some((row) => row.slug === "sku-clash"),
       false,
     );
   });
