@@ -1,4 +1,4 @@
-import { reservedStoreSlugs } from "@skateshop/db/schema";
+import { reservedStoreSlugs } from "@skateshop/db/reserved-store-slugs";
 
 import { isLocale, type Locale } from "./locales.ts";
 
