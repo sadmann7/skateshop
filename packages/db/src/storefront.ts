@@ -8,6 +8,7 @@ import {
   productTranslations,
   stores,
   variants,
+  variantTranslations,
 } from "./schema/index.ts";
 
 const imageOrder = [asc(productImages.position), asc(productImages.createdAt)];
@@ -73,6 +74,17 @@ function pickTranslation<T extends { locale: string }>(
   );
 }
 
+/** Names a variant in a locale, falling back to its name in the store's default locale. */
+export function pickVariantName(
+  variant: { name: string; translations: { locale: string; name: string }[] },
+  locale: string,
+) {
+  return (
+    variant.translations.find((translation) => translation.locale === locale)
+      ?.name ?? variant.name
+  );
+}
+
 /** Lists a store's active products in a locale, falling back to the store's default locale or any saved translation. */
 export async function listStoreProducts(
   db: Database,
@@ -113,6 +125,7 @@ export async function listStoreProducts(
         {
           id: row.id,
           name: translation.name,
+          locale: translation.locale,
           slug: translation.slug,
           price: Math.min(...prices),
           hasMultiplePrices: new Set(prices).size > 1,
@@ -162,6 +175,12 @@ export async function getStoreProduct(
       variants: {
         columns: { id: true, name: true, price: true, inventory: true },
         orderBy: (variants) => [asc(variants.position)],
+        with: {
+          translations: {
+            columns: { locale: true, name: true },
+            where: eq(variantTranslations.locale, locale),
+          },
+        },
       },
       images: { columns: imageColumns, orderBy: imageOrder },
     },
@@ -174,6 +193,11 @@ export async function getStoreProduct(
     store.defaultLocale,
   );
   if (!translation) return undefined;
+  const fallback = pickTranslation(
+    product.translations,
+    store.defaultLocale,
+    store.defaultLocale,
+  );
 
   const slugs: Record<string, string> = {};
   for (const storeLocale of store.locales) {
@@ -188,10 +212,18 @@ export async function getStoreProduct(
   return {
     id: product.id,
     name: translation.name,
-    description: translation.description,
+    locale: translation.locale,
+    description: translation.description ?? fallback?.description ?? null,
+    descriptionLocale:
+      translation.description === null && fallback
+        ? fallback.locale
+        : translation.locale,
     slug: translation.slug,
     slugs,
-    variants: product.variants,
+    variants: product.variants.map(({ translations, ...variant }) => ({
+      ...variant,
+      name: pickVariantName({ name: variant.name, translations }, locale),
+    })),
     images: product.images,
   };
 }

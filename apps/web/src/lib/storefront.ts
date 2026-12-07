@@ -84,9 +84,19 @@ export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
 
   const products = await listStoreProducts(await getDb(), store, locale);
   return products.map(
-    ({ id, name, slug, price, hasMultiplePrices, image, createdAt }) => ({
+    ({
       id,
       name,
+      locale: nameLocale,
+      slug,
+      price,
+      hasMultiplePrices,
+      image,
+      createdAt,
+    }) => ({
+      id,
+      name,
+      locale: nameLocale,
       slug,
       price,
       hasMultiplePrices,

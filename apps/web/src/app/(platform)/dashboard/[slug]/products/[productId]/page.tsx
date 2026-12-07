@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
+import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { formatPriceInput } from "@/lib/product-form";
 import { getStoreUrlPreview } from "@/lib/product-handle";
@@ -36,20 +37,31 @@ const getProduct = cache(async (slug: string, productId: string) => {
   return { store, product };
 });
 
+type ProductSearchParams =
+  PageProps<"/dashboard/[slug]/products/[productId]">["searchParams"];
+
 export default function EditProductPage({
   params,
+  searchParams,
 }: PageProps<"/dashboard/[slug]/products/[productId]">) {
   return (
     <main>
       <Suspense fallback={<ProductEditorSkeleton />}>
-        <ProductEditor params={params} />
+        <ProductEditor params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function ProductEditor({ params }: { params: ProductParams }) {
+async function ProductEditor({
+  params,
+  searchParams,
+}: {
+  params: ProductParams;
+  searchParams: ProductSearchParams;
+}) {
   const { slug, productId } = await params;
+  const { language } = await searchParams;
   const { store, product } = await getProduct(slug, productId);
   const host = (await headers()).get("host") ?? "";
 
@@ -57,6 +69,8 @@ async function ProductEditor({ params }: { params: ProductParams }) {
     <ProductForm
       key={product.status}
       storeSlug={store.slug}
+      languages={getStoreLanguages(store)}
+      initialLanguage={typeof language === "string" ? language : undefined}
       productId={product.id}
       currency={store.currency}
       maxImages={maxProductImages}
@@ -99,7 +113,20 @@ async function ProductEditor({ params }: { params: ProductParams }) {
           inventory: String(variant.inventory),
           loadedInventory: String(variant.inventory),
           isOrdered: variant.isOrdered,
+          names: Object.fromEntries(
+            variant.translations.map((item) => [item.locale, item.name]),
+          ),
         })),
+        translations: Object.fromEntries(
+          product.translations.map((item) => [
+            item.locale,
+            {
+              name: item.name,
+              slug: item.slug,
+              description: item.description ?? "",
+            },
+          ]),
+        ),
       }}
     />
   );
