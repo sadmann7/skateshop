@@ -8,6 +8,7 @@ import {
   NumberInputGroup,
   NumberInputIncrement,
 } from "@skateshop/ui/components/number-input";
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -111,7 +112,10 @@ export function CartView({
 
   if (lines.length === 0) {
     return (
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-12 sm:px-6 sm:py-16">
+      <main
+        id={MAIN_CONTENT_ID}
+        className="mx-auto flex w-full max-w-2xl scroll-mt-24 flex-col gap-6 px-4 py-12 sm:px-6 sm:py-16"
+      >
         <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
           {labels.title}
         </h1>
@@ -127,7 +131,10 @@ export function CartView({
   }
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16">
+    <main
+      id={MAIN_CONTENT_ID}
+      className="mx-auto grid w-full max-w-6xl scroll-mt-24 items-start gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16"
+    >
       <div className="flex flex-col gap-6">
         <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
           {labels.title}

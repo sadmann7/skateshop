@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
@@ -60,7 +61,7 @@ export default async function StorePage() {
   return (
     <>
       <StoreHeader storefront={storefront} alternates={alternates} />
-      <main className="flex flex-1 flex-col">
+      <main id={MAIN_CONTENT_ID} className="flex flex-1 scroll-mt-24 flex-col">
         <section
           style={
             hasPhotoCover
