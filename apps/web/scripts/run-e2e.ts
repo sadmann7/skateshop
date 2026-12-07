@@ -8,6 +8,11 @@ const connectEvents = [
   "checkout.session.expired",
   "charge.refunded",
   "charge.refund.updated",
+  "payout.created",
+  "payout.updated",
+  "payout.paid",
+  "payout.failed",
+  "balance.available",
 ];
 
 function getFreePort(): Promise<number> {

@@ -28,8 +28,6 @@ export function getAccountCreateParams(store: {
 export const accountSessionComponents: Stripe.AccountSessionCreateParams.Components =
   {
     account_onboarding: { enabled: true },
-    account_management: { enabled: true },
-    notification_banner: { enabled: true },
   };
 
 export function getAccountId(notification: { type: string }) {

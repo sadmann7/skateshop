@@ -22,5 +22,6 @@ export async function syncStripeAccount(
     canAcceptPayments,
   );
   for (const store of linked) expire(cacheTags.store(store.id));
+  expire(cacheTags.payments(accountId));
   return canAcceptPayments;
 }
