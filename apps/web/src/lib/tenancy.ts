@@ -8,7 +8,7 @@ export function getRootDomain() {
 
 export function getHostname(host: string) {
   try {
-    return new URL(`http://${host}`).hostname;
+    return new URL(`http://${host}`).hostname.replace(/\.$/, "");
   } catch {
     return "";
   }
@@ -209,7 +209,8 @@ export interface StoreLinks {
 }
 
 // A verified domain is the store's canonical address on every host. A request
-// on the domain itself only renders while the store still holds it.
+// on a domain renders only while the store holds one, and the proxy's route
+// cache can still send a just-removed domain here for up to a minute.
 export function applyStoreDomain(
   links: StoreLinks,
   domain: { hostname: string; isVerified: boolean } | null,

@@ -264,6 +264,14 @@ describe("getCustomDomainHostname", () => {
       getCustomDomainHostname("Brand.com:3000", "localhost", []),
       "brand.com",
     );
+    assert.equal(
+      getCustomDomainHostname("shop.brand.com.", "skateshop.dev", deployments),
+      "shop.brand.com",
+    );
+    assert.equal(
+      getCustomDomainHostname("skateshop.dev.", "skateshop.dev", deployments),
+      null,
+    );
   });
 
   test("leaves the platform, its subdomains and bare addresses alone", () => {
