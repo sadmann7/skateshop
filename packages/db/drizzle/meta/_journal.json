@@ -110,15 +110,22 @@
     {
       "idx": 15,
       "version": "7",
-      "when": 1796682228661,
-      "tag": "0015_store_domains",
+      "when": 1796681628766,
+      "tag": "0015_demo_stores",
       "breakpoints": true
     },
     {
       "idx": 16,
       "version": "7",
-      "when": 1796687051510,
-      "tag": "0016_store_domain_verifications",
+      "when": 1796687823126,
+      "tag": "0016_store_domains",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796687854900,
+      "tag": "0017_store_domain_verifications",
       "breakpoints": true
     }
   ]

@@ -72,5 +72,12 @@
     "shippingFrom": "El envío, desde {price}, se añade al pagar.",
     "shippingFree": "El envío es gratis.",
     "shippingFreeOption": "El envío gratis está disponible al pagar."
+  },
+  "demo": {
+    "label": "Tienda de demostración",
+    "test": "Los pedidos aquí no son reales. Paga con la tarjeta de prueba <card>4242 4242 4242 4242</card>, cualquier fecha futura y cualquier CVC.",
+    "live": "El pago está desactivado, así que aquí no se puede comprar nada.",
+    "checkoutBlocked": "Es una tienda de demostración, así que no puede aceptar pagos reales.",
+    "stripeNotice": "Es una tienda de demostración y no se hace ningún pedido real. Paga con la tarjeta de prueba 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC."
   }
 }
