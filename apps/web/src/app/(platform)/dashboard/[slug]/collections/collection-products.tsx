@@ -35,6 +35,8 @@ import { getMoveTarget, useMoveFocus } from "./use-move-focus";
 
 type CollectionProduct = OwnerCollection["products"][number];
 
+const noSelection: string[] = [];
+
 interface CollectionProductsProps {
   storeSlug: string;
   collectionId: string;
@@ -52,6 +54,7 @@ export function CollectionProducts({
   const [, startTransition] = useTransition();
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
   const id = useId();
   const focusAfterChange = useMoveFocus();
   const controlId = (productId: string, control: string) =>
@@ -122,9 +125,15 @@ export function CollectionProducts({
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor={inputId}>Add a product</FieldLabel>
         <Combobox
-          value={null}
+          multiple
+          value={noSelection}
+          open={isOpen}
+          onOpenChange={setIsOpen}
           onValueChange={(value) => {
-            if (typeof value === "string") add(value);
+            const [productId] = value;
+            if (typeof productId !== "string") return;
+            add(productId);
+            setIsOpen(false);
           }}
         >
           <ComboboxInput
