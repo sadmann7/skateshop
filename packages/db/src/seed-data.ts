@@ -12,6 +12,7 @@ export interface SeedImage {
 
 interface SeedProduct {
   isShowcase?: boolean;
+  status?: "draft" | "archived";
   images: SeedImage[];
   translations: {
     locale: string;
@@ -293,6 +294,294 @@ export const demoStores: SeedStore[] = [
           { name: "Set of 8", sku: "KF-BRG-8", price: 2499, inventory: 2 },
         ],
       },
+      {
+        isShowcase: true,
+        images: [
+          { ...images.deckUnderside, alt: "Pro deck from below" },
+          { ...images.ledge, alt: "Skater on a ledge with the pro deck" },
+        ],
+        translations: [
+          {
+            locale: "en",
+            name: "Pro Deck",
+            description:
+              "Seven-ply maple with a steeper kick for technical street.",
+            slug: "pro-deck",
+          },
+          {
+            locale: "es",
+            name: "Tabla pro",
+            description:
+              "Arce de siete capas con colas más altas para técnica de calle.",
+            slug: "tabla-pro",
+          },
+        ],
+        variants: [
+          {
+            name: '8.38"',
+            options: { width: "8.38" },
+            sku: "KF-PRO-838",
+            price: 6999,
+            inventory: 14,
+          },
+          {
+            name: '8.75"',
+            options: { width: "8.75" },
+            sku: "KF-PRO-875",
+            price: 6999,
+            inventory: 3,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        images: [
+          { ...images.threeWheels, alt: "Soft cruiser wheels on a table" },
+        ],
+        translations: [
+          {
+            locale: "en",
+            name: "Cruiser Wheels 60mm",
+            description: "Soft 78A urethane that rolls over cracks.",
+            slug: "cruiser-wheels-60mm",
+          },
+          {
+            locale: "es",
+            name: "Ruedas cruiser 60 mm",
+            description: "Uretano blando 78A que pasa sobre las grietas.",
+            slug: "ruedas-cruiser-60mm",
+          },
+        ],
+        variants: [
+          {
+            name: "78A",
+            options: { hardness: "78A" },
+            sku: "KF-WHL-60-78",
+            price: 3999,
+            inventory: 22,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        images: [
+          { ...images.truck, alt: "Hollow truck with a light baseplate" },
+        ],
+        translations: [
+          {
+            locale: "en",
+            name: "Hollow Trucks",
+            description:
+              "Hollow kingpin and axle, about 40 grams lighter per pair.",
+            slug: "hollow-trucks",
+          },
+          {
+            locale: "es",
+            name: "Ejes huecos",
+            description: "Pivote y eje huecos, unos 40 gramos menos por par.",
+            slug: "ejes-huecos",
+          },
+        ],
+        variants: [
+          {
+            name: "139",
+            options: { width: "139" },
+            sku: "KF-TRK-H-139",
+            price: 6499,
+            inventory: 0,
+          },
+          {
+            name: "149",
+            options: { width: "149" },
+            sku: "KF-TRK-H-149",
+            price: 6499,
+            inventory: 5,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        images: [
+          {
+            ...images.boardOnSide,
+            alt: "Deck on its side showing the riser pads",
+          },
+        ],
+        translations: [
+          {
+            locale: "en",
+            name: "Riser Pads",
+            description: "Soft 1/8 inch risers that stop wheel bite.",
+            slug: "riser-pads",
+          },
+          {
+            locale: "es",
+            name: "Elevadores",
+            description:
+              "Elevadores blandos de 1/8 de pulgada contra el wheel bite.",
+            slug: "elevadores",
+          },
+        ],
+        variants: [
+          {
+            name: '1/8"',
+            sku: "KF-RISER-18",
+            price: 799,
+            inventory: 40,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        images: [{ ...images.truck, alt: "Truck with mounting bolts" }],
+        translations: [
+          {
+            locale: "en",
+            name: "Hardware Set",
+            description: "Eight 1 inch bolts with nylon lock nuts.",
+            slug: "hardware-set",
+          },
+          {
+            locale: "es",
+            name: "Juego de tornillos",
+            description:
+              "Ocho tornillos de 1 pulgada con tuercas de seguridad.",
+            slug: "juego-de-tornillos",
+          },
+        ],
+        variants: [
+          {
+            name: '1"',
+            sku: "KF-HW-1",
+            price: 499,
+            inventory: 60,
+          },
+          {
+            name: '1.25"',
+            sku: "KF-HW-125",
+            price: 549,
+            inventory: 8,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        images: [
+          {
+            ...images.boardOnSide,
+            alt: "Deck on its side next to a skate tool",
+          },
+        ],
+        translations: [
+          {
+            locale: "en",
+            name: "Skate Tool",
+            description: "Three socket sizes, a hex key and a Phillips bit.",
+            slug: "skate-tool",
+          },
+          {
+            locale: "es",
+            name: "Herramienta de skate",
+            description:
+              "Tres llaves de vaso, una llave Allen y una punta Phillips.",
+            slug: "herramienta-de-skate",
+          },
+        ],
+        variants: [
+          {
+            name: "Standard",
+            sku: "KF-TOOL",
+            price: 1499,
+            inventory: 18,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        images: [
+          { ...images.gripFromAbove, alt: "Clear grip tape seen from above" },
+        ],
+        translations: [
+          {
+            locale: "en",
+            name: "Clear Grip Tape",
+            description: "See-through grip that shows off the graphic.",
+            slug: "clear-grip-tape",
+          },
+          {
+            locale: "es",
+            name: "Lija transparente",
+            description: "Lija transparente que deja ver el gráfico.",
+            slug: "lija-transparente",
+          },
+        ],
+        variants: [
+          {
+            name: "Standard",
+            sku: "KF-GRIP-CLR",
+            price: 1199,
+            inventory: 0,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        status: "draft",
+        images: [{ ...images.threeDecks, alt: "Mini decks in a row" }],
+        translations: [
+          {
+            locale: "en",
+            name: 'Mini Deck 7.5"',
+            description: "A narrower deck for younger skaters. Coming soon.",
+            slug: "mini-deck-75",
+          },
+          {
+            locale: "es",
+            name: 'Tabla mini 7.5"',
+            description:
+              "Una tabla más estrecha para skaters jóvenes. Próximamente.",
+            slug: "tabla-mini-75",
+          },
+        ],
+        variants: [
+          {
+            name: '7.5"',
+            options: { width: "7.5" },
+            sku: "KF-MINI-75",
+            price: 4999,
+            inventory: 0,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        status: "archived",
+        images: [{ ...images.deckOnWall, alt: "First edition deck on a wall" }],
+        translations: [
+          {
+            locale: "en",
+            name: "Classic Deck (First Edition)",
+            description: "The original Classic Deck graphic, no longer made.",
+            slug: "classic-deck-first-edition",
+          },
+          {
+            locale: "es",
+            name: "Tabla clásica (primera edición)",
+            description:
+              "El gráfico original de la tabla clásica, ya no se fabrica.",
+            slug: "tabla-clasica-primera-edicion",
+          },
+        ],
+        variants: [
+          {
+            name: '8.0"',
+            options: { width: "8.0" },
+            sku: "KF-DECK-V1-80",
+            price: 5999,
+            inventory: 0,
+          },
+        ],
+      },
     ],
     shippingRates: [
       { name: "Local pickup", amount: 0 },
@@ -421,7 +710,7 @@ export const demoStores: SeedStore[] = [
         "us",
       ),
     ],
-    orderCount: 64,
+    orderCount: 96,
     trackingPrefix: "1Z5R8W",
   },
   {
@@ -535,6 +824,122 @@ export const demoStores: SeedStore[] = [
           },
         ],
       },
+      {
+        isShowcase: true,
+        images: [{ ...images.cruiser, alt: "لوح كروزر على ممر مشاة" }],
+        translations: [
+          {
+            locale: "ar",
+            name: "لوح كروزر 27 إنش",
+            description: "لوح كامل بعجلات طرية للتنقل في المدينة.",
+            slug: "لوح-كروزر-27",
+          },
+          {
+            locale: "en",
+            name: 'Cruiser Complete 27"',
+            description:
+              "A complete board with soft wheels for getting around the city.",
+            slug: "cruiser-complete-27",
+          },
+        ],
+        variants: [
+          {
+            name: "Sand",
+            options: { color: "Sand" },
+            sku: "RY-CRU-27-SND",
+            price: 34900,
+            inventory: 6,
+          },
+          {
+            name: "Blue",
+            options: { color: "Blue" },
+            sku: "RY-CRU-27-BLU",
+            price: 34900,
+            inventory: 1,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        images: [{ ...images.gripTape, alt: "شريط جريب أسود على لوح" }],
+        translations: [
+          {
+            locale: "ar",
+            name: "شريط الجريب",
+            description: "شريط أسود خشن يثبت قدميك على اللوح.",
+            slug: "شريط-الجريب",
+          },
+          {
+            locale: "en",
+            name: "Grip Tape",
+            description: "Coarse black grip that keeps your feet on the board.",
+            slug: "grip-tape",
+          },
+        ],
+        variants: [
+          {
+            name: "Standard",
+            sku: "RY-GRIP",
+            price: 4500,
+            inventory: 30,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        images: [{ ...images.truck, alt: "محور ألمنيوم بقاعدة مطروقة" }],
+        translations: [
+          {
+            locale: "ar",
+            name: "محاور قياسية",
+            description: "محاور ألمنيوم بقاعدة مطروقة.",
+            slug: "محاور-قياسية",
+          },
+          {
+            locale: "en",
+            name: "Standard Trucks",
+            description: "Aluminium trucks with a forged baseplate.",
+            slug: "standard-trucks",
+          },
+        ],
+        variants: [
+          {
+            name: "149",
+            options: { width: "149" },
+            sku: "RY-TRK-149",
+            price: 18900,
+            inventory: 2,
+          },
+        ],
+      },
+      {
+        isShowcase: true,
+        status: "draft",
+        images: [{ ...images.deckOnWall, alt: "لوح بألوان الرمال على الحائط" }],
+        translations: [
+          {
+            locale: "ar",
+            name: "لوح الصحراء",
+            description: "إصدار محدود بألوان الرمال، قريبًا.",
+            slug: "لوح-الصحراء",
+          },
+          {
+            locale: "en",
+            name: "Desert Deck",
+            description: "A limited sand-coloured edition, coming soon.",
+            slug: "desert-deck",
+          },
+        ],
+        variants: [
+          {
+            name: '8.25"',
+            options: { width: "8.25" },
+            sku: "RY-DSRT-825",
+            price: 24900,
+            inventory: 0,
+          },
+        ],
+      },
     ],
     shippingRates: [
       { name: "توصيل داخل دبي", amount: 1500 },
@@ -602,7 +1007,7 @@ export const demoStores: SeedStore[] = [
         "ae",
       ),
     ],
-    orderCount: 26,
+    orderCount: 40,
     trackingPrefix: "AE",
   },
 ];

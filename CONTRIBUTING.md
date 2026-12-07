@@ -33,7 +33,7 @@ pnpm install
 
 ### Set up the database
 
-Copy `.env.example` to `apps/web/.env.local`, point `DATABASE_URL` at a Postgres database, then run:
+Copy `apps/web/.env.example` to `apps/web/.env.local`, point `DATABASE_URL` at a Postgres database, then run:
 
 ```shell
 pnpm db:migrate

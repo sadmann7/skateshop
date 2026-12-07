@@ -1,0 +1,79 @@
+import "@skateshop/ui/globals.css";
+import type { Metadata } from "next";
+
+import { cn } from "@skateshop/ui/lib/utils";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { notFound } from "next/navigation";
+
+import { CartProvider } from "@/components/cart-provider";
+import { StoreFooter } from "@/components/store-footer";
+import { ThemeProvider } from "@/components/theme-provider";
+import { getCurrentStorefront } from "@/lib/current-storefront";
+import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
+import { getDirection } from "@/lib/locales";
+import { ogSize } from "@/lib/og";
+import { getStoreThemeStyle } from "@/lib/store-branding";
+import { placeholderStoreSlug } from "@/lib/storefront";
+import { defaultLocaleSegment } from "@/lib/tenancy";
+
+// Real stores stay unlisted, so their first visit renders before streaming
+// and a missing product or an old slug can still answer 404 or 308.
+export function generateStaticParams() {
+  return [{ slug: placeholderStoreSlug, locale: defaultLocaleSegment }];
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const storefront = await getCurrentStorefront();
+  if (!storefront) return {};
+
+  const { name, description } = storefront.store;
+  const iconUrl = storefront.href("/meta/icon");
+  const ogUrl = storefront.href("/meta/og");
+  return {
+    metadataBase: storefront.origin ? new URL(storefront.origin) : undefined,
+    title: { default: name, template: `%s · ${name}` },
+    description,
+    icons: { icon: iconUrl, apple: iconUrl },
+    openGraph: {
+      siteName: name,
+      type: "website",
+      images: { url: ogUrl, ...ogSize, alt: name },
+    },
+    twitter: { card: "summary_large_image", images: [ogUrl] },
+  };
+}
+
+export default async function StoreLayout({
+  children,
+}: LayoutProps<"/s/[slug]/[locale]">) {
+  const storefront = await getCurrentStorefront();
+  if (!storefront) notFound();
+
+  const themeStyle = getStoreThemeStyle(storefront.store.accentColor);
+
+  return (
+    <html
+      lang={storefront.locale}
+      dir={getDirection(storefront.locale)}
+      data-surface="store"
+      suppressHydrationWarning
+      className={cn(
+        "font-sans antialiased",
+        storefront.locale === "ar" ? fontArabic.variable : fontSans.variable,
+        fontMono.variable,
+      )}
+    >
+      <body style={themeStyle}>
+        <ThemeProvider>
+          <CartProvider>
+            <div className="flex min-h-dvh flex-col">
+              <div className="flex flex-1 flex-col">{children}</div>
+              <StoreFooter storefront={storefront} />
+            </div>
+          </CartProvider>
+        </ThemeProvider>
+        <SpeedInsights />
+      </body>
+    </html>
+  );
+}

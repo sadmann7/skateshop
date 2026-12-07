@@ -114,7 +114,7 @@ function SelectItem({
       <SelectPrimitive.SelectItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
         {children}
       </SelectPrimitive.SelectItemText>
-      <SelectPrimitive.SelectItemIndicator className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
+      <SelectPrimitive.SelectItemIndicator className="pointer-events-none absolute inset-e-2 flex size-4 items-center justify-center">
         <CheckIcon className="pointer-events-none" />
       </SelectPrimitive.SelectItemIndicator>
     </SelectPrimitive.SelectItem>

@@ -1,0 +1,62 @@
+"use server";
+
+import { addShippingRate, removeShippingRate } from "@skateshop/db/shipping";
+import { revalidatePath } from "next/cache";
+import * as z from "zod";
+
+import { getDb } from "@/lib/db";
+import { requireOwnerStore } from "@/lib/owner-store";
+import { parsePrice } from "@/lib/product-form";
+
+export interface ShippingRateFormState {
+  errors?: Partial<Record<"name" | "amount" | "form", string>>;
+  savedAt?: number;
+}
+
+function getText(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+}
+
+const maxNameLength = 60;
+
+export async function addShippingRateAction(
+  slug: string,
+  _state: ShippingRateFormState,
+  formData: FormData,
+): Promise<ShippingRateFormState> {
+  const store = await requireOwnerStore(slug);
+  const name = getText(formData, "name").trim();
+  const amount = parsePrice(getText(formData, "amount"), store.currency);
+
+  const errors: ShippingRateFormState["errors"] = {};
+  if (!name) errors.name = "Name the rate, such as Standard.";
+  else if (name.length > maxNameLength) {
+    errors.name = `Keep the name to ${maxNameLength} characters.`;
+  }
+  if (amount === null) errors.amount = "Enter a price, such as 4.99 or 0.";
+  if (amount === null || Object.keys(errors).length > 0) return { errors };
+
+  const isAdded = await addShippingRate(await getDb(), store.id, {
+    name,
+    amount,
+  });
+  if (!isAdded) {
+    return {
+      errors: {
+        form: "Stripe Checkout offers up to five rates. Remove one first.",
+      },
+    };
+  }
+
+  revalidatePath(`/dashboard/${slug}/shipping`);
+  return { savedAt: Date.now() };
+}
+
+export async function removeShippingRateAction(slug: string, rateId: string) {
+  const store = await requireOwnerStore(slug);
+  if (!z.uuid().safeParse(rateId).success) return;
+
+  await removeShippingRate(await getDb(), store.id, rateId);
+  revalidatePath(`/dashboard/${slug}/shipping`);
+}

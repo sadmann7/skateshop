@@ -1,0 +1,183 @@
+import { auth } from "@clerk/nextjs/server";
+import {
+  addProductImage,
+  countProductImages,
+  maxProductImages,
+} from "@skateshop/db/catalog";
+import {
+  getOwnerStore,
+  setStoreCoverImage,
+  setStoreLogo,
+} from "@skateshop/db/dashboard";
+import { revalidateTag } from "next/cache";
+import { createUploadthing, type FileRouter } from "uploadthing/next";
+import { UploadThingError, UTApi } from "uploadthing/server";
+import { z } from "zod";
+
+import { cacheTags } from "@/lib/cache-tags";
+import { getDb } from "@/lib/db";
+import { readImageSize } from "@/lib/product-images";
+
+const f = createUploadthing();
+
+const imageRoute = {
+  maxFileSize: "4MB",
+  maxFileCount: maxProductImages,
+} as const;
+
+const logoRoute = {
+  maxFileSize: "2MB",
+  maxFileCount: 1,
+} as const;
+
+const coverRoute = {
+  maxFileSize: "4MB",
+  maxFileCount: 1,
+} as const;
+
+async function requireUploadStore(storeSlug: string) {
+  const { userId } = await auth();
+  if (!userId) {
+    throw new UploadThingError({
+      code: "FORBIDDEN",
+      message: "Sign in to upload images.",
+    });
+  }
+
+  const store = await getOwnerStore(await getDb(), userId, storeSlug);
+  if (!store) {
+    throw new UploadThingError({
+      code: "NOT_FOUND",
+      message: "This store changed or was removed. Reload the page.",
+    });
+  }
+
+  return store;
+}
+
+async function deleteUploadthingFile(key: string) {
+  try {
+    await new UTApi().deleteFiles(key);
+  } catch {
+    // Cleanup failure shouldn't break the saved store update.
+  }
+}
+
+async function fetchImageSize(url: string) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return { width: null, height: null };
+    return readImageSize(new Uint8Array(await response.arrayBuffer()));
+  } catch {
+    return { width: null, height: null };
+  }
+}
+
+export const uploadRouter = {
+  productImage: f({
+    "image/jpeg": imageRoute,
+    "image/png": imageRoute,
+    "image/webp": imageRoute,
+    "image/avif": imageRoute,
+  })
+    .input(z.object({ storeSlug: z.string(), productId: z.uuid() }))
+    .middleware(async ({ input, files }) => {
+      const { userId } = await auth();
+      if (!userId) {
+        throw new UploadThingError({
+          code: "FORBIDDEN",
+          message: "Sign in to upload images.",
+        });
+      }
+
+      const db = await getDb();
+      const store = await getOwnerStore(db, userId, input.storeSlug);
+      const imageCount = store
+        ? await countProductImages(db, store.id, input.productId)
+        : null;
+      if (!store || imageCount === null) {
+        throw new UploadThingError({
+          code: "NOT_FOUND",
+          message: "This product changed or was removed. Reload the page.",
+        });
+      }
+      if (imageCount + files.length > maxProductImages) {
+        throw new UploadThingError({
+          code: "BAD_REQUEST",
+          message: `A product can have up to ${maxProductImages} images.`,
+        });
+      }
+
+      return { storeId: store.id, productId: input.productId };
+    })
+    .onUploadComplete(async ({ metadata, file }) => {
+      const result = await addProductImage(
+        await getDb(),
+        metadata.storeId,
+        metadata.productId,
+        {
+          key: file.key,
+          url: file.ufsUrl,
+          ...(await fetchImageSize(file.ufsUrl)),
+        },
+      );
+      if (result.error) {
+        await new UTApi().deleteFiles(file.key);
+        return { imageId: null, error: result.error };
+      }
+      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
+      return { imageId: result.id, error: null };
+    }),
+  storeLogo: f({
+    "image/png": logoRoute,
+    "image/jpeg": logoRoute,
+  })
+    .input(z.object({ storeSlug: z.string() }))
+    .middleware(async ({ input }) => {
+      const store = await requireUploadStore(input.storeSlug);
+      return { storeId: store.id };
+    })
+    .onUploadComplete(async ({ metadata, file }) => {
+      const result = await setStoreLogo(await getDb(), metadata.storeId, {
+        key: file.key,
+        url: file.ufsUrl,
+      });
+      if (!result) {
+        await deleteUploadthingFile(file.key);
+        return { url: null, error: "not-found" as const };
+      }
+      if (result.previousKey && result.previousKey !== file.key) {
+        await deleteUploadthingFile(result.previousKey);
+      }
+      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
+      return { url: file.ufsUrl, error: null };
+    }),
+  storeCover: f({
+    "image/jpeg": coverRoute,
+    "image/png": coverRoute,
+    "image/webp": coverRoute,
+    "image/avif": coverRoute,
+  })
+    .input(z.object({ storeSlug: z.string() }))
+    .middleware(async ({ input }) => {
+      const store = await requireUploadStore(input.storeSlug);
+      return { storeId: store.id };
+    })
+    .onUploadComplete(async ({ metadata, file }) => {
+      const result = await setStoreCoverImage(await getDb(), metadata.storeId, {
+        key: file.key,
+        url: file.ufsUrl,
+      });
+      if (!result) {
+        await deleteUploadthingFile(file.key);
+        return { url: null, error: "not-found" as const };
+      }
+      if (result.previousKey && result.previousKey !== file.key) {
+        await deleteUploadthingFile(result.previousKey);
+      }
+      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
+      return { url: file.ufsUrl, error: null };
+    }),
+} satisfies FileRouter;
+
+export type UploadRouter = typeof uploadRouter;

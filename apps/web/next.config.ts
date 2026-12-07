@@ -16,6 +16,8 @@ function getUploadthingAppId() {
 const uploadthingAppId = getUploadthingAppId();
 
 const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
   transpilePackages: ["@skateshop/db", "@skateshop/ui"],
   images: {
     remotePatterns: [
