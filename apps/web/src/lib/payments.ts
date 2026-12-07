@@ -33,6 +33,7 @@ export interface PaymentsState {
 const reviewReasons = new Set([
   "requirements.pending_verification",
   "under_review",
+  "listed",
 ]);
 
 export function getPaymentsState(
@@ -50,7 +51,9 @@ export function getPaymentsState(
   const canTakePayments = account.charges_enabled;
 
   let status: PaymentsStatus;
-  if (!account.details_submitted && !account.charges_enabled) {
+  if (disabledReason?.startsWith("rejected.")) {
+    status = "disabled";
+  } else if (!account.details_submitted && !account.charges_enabled) {
     status = "not-started";
   } else if (isDue) {
     status = "needs-details";

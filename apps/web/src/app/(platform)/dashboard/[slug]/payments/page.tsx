@@ -227,7 +227,7 @@ function getStatusDescription(
     case "disabled":
       return "Buyers can't pay right now. Open Stripe to see why and what to do next.";
     case "unavailable":
-      return "Stripe didn't answer, so the store's status isn't known right now.";
+      return "Reload the page to check again.";
     case "not-started":
       return "Buyers see your products, but the Buy button says the store isn't taking orders.";
   }

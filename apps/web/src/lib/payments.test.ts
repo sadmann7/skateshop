@@ -37,6 +37,23 @@ describe("getPaymentsState", () => {
     );
   });
 
+  test("is paused when Stripe rejects an account part-way through setup", () => {
+    assert.equal(
+      getPaymentsState({
+        ...active,
+        charges_enabled: false,
+        payouts_enabled: false,
+        details_submitted: false,
+        requirements: {
+          ...active.requirements,
+          currently_due: ["individual.id_number"],
+          disabled_reason: "rejected.listed",
+        },
+      }).status,
+      "disabled",
+    );
+  });
+
   test("stays in review while Stripe verifies submitted details", () => {
     assert.equal(
       getPaymentsState({
