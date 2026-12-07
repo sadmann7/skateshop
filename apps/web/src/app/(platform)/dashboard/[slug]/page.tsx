@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { getStoreOverview } from "@skateshop/db/overview";
 import { headers } from "next/headers";
+import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
@@ -9,16 +10,41 @@ import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { OverviewDashboard } from "./overview-dashboard";
 import { SetupChecklist } from "./setup-checklist";
+import { Skeleton } from "./skeleton";
 
 export const metadata: Metadata = { title: "Overview" };
 
-export default async function StoreOverviewPage({
+export default function StoreOverviewPage({
   params,
 }: PageProps<"/dashboard/[slug]">) {
+  return (
+    <Suspense
+      fallback={
+        <main aria-busy="true" className="flex flex-col gap-6 md:gap-8">
+          <Skeleton className="h-7 w-40" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+          </div>
+          <Skeleton className="h-64 rounded-xl" />
+        </main>
+      }
+    >
+      <StoreOverview params={params} />
+    </Suspense>
+  );
+}
+
+async function StoreOverview({
+  params,
+}: Pick<PageProps<"/dashboard/[slug]">, "params">) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
+  const db = await getDb();
   const [overview, requestHeaders] = await Promise.all([
-    getStoreOverview(getDb(), store),
+    getStoreOverview(db, store),
     headers(),
   ]);
 

@@ -38,7 +38,7 @@ export async function markOrderShippedAction(
   }
 
   const isShipped = await markOrderShipped(
-    getDb(),
+    await getDb(),
     store.id,
     orderId,
     trackingNumber || null,

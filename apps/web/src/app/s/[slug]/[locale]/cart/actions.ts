@@ -125,7 +125,7 @@ export async function checkoutCart(
   if (!resolved) return { error: "unavailable" };
   const { origin, storefront } = resolved;
 
-  const db = getDb();
+  const db = await getDb();
   const store = await getCheckoutStore(db, storefront.store.id);
   if (!store?.canAcceptPayments || !store.stripeAccountId) {
     return { error: "unavailable" };

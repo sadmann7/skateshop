@@ -38,7 +38,7 @@ async function settleCheckoutSession(
   const outcome = getCheckoutOutcome(session);
 
   if (outcome === "paid") {
-    await markOrderPaid(getDb(), stripeAccountId, {
+    await markOrderPaid(await getDb(), stripeAccountId, {
       sessionId: session.id,
       email: session.customer_details?.email ?? null,
       total: session.amount_total ?? 0,
@@ -48,7 +48,7 @@ async function settleCheckoutSession(
       shippingRateName: getShippingCost(session).rateName,
     });
   } else if (outcome === "canceled") {
-    await cancelOrder(getDb(), stripeAccountId, session.id);
+    await cancelOrder(await getDb(), stripeAccountId, session.id);
   }
   return outcome;
 }
@@ -57,11 +57,11 @@ export async function cancelCheckoutSession(
   stripeAccountId: string,
   sessionId: string,
 ) {
-  return cancelOrder(getDb(), stripeAccountId, sessionId);
+  return cancelOrder(await getDb(), stripeAccountId, sessionId);
 }
 
 export async function expireStoreCheckouts(storeId: string) {
-  const checkouts = await listPendingCheckouts(getDb(), storeId);
+  const checkouts = await listPendingCheckouts(await getDb(), storeId);
 
   for (let index = 0; index < checkouts.length; index += 10) {
     await Promise.all(
@@ -106,7 +106,7 @@ export async function releaseCheckoutSession(
       console.error("Could not settle an earlier checkout session", error);
       return null;
     }
-    return cancelOrder(getDb(), stripeAccountId, sessionId).then(
+    return cancelOrder(await getDb(), stripeAccountId, sessionId).then(
       () => "released" as const,
       (cancelError: unknown) => {
         console.error("Could not cancel an earlier order", cancelError);
@@ -144,7 +144,7 @@ export async function syncChargeRefund(
     amountRefunded: charge.amount_refunded,
     isFullyRefunded: charge.refunded,
   };
-  const result = await syncOrderRefund(getDb(), stripeAccountId, refund);
+  const result = await syncOrderRefund(await getDb(), stripeAccountId, refund);
   if (result !== "missing") return result;
 
   // The refund can arrive before the order's payment was recorded.
@@ -155,5 +155,5 @@ export async function syncChargeRefund(
   const [session] = sessions.data;
   if (!session) return "missing";
   await syncCheckoutSession(stripeAccountId, session.id);
-  return syncOrderRefund(getDb(), stripeAccountId, refund);
+  return syncOrderRefund(await getDb(), stripeAccountId, refund);
 }
