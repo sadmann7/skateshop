@@ -140,10 +140,58 @@ test("saving twice in a row changes stock only once", async ({ page }) => {
   const target = String(Number(await stock.inputValue()) + 5);
 
   await stock.fill(target);
-  await stock.press("ControlOrMeta+s");
-  await stock.press("ControlOrMeta+s");
+  await page
+    .locator("form")
+    .filter({ has: stock })
+    .evaluate((form: HTMLFormElement) => {
+      form.requestSubmit();
+      form.requestSubmit();
+    });
   await expect(page.getByRole("status").first()).toHaveText("Saved");
 
   await page.reload();
   await expect(page.getByLabel("Stock").first()).toHaveValue(target);
+});
+
+test("New product opens empty again after creating one", async ({ page }) => {
+  const name = page
+    .getByLabel("Name", { exact: true })
+    .filter({ visible: true });
+  await name.fill(`Wax block ${Date.now()}`);
+  await page.getByLabel("Price").fill("6.50");
+  await page.getByRole("button", { name: "Create" }).click();
+  await page.waitForURL(/\/products\/[0-9a-f-]{36}$/);
+
+  await page
+    .getByRole("link", { name: "Products", exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page.getByRole("link", { name: "Add product" }).first().click();
+  await expect(page).toHaveURL(/\/products\/new$/);
+  await expect(name).toHaveValue("");
+  await expect(
+    page.getByLabel("URL handle").filter({ visible: true }),
+  ).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "Discard" }).filter({ visible: true }),
+  ).toBeDisabled();
+});
+
+test("leaving through a link with unsaved changes asks first", async ({
+  page,
+}) => {
+  await page.getByLabel("Name", { exact: true }).fill("Bearing set");
+  const back = page.getByRole("link", { name: "Products", exact: true });
+
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await back.first().click();
+  await expect(page).toHaveURL(/\/products\/new$/);
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Bearing set",
+  );
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await back.first().click();
+  await expect(page).toHaveURL(/\/products$/);
 });

@@ -258,7 +258,6 @@ export function ProductForm({
         firstError && getErrorLocale(firstError, defaultLocale);
       if (errorLocale) setLanguage(errorLocale);
       if (result.createdId) {
-        isSavingRef.current = true;
         if (newImages.length > 0) {
           void uploadProductImages(
             storeSlug,
@@ -268,6 +267,7 @@ export function ProductForm({
           ).then(() => router.refresh());
         }
         router.replace(`/dashboard/${storeSlug}/products/${result.createdId}`);
+        discardChanges();
         return result;
       }
       if (!result.savedAt) return result;
@@ -347,8 +347,30 @@ export function ProductForm({
     function onBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
+    function onClick(event: MouseEvent) {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey) return;
+      if (event.shiftKey || event.altKey) return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>("a[href]")
+          : null;
+      if (!link || link.target === "_blank" || link.hasAttribute("download")) {
+        return;
+      }
+      if (
+        window.confirm("Leave this page? Your unsaved changes will be lost.")
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    }
     window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
   }, [isDirty]);
 
   useEffect(() => {
@@ -735,7 +757,7 @@ export function ProductForm({
         isSavingRef.current = true;
       }}
       aria-labelledby={fieldId("title")}
-      className="flex flex-col [html:has(&)]:scroll-pt-36 md:[html:has(&)]:scroll-pt-28"
+      className="flex flex-col [html:has(&)]:scroll-pt-44 md:[html:has(&)]:scroll-pt-28"
     >
       <div className="sticky top-14 z-10 -mx-4 -mt-5 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 md:-mx-10 md:-mt-7 md:px-10">
         <div className="mx-auto flex max-w-5xl items-center gap-3 py-3 md:py-4">
@@ -778,7 +800,10 @@ export function ProductForm({
             type="button"
             variant="outline"
             disabled={!isDirty || isPending}
-            onClick={discardChanges}
+            onClick={() => {
+              discardChanges();
+              document.getElementById(fieldId("name"))?.focus();
+            }}
           >
             Discard
           </Button>
@@ -1150,11 +1175,14 @@ export function ProductForm({
                         variant="ghost"
                         disabled={variants.length === 1}
                         aria-label={`Remove variant ${variant.name || index + 1}`}
-                        onClick={() =>
+                        onClick={() => {
                           setVariants((current) =>
                             current.filter((item) => item.key !== variant.key),
-                          )
-                        }
+                          );
+                          document
+                            .getElementById(fieldId("add-variant"))
+                            ?.focus();
+                        }}
                       >
                         Remove
                       </Button>
@@ -1165,7 +1193,12 @@ export function ProductForm({
             })}
           </ol>
           <div>
-            <Button type="button" variant="outline" onClick={addVariant}>
+            <Button
+              id={fieldId("add-variant")}
+              type="button"
+              variant="outline"
+              onClick={addVariant}
+            >
               Add variant
             </Button>
           </div>
