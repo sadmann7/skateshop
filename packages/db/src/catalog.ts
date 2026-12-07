@@ -7,6 +7,7 @@ import {
   gte,
   inArray,
   max,
+  ne,
   notInArray,
   sql,
 } from "drizzle-orm";
@@ -20,6 +21,7 @@ import {
   products,
   productTranslations,
   variants,
+  variantTranslations,
 } from "./schema/index.ts";
 
 export interface ProductVariantInput {
@@ -32,6 +34,16 @@ export interface ProductVariantInput {
   loadedInventory?: number;
 }
 
+export interface ProductTranslationInput {
+  locale: string;
+  /** The product's name in this locale, or empty to remove the translation so the store falls back to the default locale. */
+  name: string;
+  description: string | null;
+  slug: string;
+  /** The name of each variant in this locale, in the order of the product's variants, or null to show the default name. */
+  variantNames: (string | null)[];
+}
+
 export interface ProductInput {
   status: Product["status"];
   locale: string;
@@ -39,6 +51,8 @@ export interface ProductInput {
   description: string | null;
   slug: string;
   variants: ProductVariantInput[];
+  /** Translations into the store's other locales, saved with the product. */
+  translations?: ProductTranslationInput[];
 }
 
 export type SaveProductResult =
@@ -56,17 +70,25 @@ export type SaveProductResult =
         | "sku-taken"
         | "variant-ordered"
         | "stock-changed";
+      /** The locale whose URL another product already uses, when the clash is in a translation. */
+      locale?: string;
     };
 
 type SaveProductErrorCode = Exclude<SaveProductResult["error"], undefined>;
 
-function saveProductError(code: SaveProductErrorCode) {
-  return Object.assign(new Error(code), { saveProductCode: code });
+function saveProductError(code: SaveProductErrorCode, locale?: string) {
+  return Object.assign(new Error(code), {
+    saveProductCode: code,
+    saveProductLocale: locale,
+  });
 }
 
-function getSaveProductCode(error: unknown) {
+function getSaveProductError(error: unknown) {
   if (error instanceof Error && "saveProductCode" in error) {
-    return error.saveProductCode as SaveProductErrorCode;
+    const { saveProductCode, saveProductLocale } = error as ReturnType<
+      typeof saveProductError
+    >;
+    return { error: saveProductCode, locale: saveProductLocale };
   }
   return null;
 }
@@ -134,7 +156,7 @@ export async function listOwnerProducts(
   });
 }
 
-/** Loads one product of a store with its translation in the given locale and its variants. */
+/** Loads one product of a store with its translation in the given locale, its translations in every other locale, and its variants. */
 export async function getOwnerProduct(
   db: Database,
   storeId: string,
@@ -146,8 +168,8 @@ export async function getOwnerProduct(
     where: and(eq(products.id, productId), eq(products.storeId, storeId)),
     with: {
       translations: {
-        columns: { name: true, description: true, slug: true },
-        where: eq(productTranslations.locale, locale),
+        columns: { locale: true, name: true, description: true, slug: true },
+        orderBy: [asc(productTranslations.locale)],
       },
       variants: {
         columns: {
@@ -158,6 +180,12 @@ export async function getOwnerProduct(
           inventory: true,
         },
         orderBy: [asc(variants.position)],
+        with: {
+          translations: {
+            columns: { locale: true, name: true },
+            orderBy: [asc(variantTranslations.locale)],
+          },
+        },
       },
       images: {
         columns: { id: true, url: true, alt: true, width: true, height: true },
@@ -186,15 +214,21 @@ export async function getOwnerProduct(
         ).map((row) => row.variantId),
   );
 
-  const translation = product.translations[0];
+  const translation = product.translations.find(
+    (item) => item.locale === locale,
+  );
   return {
     id: product.id,
     status: product.status,
     name: translation?.name ?? "",
     description: translation?.description ?? null,
     slug: translation?.slug ?? "",
+    translations: product.translations.filter((item) => item.locale !== locale),
     variants: product.variants.map((variant) => ({
       ...variant,
+      translations: variant.translations.filter(
+        (item) => item.locale !== locale,
+      ),
       isOrdered: orderedIds.has(variant.id),
     })),
     images: product.images,
@@ -205,7 +239,7 @@ export type OwnerProduct = NonNullable<
   Awaited<ReturnType<typeof getOwnerProduct>>
 >;
 
-/** Creates a product, or updates the one with the given ID, with its translation in one locale and its full list of variants. */
+/** Creates a product, or updates the one with the given ID, with its translation in one locale, its full list of variants, and any translations into other locales. */
 export async function saveProduct(
   db: Database,
   storeId: string,
@@ -346,12 +380,94 @@ export async function saveProduct(
         }
       }
 
+      for (const translation of input.translations ?? []) {
+        if (translation.locale === input.locale) continue;
+        await saveTranslation(tx, storeId, savedId, translation, savedVariants);
+      }
+
       return { productId: savedId, variants: savedVariants };
     });
   } catch (error) {
-    const code = getSaveProductCode(error) ?? getConstraintError(error);
+    const known = getSaveProductError(error);
+    if (known) return known.locale ? known : { error: known.error };
+    const code = getConstraintError(error);
     if (code) return { error: code };
     throw error;
+  }
+}
+
+async function saveTranslation(
+  tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
+  storeId: string,
+  productId: string,
+  translation: ProductTranslationInput,
+  savedVariants: { id: string }[],
+) {
+  const { locale } = translation;
+  if (translation.name) {
+    const [clash] = await tx
+      .select({ productId: productTranslations.productId })
+      .from(productTranslations)
+      .where(
+        and(
+          eq(productTranslations.storeId, storeId),
+          eq(productTranslations.slug, translation.slug),
+          ne(productTranslations.productId, productId),
+        ),
+      )
+      .limit(1);
+    if (clash) throw saveProductError("slug-taken", locale);
+
+    const values = {
+      name: translation.name,
+      description: translation.description,
+      slug: translation.slug,
+    };
+    await tx
+      .insert(productTranslations)
+      .values({ productId, storeId, locale, ...values })
+      .onConflictDoUpdate({
+        target: [productTranslations.productId, productTranslations.locale],
+        set: values,
+      });
+  } else {
+    await tx
+      .delete(productTranslations)
+      .where(
+        and(
+          eq(productTranslations.productId, productId),
+          eq(productTranslations.storeId, storeId),
+          eq(productTranslations.locale, locale),
+        ),
+      );
+  }
+
+  const named = savedVariants.flatMap((variant, index) => {
+    const name = translation.variantNames[index];
+    return name ? [{ variantId: variant.id, storeId, locale, name }] : [];
+  });
+  const unnamedIds = savedVariants
+    .filter((_, index) => !translation.variantNames[index])
+    .map((variant) => variant.id);
+  if (unnamedIds.length > 0) {
+    await tx
+      .delete(variantTranslations)
+      .where(
+        and(
+          eq(variantTranslations.storeId, storeId),
+          eq(variantTranslations.locale, locale),
+          inArray(variantTranslations.variantId, unnamedIds),
+        ),
+      );
+  }
+  if (named.length > 0) {
+    await tx
+      .insert(variantTranslations)
+      .values(named)
+      .onConflictDoUpdate({
+        target: [variantTranslations.variantId, variantTranslations.locale],
+        set: { name: sql`excluded.name` },
+      });
   }
 }
 

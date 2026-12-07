@@ -540,3 +540,112 @@ describe("product images", () => {
     assert.deepEqual(left, []);
   });
 });
+
+describe("product translations", () => {
+  test("saves other locales with the product and removes a cleared one", async () => {
+    const productId = await createTruck({
+      slug: "two-language-truck",
+      variants: truck.variants.map((variant) => ({ ...variant, sku: null })),
+      translations: [
+        {
+          locale: "es",
+          name: "Eje de calle",
+          description: null,
+          slug: "eje-de-calle",
+          variantNames: ["Ancho 139", null],
+        },
+      ],
+    });
+
+    const saved = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.equal(saved?.name, "Street Truck");
+    assert.deepEqual(saved?.translations, [
+      {
+        locale: "es",
+        name: "Eje de calle",
+        description: null,
+        slug: "eje-de-calle",
+      },
+    ]);
+    assert.deepEqual(
+      saved?.variants.map((variant) => variant.translations),
+      [[{ locale: "es", name: "Ancho 139" }], []],
+    );
+
+    const result = await saveProduct(db, kickflipId, productId, {
+      ...truck,
+      slug: "two-language-truck",
+      variants: (saved?.variants ?? []).map((variant) => ({
+        ...variant,
+        loadedInventory: variant.inventory,
+      })),
+      translations: [
+        {
+          locale: "es",
+          name: "",
+          description: null,
+          slug: "two-language-truck",
+          variantNames: [null, null],
+        },
+      ],
+    });
+    assert.equal(result.productId, productId);
+
+    const cleared = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.deepEqual(cleared?.translations, []);
+    assert.deepEqual(
+      cleared?.variants.map((variant) => variant.translations),
+      [[], []],
+    );
+  });
+
+  test("keeps translations when a save leaves them out", async () => {
+    const productId = await createTruck({
+      slug: "kept-truck",
+      translations: [
+        {
+          locale: "es",
+          name: "Eje guardado",
+          description: null,
+          slug: "eje-guardado",
+          variantNames: ["Uno"],
+        },
+      ],
+    });
+    const saved = await getOwnerProduct(db, kickflipId, productId, "en");
+
+    await saveProduct(db, kickflipId, productId, {
+      ...truck,
+      slug: "kept-truck",
+      variants: (saved?.variants ?? []).map((variant) => ({ ...variant })),
+    });
+
+    const after = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.equal(after?.translations[0]?.name, "Eje guardado");
+    assert.equal(after?.variants[0]?.translations[0]?.name, "Uno");
+  });
+
+  test("reports a translated URL another product uses, with its locale", async () => {
+    const result = await saveProduct(db, kickflipId, null, {
+      ...truck,
+      slug: "clashing-truck",
+      variants: [{ name: "One", sku: null, price: 100, inventory: 1 }],
+      translations: [
+        {
+          locale: "es",
+          name: "Tabla",
+          description: null,
+          slug: "tabla-clasica",
+          variantNames: [null],
+        },
+      ],
+    });
+
+    assert.deepEqual(result, { error: "slug-taken", locale: "es" });
+    const listed = await listOwnerProducts(db, kickflipId, "en");
+    assert.equal(
+      listed.some((row) => row.slug === "clashing-truck"),
+      false,
+    );
+  });
+});

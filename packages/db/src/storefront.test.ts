@@ -8,6 +8,7 @@ import {
   productTranslations,
   stores,
   variants,
+  variantTranslations,
 } from "./schema/index.ts";
 import {
   getProductStock,
@@ -206,6 +207,49 @@ describe("getStoreProduct", () => {
       product?.variants.map((variant) => variant.name),
       ['8.0"', '8.25"', '8.5"'],
     );
+  });
+
+  test("names variants in the locale and falls back to the default name", async (t) => {
+    const store = await storeBySlug("kickflip");
+    const before = await getStoreProduct(db, store, "es", "tabla-clasica");
+    const [first] = before?.variants ?? [];
+    assert.ok(first);
+    await db.insert(variantTranslations).values({
+      variantId: first.id,
+      storeId: store.id,
+      locale: "es",
+      name: "8.0 pulgadas",
+    });
+    t.after(() =>
+      db
+        .delete(variantTranslations)
+        .where(eq(variantTranslations.variantId, first.id)),
+    );
+
+    const spanish = await getStoreProduct(db, store, "es", "tabla-clasica");
+    const english = await getStoreProduct(db, store, "en", "classic-deck");
+    assert.deepEqual(
+      spanish?.variants.map((variant) => variant.name),
+      ["8.0 pulgadas", '8.25"', '8.5"'],
+    );
+    assert.equal(english?.variants[0]?.name, '8.0"');
+  });
+
+  test("falls back to the default description when a translation has none", async (t) => {
+    const store = await storeBySlug("kickflip");
+    const product = await addProduct(store.id, "active", [
+      { locale: "en", name: "Wax", slug: "wax" },
+      { locale: "es", name: "Cera", slug: "cera" },
+    ]);
+    t.after(() => db.delete(products).where(eq(products.id, product.id)));
+    await db
+      .update(productTranslations)
+      .set({ description: "Makes ledges slide." })
+      .where(eq(productTranslations.slug, "wax"));
+
+    const spanish = await getStoreProduct(db, store, "es", "cera");
+    assert.equal(spanish?.name, "Cera");
+    assert.equal(spanish?.description, "Makes ledges slide.");
   });
 
   test("finds a product by its default-locale slug and gives the localized one", async () => {

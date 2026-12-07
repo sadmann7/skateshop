@@ -22,6 +22,7 @@ interface SeedProduct {
   }[];
   variants: {
     name: string;
+    translations?: Record<string, string>;
     options?: Record<string, string>;
     sku: string;
     price: number;
@@ -235,7 +236,13 @@ export const demoStores: SeedStore[] = [
           },
         ],
         variants: [
-          { name: "Standard", sku: "KF-GRIP", price: 999, inventory: 50 },
+          {
+            name: "Standard",
+            translations: { es: "Estándar" },
+            sku: "KF-GRIP",
+            price: 999,
+            inventory: 50,
+          },
         ],
       },
       {
@@ -259,6 +266,7 @@ export const demoStores: SeedStore[] = [
         variants: [
           {
             name: "Red",
+            translations: { es: "Rojo" },
             options: { color: "Red" },
             sku: "KF-CRUISER-RED",
             price: 8999,
@@ -266,6 +274,7 @@ export const demoStores: SeedStore[] = [
           },
           {
             name: "Mint",
+            translations: { es: "Menta" },
             options: { color: "Mint" },
             sku: "KF-CRUISER-MINT",
             price: 8999,
@@ -291,7 +300,13 @@ export const demoStores: SeedStore[] = [
           },
         ],
         variants: [
-          { name: "Set of 8", sku: "KF-BRG-8", price: 2499, inventory: 2 },
+          {
+            name: "Set of 8",
+            translations: { es: "Juego de 8" },
+            sku: "KF-BRG-8",
+            price: 2499,
+            inventory: 2,
+          },
         ],
       },
       {

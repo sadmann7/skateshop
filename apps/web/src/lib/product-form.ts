@@ -2,6 +2,7 @@ import type { ProductInput } from "@skateshop/db/catalog";
 
 import { locales } from "./locales.ts";
 import { isProductId } from "./product-id.ts";
+import { toSlug } from "./slug.ts";
 
 export type ProductFormErrors = Partial<Record<string, string>>;
 
@@ -69,9 +70,68 @@ function getTexts(formData: FormData, name: string) {
     .map((value) => (typeof value === "string" ? value.trim() : ""));
 }
 
+/** Names the form field that holds a product's text in one of the store's other locales. */
+export function translationField(
+  locale: string,
+  field: "name" | "description" | "slug" | "variantName",
+) {
+  return `translations.${locale}.${field}`;
+}
+
+function parseTranslation(
+  formData: FormData,
+  locale: string,
+  defaultSlug: string,
+  errors: ProductFormErrors,
+): NonNullable<ProductInput["translations"]>[number] {
+  const field = (name: Parameters<typeof translationField>[1]) =>
+    translationField(locale, name);
+
+  const name = getText(formData, field("name"));
+  const description = getText(formData, field("description"));
+  const typedSlug = getText(formData, field("slug")).toLowerCase();
+
+  if (name.length > 120) {
+    errors[field("name")] = "Keep the name to 120 characters.";
+  } else if (!name && (description || typedSlug)) {
+    errors[field("name")] = "Add a name, or clear this language's fields.";
+  }
+  if (description.length > 5000) {
+    errors[field("description")] = "Keep the description to 5,000 characters.";
+  }
+
+  const slug = typedSlug || toSlug(name) || defaultSlug;
+  if (typedSlug) {
+    const slugError = getProductSlugError(typedSlug);
+    if (slugError) errors[field("slug")] = slugError;
+  }
+
+  const variantNames = getTexts(formData, field("variantName")).map(
+    (variantName, index) => {
+      if (variantName.length > 80) {
+        errors[`${field("variantName")}.${index}`] =
+          "Keep the name to 80 characters.";
+      }
+      return variantName || null;
+    },
+  );
+
+  return {
+    locale,
+    name,
+    description: description || null,
+    slug: getProductSlugError(slug) ? defaultSlug : slug,
+    variantNames,
+  };
+}
+
 export function parseProductForm(
   formData: FormData,
-  { currency, locale }: { currency: string; locale: string },
+  {
+    currency,
+    locale,
+    translationLocales = [],
+  }: { currency: string; locale: string; translationLocales?: string[] },
 ):
   | { product: ProductInput; errors?: undefined }
   | { product?: undefined; errors: ProductFormErrors } {
@@ -144,6 +204,16 @@ export function parseProductForm(
   if (variants.length === 0) errors.variants = "Add at least one variant.";
   else if (variants.length > 100) errors.variants = "Keep it to 100 variants.";
 
+  const translations = translationLocales
+    .filter(
+      (translationLocale) =>
+        translationLocale !== locale &&
+        formData.has(translationField(translationLocale, "name")),
+    )
+    .map((translationLocale) =>
+      parseTranslation(formData, translationLocale, slug, errors),
+    );
+
   if (Object.keys(errors).length > 0) return { errors };
   return {
     product: {
@@ -153,6 +223,7 @@ export function parseProductForm(
       description: description || null,
       slug,
       variants,
+      translations,
     },
   };
 }

@@ -12,6 +12,7 @@ import {
   shippingRates,
   stores,
   variants,
+  variantTranslations,
 } from "./schema/index.ts";
 import { demoStores } from "./seed-data.ts";
 import { buildDemoOrders, seedId } from "./seed-orders.ts";
@@ -152,14 +153,33 @@ export async function seed(
             storeId,
           })),
         );
-        const variantRows = product.variants.map((variant, position) => ({
-          ...variant,
-          id: seedId(`${productKey}:variant:${variant.sku ?? position}`),
-          productId,
-          storeId,
-          position,
-        }));
+        const variantRows = product.variants.map(
+          ({ name, options, sku, price, inventory }, position) => ({
+            name,
+            options,
+            sku,
+            price,
+            inventory,
+            id: seedId(`${productKey}:variant:${sku ?? position}`),
+            productId,
+            storeId,
+            position,
+          }),
+        );
         await tx.insert(variants).values(variantRows);
+        const variantNames = variantRows.flatMap((variant, index) =>
+          Object.entries(product.variants[index]?.translations ?? {}).map(
+            ([locale, name]) => ({
+              variantId: variant.id,
+              storeId,
+              locale,
+              name,
+            }),
+          ),
+        );
+        if (variantNames.length > 0) {
+          await tx.insert(variantTranslations).values(variantNames);
+        }
         summary.products += 1;
         summary.variants += variantRows.length;
 
