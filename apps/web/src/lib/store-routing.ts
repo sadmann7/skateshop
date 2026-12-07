@@ -29,7 +29,6 @@ function storeHostRoute(segment: string, pathname: string): StoreRoute {
   return { type: "store", pathname: getStorefrontPath(segment, pathname) };
 }
 
-/** Decides which store, if any, serves a request, without touching the database. */
 export async function resolveStoreRoute({
   host,
   pathname,

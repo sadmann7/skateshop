@@ -46,7 +46,6 @@ export function isPlatformHostname(
   );
 }
 
-/** Reads the hostname of a request that only a store's own domain can explain. */
 export function getCustomDomainHostname(
   host: string,
   rootDomain: string,

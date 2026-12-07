@@ -81,7 +81,6 @@ export function createEdgeConfigRouteStore(
   };
 }
 
-/** Says whether this environment can route custom domains to stores. */
 export function canRouteDomains(env: Env = process.env) {
   if (env.EDGE_CONFIG) return true;
   return (
