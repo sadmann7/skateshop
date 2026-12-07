@@ -73,7 +73,7 @@ export default async function Page() {
               {demoStoreUrl ? (
                 <Button
                   variant="outline"
-                  className="h-11 w-full rounded-full border-0 bg-card px-4.5 text-base font-medium text-foreground ring-1 ring-border hover:bg-muted active:translate-y-0 sm:h-10 sm:w-auto dark:bg-card dark:ring-inset dark:hover:bg-muted"
+                  className="h-11 w-full rounded-full border-0 bg-card px-4.5 text-base font-medium text-foreground shadow-[0_0_0_1px_var(--border)] hover:bg-muted active:translate-y-0 sm:h-10 sm:w-auto dark:bg-card dark:shadow-edge dark:hover:bg-muted"
                   render={<a href={demoStoreUrl} />}
                 >
                   Visit a demo store
@@ -135,7 +135,7 @@ export default async function Page() {
                 </Show>
                 <a
                   href="https://github.com/sadmann7/skateshop"
-                  className="inline-flex h-11 w-full items-center justify-center rounded-full px-4.5 text-base font-medium text-primary-foreground ring-1 ring-primary-foreground/16 transition-colors ring-inset hover:bg-primary-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-10 sm:w-auto dark:text-foreground dark:ring-foreground/16 dark:hover:bg-muted"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-full border border-primary-foreground/16 px-4.5 text-base font-medium text-primary-foreground transition-colors hover:bg-primary-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-10 sm:w-auto dark:border-foreground/16 dark:text-foreground dark:hover:bg-muted"
                 >
                   Star on GitHub
                 </a>

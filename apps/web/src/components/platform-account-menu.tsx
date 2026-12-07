@@ -48,7 +48,7 @@ export function PlatformAccountMenu() {
     <Menu>
       <MenuTrigger
         aria-label="Account menu"
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-foreground ring-1 ring-border transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:ring-inset data-open:bg-muted"
+        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-foreground shadow-[0_0_0_1px_var(--border)] transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 dark:shadow-edge data-open:bg-muted"
       >
         <span aria-hidden="true">{initials}</span>
       </MenuTrigger>
@@ -96,7 +96,7 @@ export function PlatformMobileMenu() {
     <Menu>
       <MenuTrigger
         aria-label="Open menu"
-        className="flex size-8 shrink-0 flex-col justify-center gap-1.25 rounded-md px-2 ring-1 ring-border transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:hidden dark:ring-inset data-open:bg-muted"
+        className="flex size-8 shrink-0 flex-col justify-center gap-1.25 rounded-md px-2 shadow-[0_0_0_1px_var(--border)] transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:hidden dark:shadow-edge data-open:bg-muted"
       >
         <span aria-hidden="true" className="h-[1.5px] w-full bg-foreground" />
         <span aria-hidden="true" className="h-[1.5px] w-full bg-foreground" />
