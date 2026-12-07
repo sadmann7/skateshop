@@ -72,7 +72,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
             <Link
               href={`/dashboard/${slug}/orders/${row.original.id}`}
               className={cn(
-                "font-mono text-xs font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset",
+                "font-mono text-[0.8125rem] font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset",
                 row.original.status === "canceled"
                   ? "text-muted-foreground"
                   : "text-foreground",

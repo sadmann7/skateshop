@@ -122,16 +122,19 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
         }),
         columnHelper.accessor("inventory", {
           header: ColumnHeader,
-          cell: ({ cell }) => (
-            <span
-              className={cn(
-                "tabular-nums",
-                cell.getValue() === 0 && "text-muted-foreground",
-              )}
-            >
-              {cell.getValue() === 0 ? "Sold out" : cell.getValue()}
-            </span>
-          ),
+          cell: ({ row, cell }) =>
+            row.original.minPrice === null ? (
+              <span className="text-muted-foreground">—</span>
+            ) : (
+              <span
+                className={cn(
+                  "tabular-nums",
+                  cell.getValue() === 0 && "text-muted-foreground",
+                )}
+              >
+                {cell.getValue() === 0 ? "Sold out" : cell.getValue()}
+              </span>
+            ),
           size: 100,
           meta: { label: "Stock" },
         }),
