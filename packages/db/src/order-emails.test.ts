@@ -11,6 +11,7 @@ import {
 } from "./checkout.ts";
 import {
   claimOrderEmail,
+  failExpiredOrderEmails,
   listStaleOrderEmails,
   listUnsentOrderEmails,
   markOrderEmailFailed,
@@ -271,7 +272,7 @@ describe("order emails", () => {
       .update(users)
       .set({ email: "owner@example.com", deletedAt: null })
       .where(eq(users.id, ownerId));
-    await placeOrder("cs_email_stale", "en");
+    const order = await placeOrder("cs_email_stale", "en");
     await markOrderPaid(db, "acct_rayo", payment("cs_email_stale"));
     const scope = { stripeAccountId: "acct_rayo", sessionId: "cs_email_stale" };
     const [failed, stale] = await listUnsentOrderEmails(db, scope);
@@ -282,17 +283,25 @@ describe("order emails", () => {
     assert.deepEqual(await listUnsentOrderEmails(db, scope), [stale]);
 
     const later = new Date(Date.now() + 60 * 60_000);
-    assert.ok(
-      (await listStaleOrderEmails(db, later, 50, later)).includes(stale),
-    );
-    assert.ok(
-      !(await listStaleOrderEmails(db, later, 50, later)).includes(failed),
-    );
+    const listed = await listStaleOrderEmails(db, later, { now: later });
+    assert.ok(listed.includes(stale));
+    assert.ok(!listed.includes(failed));
     assert.ok(!(await listStaleOrderEmails(db, new Date(0))).includes(stale));
+    const skipped = await listStaleOrderEmails(db, later, {
+      now: later,
+      exclude: [stale],
+    });
+    assert.ok(!skipped.includes(stale));
 
     assert.ok(await claimOrderEmail(db, stale));
-    assert.ok(
-      !(await listStaleOrderEmails(db, later, 50, new Date())).includes(stale),
+    assert.ok(!(await listStaleOrderEmails(db, later)).includes(stale));
+
+    await releaseOrderEmail(db, stale, "Resend: monthly_quota_exceeded");
+    assert.ok((await failExpiredOrderEmails(db, later)) >= 1);
+    const row = (await emailsOf(order.orderId)).find(
+      (email) => email.id === stale,
     );
+    assert.ok(row?.failedAt);
+    assert.equal(row?.error, "Resend: monthly_quota_exceeded");
   });
 });

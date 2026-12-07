@@ -2,6 +2,7 @@ import { render, toPlainText } from "@react-email/render";
 import {
   type ClaimedOrderEmail,
   claimOrderEmail,
+  failExpiredOrderEmails,
   listStaleOrderEmails,
   listUnsentOrderEmails,
   markOrderEmailFailed,
@@ -25,6 +26,7 @@ import { getSiteUrl } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
 
 const staleAfterMs = 10 * 60 * 1000;
+const expireAfterMs = 3 * 24 * 60 * 60 * 1000;
 
 async function buildMessage(email: ClaimedOrderEmail) {
   const content = getOrderEmailContent(email, {
@@ -67,7 +69,7 @@ async function sendOrderEmails(ids: string[], sender: EmailSender) {
         await markOrderEmailFailed(db, email.id, String(error));
         result.failed += 1;
       } else {
-        await releaseOrderEmail(db, email.id);
+        await releaseOrderEmail(db, email.id, String(error));
         if (kind === "transient") {
           result.transient.push(error);
         } else {
@@ -114,22 +116,27 @@ export async function deliverStaleOrderEmails(
 ) {
   const db = await getDb();
   const startedAt = Date.now();
-  const tried = new Set<string>();
-  const totals = { sent: 0, failed: 0, left: 0 };
+  const tried: string[] = [];
+  const totals = {
+    expired: await failExpiredOrderEmails(
+      db,
+      new Date(startedAt - expireAfterMs),
+    ),
+    sent: 0,
+    failed: 0,
+    left: 0,
+  };
 
   while (Date.now() - startedAt < budgetMs) {
     const now = new Date();
-    const ids = (
-      await listStaleOrderEmails(
-        db,
-        new Date(now.getTime() - staleAfterMs),
-        50,
-        now,
-      )
-    ).filter((id) => !tried.has(id));
+    const ids = await listStaleOrderEmails(
+      db,
+      new Date(now.getTime() - staleAfterMs),
+      { now, exclude: tried },
+    );
     if (ids.length === 0) break;
 
-    for (const id of ids) tried.add(id);
+    tried.push(...ids);
     const { sent, failed, transient, waiting } = await sendOrderEmails(
       ids,
       sender,

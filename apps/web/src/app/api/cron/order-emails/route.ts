@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 
 import { deliverStaleOrderEmails } from "@/lib/order-email-delivery";
 
+export const maxDuration = 60;
+
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret) {

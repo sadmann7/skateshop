@@ -1,4 +1,14 @@
-import { and, asc, count, eq, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  isNull,
+  lt,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -122,18 +132,23 @@ export async function listUnsentOrderEmails(
   return rows.map((row) => row.id);
 }
 
-/** Lists the IDs of emails of any store that were queued before a time and are still open and unclaimed, oldest first. */
+/** Lists the IDs of emails of any store that were queued before a time and are still open and unclaimed, oldest first, leaving out the given IDs. */
 export async function listStaleOrderEmails(
   db: Database,
   queuedBefore: Date,
-  limit = 50,
-  now = new Date(),
+  options: { limit?: number; now?: Date; exclude?: string[] } = {},
 ) {
+  const { limit = 50, now = new Date(), exclude = [] } = options;
   const rows = await db
     .select({ id: orderEmails.id })
     .from(orderEmails)
     .where(
-      and(isOpen(), isClaimable(now), lt(orderEmails.createdAt, queuedBefore)),
+      and(
+        isOpen(),
+        isClaimable(now),
+        lt(orderEmails.createdAt, queuedBefore),
+        exclude.length > 0 ? notInArray(orderEmails.id, exclude) : undefined,
+      ),
     )
     .orderBy(asc(orderEmails.createdAt))
     .limit(limit);
@@ -221,10 +236,33 @@ export async function markOrderEmailFailed(
     .where(eq(orderEmails.id, emailId));
 }
 
-/** Gives up the claim on an order email that failed to send, so the next delivery tries it again. */
-export async function releaseOrderEmail(db: Database, emailId: string) {
+/** Marks the unclaimed emails still open from before a time as failed, so one that can never go out stops being retried. */
+export async function failExpiredOrderEmails(
+  db: Database,
+  queuedBefore: Date,
+  now = new Date(),
+) {
+  const rows = await db
+    .update(orderEmails)
+    .set({
+      failedAt: now,
+      error: sql`coalesce(${orderEmails.error}, 'Not sent in time')`,
+    })
+    .where(
+      and(isOpen(), isClaimable(now), lt(orderEmails.createdAt, queuedBefore)),
+    )
+    .returning({ id: orderEmails.id });
+  return rows.length;
+}
+
+/** Gives up the claim on an order email that failed to send, keeping the reason, so the next delivery tries it again. */
+export async function releaseOrderEmail(
+  db: Database,
+  emailId: string,
+  error: string | null = null,
+) {
   await db
     .update(orderEmails)
-    .set({ claimedAt: null, error: null })
+    .set({ claimedAt: null, error: error?.slice(0, 1000) ?? null })
     .where(and(eq(orderEmails.id, emailId), isNull(orderEmails.sentAt)));
 }
