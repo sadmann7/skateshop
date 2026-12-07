@@ -24,6 +24,7 @@ import { getRootDomain } from "@/lib/tenancy";
 
 export interface DomainFormState {
   error?: string;
+  hostname?: string;
   status?: StoreDomainStatus;
 }
 

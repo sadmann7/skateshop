@@ -131,9 +131,13 @@ function AddDomainForm({
     async (previous: DomainFormState, formData: FormData) => {
       const result = await addDomainAction(storeSlug, previous, formData);
       if (result.status) onStatusChange(result.status);
-      return result;
+      const hostname = formData.get("hostname");
+      return {
+        ...result,
+        hostname: typeof hostname === "string" ? hostname : "",
+      };
     },
-    {},
+    { hostname: "" },
   );
 
   return (
@@ -144,6 +148,7 @@ function AddDomainForm({
           <Input
             id="domain-hostname"
             name="hostname"
+            defaultValue={state.hostname}
             required
             autoFocus={hasFocus}
             dir="ltr"
@@ -239,9 +244,10 @@ function DomainDetails({
               target="_blank"
               rel="noreferrer"
               dir="ltr"
-              className="inline-flex min-w-0 items-center gap-1 truncate font-mono text-[0.8125rem] leading-4.5 text-foreground underline-offset-2 hover:underline"
+              title={status.hostname}
+              className="inline-flex min-w-0 items-center gap-1 font-mono text-[0.8125rem] leading-4.5 text-foreground underline-offset-2 hover:underline"
             >
-              {status.hostname}
+              <span className="truncate">{status.hostname}</span>
               <ArrowUpRightIcon
                 aria-hidden="true"
                 className="size-3.5 shrink-0 text-muted-foreground"
@@ -250,6 +256,7 @@ function DomainDetails({
           ) : (
             <span
               dir="ltr"
+              title={status.hostname}
               className="truncate font-mono text-[0.8125rem] leading-4.5 text-foreground"
             >
               {status.hostname}
@@ -263,8 +270,10 @@ function DomainDetails({
             variant="ghost"
             size="sm"
             autoFocus={hasFocus}
-            disabled={isChecking}
-            onClick={() => check(true)}
+            aria-disabled={isChecking || undefined}
+            onClick={() => {
+              if (!isChecking) check(true);
+            }}
           >
             <RotateCwIcon
               aria-hidden="true"
@@ -272,7 +281,7 @@ function DomainDetails({
                 isChecking && "animate-spin motion-reduce:animate-none",
               )}
             />
-            {isChecking ? "Checking…" : "Check now"}
+            Check now
           </Button>
           <AlertDialog dismissible={!isRemoving}>
             <AlertDialogTrigger
@@ -459,6 +468,7 @@ function RecordList({ records, label }: RecordListProps) {
                   <span
                     dir="ltr"
                     className="truncate font-mono text-[0.8125rem] leading-6 text-foreground"
+                    title={record.name}
                   >
                     {record.name}
                   </span>
