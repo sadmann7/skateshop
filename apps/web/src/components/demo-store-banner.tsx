@@ -31,7 +31,7 @@ export function DemoStoreBanner({ storefront }: { storefront: Storefront }) {
                 card: (chunks) => (
                   <span
                     dir="ltr"
-                    className="font-mono whitespace-nowrap text-foreground tabular-nums"
+                    className="whitespace-nowrap text-foreground tabular-nums"
                   >
                     {chunks}
                   </span>
