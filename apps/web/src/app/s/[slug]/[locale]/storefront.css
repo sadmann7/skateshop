@@ -141,3 +141,9 @@
 [data-surface="store"].dark body {
   --s-accent-edge: var(--store-accent-edge-dark, none);
 }
+
+@media (width < 64rem) {
+  [data-surface="store"] body:has([data-sticky-buy-bar]) footer {
+    padding-bottom: 4rem;
+  }
+}
