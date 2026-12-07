@@ -503,7 +503,7 @@ export function ProductForm({
 
         <aside
           aria-label="Product settings"
-          className="flex flex-col gap-8 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
+          className="flex flex-col gap-8 lg:col-start-2 lg:row-start-1"
         >
           {isArchived ? (
             <FieldSet>
@@ -619,31 +619,11 @@ export function ProductForm({
             </p>
             <FieldError id={fieldId("slug-error")}>{handleError}</FieldError>
           </Field>
-
-          {archiveAction && !isArchived && (
-            <div className="flex flex-col items-start gap-3 border-t pt-6">
-              <div className="flex flex-col gap-1">
-                <h2 className="text-sm font-medium">Archive product</h2>
-                <p className="text-sm text-muted-foreground">
-                  The store stops showing it. Past orders keep their details,
-                  and you can restore it later.
-                </p>
-              </div>
-              <Button
-                type="submit"
-                variant="destructive"
-                formAction={archiveAction}
-                formNoValidate
-              >
-                Archive
-              </Button>
-            </div>
-          )}
         </aside>
 
         <FieldSet
           data-invalid={errors.variants ? true : undefined}
-          className="min-w-0 lg:col-start-1"
+          className="min-w-0 lg:col-start-1 lg:row-start-2"
         >
           <FieldLegend>Variants</FieldLegend>
           <FieldDescription>
@@ -789,6 +769,26 @@ export function ProductForm({
             </Button>
           </div>
         </FieldSet>
+
+        {archiveAction && !isArchived && (
+          <div className="flex flex-col items-start gap-3 border-t pt-6 lg:col-start-2 lg:row-start-2 lg:self-start">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-sm font-medium">Archive product</h2>
+              <p className="text-sm text-muted-foreground">
+                The store stops showing it. Past orders keep their details, and
+                you can restore it later.
+              </p>
+            </div>
+            <Button
+              type="submit"
+              variant="destructive"
+              formAction={archiveAction}
+              formNoValidate
+            >
+              Archive
+            </Button>
+          </div>
+        )}
       </div>
     </form>
   );
