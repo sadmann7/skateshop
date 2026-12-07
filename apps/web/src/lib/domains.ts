@@ -21,6 +21,7 @@ const localTargets = { cname: "cname.vercel-dns.com", ipv4: "76.76.21.21" };
 export function createLocalProvider(
   options: { activationDelayMs?: number } = {},
 ): DomainProvider {
+  const removed = new Set<string>();
   const memory = memoryProvider({
     activationDelayMs: options.activationDelayMs,
     records: (hostname) => [
@@ -46,17 +47,24 @@ export function createLocalProvider(
   return {
     id: memory.id,
     capabilities: memory.capabilities,
-    add: memory.add,
     list: memory.list,
     verify: memory.verify,
-    remove: memory.remove,
+    async add(input, context) {
+      removed.delete(input.hostname);
+      return memory.add(input, context);
+    },
+    async remove(input, context) {
+      removed.add(input.hostname);
+      return memory.remove(input, context);
+    },
     async get(input, context) {
       try {
         return await memory.get(input, context);
       } catch (error) {
         if (
           error instanceof DomainSdkError &&
-          error.code === "DOMAIN_NOT_FOUND"
+          error.code === "DOMAIN_NOT_FOUND" &&
+          !removed.has(input.hostname)
         ) {
           return memory.add(input, context);
         }
@@ -66,7 +74,7 @@ export function createLocalProvider(
   };
 }
 
-/** Picks the domain provider for this environment: Vercel when its token is set, memory locally, and none on a deployment without the token. */
+/** Picks the domain provider for this environment: Vercel when its token is set, memory in development, and none otherwise. */
 export function createDomains(env: Env = process.env): DomainClient | null {
   const token = env.VERCEL_TOKEN;
   if (token) {
@@ -76,7 +84,11 @@ export function createDomains(env: Env = process.env): DomainClient | null {
       provider: vercel({ token, projectId, teamId: env.VERCEL_TEAM_ID }),
     });
   }
-  if (env.VERCEL_ENV === "production" || env.VERCEL_ENV === "preview") {
+  if (
+    env.NODE_ENV === "production" ||
+    env.VERCEL_ENV === "production" ||
+    env.VERCEL_ENV === "preview"
+  ) {
     return null;
   }
   return createDomainClient({
@@ -95,10 +107,25 @@ export function getDomains() {
 
 export type DomainInputError = "invalid" | "platform";
 
+export function getReservedDomainZones(
+  rootDomain: string,
+  env: Env = process.env,
+) {
+  const zones = (env.RESERVED_DOMAIN_ZONES ?? "")
+    .split(",")
+    .map((zone) => zone.trim().toLowerCase())
+    .filter(Boolean);
+  const rootZone = parse(rootDomain).domain;
+  return rootZone ? [rootZone, ...zones] : zones;
+}
+
+// Vercel attaches a hostname under any zone the team owns without asking for
+// proof, so a store could otherwise take a subdomain of the team's domains.
 /** Reads the hostname an owner typed, accepting a pasted URL. */
 export function parseDomainInput(
   input: string,
   rootDomain: string,
+  reservedZones: string[] = getReservedDomainZones(rootDomain),
 ): { hostname: string; error?: never } | { error: DomainInputError } {
   let value = input.trim().toLowerCase();
   value = value.replace(/^[a-z][a-z0-9+.-]*:\/\//, "");
@@ -118,7 +145,8 @@ export function parseDomainInput(
   if (
     hostname === rootDomain ||
     hostname.endsWith(`.${rootDomain}`) ||
-    parsed.domain === "vercel.app"
+    parsed.domain === "vercel.app" ||
+    reservedZones.includes(parsed.domain)
   ) {
     return { error: "platform" };
   }

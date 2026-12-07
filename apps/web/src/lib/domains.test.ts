@@ -9,6 +9,7 @@ import {
   getDomainErrorKind,
   getDomainRecords,
   getDomainState,
+  getReservedDomainZones,
   isApexDomain,
   isCloudflareNameservers,
   parseDomainInput,
@@ -45,6 +46,24 @@ describe("parseDomainInput", () => {
         input,
       );
     }
+  });
+
+  test("keeps zones the platform's team owns out", () => {
+    assert.deepEqual(
+      parseDomainInput("shop.diceui.com", "skateshop.dev", ["diceui.com"]),
+      { error: "platform" },
+    );
+    assert.deepEqual(
+      parseDomainInput("diceui.com", "skateshop.dev", ["diceui.com"]),
+      { error: "platform" },
+    );
+    assert.deepEqual(
+      getReservedDomainZones("shop.skateshop.dev", {
+        RESERVED_DOMAIN_ZONES: " diceui.com, Tablecn.com ,",
+      }),
+      ["skateshop.dev", "diceui.com", "tablecn.com"],
+    );
+    assert.deepEqual(getReservedDomainZones("localhost", {}), []);
   });
 
   test("keeps the platform's own domains out", () => {
@@ -201,7 +220,7 @@ describe("getDomainErrorKind", () => {
 });
 
 describe("createDomains", () => {
-  test("uses memory locally and nothing on a deployment without a token", () => {
+  test("uses memory in development and nothing elsewhere without a token", () => {
     assert.equal(createDomains({})?.provider, "memory");
     assert.equal(
       createDomains({ VERCEL_ENV: "development" })?.provider,
@@ -209,6 +228,7 @@ describe("createDomains", () => {
     );
     assert.equal(createDomains({ VERCEL_ENV: "preview" }), null);
     assert.equal(createDomains({ VERCEL_ENV: "production" }), null);
+    assert.equal(createDomains({ NODE_ENV: "production" }), null);
     assert.equal(
       createDomains({ VERCEL_TOKEN: "token", VERCEL_PROJECT_ID: "prj_1" })
         ?.provider,
@@ -217,7 +237,7 @@ describe("createDomains", () => {
     assert.throws(() => createDomains({ VERCEL_TOKEN: "token" }));
   });
 
-  test("keeps local domains across a dev server restart", async () => {
+  test("keeps local domains across a dev server restart, but not a removal", async () => {
     const provider = createLocalProvider();
     const domains = createDomainClient({ provider });
     const added = await domains.add("shop.brand.com");
@@ -237,5 +257,8 @@ describe("createDomains", () => {
       getDomainRecords(await restarted.get("brand.com"))[0]?.type,
       "A",
     );
+
+    await domains.remove("shop.brand.com");
+    await assert.rejects(domains.get("shop.brand.com"), /not configured/);
   });
 });

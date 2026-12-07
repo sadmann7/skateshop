@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
+import { archiveStore, createStore, getOwnerStore } from "./dashboard.ts";
 import {
   claimStoreDomain,
   claimVerifyAttempt,
@@ -180,5 +181,31 @@ describe("store domains", () => {
     );
 
     await releaseStoreDomain(db, kickflip, id);
+  });
+
+  test("frees an archived store's domain for another store", async () => {
+    const ownerId = "user_domain_archive";
+    await createStore(db, {
+      name: "Gone Soon",
+      slug: "gone-soon",
+      country: "us",
+      currency: "usd",
+      locales: ["en"],
+      defaultLocale: "en",
+      ownerId,
+    });
+    const store = await getOwnerStore(db, ownerId, "gone-soon");
+    assert.ok(store);
+    assert.ok((await claimStoreDomain(db, store.id, "gone.example")).domain);
+
+    assert.equal(await archiveStore(db, store.id, ownerId), true);
+    assert.equal(await getStoreDomain(db, store.id), null);
+    assert.deepEqual(await claimStoreDomain(db, store.id, "again.example"), {
+      error: "not-found",
+    });
+
+    const claimed = await claim("rayo", "gone.example");
+    assert.ok(claimed.domain);
+    await releaseStoreDomain(db, await storeId("rayo"), claimed.domain.id);
   });
 });

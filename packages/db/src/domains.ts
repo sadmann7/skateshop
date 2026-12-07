@@ -1,4 +1,14 @@
-import { and, count, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  gt,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+} from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -69,6 +79,7 @@ export async function claimStoreDomain(
           and(
             eq(storeDomains.storeId, storeId),
             gt(storeDomains.createdAt, hourAgo),
+            lte(storeDomains.createdAt, now),
           ),
         );
       if ((recent?.count ?? 0) >= maxDomainAddsPerHour) {
