@@ -40,7 +40,6 @@ const getProduct = cache(async (slug: string, productId: string) => {
 
 export default function EditProductPage({
   params,
-  searchParams,
 }: PageProps<"/dashboard/[slug]/products/[productId]">) {
   return (
     <main className="flex flex-col gap-6">
@@ -62,7 +61,7 @@ export default function EditProductPage({
         </h1>
       </div>
       <Suspense fallback={<Skeleton className="h-96 max-w-2xl rounded-xl" />}>
-        <ProductEditor params={params} searchParams={searchParams} />
+        <ProductEditor params={params} />
       </Suspense>
     </main>
   );
@@ -74,15 +73,8 @@ async function ProductTitle({ params }: { params: ProductParams }) {
   return product.name || "Untitled product";
 }
 
-async function ProductEditor({
-  params,
-  searchParams,
-}: Pick<
-  PageProps<"/dashboard/[slug]/products/[productId]">,
-  "params" | "searchParams"
->) {
+async function ProductEditor({ params }: { params: ProductParams }) {
   const { slug, productId } = await params;
-  const { images: imagesParam } = await searchParams;
   const { store, product } = await getProduct(slug, productId);
   const host = (await headers()).get("host") ?? "";
   const isArchived = product.status === "archived";
@@ -122,7 +114,6 @@ async function ProductEditor({
             productName={product.name}
             maxImages={maxProductImages}
             images={product.images}
-            hasFailedUpload={imagesParam === "failed"}
           />
         }
         initialValues={{
