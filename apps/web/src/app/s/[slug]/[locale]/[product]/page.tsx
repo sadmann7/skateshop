@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -163,7 +164,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
         storefront={storefront}
         alternates={mapLocalePaths(localePaths, storefront.href)}
       />
-      <main className="mx-auto flex w-full max-w-360 flex-1 flex-col bg-(--s-background) pb-8 lg:px-12 lg:pt-12 lg:pb-16">
+      <main
+        id={MAIN_CONTENT_ID}
+        className="mx-auto flex w-full max-w-360 flex-1 flex-col bg-(--s-background) pb-8 lg:px-12 lg:pt-12 lg:pb-16"
+      >
         <ProductSelectionProvider>
           <div className="flex flex-col lg:grid lg:grid-cols-[22fr_56fr_21fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-3">
             <div className="order-1 lg:col-start-2 lg:row-span-2 lg:row-start-1">

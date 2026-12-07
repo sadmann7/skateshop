@@ -20,6 +20,8 @@ export {
   ogColors,
   ogFonts,
   ogSize,
+  platformOgColors,
+  platformOgFonts,
   splitRtlTokens,
   storeImageHeaders,
   storeOgColors,

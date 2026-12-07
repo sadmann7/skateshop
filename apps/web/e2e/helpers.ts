@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { createClerkClient } from "@clerk/backend";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
 import {
   getCheckoutStore,
@@ -345,4 +346,33 @@ export async function deliverSignedConnectWebhook(
       `Webhook ${options.type} returned ${response.status}: ${await response.text()}`,
     );
   }
+}
+
+const ownerEmail = "skateshop-e2e+clerk_test@example.com";
+
+function createE2eClerk() {
+  return createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
+}
+
+export async function getOwnerId() {
+  const clerk = createE2eClerk();
+  const { data: users } = await clerk.users.getUserList({
+    emailAddress: [ownerEmail],
+  });
+  const owner =
+    users[0] ??
+    (await clerk.users.createUser({
+      emailAddress: [ownerEmail],
+      skipPasswordRequirement: true,
+    }));
+  return owner.id;
+}
+
+export async function signInAsOwner(page: Page, ownerId: string) {
+  const { token } = await createE2eClerk().signInTokens.createSignInToken({
+    userId: ownerId,
+    expiresInSeconds: 300,
+  });
+  await page.goto(getPlatformUrl(`/sign-in?__clerk_ticket=${token}`));
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
 }

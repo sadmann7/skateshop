@@ -2,6 +2,7 @@ import "@skateshop/ui/globals.css";
 import type { Metadata } from "next";
 
 import { ClerkProvider } from "@clerk/nextjs";
+import { SkipNav } from "@skateshop/ui/components/skip-nav";
 import { cn } from "@skateshop/ui/lib/utils";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -35,6 +36,7 @@ export default function RootLayout({
       )}
     >
       <body>
+        <SkipNav />
         <ClerkProvider
           appearance={clerkAppearance}
           signInUrl="/sign-in"

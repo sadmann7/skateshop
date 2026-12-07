@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { listShippingRates } from "@skateshop/db/shipping";
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Suspense } from "react";
 
@@ -59,6 +60,7 @@ export default async function CartPage({
       <Suspense
         fallback={
           <main
+            id={MAIN_CONTENT_ID}
             aria-busy="true"
             className="mx-auto grid w-full max-w-360 items-start gap-4 bg-(--s-background) px-4 pt-6 pb-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-16 lg:px-12 lg:pt-14 lg:pb-24"
           >
