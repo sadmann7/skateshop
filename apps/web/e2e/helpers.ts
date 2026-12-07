@@ -494,3 +494,72 @@ export async function completeStripeCheckout(page: Page, email: string) {
   await fillStripeCheckout(page, email);
   await payStripeCheckout(page);
 }
+
+export async function getOrderDiscount(storeId: string, sessionId: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      status: string;
+      subtotal: number;
+      total: number;
+      shippingTotal: number;
+      discountCode: string | null;
+      discountTotal: number;
+      discountCodeId: string | null;
+    }>(
+      `select status, subtotal, total, shipping_total as "shippingTotal", discount_code as "discountCode", discount_total as "discountTotal", discount_code_id as "discountCodeId"
+       from skateshop.orders
+       where store_id = $1 and stripe_checkout_session_id = $2`,
+      [storeId, sessionId],
+    );
+    return result.rows[0] ?? null;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getDiscountCodeRow(storeId: string, code: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      id: string;
+      stripeAccountId: string;
+      stripeCouponId: string;
+      stripePromotionCodeId: string;
+      deletedAt: Date | null;
+    }>(
+      `select id, stripe_account_id as "stripeAccountId", stripe_coupon_id as "stripeCouponId", stripe_promotion_code_id as "stripePromotionCodeId", deleted_at as "deletedAt"
+       from skateshop.discount_codes
+       where store_id = $1 and code = $2
+       order by created_at desc
+       limit 1`,
+      [storeId, code],
+    );
+    return result.rows[0] ?? null;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function removeStripeDiscounts(storeId: string, prefix: string) {
+  const db = createE2eDb();
+  const stripe = createE2eStripe();
+  try {
+    const result = await db.$client.query<{
+      stripeAccountId: string;
+      stripeCouponId: string;
+    }>(
+      `select stripe_account_id as "stripeAccountId", stripe_coupon_id as "stripeCouponId"
+       from skateshop.discount_codes
+       where store_id = $1 and code like $2`,
+      [storeId, `${prefix}%`],
+    );
+    for (const row of result.rows) {
+      await stripe.coupons
+        .del(row.stripeCouponId, {}, { stripeAccount: row.stripeAccountId })
+        .catch(() => null);
+    }
+  } finally {
+    await db.$client.end();
+  }
+}
