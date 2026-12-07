@@ -93,8 +93,14 @@ export function getOrderEmailContent(
     messages: options.messages[locale],
     namespace: "orderEmails",
   });
-  const price = (amount: number) => formatPrice(amount, order.currency, locale);
-  const number = formatOrderNumber(order.id);
+  const direction = getDirection(locale);
+  // First-strong isolates keep Latin values such as "#1A2B3C4D" or "185 Berry St" in order inside right-to-left text.
+  const isolate = (value: string) =>
+    direction === "rtl" ? `\u2068${value}\u2069` : value;
+  const price = (amount: number) =>
+    isolate(formatPrice(amount, order.currency, locale));
+  const storeName = isolate(store.name);
+  const number = isolate(formatOrderNumber(order.id));
   const total = price(order.total);
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const accent = getAccent(store.accentColor);
@@ -133,32 +139,32 @@ export function getOrderEmailContent(
       subject: t("newOrder.subject", { number, total }),
       heading: t("newOrder.heading"),
       intro: t("newOrder.intro", {
-        buyer: order.email ?? t("newOrder.unknownBuyer"),
+        buyer: order.email ? isolate(order.email) : t("newOrder.unknownBuyer"),
         total,
         count: itemCount,
       }),
     },
     order_confirmation: {
-      subject: t("confirmation.subject", { store: store.name, number }),
+      subject: t("confirmation.subject", { store: storeName, number }),
       heading: t("confirmation.heading"),
-      intro: t("confirmation.intro", { store: store.name }),
+      intro: t("confirmation.intro", { store: storeName }),
     },
     order_shipped: {
-      subject: t("shipped.subject", { store: store.name, number }),
+      subject: t("shipped.subject", { store: storeName, number }),
       heading: t("shipped.heading"),
-      intro: t("shipped.intro", { store: store.name }),
+      intro: t("shipped.intro", { store: storeName }),
     },
     order_refunded: {
       subject: t("refund.subject", {
-        store: store.name,
+        store: storeName,
         amount: refundAmount,
         number,
       }),
       heading: t("refund.heading", { amount: refundAmount }),
       intro:
         (email.amount ?? 0) >= order.total
-          ? t("refund.introFull", { store: store.name })
-          : t("refund.intro", { store: store.name, amount: refundAmount }),
+          ? t("refund.introFull", { store: storeName })
+          : t("refund.intro", { store: storeName, amount: refundAmount }),
     },
   }[email.kind];
 
@@ -166,7 +172,7 @@ export function getOrderEmailContent(
 
   return {
     locale,
-    direction: getDirection(locale),
+    direction,
     subject: copy.subject,
     preview: copy.intro,
     brand: {
@@ -185,10 +191,10 @@ export function getOrderEmailContent(
         : null,
     itemsLabel: t("items"),
     items: order.items.map((item) => ({
-      name: item.productName,
+      name: isolate(item.productName),
       variant:
         item.variantName && item.variantName !== "Default"
-          ? item.variantName
+          ? isolate(item.variantName)
           : null,
       quantity: t("quantity", { count: item.quantity }),
       price: price(item.unitPrice * item.quantity),
@@ -197,13 +203,13 @@ export function getOrderEmailContent(
     totals,
     shipTo:
       addressLines && email.kind !== "order_refunded"
-        ? { label: t("shipTo"), lines: addressLines }
+        ? { label: t("shipTo"), lines: addressLines.map(isolate) }
         : null,
     action: isOwner
       ? { label: t("newOrder.action"), href: orderHref }
-      : { label: t("visitStore", { store: store.name }), href: storeHref },
+      : { label: t("visitStore", { store: storeName }), href: storeHref },
     footer: isOwner
-      ? t("newOrder.footer", { store: store.name })
-      : t("buyerFooter", { store: store.name }),
+      ? t("newOrder.footer", { store: storeName })
+      : t("buyerFooter", { store: storeName }),
   };
 }

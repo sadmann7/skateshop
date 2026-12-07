@@ -102,7 +102,10 @@ describe("getOrderEmailContent", () => {
     );
     assert.equal(arabic.locale, "ar");
     assert.equal(arabic.direction, "rtl");
-    assert.equal(arabic.subject, "طلبك #0C912054 من Rayo");
+    assert.equal(
+      arabic.subject,
+      "طلبك \u2068#0C912054\u2069 من \u2068Rayo\u2069",
+    );
     assert.equal(arabic.action.href, "https://rayo.skateshop.dev/");
     assert.match(arabic.totals.at(-1)?.value ?? "", /475\.00/);
   });
