@@ -210,33 +210,42 @@ describe("store domains", () => {
     await releaseStoreDomain(db, await storeId("rayo"), claimed.domain.id);
   });
 
-  test("shares one hourly verification budget across stores", async () => {
+  test("counts every verification attempt against one hourly budget", async () => {
     const kickflip = await storeId("kickflip");
-    const claimed = await claimStoreDomain(
-      db,
-      kickflip,
-      "budget.kickflip.test",
-    );
-    assert.ok(claimed.domain);
+    const rayo = await storeId("rayo");
+    const own = await claimStoreDomain(db, kickflip, "budget.kickflip.test");
+    const other = await claimStoreDomain(db, rayo, "budget.rayo.test");
+    assert.ok(own.domain && other.domain);
     const start = new Date("2098-01-01T00:00:00Z");
-    await db.insert(storeDomains).values(
-      Array.from({ length: maxVerifyAttemptsPerHour }, (_, index) => ({
-        storeId: kickflip,
-        hostname: `spent-${index}.example`,
-        verifyRequestedAt: new Date(start.getTime() + index * 1000),
-        removedAt: start,
-      })),
-    );
-    const soon = new Date(start.getTime() + 30 * 60 * 1000);
+    const at = (minutes: number) =>
+      new Date(start.getTime() + minutes * 60 * 1000);
+
+    for (let minute = 0; minute < maxVerifyAttemptsPerHour; minute++) {
+      assert.equal(
+        await claimVerifyAttempt(
+          db,
+          kickflip,
+          own.domain.id,
+          30_000,
+          at(minute + 0.5),
+        ),
+        true,
+      );
+    }
     assert.equal(
-      await claimVerifyAttempt(db, kickflip, claimed.domain.id, 60_000, soon),
+      await claimVerifyAttempt(db, kickflip, own.domain.id, 30_000, at(50)),
       false,
     );
-    const later = new Date(start.getTime() + 61 * 60 * 1000);
     assert.equal(
-      await claimVerifyAttempt(db, kickflip, claimed.domain.id, 60_000, later),
+      await claimVerifyAttempt(db, rayo, other.domain.id, 30_000, at(50)),
+      false,
+    );
+    assert.equal(
+      await claimVerifyAttempt(db, rayo, other.domain.id, 30_000, at(61)),
       true,
     );
-    await releaseStoreDomain(db, kickflip, claimed.domain.id);
+
+    await releaseStoreDomain(db, kickflip, own.domain.id);
+    await releaseStoreDomain(db, rayo, other.domain.id);
   });
 });

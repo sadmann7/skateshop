@@ -8,11 +8,16 @@ import {
   lt,
   lte,
   or,
+  sql,
 } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { storeDomains, stores } from "./schema/index.ts";
+import {
+  storeDomains,
+  storeDomainVerifications,
+  stores,
+} from "./schema/index.ts";
 
 export const maxDomainAddsPerHour = 5;
 
@@ -173,15 +178,18 @@ export async function claimVerifyAttempt(
   const cutoff = new Date(now.getTime() - minIntervalMs);
   const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   return db.transaction(async (tx) => {
-    // The host's verification limit is per team, so a few stores retrying
-    // often mustn't use it up for everyone else.
+    // The host's verification limit is per team, so every attempt counts
+    // against one budget, claimed one at a time.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext('skateshop.store_domain_verifications'))`,
+    );
     const [recent] = await tx
       .select({ count: count() })
-      .from(storeDomains)
+      .from(storeDomainVerifications)
       .where(
         and(
-          gt(storeDomains.verifyRequestedAt, hourAgo),
-          lte(storeDomains.verifyRequestedAt, now),
+          gt(storeDomainVerifications.createdAt, hourAgo),
+          lte(storeDomainVerifications.createdAt, now),
         ),
       );
     if ((recent?.count ?? 0) >= maxVerifyAttemptsPerHour) return false;
@@ -201,6 +209,11 @@ export async function claimVerifyAttempt(
         ),
       )
       .returning({ id: storeDomains.id });
-    return claimed.length > 0;
+    if (claimed.length === 0) return false;
+
+    await tx
+      .insert(storeDomainVerifications)
+      .values({ storeId, domainId, createdAt: now });
+    return true;
   });
 }

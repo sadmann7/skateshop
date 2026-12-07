@@ -113,6 +113,13 @@
       "when": 1796682228661,
       "tag": "0015_store_domains",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796687051510,
+      "tag": "0016_store_domain_verifications",
+      "breakpoints": true
     }
   ]
 }

@@ -87,6 +87,13 @@ export function DomainSettings({
         </p>
       </div>
 
+      <span role="status" className="sr-only">
+        {status.kind === "domain"
+          ? `${status.hostname}: ${stateLabels[status.state]}`
+          : status.kind === "none" && hasChanged
+            ? "Custom domain removed"
+            : ""}
+      </span>
       {status.kind === "unavailable" ? (
         <p className="p-5 text-[0.8125rem] leading-4.5 text-muted-foreground">
           Custom domains aren't set up on this deployment yet.
@@ -249,9 +256,6 @@ function DomainDetails({
             </span>
           )}
           <StatusPill state={status.state} />
-          <span role="status" className="sr-only">
-            {`${status.hostname}: ${stateLabels[status.state]}`}
-          </span>
         </div>
         <div className="flex items-center gap-1 max-sm:-ms-3">
           <Button
