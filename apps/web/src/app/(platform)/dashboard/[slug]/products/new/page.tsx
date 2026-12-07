@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 
 import { maxProductImages } from "@skateshop/db/catalog";
-import { ChevronLeftIcon } from "lucide-react";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { requireOwnerStore } from "@/lib/owner-store";
+import { getStoreUrlPreview } from "@/lib/product-handle";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
-import { Skeleton } from "../../skeleton";
+import { ProductEditorSkeleton } from "../product-editor-skeleton";
 import { ProductForm } from "../product-form";
 
 export const metadata: Metadata = { title: "New product" };
@@ -18,23 +17,8 @@ export default function NewProductPage({
   params,
 }: PageProps<"/dashboard/[slug]/products/new">) {
   return (
-    <main className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Link
-          href="../products"
-          className="inline-flex items-center gap-1 self-start text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ChevronLeftIcon
-            aria-hidden="true"
-            className="size-4 rtl:rotate-180"
-          />
-          Products
-        </Link>
-        <h1 className="text-2xl leading-7.5 font-semibold tracking-tight">
-          New product
-        </h1>
-      </div>
-      <Suspense fallback={<Skeleton className="h-96 max-w-2xl rounded-xl" />}>
+    <main>
+      <Suspense fallback={<ProductEditorSkeleton />}>
         <NewProductForm params={params} />
       </Suspense>
     </main>
@@ -54,7 +38,10 @@ async function NewProductForm({
       productId={null}
       currency={store.currency}
       maxImages={maxProductImages}
-      productUrlPrefix={getStoreUrl(store.slug, host, getRootDomain())}
+      storeUrlPreview={getStoreUrlPreview(
+        getStoreUrl(store.slug, host, getRootDomain()),
+        host,
+      )}
       initialValues={{
         status: "draft",
         name: "",
