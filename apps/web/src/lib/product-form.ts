@@ -70,7 +70,6 @@ function getTexts(formData: FormData, name: string) {
     .map((value) => (typeof value === "string" ? value.trim() : ""));
 }
 
-/** Names the form field that holds a product's text in one of the store's other locales. */
 export function translationField(
   locale: string,
   field: "name" | "description" | "slug" | "variantName",

@@ -11,3 +11,23 @@ export function isLocale(value: string): value is Locale {
 export function getDirection(locale: Locale) {
   return rtlLocales.has(locale) ? "rtl" : "ltr";
 }
+
+const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+
+export function getStoreLanguages(store: {
+  defaultLocale: string;
+  locales: string[];
+}) {
+  return [
+    store.defaultLocale,
+    ...store.locales.filter((locale) => locale !== store.defaultLocale),
+  ]
+    .filter(isLocale)
+    .map((locale) => ({
+      locale,
+      label: languageNames.of(locale) ?? locale,
+      direction: getDirection(locale),
+    }));
+}
+
+export type StoreLanguage = ReturnType<typeof getStoreLanguages>[number];
