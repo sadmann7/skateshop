@@ -1,4 +1,15 @@
-import { and, asc, count, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -9,47 +20,45 @@ import {
   productImages,
   variants,
 } from "./schema/index.ts";
+import {
+  clampTablePage,
+  escapeLike,
+  getKnownSorting,
+  getTablePaging,
+  type TablePageInput,
+} from "./table-query.ts";
 
 export type OrderStatus = Order["status"];
 
-export interface ListStoreOrdersOptions {
-  status?: OrderStatus;
+export const storeOrderSortIds = ["buyer", "total", "status", "date"] as const;
+
+export type StoreOrderSortId = (typeof storeOrderSortIds)[number];
+
+export interface ListStoreOrdersOptions extends TablePageInput<StoreOrderSortId> {
+  statuses?: OrderStatus[];
   query?: string;
-  page?: number;
-  pageSize?: number;
+  /** Inclusive start of the order date, which is when it was paid or else created. */
+  from?: Date;
+  /** Exclusive end of the order date. */
+  to?: Date;
   now?: Date;
 }
 
-function escapeLike(value: string) {
-  return value
-    .replaceAll("\\", "\\\\")
-    .replaceAll("%", "\\%")
-    .replaceAll("_", "\\_");
-}
-
-/** Lists a store's orders with status counts, last-30-day paid sales, search and pagination. */
+/** Lists one page of a store's orders with status counts, last-30-day paid sales, and search, filters and sorting done in the database. */
 export async function listStoreOrders(
   db: Database,
   storeId: string,
   options: ListStoreOrdersOptions = {},
 ) {
-  const requestedPage =
-    typeof options.page === "number" &&
-    Number.isFinite(options.page) &&
-    options.page >= 1
-      ? Math.min(Math.floor(options.page), 1_000_000)
-      : 1;
-  const pageSize = Math.min(
-    100,
-    Math.max(1, Math.floor(options.pageSize ?? 20)),
-  );
+  const paging = getTablePaging(options, 20);
   const search = options.query?.trim().replace(/^#/, "") ?? "";
   const now = options.now ?? new Date();
   const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const orderDate = sql<Date>`coalesce(${orders.paidAt}, ${orders.createdAt})`;
 
   const filters = [eq(orders.storeId, storeId)];
-  if (options.status) {
-    filters.push(eq(orders.status, options.status));
+  if (options.statuses && options.statuses.length > 0) {
+    filters.push(inArray(orders.status, options.statuses));
   }
   if (search) {
     const pattern = `%${escapeLike(search)}%`;
@@ -59,7 +68,26 @@ export async function listStoreOrders(
     );
     if (match) filters.push(match);
   }
+  if (options.from) filters.push(gte(orderDate, options.from));
+  if (options.to) filters.push(lt(orderDate, options.to));
   const where = and(...filters);
+
+  const sortColumns = {
+    buyer: sql`lower(${orders.email})`,
+    total: orders.total,
+    status: orders.status,
+    date: orderDate,
+  } satisfies Record<StoreOrderSortId, unknown>;
+  const sorting = getKnownSorting(options.sorting, storeOrderSortIds);
+  const orderBy = [
+    ...sorting.map((item) =>
+      item.desc
+        ? sql`${sortColumns[item.id]} desc nulls last`
+        : sql`${sortColumns[item.id]} asc nulls last`,
+    ),
+    desc(orders.createdAt),
+    desc(orders.id),
+  ];
 
   const [statusRows, [recentRow], [filteredRow]] = await Promise.all([
     db
@@ -77,15 +105,14 @@ export async function listStoreOrders(
         and(
           eq(orders.storeId, storeId),
           inArray(orders.status, ["paid", "fulfilled"]),
-          gte(sql`coalesce(${orders.paidAt}, ${orders.createdAt})`, since),
+          gte(orderDate, since),
         ),
       ),
     db.select({ count: count() }).from(orders).where(where),
   ]);
 
   const filteredTotal = filteredRow?.count ?? 0;
-  const maxPage = Math.max(1, Math.ceil(filteredTotal / pageSize));
-  const page = Math.min(requestedPage, maxPage);
+  const page = clampTablePage(paging.page, paging.perPage, filteredTotal);
 
   const pageRows =
     filteredTotal === 0
@@ -104,9 +131,9 @@ export async function listStoreOrders(
           })
           .from(orders)
           .where(where)
-          .orderBy(desc(orders.createdAt), desc(orders.id))
-          .limit(pageSize)
-          .offset((page - 1) * pageSize);
+          .orderBy(...orderBy)
+          .limit(paging.perPage)
+          .offset((page - 1) * paging.perPage);
 
   const counts: Record<"all" | OrderStatus, number> = {
     all: 0,
@@ -168,7 +195,8 @@ export async function listStoreOrders(
     counts,
     filteredTotal,
     page,
-    pageSize,
+    perPage: paging.perPage,
+    pageCount: Math.ceil(filteredTotal / paging.perPage),
     last30Days: {
       count: recentRow?.count ?? 0,
       total: recentRow?.total ?? 0,

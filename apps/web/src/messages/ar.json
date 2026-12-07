@@ -1,6 +1,7 @@
 {
   "store": {
     "language": "اللغة",
+    "skipToContent": "انتقل إلى المحتوى",
     "catalogTitle": "المنتجات",
     "productCountOne": "منتج واحد",
     "productCountMany": "{count} منتجات",

@@ -66,7 +66,9 @@ export async function startFileUpload<T>(
         if (!controller.signal.aborted) {
           setUpload(scope, file, {
             status: "uploading",
-            progress: Math.round(progress),
+            progress: Number.isFinite(progress)
+              ? Math.min(100, Math.max(0, Math.round(progress)))
+              : 0,
           });
         }
       },
@@ -116,10 +118,14 @@ export function cancelFileUpload(scope: string, file: File) {
   setUpload(scope, file, null);
 }
 
+export function getFileUploads(scope: string) {
+  return uploadsByScope.get(scope) ?? emptyUploads;
+}
+
 export function useFileUploads(scope: string) {
   const uploads = useSyncExternalStore(
     subscribe,
-    () => uploadsByScope.get(scope) ?? emptyUploads,
+    () => getFileUploads(scope),
     () => emptyUploads,
   );
   const isUploading = [...uploads.values()].some(

@@ -12,7 +12,6 @@
     "./overview": "./src/overview.ts",
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",
-    "./seed-images": "./src/seed-images.ts",
     "./shipping": "./src/shipping.ts",
     "./storefront": "./src/storefront.ts",
     "./users": "./src/users.ts"
@@ -24,6 +23,7 @@
     "db:reset": "node --env-file-if-exists=../../apps/web/.env.local src/reset.ts",
     "db:seed": "node --env-file-if-exists=../../apps/web/.env.local src/seed.ts",
     "db:studio": "drizzle-kit studio",
+    "seed:credits": "node src/seed-credits.ts",
     "test": "node --test",
     "typecheck": "tsc --noEmit"
   },

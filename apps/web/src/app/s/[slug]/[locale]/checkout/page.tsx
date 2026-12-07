@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getOrderBySession } from "@skateshop/db/checkout";
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import {
   CircleCheckIcon,
   CircleXIcon,
@@ -58,7 +59,11 @@ export default async function CheckoutPage({
       <StoreHeader storefront={storefront} alternates={{}} />
       <Suspense
         fallback={
-          <main className="mx-auto min-h-96 max-w-2xl" aria-busy="true" />
+          <main
+            id={MAIN_CONTENT_ID}
+            className="mx-auto min-h-96 max-w-2xl"
+            aria-busy="true"
+          />
         }
       >
         <CheckoutSummary storefront={storefront} searchParams={searchParams} />
@@ -102,7 +107,10 @@ async function CheckoutSummary({
           sessionId={sessionId}
         />
       )}
-      <main className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+      <main
+        id={MAIN_CONTENT_ID}
+        className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16"
+      >
         <div className="flex flex-col gap-4">
           <StatusIcon status={status} />
           <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
