@@ -115,16 +115,17 @@ export async function claimStripeAccount(
   return linked?.stripeAccountId ?? null;
 }
 
-/** Records whether the store linked to a Stripe account can take payments. */
+/** Records whether the store linked to a Stripe account can take payments, and returns that store. */
 export async function setCanAcceptPayments(
   db: Database,
   stripeAccountId: string,
   canAcceptPayments: boolean,
 ) {
-  await db
+  return db
     .update(stores)
     .set({ canAcceptPayments })
-    .where(eq(stores.stripeAccountId, stripeAccountId));
+    .where(eq(stores.stripeAccountId, stripeAccountId))
+    .returning({ id: stores.id });
 }
 
 /** The most stores one account can own. */

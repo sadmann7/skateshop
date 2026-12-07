@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 
+import { expireTag } from "@/lib/cache-tags";
 import { getAccountId } from "@/lib/connect";
 import { syncStripeAccount } from "@/lib/connect-sync";
 import { getStripe } from "@/lib/stripe";
@@ -25,7 +26,7 @@ export async function POST(request: NextRequest) {
   }
 
   const accountId = getAccountId(notification);
-  if (accountId) await syncStripeAccount(accountId);
+  if (accountId) await syncStripeAccount(accountId, expireTag);
 
   return new Response(null, { status: 204 });
 }

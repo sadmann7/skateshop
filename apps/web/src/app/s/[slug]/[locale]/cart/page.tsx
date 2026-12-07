@@ -11,7 +11,12 @@ import { loadCart, readCart, releaseCartCheckout } from "@/lib/cart-cookie";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getStorefront, mapLocalePaths, productPath } from "@/lib/storefront";
+import {
+  getLiveCanAcceptPayments,
+  getStorefront,
+  mapLocalePaths,
+  productPath,
+} from "@/lib/storefront";
 
 import { CartView } from "./cart-view";
 
@@ -101,9 +106,10 @@ async function CartContent({
   }
   const t = getTranslator(storefront.locale);
   const db = await getDb();
-  const [{ lines }, shippingRates] = await Promise.all([
+  const [{ lines }, shippingRates, canAcceptPayments] = await Promise.all([
     loadCart(storefront),
     listShippingRates(db, store.id),
+    getLiveCanAcceptPayments(store.id),
   ]);
   const [cheapestRate] = shippingRates;
 
@@ -114,7 +120,7 @@ async function CartContent({
       displayLocale={storefront.locale}
       currency={store.currency}
       storeHref={storefront.href()}
-      canAcceptPayments={store.canAcceptPayments}
+      canAcceptPayments={canAcceptPayments}
       lines={lines.map(({ variant, quantity }) => ({
         variantId: variant.id,
         productName: variant.productName,

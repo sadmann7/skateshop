@@ -139,6 +139,57 @@ export async function connectDemoStore() {
   }
 }
 
+export async function setAccountCanAcceptPayments(
+  stripeAccountId: string,
+  canAcceptPayments: boolean,
+) {
+  const db = createE2eDb();
+  try {
+    await setCanAcceptPayments(db, stripeAccountId, canAcceptPayments);
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function deliverSignedAccountWebhook(
+  stripe: Stripe,
+  accountId: string,
+) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) throw new Error("STRIPE_WEBHOOK_SECRET is not set.");
+
+  const payload = JSON.stringify({
+    id: `evt_e2e_${Date.now()}`,
+    object: "v2.core.event",
+    type: "v2.core.account[configuration.merchant].capability_status_updated",
+    created: new Date().toISOString(),
+    livemode: false,
+    related_object: {
+      id: accountId,
+      type: "v2.core.account",
+      url: `/v2/core/accounts/${accountId}`,
+    },
+  });
+  const signature = stripe.webhooks.generateTestHeaderString({
+    payload,
+    secret,
+  });
+
+  const response = await fetch(getPlatformUrl("/api/webhooks/stripe"), {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "stripe-signature": signature,
+    },
+    body: payload,
+  });
+  if (response.status !== 204) {
+    throw new Error(
+      `Account webhook returned ${response.status}: ${await response.text()}`,
+    );
+  }
+}
+
 export async function setShippingRates(
   slug: string,
   rates: { name: string; amount: number }[],
