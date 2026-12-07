@@ -3,7 +3,6 @@
 import {
   Menu,
   MenuContent,
-  MenuItemIndicator,
   MenuRadioGroup,
   MenuRadioItem,
   MenuTrigger,
@@ -73,9 +72,9 @@ function LanguageMenu({
               }
             >
               <span lang={link.locale}>{getLanguageName(link.locale)}</span>
-              <MenuItemIndicator>
-                <CheckIcon aria-hidden="true" />
-              </MenuItemIndicator>
+              {link.locale === locale ? (
+                <CheckIcon aria-hidden="true" className="ms-auto size-4" />
+              ) : null}
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>
