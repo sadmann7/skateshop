@@ -156,7 +156,7 @@ export function OverviewDashboard({
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
             Sales
           </dt>
-          <dd className="font-mono text-2xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
+          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
             {formatPrice(overview.sales30d, store.currency, "en")}
           </dd>
           <dd
@@ -175,7 +175,7 @@ export function OverviewDashboard({
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
             Orders
           </dt>
-          <dd className="font-mono text-2xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
+          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
             {overview.orders30d}
           </dd>
           <dd className="text-xs leading-4 text-muted-foreground">
@@ -189,7 +189,7 @@ export function OverviewDashboard({
           <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
             Average order
           </dt>
-          <dd className="font-mono text-2xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
+          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
             {formatPrice(averageOrder, store.currency, "en")}
           </dd>
           <dd className="text-xs leading-4 text-muted-foreground">

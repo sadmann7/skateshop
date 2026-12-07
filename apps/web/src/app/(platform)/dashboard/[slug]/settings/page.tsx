@@ -46,7 +46,7 @@ export default function StoreSettingsPage({
           </>
         }
       />
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 max-w-180 rounded-xl" />}>
         <StoreSettings params={params} />
       </Suspense>
     </main>
