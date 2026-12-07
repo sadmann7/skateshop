@@ -6,6 +6,8 @@ import { fontArabic } from "@/lib/fonts";
 import { formatPrice } from "@/lib/format";
 import { getDirection, type Locale } from "@/lib/locales";
 
+export const storeDisplayWeight = 800;
+
 export interface PreviewProduct {
   name: string;
   price: number;
@@ -43,7 +45,7 @@ export function StorePreview({
       lang={store.locale}
       dir={getDirection(store.locale)}
       className={cn(
-        "bg-background text-start",
+        "bg-card text-start",
         isRtl && fontArabic.className,
         className,
       )}
@@ -52,10 +54,11 @@ export function StorePreview({
         <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
           <span
             aria-hidden="true"
-            className="flex size-6 shrink-0 items-center justify-center rounded-md text-xs font-extrabold"
+            className="flex size-6 shrink-0 items-center justify-center rounded-md text-xs"
             style={{
               backgroundColor: store.accentColor,
               color: store.accentInk,
+              fontWeight: storeDisplayWeight,
             }}
           >
             {store.name.charAt(0)}
@@ -78,7 +81,10 @@ export function StorePreview({
         className="flex flex-col justify-end gap-2 px-4 pt-10 pb-6 sm:px-6 sm:pt-14 sm:pb-8"
         style={{ backgroundColor: store.accentColor, color: store.accentInk }}
       >
-        <p className="text-[28px]/[30px] font-extrabold tracking-[-0.04em] text-balance sm:text-[40px]/[42px]">
+        <p
+          className="text-[28px]/[30px] tracking-[-0.04em] text-balance sm:text-[40px]/[42px]"
+          style={{ fontWeight: storeDisplayWeight }}
+        >
           {store.headline}
         </p>
         <p className="max-w-md text-[13px]/5 opacity-85">{store.tagline}</p>

@@ -11,7 +11,7 @@ export function BrowserFrame({
   return (
     <figure
       className={cn(
-        "overflow-hidden rounded-xl bg-card shadow-edge-popover",
+        "relative overflow-hidden rounded-xl bg-card shadow-edge-popover after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--border)]",
         className,
       )}
       {...props}

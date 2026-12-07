@@ -41,7 +41,11 @@ export const rayoPreviews: PreviewStore[] = [
     tagline: "تُشحن من دبي إلى كل الإمارات.",
     products: [
       { name: "لوح كروزر 27 إنش", price: 34900, image: demoImages.cruiser },
-      { name: "لوح الصحراء", price: 24900, image: demoImages.deckOnWall },
+      {
+        name: "عجلات الشارع 54 مم",
+        price: 16500,
+        image: demoImages.wheelsFromBack,
+      },
     ],
   },
   {
@@ -55,7 +59,11 @@ export const rayoPreviews: PreviewStore[] = [
     tagline: "Ships from Dubai across the UAE.",
     products: [
       { name: 'Cruiser Complete 27"', price: 34900, image: demoImages.cruiser },
-      { name: "Desert Deck", price: 24900, image: demoImages.deckOnWall },
+      {
+        name: "Street Wheels 54mm",
+        price: 16500,
+        image: demoImages.wheelsFromBack,
+      },
     ],
   },
 ];

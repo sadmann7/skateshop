@@ -3,7 +3,6 @@ import { cn } from "@skateshop/ui/lib/utils";
 const payouts = [
   { date: "Dec 8", amount: "$401.10", status: "On the way" },
   { date: "Dec 7", amount: "$232.04", status: "Paid" },
-  { date: "Dec 6", amount: "$614.11", status: "Paid" },
 ];
 
 export function PayoutPreview() {

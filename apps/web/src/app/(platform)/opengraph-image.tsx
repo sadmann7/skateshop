@@ -16,6 +16,14 @@ const points = [
 ];
 const storeName = "Kickflip Supply";
 const storeHeadline = "Decks pressed for street.";
+const storeProducts = [
+  { name: "Classic Deck", price: "$59.99" },
+  { name: "Street Wheels", price: "$34.99" },
+  { name: "Hollow Trucks", price: "$64.99" },
+];
+const productText = storeProducts
+  .map((product) => `${product.name}${product.price}`)
+  .join("");
 
 export const alt = `Skateshop. ${headline} On its own address, in the languages its buyers read, and paid into its own Stripe account.`;
 export const size = ogSize;
@@ -29,8 +37,8 @@ function getDisplayDomain() {
 export default async function Image() {
   const address = `kickflip.${getDisplayDomain()}`;
   const loadedFonts = await loadOgFonts([
-    [fonts.regular, `${headline}${points.join("")}`],
-    [fonts.medium, `skateshop${storeName}${storeHeadline}K`],
+    [fonts.regular, `${headline}${points.join("")}${productText}`],
+    [fonts.medium, `skateshop${storeName}${storeHeadline}K${productText}`],
     [fonts.mono, address],
   ]);
 
@@ -204,17 +212,33 @@ export default async function Image() {
         >
           <div style={{ display: "flex", maxWidth: 360 }}>{storeHeadline}</div>
         </div>
-        <div style={{ display: "flex", gap: 20, padding: 28 }}>
-          {[0, 1, 2].map((tile) => (
+        <div style={{ display: "flex", gap: 16, padding: "24px 28px" }}>
+          {storeProducts.map((product) => (
             <div
-              key={tile}
-              style={{
-                width: 170,
-                height: 220,
-                borderRadius: 10,
-                backgroundColor: colors.shade,
-              }}
-            />
+              key={product.name}
+              style={{ display: "flex", flexDirection: "column", width: 140 }}
+            >
+              <div
+                style={{
+                  height: 96,
+                  borderRadius: 10,
+                  backgroundColor: colors.shade,
+                }}
+              />
+              <span
+                style={{
+                  marginTop: 10,
+                  fontFamily: fonts.medium.family,
+                  fontWeight: 500,
+                  fontSize: 17,
+                }}
+              >
+                {product.name}
+              </span>
+              <span style={{ fontSize: 17, color: colors.mutedForeground }}>
+                {product.price}
+              </span>
+            </div>
           ))}
         </div>
       </div>

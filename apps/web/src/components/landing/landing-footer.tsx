@@ -14,7 +14,10 @@ export function LandingFooter() {
           <LogoMark className="size-5" />
           Open source under the MIT license.
         </p>
-        <nav aria-label="Footer" className="-ms-2 flex flex-wrap gap-1">
+        <nav
+          aria-label="Footer"
+          className="-ms-2 flex flex-wrap gap-1 sm:ms-0 sm:-me-2"
+        >
           <StoreLink slug={demoStoreSlug} className={navLinkClassName}>
             Kickflip
           </StoreLink>
