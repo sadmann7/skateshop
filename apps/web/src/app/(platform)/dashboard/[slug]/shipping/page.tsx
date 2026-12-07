@@ -19,14 +19,16 @@ export default function ShippingPage({
   params,
 }: PageProps<"/dashboard/[slug]/shipping">) {
   return (
-    <main className="flex max-w-2xl flex-col gap-6 md:gap-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Shipping"
         description="Buyers pick one of these rates at checkout, and pay it with their order. Without a rate, shipping is free."
       />
-      <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
-        <ShippingRates params={params} />
-      </Suspense>
+      <div className="flex w-full max-w-180 flex-col gap-6 md:gap-8">
+        <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
+          <ShippingRates params={params} />
+        </Suspense>
+      </div>
     </main>
   );
 }
