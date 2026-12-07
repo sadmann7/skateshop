@@ -5,6 +5,6 @@ export const cacheTags = {
   storeSlug: (slug: string) => `store-slug:${slug}`,
 };
 
-export function expireStoreCache(storeId: string) {
-  revalidateTag(cacheTags.store(storeId), { expire: 0 });
+export function expireTag(tag: string) {
+  revalidateTag(tag, { expire: 0 });
 }
