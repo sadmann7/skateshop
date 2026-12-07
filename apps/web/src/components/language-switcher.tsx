@@ -64,6 +64,7 @@ function LanguageMenu({
               key={link.locale}
               value={link.locale}
               label={getLanguageName(link.locale)}
+              closeOnSelect
               render={
                 <a
                   href={withSearch(link.href, search)}
