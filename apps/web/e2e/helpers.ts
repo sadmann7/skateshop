@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { createClerkClient } from "@clerk/backend";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
+import { saveProduct } from "@skateshop/db/catalog";
 import {
   getCheckoutStore,
   getOrderBySession,
@@ -67,6 +68,53 @@ export async function findActiveConnectedAccount(
   throw new Error(
     `No active ${expectedCountry} connected account found in the Stripe sandbox. Set E2E_STRIPE_ACCOUNT_ID or onboard a test account with card_payments active.`,
   );
+}
+
+export async function createStoreWithProduct(
+  slug: string,
+  ownerId: string,
+  locales: string[],
+) {
+  const db = createE2eDb();
+  try {
+    await ensureUser(db, ownerId);
+    await db.$client.query("delete from skateshop.stores where slug = $1", [
+      slug,
+    ]);
+    const result = await db.$client.query<{ id: string }>(
+      `insert into skateshop.stores (slug, name, owner_id, locales)
+       values ($1, 'Translation Test', $2, $3) returning id`,
+      [slug, ownerId, locales],
+    );
+    const [store] = result.rows;
+    if (!store) throw new Error(`Could not create the ${slug} store.`);
+    const product = await saveProduct(db, store.id, null, {
+      status: "active",
+      locale: "en",
+      name: "Curb Wax",
+      description: "A hard wax bar that makes ledges and curbs slide.",
+      slug: "curb-wax",
+      variants: [
+        { name: "Original", sku: null, price: 800, inventory: 20 },
+        { name: "Coconut", sku: null, price: 900, inventory: 12 },
+      ],
+    });
+    if (!product.productId) throw new Error("Could not create a product.");
+    return { storeId: store.id, productId: product.productId };
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function removeStore(slug: string) {
+  const db = createE2eDb();
+  try {
+    await db.$client.query("delete from skateshop.stores where slug = $1", [
+      slug,
+    ]);
+  } finally {
+    await db.$client.end();
+  }
 }
 
 export async function seedDemoStores() {

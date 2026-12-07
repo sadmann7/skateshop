@@ -4,6 +4,7 @@ import { maxProductImages } from "@skateshop/db/catalog";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
+import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
@@ -36,6 +37,7 @@ async function NewProductForm({
     <ProductForm
       storeSlug={store.slug}
       productId={null}
+      languages={getStoreLanguages(store)}
       currency={store.currency}
       maxImages={maxProductImages}
       storeUrlPreview={getStoreUrlPreview(
@@ -55,8 +57,10 @@ async function NewProductForm({
             price: "",
             inventory: "0",
             isOrdered: false,
+            names: {},
           },
         ],
+        translations: {},
       }}
     />
   );
