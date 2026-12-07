@@ -10,6 +10,7 @@
     "./dashboard": "./src/dashboard.ts",
     "./order-emails": "./src/order-emails.ts",
     "./orders": "./src/orders.ts",
+    "./refunds": "./src/refunds.ts",
     "./overview": "./src/overview.ts",
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",

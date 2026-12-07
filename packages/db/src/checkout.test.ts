@@ -551,6 +551,7 @@ describe("syncOrderRefund", () => {
       amount: 12000,
       amountRefunded: 3000,
       isFullyRefunded: false,
+      refunds: [],
     };
 
     assert.equal(
@@ -577,8 +578,14 @@ describe("syncOrderRefund", () => {
       ...charge,
       amountRefunded: 6000,
       isFullyRefunded: false,
+      refunds: [],
     });
-    const full = { ...charge, amountRefunded: 12000, isFullyRefunded: true };
+    const full = {
+      ...charge,
+      amountRefunded: 12000,
+      isFullyRefunded: true,
+      refunds: [],
+    };
     assert.equal(await syncOrderRefund(db, "acct_kickflip", full), "refunded");
     assert.equal(await syncOrderRefund(db, "acct_kickflip", full), "refunded");
     assert.equal(
@@ -586,6 +593,7 @@ describe("syncOrderRefund", () => {
         ...charge,
         amountRefunded: 6000,
         isFullyRefunded: false,
+        refunds: [],
       }),
       "refunded",
     );
@@ -611,6 +619,7 @@ describe("syncOrderRefund", () => {
         amount: 6000,
         amountRefunded: 6000,
         isFullyRefunded: true,
+        refunds: [],
       }),
       "refunded",
     );
@@ -626,6 +635,7 @@ describe("syncOrderRefund", () => {
       amount: 1_160_000,
       amountRefunded: 290_000,
       isFullyRefunded: false,
+      refunds: [],
     });
     assert.equal((await orderRow(order.id)).refundedAmount, 3000);
   });
@@ -637,6 +647,7 @@ describe("syncOrderRefund", () => {
       amount: 6000,
       amountRefunded: 6000,
       isFullyRefunded: true,
+      refunds: [],
     };
     assert.equal(await syncOrderRefund(db, "acct_rayo", refund), "missing");
 
