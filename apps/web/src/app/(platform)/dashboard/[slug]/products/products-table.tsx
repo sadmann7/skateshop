@@ -9,7 +9,7 @@ import { DataTableColumnHeader } from "@skateshop/ui/components/data-table/data-
 import { DataTableToolbar } from "@skateshop/ui/components/data-table/data-table-toolbar";
 import { useDataTable } from "@skateshop/ui/hooks/use-data-table";
 import { cn } from "@skateshop/ui/lib/utils";
-import { createColumnHelper } from "@tanstack/react-table";
+import { createColumnHelper, type HeaderContext } from "@tanstack/react-table";
 import Link from "next/link";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import * as React from "react";
@@ -34,6 +34,12 @@ const statusLabels: Record<ProductStatus, string> = {
 
 const columnHelper = createColumnHelper<DataTableFeatures, ProductRow>();
 
+function ColumnHeader<TValue>({
+  column,
+}: HeaderContext<DataTableFeatures, ProductRow, TValue>) {
+  return <DataTableColumnHeader column={column} />;
+}
+
 interface ProductsTableProps {
   slug: string;
   currency: string;
@@ -56,7 +62,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
     () =>
       columnHelper.columns([
         columnHelper.accessor("name", {
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ row }) => (
             <Link
               href={`/dashboard/${slug}/products/${row.original.id}`}
@@ -70,7 +76,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
           enableHiding: false,
         }),
         columnHelper.accessor("status", {
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ cell }) => (
             <Badge
               variant={cell.getValue() === "active" ? "secondary" : "outline"}
@@ -90,7 +96,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
         }),
         columnHelper.accessor("minPrice", {
           id: "price",
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ row }) => (
             <span className="tabular-nums">
               {formatPriceRange(
@@ -104,7 +110,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
           meta: { label: "Price" },
         }),
         columnHelper.accessor("inventory", {
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ cell }) => (
             <span
               className={cn(
@@ -119,7 +125,7 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
           meta: { label: "Stock" },
         }),
         columnHelper.accessor("updatedAt", {
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ cell }) => (
             <span className="text-muted-foreground">
               <OrderDate date={cell.getValue()} now={now} />

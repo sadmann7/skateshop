@@ -8,7 +8,7 @@ import { DataTableColumnHeader } from "@skateshop/ui/components/data-table/data-
 import { DataTableToolbar } from "@skateshop/ui/components/data-table/data-table-toolbar";
 import { useDataTable } from "@skateshop/ui/hooks/use-data-table";
 import { cn } from "@skateshop/ui/lib/utils";
-import { createColumnHelper } from "@tanstack/react-table";
+import { createColumnHelper, type HeaderContext } from "@tanstack/react-table";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -26,6 +26,12 @@ type OrdersResult = Awaited<ReturnType<typeof listStoreOrders>>;
 type OrderRow = OrdersResult["orders"][number];
 
 const columnHelper = createColumnHelper<DataTableFeatures, OrderRow>();
+
+function ColumnHeader<TValue>({
+  column,
+}: HeaderContext<DataTableFeatures, OrderRow, TValue>) {
+  return <DataTableColumnHeader column={column} />;
+}
 
 interface OrdersTableProps {
   slug: string;
@@ -60,7 +66,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
       columnHelper.columns([
         columnHelper.accessor("id", {
           id: "number",
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ row }) => (
             <Link
               href={`/dashboard/${slug}/orders/${row.original.id}`}
@@ -79,7 +85,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
           enableHiding: false,
         }),
         columnHelper.accessor("status", {
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ cell }) => <OrderStatusPill status={cell.getValue()} />,
           size: 120,
           meta: {
@@ -92,7 +98,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
           },
         }),
         columnHelper.accessor("total", {
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ row }) => (
             <span className="font-mono text-[0.8125rem] tabular-nums">
               {formatPrice(row.original.total, row.original.currency, "en")}
@@ -104,7 +110,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
 
         columnHelper.accessor((row) => row.paidAt ?? row.createdAt, {
           id: "date",
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ cell }) => (
             <span className="text-muted-foreground">
               <OrderDate date={cell.getValue()} now={now} />
@@ -115,7 +121,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
         }),
         columnHelper.accessor("email", {
           id: "buyer",
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ cell }) => (
             <span
               className={cn(
@@ -131,7 +137,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
         }),
         columnHelper.accessor("itemCount", {
           id: "items",
-          header: ({ column }) => <DataTableColumnHeader column={column} />,
+          header: ColumnHeader,
           cell: ({ cell }) =>
             cell.getValue() === 1 ? "1 item" : `${cell.getValue()} items`,
           size: 100,
