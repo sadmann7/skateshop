@@ -46,23 +46,32 @@ export default function OrderDetailPage({
           aria-busy="true"
           className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
         >
-          <div className="flex flex-col gap-1.5">
-            <nav
-              aria-label="Breadcrumb"
-              className="flex items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
-            >
-              <Link
-                href="../orders"
-                className="transition-colors hover:text-foreground"
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-4">
+              <nav
+                aria-label="Breadcrumb"
+                className="flex items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
               >
-                Orders
-              </Link>
-              <span aria-hidden="true">/</span>
-            </nav>
-            <Skeleton className="h-7.5 w-40" />
-            <Skeleton className="h-4.5 w-56" />
+                <Link
+                  href="../orders"
+                  className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  Orders
+                </Link>
+                <span aria-hidden="true">/</span>
+              </nav>
+              <Skeleton className="h-8 w-32 rounded-md" />
+            </div>
+            <div className="flex flex-col items-start gap-1">
+              <Skeleton className="mb-1 h-5.5 w-16 rounded-full lg:hidden" />
+              <Skeleton className="h-7 w-36" />
+              <Skeleton className="h-4.5 w-56" />
+            </div>
           </div>
-          <Skeleton className="h-96 rounded-xl" />
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
+            <Skeleton className="h-96 rounded-xl lg:me-10" />
+            <Skeleton className="h-72 rounded-xl max-lg:hidden" />
+          </div>
         </main>
       }
     >
@@ -98,7 +107,7 @@ async function OrderDetail({
     id: string;
     label: string;
     time: Date;
-    tone: "success" | "muted" | "info";
+    tone: "success" | "done" | "muted" | "info";
   }[] = [];
 
   if (order.status === "refunded") {
@@ -123,14 +132,14 @@ async function OrderDetail({
         ? `Shipped · tracking ${order.trackingNumber}`
         : "Shipped",
       time: order.shippedAt,
-      tone: "success",
+      tone: "done",
     });
   } else if (order.status === "fulfilled") {
     history.push({
       id: "fulfilled",
       label: "Order fulfilled",
       time: order.updatedAt,
-      tone: "success",
+      tone: "done",
     });
   }
   if (isPaid) {
@@ -193,10 +202,13 @@ async function OrderDetail({
           </Button>
         </div>
         <div className="flex flex-col items-start gap-1">
-          <OrderStatusPill status={order.status} className="mb-1 lg:hidden" />
           <h1 className="font-mono text-xl leading-7 font-medium tracking-[-0.02em] text-foreground">
             {formatOrderNumber(order.id)}
           </h1>
+          <OrderStatusPill
+            status={order.status}
+            className="order-first mb-1 lg:hidden"
+          />
           <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
             {totalQuantity === 1 ? "1 item" : `${totalQuantity} items`} ·{" "}
             {money(order.total)}
@@ -254,9 +266,13 @@ async function OrderDetail({
                         </span>
                       ) : null}
                     </span>
-                    <span className="truncate font-mono text-xs leading-4 text-muted-foreground">
-                      {item.sku ? `${item.sku} · ` : ""}
-                      {item.quantity} × {money(item.unitPrice)}
+                    <span className="flex min-w-0 gap-1.5 font-mono text-xs leading-4 text-muted-foreground">
+                      {item.sku ? (
+                        <span className="min-w-0 truncate">{item.sku} ·</span>
+                      ) : null}
+                      <span className="shrink-0 tabular-nums">
+                        {item.quantity} × {money(item.unitPrice)}
+                      </span>
                     </span>
                   </div>
                   <span className="text-end font-mono text-[0.8125rem] leading-4 whitespace-nowrap text-foreground tabular-nums">
@@ -335,17 +351,19 @@ async function OrderDetail({
               {history.map((event) => (
                 <li
                   key={event.id}
-                  className="flex min-h-7.5 items-center gap-3 py-1"
+                  className="flex min-h-7.5 items-baseline gap-3 py-1.5"
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "size-1.5 shrink-0 rounded-full",
+                      "size-1.5 shrink-0 -translate-y-px rounded-full",
                       event.tone === "success"
                         ? "bg-success"
-                        : event.tone === "info"
-                          ? "bg-ring"
-                          : "bg-muted-foreground",
+                        : event.tone === "done"
+                          ? "bg-cobalt"
+                          : event.tone === "info"
+                            ? "bg-ring"
+                            : "bg-muted-foreground",
                     )}
                   />
                   <span className="min-w-0 flex-1 text-[0.8125rem] leading-4.5 wrap-anywhere text-foreground">
@@ -426,9 +444,14 @@ async function OrderDetail({
                       </>
                     ) : null}
                   </address>
+                ) : null}
+                {order.shippingAddress ? (
+                  <p className="pt-1 text-xs leading-4 text-muted-foreground">
+                    Collected by Stripe Checkout
+                  </p>
                 ) : (
                   <span className="text-muted-foreground">
-                    No shipping address recorded
+                    No shipping address recorded.
                   </span>
                 )}
               </dd>
@@ -462,7 +485,7 @@ async function OrderDetail({
                       href={stripeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-foreground underline underline-offset-2"
+                      className="rounded-sm text-foreground underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       Stripe Dashboard
                     </a>

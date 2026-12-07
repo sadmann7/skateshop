@@ -9,7 +9,7 @@ const dotStyles: Record<OrderStatus, string> = {
   paid: "bg-success",
   fulfilled: "bg-cobalt",
   canceled: "bg-muted-foreground",
-  refunded: "bg-muted-foreground",
+  refunded: "border border-muted-foreground",
 };
 
 export function OrderStatusPill({
