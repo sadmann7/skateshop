@@ -342,7 +342,7 @@ function DataTableRowImpl<TData extends RowData>({
         return (
           <TableRow
             data-state={isSelected ? "selected" : undefined}
-            className="group/row"
+            className="group/row relative"
           >
             {cells.map((cell) => (
               <DataTableCell

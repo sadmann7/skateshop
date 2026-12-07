@@ -10,11 +10,13 @@ import { useDataTable } from "@skateshop/ui/hooks/use-data-table";
 import { cn } from "@skateshop/ui/lib/utils";
 import { createColumnHelper } from "@tanstack/react-table";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import * as React from "react";
 
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber, getOrderStatusLabel } from "@/lib/orders";
+import { timeZoneCookie } from "@/lib/time-zone";
 
 import { OrderDate } from "./order-date";
 import { OrderStatusPill } from "./order-status-pill";
@@ -28,6 +30,7 @@ const columnHelper = createColumnHelper<DataTableFeatures, OrderRow>();
 interface OrdersTableProps {
   slug: string;
   result: OrdersResult;
+  timeZone: string;
 }
 
 export function OrdersTable(props: OrdersTableProps) {
@@ -38,8 +41,18 @@ export function OrdersTable(props: OrdersTableProps) {
   );
 }
 
-function OrdersTableContent({ slug, result }: OrdersTableProps) {
+function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
   const [now] = React.useState(() => new Date());
+  const router = useRouter();
+
+  React.useEffect(() => {
+    const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (browserTimeZone === timeZone) return;
+    document.cookie = `${timeZoneCookie}=${encodeURIComponent(browserTimeZone)}; path=/dashboard; max-age=31536000; samesite=lax`;
+    if (new URLSearchParams(window.location.search).has("date")) {
+      router.refresh();
+    }
+  }, [router, timeZone]);
   const { counts } = result;
 
   const columns = React.useMemo(

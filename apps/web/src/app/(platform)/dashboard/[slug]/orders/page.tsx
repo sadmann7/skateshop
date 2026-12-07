@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import { listStoreOrders } from "@skateshop/db/orders";
 import { Button } from "@skateshop/ui/components/button";
 import { ReceiptIcon } from "lucide-react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
 import { PageHeader } from "../page-header";
 import { CopyStoreLinkButton } from "./copy-store-link-button";
@@ -24,10 +25,14 @@ export default async function OrdersPage({
 }: PageProps<"/dashboard/[slug]/orders">) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
-  const query = ordersTableConfig.parse(await searchParams);
+  const [query, cookieStore] = await Promise.all([
+    searchParams.then((value) => ordersTableConfig.parse(value)),
+    cookies(),
+  ]);
+  const timeZone = parseTimeZone(cookieStore.get(timeZoneCookie)?.value);
 
   const [result, requestHeaders] = await Promise.all([
-    listStoreOrders(getDb(), store.id, getOrdersListOptions(query)),
+    listStoreOrders(getDb(), store.id, getOrdersListOptions(query, timeZone)),
     headers(),
   ]);
 
@@ -108,7 +113,7 @@ export default async function OrdersPage({
           </span>
         }
       />
-      <OrdersTable slug={store.slug} result={result} />
+      <OrdersTable slug={store.slug} result={result} timeZone={timeZone} />
     </main>
   );
 }

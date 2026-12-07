@@ -6,6 +6,8 @@ import {
 } from "@skateshop/ui/lib/data-table-config";
 import { parseFilterDate } from "@skateshop/ui/lib/data-table-utils";
 
+import { getDayStart, getNextDayStart } from "../../../../../lib/time-zone.ts";
+
 export const orderStatuses = [
   "paid",
   "pending",
@@ -26,10 +28,9 @@ export const ordersTableConfig = createDataTableConfig({
   defaultPageSize: 20,
 });
 
-const dayMs = 24 * 60 * 60 * 1000;
-
 export function getOrdersListOptions(
   query: InferDataTableQuery<typeof ordersTableConfig>,
+  timeZone = "UTC",
 ): ListStoreOrdersOptions {
   const options: ListStoreOrdersOptions = {
     page: query.page,
@@ -51,7 +52,7 @@ export function getOrdersListOptions(
       );
     }
     if (filter.id === "date") {
-      const range = getDateRange(filter.operator, filter.value);
+      const range = getDateRange(filter.operator, filter.value, timeZone);
       if (range) Object.assign(options, range);
     }
   }
@@ -59,20 +60,27 @@ export function getOrdersListOptions(
   return options;
 }
 
-function getDateRange(operator: string, value: string | string[]) {
+function getDateRange(
+  operator: string,
+  value: string | string[],
+  timeZone: string,
+) {
   const [first, last] = Array.isArray(value) ? value : [value, value];
   const start = getUtcDay(first);
   const end = getUtcDay(last);
   if (operator === "eq" && start !== undefined) {
-    return { from: new Date(start), to: new Date(start + dayMs) };
+    return {
+      from: new Date(getDayStart(start, timeZone)),
+      to: new Date(getNextDayStart(start, timeZone)),
+    };
   }
   if (operator === "isBetween" && (start !== undefined || end !== undefined)) {
     const from = start ?? end;
     const to = end ?? start;
     if (from === undefined || to === undefined) return undefined;
     return {
-      from: new Date(Math.min(from, to)),
-      to: new Date(Math.max(from, to) + dayMs),
+      from: new Date(getDayStart(Math.min(from, to), timeZone)),
+      to: new Date(getNextDayStart(Math.max(from, to), timeZone)),
     };
   }
   return undefined;

@@ -58,6 +58,24 @@ describe("orders table search params", () => {
     );
   });
 
+  test("reads dates as whole days in the seller's time zone", () => {
+    const query = ordersTableConfig.parse("?date=2026-12-03,2026-12-04");
+    const options = getOrdersListOptions(query, "America/New_York");
+    assert.deepEqual(
+      [options.from, options.to],
+      [new Date("2026-12-03T05:00:00Z"), new Date("2026-12-05T05:00:00Z")],
+    );
+  });
+
+  test("keeps a day whole across a daylight saving change", () => {
+    const query = ordersTableConfig.parse("?date=2026-03-08");
+    const options = getOrdersListOptions(query, "America/New_York");
+    assert.deepEqual(
+      [options.from, options.to],
+      [new Date("2026-03-08T05:00:00Z"), new Date("2026-03-09T04:00:00Z")],
+    );
+  });
+
   test("ignores sorting by the order number", () => {
     const query = ordersTableConfig.parse("?sort=number.asc");
     assert.deepEqual(getOrdersListOptions(query).sorting, [
