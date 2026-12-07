@@ -36,7 +36,7 @@ test("d toggles the platform theme outside text fields", async ({ page }) => {
   await expect(html(page)).toHaveClass(/\bdark\b/);
 });
 
-test("d does nothing in text fields or with modifier keys", async ({
+test("d does nothing in form fields or with modifier keys", async ({
   page,
 }) => {
   await openLanding(page);
@@ -45,6 +45,7 @@ test("d does nothing in text fields or with modifier keys", async ({
     const fields = document.createElement("div");
     fields.innerHTML = `
       <input aria-label="Input" />
+      <input aria-label="Checkbox" type="checkbox" />
       <textarea aria-label="Textarea"></textarea>
       <select aria-label="Select"><option>a</option><option>d</option></select>
       <div aria-label="Editor" role="textbox" contenteditable="true"></div>
@@ -54,7 +55,9 @@ test("d does nothing in text fields or with modifier keys", async ({
 
   await page.getByLabel("Input").pressSequentially("dd");
   await expect(page.getByLabel("Input")).toHaveValue("dd");
+  await page.getByLabel("Checkbox").press("d");
   await page.getByLabel("Textarea").pressSequentially("dd");
+  await expect(page.getByLabel("Textarea")).toHaveValue("dd");
   await page.getByLabel("Select").press("d");
   await page.getByLabel("Editor").pressSequentially("dd");
   await expect(page.getByLabel("Editor")).toHaveText("dd");
@@ -65,4 +68,7 @@ test("d does nothing in text fields or with modifier keys", async ({
   }
 
   await expect(html(page)).toHaveClass(/\blight\b/);
+  expect(
+    await page.evaluate(() => localStorage.getItem("platform-theme")),
+  ).toBeNull();
 });

@@ -9,7 +9,11 @@ export function ThemeShortcut() {
   useShortcut(
     "d shift+d",
     () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
-    { allowInInput: false, description: "Toggle theme" },
+    {
+      allowInInput: false,
+      when: () => !(document.activeElement instanceof HTMLInputElement),
+      description: "Toggle theme",
+    },
   );
 
   return null;
