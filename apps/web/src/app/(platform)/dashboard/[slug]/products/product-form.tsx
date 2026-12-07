@@ -151,7 +151,10 @@ function getValuesKey(values: ProductFormValues) {
       Object.entries(variant.names).filter(([, name]) => name),
     ]),
     Object.entries(values.translations)
-      .filter(([, translation]) => translation?.name)
+      .filter(
+        ([, translation]) =>
+          translation?.name || translation?.slug || translation?.description,
+      )
       .map(([locale, translation]) => [
         locale,
         translation?.name,
@@ -237,6 +240,7 @@ export function ProductForm({
     isEdited: productId !== null,
   });
   const [isHandleTouched, setIsHandleTouched] = useState(false);
+  const [touchedHandles, setTouchedHandles] = useState<string[]>([]);
   const [description, setDescription] = useState(initialValues.description);
   const [status, setStatus] = useState(initialValues.status);
   const [state, formAction, isPending] = useActionState(
@@ -410,6 +414,7 @@ export function ProductForm({
     setName(savedValues.name);
     setHandle({ value: savedValues.slug, isEdited: !isNew });
     setIsHandleTouched(false);
+    setTouchedHandles([]);
     setDescription(savedValues.description);
     setStatus(savedValues.status);
     setVariants(savedValues.variants);
@@ -527,7 +532,10 @@ export function ProductForm({
       translationField(item.locale, part);
     const nameError = errors[field("name")];
     const descriptionError = errors[field("description")];
-    const slugError = errors[field("slug")];
+    const slugError =
+      (touchedHandles.includes(item.locale) && translation?.handle.value
+        ? getProductSlugError(translation.handle.value)
+        : null) ?? errors[field("slug")];
     const translatedSlug = translation?.handle.value ?? "";
     const showsDefaultText = item.direction === defaultLanguage?.direction;
 
@@ -631,6 +639,9 @@ export function ProductForm({
                 handle: editProductHandle(value),
               }));
             }}
+            onBlur={() =>
+              setTouchedHandles((current) => [...current, item.locale])
+            }
           />
           <p
             id={fieldId(`${field("slug")}-preview`)}

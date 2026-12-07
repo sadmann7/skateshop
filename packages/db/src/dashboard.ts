@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -9,6 +9,8 @@ import {
   productTranslations,
   stores,
   users,
+  variants,
+  variantTranslations,
 } from "./schema/index.ts";
 import { ensureUser } from "./users.ts";
 
@@ -309,6 +311,7 @@ export async function updateStoreSettings(
         country: stores.country,
         currency: stores.currency,
         stripeAccountId: stores.stripeAccountId,
+        defaultLocale: stores.defaultLocale,
       })
       .from(stores)
       .where(
@@ -320,6 +323,27 @@ export async function updateStoreSettings(
       )
       .for("update");
     if (!existing) return { error: "not-found" };
+
+    // variants.name holds the default locale, so its other names swap with it.
+    if (input.defaultLocale !== existing.defaultLocale) {
+      await tx.execute(sql`
+        insert into ${variantTranslations} (variant_id, store_id, locale, name)
+        select id, store_id, ${existing.defaultLocale}, name from ${variants}
+        where store_id = ${storeId}
+        on conflict (variant_id, locale) do nothing`);
+      await tx.execute(sql`
+        update ${variants} set name = t.name from ${variantTranslations} t
+        where t.variant_id = ${variants.id} and t.store_id = ${variants.storeId}
+          and t.locale = ${input.defaultLocale} and ${variants.storeId} = ${storeId}`);
+      await tx
+        .delete(variantTranslations)
+        .where(
+          and(
+            eq(variantTranslations.storeId, storeId),
+            eq(variantTranslations.locale, input.defaultLocale),
+          ),
+        );
+    }
 
     const isRegionChangeRequested =
       (input.country !== undefined && input.country !== existing.country) ||

@@ -92,7 +92,7 @@ function parseTranslation(
 
   if (name.length > 120) {
     errors[field("name")] = "Keep the name to 120 characters.";
-  } else if (!name && (description || typedSlug)) {
+  } else if (!name && description) {
     errors[field("name")] = "Add a name, or clear this language's fields.";
   }
   if (description.length > 5000) {
@@ -100,7 +100,7 @@ function parseTranslation(
   }
 
   const slug = typedSlug || toSlug(name) || defaultSlug;
-  if (typedSlug) {
+  if (name && typedSlug) {
     const slugError = getProductSlugError(typedSlug);
     if (slugError) errors[field("slug")] = slugError;
   }

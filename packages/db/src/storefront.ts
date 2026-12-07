@@ -78,15 +78,10 @@ function pickTranslation<T extends { locale: string }>(
 export function pickVariantName(
   variant: { name: string; translations: { locale: string; name: string }[] },
   locale: string,
-  defaultLocale: string,
 ) {
   return (
     variant.translations.find((translation) => translation.locale === locale)
-      ?.name ??
-    variant.translations.find(
-      (translation) => translation.locale === defaultLocale,
-    )?.name ??
-    variant.name
+      ?.name ?? variant.name
   );
 }
 
@@ -182,10 +177,7 @@ export async function getStoreProduct(
         with: {
           translations: {
             columns: { locale: true, name: true },
-            where: inArray(variantTranslations.locale, [
-              locale,
-              store.defaultLocale,
-            ]),
+            where: eq(variantTranslations.locale, locale),
           },
         },
       },
@@ -229,11 +221,7 @@ export async function getStoreProduct(
     slugs,
     variants: product.variants.map(({ translations, ...variant }) => ({
       ...variant,
-      name: pickVariantName(
-        { name: variant.name, translations },
-        locale,
-        store.defaultLocale,
-      ),
+      name: pickVariantName({ name: variant.name, translations }, locale),
     })),
     images: product.images,
   };

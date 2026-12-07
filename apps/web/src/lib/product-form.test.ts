@@ -212,6 +212,18 @@ describe("parseProductForm translations", () => {
     assert.deepEqual(result.product?.translations, []);
   });
 
+  test("removes a locale that keeps only its URL handle", () => {
+    const result = parseProductForm(
+      formData([
+        ...base,
+        [translationField("ar", "name"), ""],
+        [translationField("ar", "slug"), "street-truck"],
+      ]),
+      options,
+    );
+    assert.equal(result.product?.translations?.[0]?.name, "");
+  });
+
   test("asks for a name when other fields of the locale are filled", () => {
     const result = parseProductForm(
       formData([

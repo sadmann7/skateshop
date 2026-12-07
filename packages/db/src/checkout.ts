@@ -85,7 +85,7 @@ export async function listCheckoutVariants(
       and(
         inArray(variantTranslations.variantId, variantIds),
         eq(variantTranslations.storeId, store.id),
-        inArray(variantTranslations.locale, [locale, store.defaultLocale]),
+        eq(variantTranslations.locale, locale),
       ),
     );
 
@@ -129,7 +129,6 @@ export async function listCheckoutVariants(
             ),
           },
           locale,
-          store.defaultLocale,
         ),
         price: row.price,
         inventory: row.inventory,
