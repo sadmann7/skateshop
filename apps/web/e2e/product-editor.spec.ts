@@ -138,8 +138,13 @@ test("saving twice in a row changes stock only once", async ({ page }) => {
   const target = String(Number(await stock.inputValue()) + 5);
 
   await stock.fill(target);
-  await stock.press("ControlOrMeta+s");
-  await stock.press("ControlOrMeta+s");
+  await page
+    .locator("form")
+    .filter({ has: stock })
+    .evaluate((form: HTMLFormElement) => {
+      form.requestSubmit();
+      form.requestSubmit();
+    });
   await expect(page.getByRole("status").first()).toHaveText("Saved");
 
   await page.reload();

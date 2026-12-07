@@ -161,7 +161,6 @@ export function ProductForm({
         isSavingRef.current = false;
       });
       if (result.createdId) {
-        isSavingRef.current = true;
         if (newImages.length > 0) {
           void uploadProductImages(
             storeSlug,
