@@ -13,6 +13,6 @@ export const PaymentsOnboardingLoader: ComponentType<PaymentsOnboardingProps> =
     () => import("./payments-onboarding").then((mod) => mod.PaymentsOnboarding),
     {
       ssr: false,
-      loading: () => <Skeleton className="min-h-80 rounded-lg lg:min-h-52" />,
+      loading: () => <Skeleton className="min-h-68 rounded-lg lg:min-h-52" />,
     },
   );

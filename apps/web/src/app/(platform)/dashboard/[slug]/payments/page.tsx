@@ -120,7 +120,7 @@ async function Payments({ params }: { params: PaymentsParams }) {
                   href={getStripeDashboardUrl(store.stripeAccountId)}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-0.5 whitespace-nowrap text-foreground underline underline-offset-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="inline-flex items-center gap-0.5 whitespace-nowrap text-foreground underline underline-offset-2 hover:decoration-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   Open Stripe
                   <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
@@ -154,17 +154,12 @@ async function Payments({ params }: { params: PaymentsParams }) {
           aria-labelledby="payments-setup-heading"
           className="flex flex-col gap-5 rounded-xl border border-border p-5 sm:p-7"
         >
-          <div className="flex flex-col gap-1.5">
-            <h2
-              id="payments-setup-heading"
-              className="text-lg leading-5.5 font-semibold text-foreground"
-            >
-              {status === "not-started" ? "Set up payments" : "Finish setup"}
-            </h2>
-            <p className="text-sm leading-4.5 text-muted-foreground">
-              Stripe asks these to verify you and pay you out.
-            </p>
-          </div>
+          <h2
+            id="payments-setup-heading"
+            className="text-lg leading-5.5 font-semibold text-foreground"
+          >
+            {status === "not-started" ? "Set up payments" : "Finish setup"}
+          </h2>
           {publishableKey ? (
             <PaymentsOnboardingLoader
               slug={store.slug}
@@ -321,9 +316,11 @@ function PayoutsCard({
         <p className="text-sm leading-4.5 text-muted-foreground">
           {onTheWay
             ? `Expected in your bank on ${dayFormatter.format(onTheWay.arrivalDate)}`
-            : payments.schedule
-              ? `Stripe pays out ${payments.schedule} once funds are available.`
-              : "Payouts are manual. Start one from your Stripe Dashboard."}
+            : payments.status === "payouts-paused"
+              ? "Payouts start again once Stripe can pay you out."
+              : payments.schedule
+                ? `Stripe pays out ${payments.schedule} once funds are available.`
+                : "Payouts are manual. Start one from your Stripe Dashboard."}
         </p>
       </div>
       <dl className="grid grid-cols-2 gap-4">
@@ -349,7 +346,13 @@ function PayoutsCard({
             >
               <span>
                 {dayFormatter.format(payout.arrivalDate)} ·{" "}
-                {getPayoutStatusLabel(payout.status)}
+                <span
+                  className={cn(
+                    payout.status === "failed" && "text-destructive",
+                  )}
+                >
+                  {getPayoutStatusLabel(payout.status)}
+                </span>
               </span>
               <span className="font-mono text-[0.8125rem] leading-4 tabular-nums">
                 {formatPrice(payout.amount, currency, "en")}
