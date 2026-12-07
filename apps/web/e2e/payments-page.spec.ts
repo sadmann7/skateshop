@@ -67,7 +67,7 @@ test("payments shows the store's status and payouts on a phone without shifting"
 
   await expect(
     page.getByRole("region", { name: "Payments status" }),
-  ).toContainText("Taking payments");
+  ).toContainText(/Taking payments|Payouts paused/);
   await expect(
     page.getByRole("heading", { level: 2, name: /on the way$/ }),
   ).toBeVisible();

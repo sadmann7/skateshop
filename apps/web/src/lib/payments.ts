@@ -6,7 +6,7 @@ type PaymentsAccount = Pick<
 > & {
   requirements?: Pick<
     Stripe.Account.Requirements,
-    "currently_due" | "past_due" | "current_deadline"
+    "currently_due" | "past_due" | "current_deadline" | "disabled_reason"
   > | null;
 };
 
@@ -15,7 +15,14 @@ export type PaymentsStatus =
   | "needs-details"
   | "payouts-paused"
   | "in-review"
+  | "disabled"
   | "not-started";
+
+export interface PayoutAccount {
+  kind: "card" | "bank account";
+  last4: string;
+  hasFailed: boolean;
+}
 
 export interface PaymentsState {
   status: PaymentsStatus;
@@ -23,7 +30,15 @@ export interface PaymentsState {
   deadline: number | null;
 }
 
-export function getPaymentsState(account: PaymentsAccount): PaymentsState {
+const reviewReasons = new Set([
+  "requirements.pending_verification",
+  "under_review",
+]);
+
+export function getPaymentsState(
+  account: PaymentsAccount,
+  payoutAccount: PayoutAccount | null = null,
+): PaymentsState {
   const requirements = account.requirements;
   const isDue =
     (requirements?.currently_due?.length ?? 0) > 0 ||
@@ -31,6 +46,7 @@ export function getPaymentsState(account: PaymentsAccount): PaymentsState {
   const deadline = requirements?.current_deadline
     ? requirements.current_deadline * 1000
     : null;
+  const disabledReason = requirements?.disabled_reason ?? null;
   const canTakePayments = account.charges_enabled;
 
   let status: PaymentsStatus;
@@ -39,14 +55,43 @@ export function getPaymentsState(account: PaymentsAccount): PaymentsState {
   } else if (isDue) {
     status = "needs-details";
   } else if (!account.charges_enabled) {
-    status = "in-review";
-  } else if (!account.payouts_enabled) {
+    status =
+      disabledReason && !reviewReasons.has(disabledReason)
+        ? "disabled"
+        : "in-review";
+  } else if (!account.payouts_enabled || payoutAccount?.hasFailed) {
     status = "payouts-paused";
   } else {
     status = "taking-payments";
   }
 
   return { status, canTakePayments, deadline };
+}
+
+interface ExternalAccount {
+  object: string;
+  currency?: string | null;
+  default_for_currency?: boolean | null;
+  last4: string;
+  status?: string | null;
+}
+
+export function getPayoutAccount(
+  externalAccounts: ExternalAccount[],
+  currency: string,
+): PayoutAccount | null {
+  const payoutAccount = externalAccounts.find(
+    (external) =>
+      external.currency === currency && external.default_for_currency,
+  );
+  if (!payoutAccount) return null;
+  return {
+    kind: payoutAccount.object === "card" ? "card" : "bank account",
+    last4: payoutAccount.last4,
+    hasFailed:
+      payoutAccount.status === "errored" ||
+      payoutAccount.status === "verification_failed",
+  };
 }
 
 type BalanceFunds = Pick<Stripe.Balance.Available, "amount" | "currency">;

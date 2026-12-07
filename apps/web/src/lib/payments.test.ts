@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   describePayoutSchedule,
   getPaymentsState,
+  getPayoutAccount,
   getStripeDashboardUrl,
   summarizePayouts,
 } from "./payments.ts";
@@ -12,10 +13,55 @@ const active = {
   charges_enabled: true,
   payouts_enabled: true,
   details_submitted: true,
-  requirements: { currently_due: [], past_due: [], current_deadline: null },
+  requirements: {
+    currently_due: [],
+    past_due: [],
+    current_deadline: null,
+    disabled_reason: null,
+  },
 };
 
 describe("getPaymentsState", () => {
+  test("is paused, not in review, when Stripe rejects the account", () => {
+    assert.equal(
+      getPaymentsState({
+        ...active,
+        charges_enabled: false,
+        payouts_enabled: false,
+        requirements: {
+          ...active.requirements,
+          disabled_reason: "rejected.fraud",
+        },
+      }).status,
+      "disabled",
+    );
+  });
+
+  test("stays in review while Stripe verifies submitted details", () => {
+    assert.equal(
+      getPaymentsState({
+        ...active,
+        charges_enabled: false,
+        requirements: {
+          ...active.requirements,
+          disabled_reason: "requirements.pending_verification",
+        },
+      }).status,
+      "in-review",
+    );
+  });
+
+  test("pauses payouts when the payout bank account failed", () => {
+    assert.equal(
+      getPaymentsState(active, {
+        kind: "bank account",
+        last4: "2227",
+        hasFailed: true,
+      }).status,
+      "payouts-paused",
+    );
+  });
+
   test("takes payments when charges and payouts are on and nothing is due", () => {
     assert.deepEqual(getPaymentsState(active), {
       status: "taking-payments",
@@ -41,6 +87,7 @@ describe("getPaymentsState", () => {
       getPaymentsState({
         ...active,
         requirements: {
+          ...active.requirements,
           currently_due: ["individual.id_number"],
           past_due: [],
           current_deadline: 1_800_000_000,
@@ -60,7 +107,7 @@ describe("getPaymentsState", () => {
         ...active,
         charges_enabled: false,
         requirements: {
-          currently_due: [],
+          ...active.requirements,
           past_due: ["external_account"],
           current_deadline: null,
         },
@@ -177,4 +224,36 @@ test("links to the connected account's Stripe Dashboard in test mode", () => {
     getStripeDashboardUrl("acct_123", false),
     "https://dashboard.stripe.com/acct_123",
   );
+});
+
+describe("getPayoutAccount", () => {
+  const bank = {
+    object: "bank_account",
+    currency: "usd",
+    default_for_currency: true,
+    last4: "6789",
+    status: "new",
+  };
+
+  test("picks the default account for the store's currency", () => {
+    assert.deepEqual(
+      getPayoutAccount(
+        [
+          { ...bank, currency: "eur", last4: "1111" },
+          { ...bank, default_for_currency: false, last4: "2222" },
+          bank,
+        ],
+        "usd",
+      ),
+      { kind: "bank account", last4: "6789", hasFailed: false },
+    );
+  });
+
+  test("flags an account Stripe couldn't pay out to", () => {
+    assert.equal(
+      getPayoutAccount([{ ...bank, status: "errored" }], "usd")?.hasFailed,
+      true,
+    );
+    assert.equal(getPayoutAccount([], "usd"), null);
+  });
 });

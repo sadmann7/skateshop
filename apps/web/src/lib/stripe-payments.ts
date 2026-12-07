@@ -4,6 +4,7 @@ import { cacheTags } from "@/lib/cache-tags";
 import {
   describePayoutSchedule,
   getPaymentsState,
+  getPayoutAccount,
   summarizePayouts,
 } from "@/lib/payments";
 import { getStripe } from "@/lib/stripe";
@@ -23,21 +24,16 @@ export async function getStorePayments(
     stripe.balance.retrieve({}, options),
     stripe.payouts.list({ limit: 10 }, options),
   ]);
-  const payoutAccount = account.external_accounts?.data.find(
-    (external) =>
-      external.currency === currency && external.default_for_currency,
+  const payoutAccount = getPayoutAccount(
+    account.external_accounts?.data ?? [],
+    currency,
   );
 
   return {
-    ...getPaymentsState(account),
+    ...getPaymentsState(account, payoutAccount),
     ...summarizePayouts(balance, payouts.data, currency),
     schedule: describePayoutSchedule(account.settings?.payouts?.schedule),
-    payoutAccount: payoutAccount
-      ? {
-          kind: payoutAccount.object === "card" ? "card" : "bank account",
-          last4: payoutAccount.last4,
-        }
-      : null,
+    payoutAccount,
   };
 }
 

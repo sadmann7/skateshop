@@ -91,9 +91,11 @@ async function Payments({ params }: { params: PaymentsParams }) {
   const payments = store.stripeAccountId
     ? await loadPayments(store.stripeAccountId, store.currency)
     : null;
-  const status: PaymentsStatus =
-    payments?.status ??
-    (store.canAcceptPayments ? "taking-payments" : "not-started");
+  const status: PageStatus = payments
+    ? payments.status
+    : store.stripeAccountId
+      ? "unavailable"
+      : "not-started";
   const isSetupDue = status === "not-started" || status === "needs-details";
 
   return (
@@ -179,19 +181,23 @@ async function Payments({ params }: { params: PaymentsParams }) {
   );
 }
 
+type PageStatus = PaymentsStatus | "unavailable";
+
 const statusCopy: Record<
-  PaymentsStatus,
+  PageStatus,
   { title: string; tone: "success" | "warning" | "neutral" }
 > = {
   "taking-payments": { title: "Taking payments", tone: "success" },
   "needs-details": { title: "Stripe needs a few details", tone: "warning" },
   "payouts-paused": { title: "Payouts paused", tone: "warning" },
   "in-review": { title: "Stripe is checking your details", tone: "neutral" },
+  disabled: { title: "Stripe paused this account", tone: "warning" },
+  unavailable: { title: "Payment status unavailable", tone: "neutral" },
   "not-started": { title: "Not taking payments yet", tone: "warning" },
 };
 
 function getStatusDescription(
-  status: PaymentsStatus,
+  status: PageStatus,
   payments: StorePayments | null,
 ) {
   switch (status) {
@@ -210,10 +216,18 @@ function getStatusDescription(
       return payments.deadline
         ? `Card payments stay on until ${dayFormatter.format(payments.deadline)}. Finish setup to keep them on.`
         : "Finish setup so Stripe keeps payments and payouts on.";
-    case "payouts-paused":
-      return "Card payments are on, but Stripe is holding payouts. Open Stripe to see why.";
+    case "payouts-paused": {
+      const payoutAccount = payments?.payoutAccount;
+      return payoutAccount?.hasFailed
+        ? `Card payments are on, but Stripe couldn't pay out to the ${payoutAccount.kind} ending ${payoutAccount.last4}. Update it in Stripe.`
+        : "Card payments are on, but Stripe is holding payouts. Open Stripe to see why.";
+    }
     case "in-review":
       return "This usually takes a few minutes. The store takes orders as soon as Stripe is done.";
+    case "disabled":
+      return "Buyers can't pay right now. Open Stripe to see why and what to do next.";
+    case "unavailable":
+      return "Stripe didn't answer, so the store's status isn't known right now.";
     case "not-started":
       return "Buyers see your products, but the Buy button says the store isn't taking orders.";
   }
@@ -223,7 +237,7 @@ function StatusCard({
   status,
   payments,
 }: {
-  status: PaymentsStatus;
+  status: PageStatus;
   payments: StorePayments | null;
 }) {
   const { title, tone } = statusCopy[status];
