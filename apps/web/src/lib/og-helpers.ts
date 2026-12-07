@@ -12,6 +12,14 @@ export const ogColors = {
   coping: "#e14c2f",
 };
 
+export const platformOgColors = {
+  background: "#fafafa",
+  card: "#ffffff",
+  foreground: "#171717",
+  mutedForeground: "#666666",
+  coping: "#e14c2f",
+};
+
 export interface GoogleFont {
   family: string;
   axes: string;
@@ -33,6 +41,24 @@ export const ogFonts = {
     family: "IBM Plex Sans Arabic",
     axes: "wght@700",
     weight: 700,
+  },
+} satisfies Record<string, GoogleFont>;
+
+export const platformOgFonts = {
+  regular: {
+    family: "Geist",
+    axes: "wght@400",
+    weight: 400,
+  },
+  medium: {
+    family: "Geist",
+    axes: "wght@500",
+    weight: 500,
+  },
+  mono: {
+    family: "Geist Mono",
+    axes: "wght@400",
+    weight: 400,
   },
 } satisfies Record<string, GoogleFont>;
 

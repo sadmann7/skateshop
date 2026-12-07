@@ -19,25 +19,28 @@ export {
   ogColors,
   ogFonts,
   ogSize,
+  platformOgColors,
+  platformOgFonts,
   splitRtlTokens,
   storeImageHeaders,
   type GoogleFont,
   type StoreOgPalette,
 } from "./og-helpers.ts";
 
-export function OgLogoMark({ size }: { size: number }) {
+export function OgLogoMark({
+  size,
+  foreground = ogColors.foreground,
+  coping = ogColors.coping,
+}: {
+  size: number;
+  foreground?: string;
+  coping?: string;
+}) {
   return (
     <svg width={size} height={size} viewBox="0 0 22 22">
-      <rect
-        x="1"
-        y="7"
-        width="20"
-        height="8"
-        rx="4"
-        fill={ogColors.foreground}
-      />
-      <circle cx="6" cy="18.5" r="2" fill={ogColors.coping} />
-      <circle cx="16" cy="18.5" r="2" fill={ogColors.coping} />
+      <rect x="1" y="7" width="20" height="8" rx="4" fill={foreground} />
+      <circle cx="6" cy="18.5" r="2" fill={coping} />
+      <circle cx="16" cy="18.5" r="2" fill={coping} />
     </svg>
   );
 }

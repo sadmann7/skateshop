@@ -1,18 +1,9 @@
-import {
-  ChevronsUpDownIcon,
-  CreditCardIcon,
-  LayoutGridIcon,
-  PackageIcon,
-  ReceiptTextIcon,
-  SettingsIcon,
-} from "lucide-react";
-
 const navItems = [
-  { label: "Overview", icon: LayoutGridIcon, badge: null, isActive: true },
-  { label: "Products", icon: PackageIcon, badge: "4", isActive: false },
-  { label: "Orders", icon: ReceiptTextIcon, badge: "2", isActive: false },
-  { label: "Payments", icon: CreditCardIcon, badge: null, isActive: false },
-  { label: "Settings", icon: SettingsIcon, badge: null, isActive: false },
+  { label: "Overview", badge: null, isActive: true },
+  { label: "Products", badge: "4", isActive: false },
+  { label: "Orders", badge: "2", isActive: false },
+  { label: "Payments", badge: null, isActive: false },
+  { label: "Settings", badge: null, isActive: false },
 ];
 
 const stats = [
@@ -20,195 +11,190 @@ const stats = [
     label: "Sales",
     value: "$1,284.50",
     detail: "+18% from the 30 days before",
-    isPositive: true,
+    cellClassName: "border-e border-b lg:border-b-0",
   },
   {
     label: "Orders",
     value: "23",
     detail: "2 waiting on payment",
-    isPositive: false,
+    cellClassName: "border-b lg:border-e lg:border-b-0",
   },
   {
     label: "Average order",
     value: "$55.85",
-    detail: "1.4 items per order",
-    isPositive: false,
+    detail: null,
+    cellClassName: "border-e",
   },
   {
     label: "Stripe balance",
     value: "$412.30",
     detail: "Next payout Dec 8",
-    isPositive: false,
+    cellClassName: "",
   },
 ];
 
-const barHeights = [
-  24, 42, 16, 48, 34, 0, 26, 56, 44, 18, 64, 38, 48, 28, 72, 42, 54, 46, 84, 58,
-  74, 48, 92, 66,
+const recentOrders = [
+  {
+    id: "#1023",
+    item: "Classic Deck 8.25″",
+    shortItem: "Classic Deck",
+    status: "Pending",
+    dotClassName: "bg-warning",
+    amount: "$59.99",
+    isDesktopOnly: false,
+  },
+  {
+    id: "#1022",
+    item: "Street Wheels 52mm · 2 items",
+    shortItem: "Street Wheels",
+    status: "Paid",
+    dotClassName: "bg-success",
+    amount: "$84.00",
+    isDesktopOnly: false,
+  },
+  {
+    id: "#1021",
+    item: "Hardware Kit 7/8″",
+    shortItem: "Hardware Kit",
+    status: "Paid",
+    dotClassName: "bg-success",
+    amount: "$12.00",
+    isDesktopOnly: true,
+  },
 ];
 
-export function LandingDashboardPeek({ rootDomain }: { rootDomain: string }) {
+export function LandingDashboardPeek() {
   return (
-    <section aria-labelledby="dashboard-peek-heading" className="border-t">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-10 px-4 pt-16 sm:px-6 sm:pt-24">
-        <div className="flex flex-col items-center gap-3 text-center">
+    <section aria-labelledby="dashboard-peek-heading">
+      <div className="mx-auto flex max-w-360 flex-col gap-6 px-4 pb-14 sm:px-6 lg:gap-12 lg:pb-24">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <h2
             id="dashboard-peek-heading"
-            className="text-3xl leading-[1.1] font-extrabold tracking-[-0.035em] text-balance font-stretch-expanded sm:text-[40px] sm:leading-11"
+            className="text-4xl leading-9.5 font-[450] tracking-[-0.06em] text-foreground lg:max-w-205 lg:text-[56px] lg:leading-14"
           >
             Run every store from one place.
           </h2>
-          <p className="max-w-130 text-base leading-6.5 text-pretty text-muted-foreground">
-            Sales, orders, stock and payouts for each store, with a switcher
-            when you run more than one.
+          <p className="text-[15px] leading-5.5 text-muted-foreground lg:max-w-105 lg:text-base lg:leading-6">
+            <span className="text-foreground">
+              Sales, orders, stock and payouts for each store,
+            </span>{" "}
+            with a switcher when you run more than one.
           </p>
         </div>
 
         <div
           aria-hidden="true"
-          className="w-full overflow-hidden rounded-t-2xl border border-b-0 bg-card shadow-lg"
+          className="w-full overflow-hidden rounded-xl bg-card shadow-edge lg:flex lg:shadow-edge-popover lg:dark:shadow-edge"
         >
-          <div className="grid md:grid-cols-[240px_minmax(0,1fr)]">
-            <aside className="hidden flex-col gap-5 border-e bg-background/60 p-4 md:flex">
-              <div className="flex items-center justify-between gap-2 rounded-xl border bg-card px-2.5 py-2">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#FFC800] text-xs font-extrabold text-[#18191C]">
-                    K
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold">
-                      Kickflip Supply
-                    </p>
-                    <p className="truncate font-mono text-[11px] text-muted-foreground">
-                      kickflip.{rootDomain}
-                    </p>
-                  </div>
-                </div>
-                <ChevronsUpDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          <aside className="hidden w-55 shrink-0 flex-col gap-0.5 border-e p-3 lg:flex">
+            <div className="mb-2 flex items-center gap-2 px-2 py-1.5">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-[#FFC800] text-[11px] font-medium text-[#0A0A0A]">
+                K
+              </span>
+              <span className="truncate text-[13px] leading-5 font-medium text-foreground">
+                Kickflip Supply
+              </span>
+            </div>
+
+            <ul className="flex flex-col gap-0.5">
+              {navItems.map((item) => (
+                <li
+                  key={item.label}
+                  className={
+                    item.isActive
+                      ? "rounded-md bg-secondary px-2 py-1.25 text-[13px] leading-5 font-medium text-foreground"
+                      : "flex items-center justify-between px-2 py-1.25 text-[13px] leading-5 text-soft-foreground"
+                  }
+                >
+                  <span>{item.label}</span>
+                  {item.badge ? (
+                    <span className="text-muted-foreground">{item.badge}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:gap-6 lg:px-8 lg:py-7">
+            <div className="flex items-center gap-2 lg:hidden">
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-[#FFC800] text-[11px] font-medium text-[#0A0A0A]">
+                K
+              </span>
+              <span className="text-[13px] leading-5 font-medium text-foreground">
+                Kickflip Supply
+              </span>
+              <span className="text-[13px] leading-5 text-muted-foreground">
+                · Overview
+              </span>
+            </div>
+
+            <div className="hidden items-end justify-between gap-3 lg:flex">
+              <div className="flex flex-col gap-0.5">
+                <p className="text-xl leading-7 font-medium tracking-[-0.012em] text-foreground">
+                  Overview
+                </p>
+                <p className="text-[13px] leading-5 text-muted-foreground">
+                  Last 30 days · prices in USD
+                </p>
               </div>
+              <span className="inline-flex h-7 shrink-0 items-center rounded-md px-2.5 text-[13px] font-medium text-foreground ring-1 ring-border dark:ring-inset">
+                View store
+              </span>
+            </div>
 
-              <ul className="flex flex-col gap-1 text-xs">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li
-                      key={item.label}
-                      className={
-                        item.isActive
-                          ? "flex items-center justify-between rounded-lg bg-muted px-2.5 py-2 font-medium text-foreground"
-                          : "flex items-center justify-between rounded-lg px-2.5 py-2 text-muted-foreground"
-                      }
-                    >
-                      <span className="flex items-center gap-2">
-                        <Icon className="size-3.5" />
-                        {item.label}
-                      </span>
-                      {item.badge ? (
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                          {item.badge}
-                        </span>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </aside>
-
-            <div className="flex min-w-0 flex-col gap-6 p-5 pb-8 sm:p-7">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#FFC800] text-xs font-extrabold text-[#18191C] md:hidden">
-                    K
+            <div className="grid grid-cols-2 overflow-hidden rounded-lg ring-1 ring-border lg:grid-cols-4 dark:ring-inset">
+              {stats.map((stat) => (
+                <div
+                  key={stat.label}
+                  className={`flex flex-col gap-0.5 p-3 lg:gap-1 lg:p-4 ${stat.cellClassName}`}
+                >
+                  <span className="text-xs leading-4 text-muted-foreground lg:text-[13px]">
+                    {stat.label}
                   </span>
-                  <div>
-                    <p className="text-lg font-bold tracking-tight sm:text-xl">
-                      Overview
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Last 30 days · prices in USD
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-lg border bg-background px-3 py-1.5 text-xs font-medium">
-                  View store
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
-                {stats.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="flex flex-col gap-1 bg-background p-3.5 sm:p-4"
-                  >
-                    <span className="text-xs text-muted-foreground">
-                      {stat.label}
-                    </span>
-                    <span className="font-mono text-lg font-semibold tabular-nums sm:text-2xl">
-                      {stat.value}
-                    </span>
-                    <span
-                      className={
-                        stat.isPositive
-                          ? "text-[11px] font-medium text-success"
-                          : "text-[11px] text-muted-foreground"
-                      }
-                    >
+                  <span className="text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums lg:text-2xl lg:leading-8">
+                    {stat.value}
+                  </span>
+                  {stat.detail ? (
+                    <span className="hidden text-xs leading-4 text-muted-foreground lg:block">
                       {stat.detail}
                     </span>
-                  </div>
-                ))}
-              </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
 
-              <div className="flex flex-col gap-2">
-                <div className="flex h-24 items-end gap-1 sm:h-28 sm:gap-1.5">
-                  {barHeights.map((height, index) => (
-                    <div
-                      key={index}
-                      style={{ height: `${height}%` }}
-                      className="flex-1 rounded-t-sm bg-muted"
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between pb-1.5 text-[13px] leading-5 text-muted-foreground lg:py-1.5">
+                <span>Recent orders</span>
+                <span className="hidden lg:inline">View all</span>
+              </div>
+              {recentOrders.map((order) => (
+                <div
+                  key={order.id}
+                  className={
+                    order.isDesktopOnly
+                      ? "hidden h-9 items-center gap-4 border-t lg:flex"
+                      : "flex h-10 items-center gap-2.5 border-t lg:h-9 lg:gap-4"
+                  }
+                >
+                  <span className="w-11 shrink-0 font-mono text-xs leading-5 text-soft-foreground lg:w-14">
+                    {order.id}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-foreground">
+                    <span className="lg:hidden">{order.shortItem}</span>
+                    <span className="hidden lg:inline">{order.item}</span>
+                  </span>
+                  <span className="inline-flex h-5.5 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-medium text-soft-foreground ring-1 ring-border dark:ring-inset">
+                    <span
+                      className={`size-1.5 shrink-0 rounded-full ${order.dotClassName}`}
                     />
-                  ))}
+                    {order.status}
+                  </span>
+                  <span className="w-13 shrink-0 text-end text-[13px] leading-5 text-foreground tabular-nums lg:w-18">
+                    {order.amount}
+                  </span>
                 </div>
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  Nov 6
-                </span>
-              </div>
-
-              <div className="grid gap-6 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-                <div className="flex flex-col gap-2.5">
-                  <div className="flex items-baseline justify-between text-xs">
-                    <span className="font-semibold">Recent orders</span>
-                    <span className="text-muted-foreground">View all</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 border-t pt-2.5 text-xs">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="font-mono font-semibold">#1023</span>
-                      <span className="truncate text-muted-foreground">
-                        Classic Deck 8.25″
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <span className="inline-flex items-center gap-1 text-warning">
-                        <span className="size-1.5 rounded-full bg-warning" />
-                        Pending
-                      </span>
-                      <span className="font-mono font-medium tabular-nums">
-                        $59.99
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2.5">
-                  <span className="text-xs font-semibold">Needs attention</span>
-                  <div className="border-t pt-2.5 text-xs">
-                    <p className="font-medium">Classic Deck 8.5″ is sold out</p>
-                    <p className="text-muted-foreground">
-                      Restock it or hide the size.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>
