@@ -30,7 +30,7 @@ function AlertDialogContent({
   return (
     <AlertDialogPrimitive.AlertDialogContent
       className={cn(
-        "fixed inset-0 m-auto flex h-fit w-[calc(100%-2rem)] max-w-md flex-col gap-5 rounded-xl border border-border bg-card p-6 text-foreground shadow-lg transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none",
+        "fixed inset-0 m-auto flex h-fit w-[calc(100%-2rem)] max-w-md flex-col gap-5 rounded-xl bg-popover p-6 text-foreground shadow-edge-popover transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none",
         className,
       )}
       {...props}
@@ -45,7 +45,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.AlertDialogTitle
       className={cn(
-        "text-base leading-6 font-semibold text-foreground",
+        "text-base leading-6 font-medium text-foreground",
         className,
       )}
       {...props}

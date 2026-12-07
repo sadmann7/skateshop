@@ -55,6 +55,7 @@ export default async function StoreLayout({
     <html
       lang={storefront.locale}
       dir={getDirection(storefront.locale)}
+      data-surface="store"
       suppressHydrationWarning
       className={cn(
         "font-sans antialiased",

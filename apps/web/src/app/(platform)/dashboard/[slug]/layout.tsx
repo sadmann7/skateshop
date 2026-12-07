@@ -11,6 +11,7 @@ import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
+import { AccountMenu } from "./account-menu";
 import {
   type DashboardAccount,
   DashboardShell,
@@ -121,21 +122,10 @@ async function MobileStoreHeader({ params }: { params: SlugParams }) {
   );
 }
 
-async function AccountDetails() {
+async function SidebarAccountMenu() {
   const account = await getAccount();
 
-  return (
-    <>
-      <span className="truncate text-[0.8125rem] leading-4 font-medium text-foreground">
-        {account.name}
-      </span>
-      {account.email ? (
-        <span className="truncate text-xs leading-4 text-muted-foreground">
-          {account.email}
-        </span>
-      ) : null}
-    </>
-  );
+  return <AccountMenu account={account} />;
 }
 
 export default function StoreDashboardLayout({
@@ -166,13 +156,16 @@ export default function StoreDashboardLayout({
       account={
         <Suspense
           fallback={
-            <>
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-4 w-36" />
-            </>
+            <div className="flex h-11 items-center gap-2.5 px-2">
+              <Skeleton className="size-7 shrink-0 rounded-full" />
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-3.5 w-28" />
+                <Skeleton className="h-3.5 w-36" />
+              </div>
+            </div>
           }
         >
-          <AccountDetails />
+          <SidebarAccountMenu />
         </Suspense>
       }
       mobileHeader={

@@ -23,7 +23,7 @@ function MenuContent({
       align={align}
       collisionPadding={collisionPadding}
       className={cn(
-        "min-w-52 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-[10px] border border-border bg-popover p-1 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/0.08)] transition-[opacity,scale] duration-100 outline-none data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:transition-none dark:shadow-[0_8px_24px_rgb(0_0_0/0.35)]",
+        "min-w-52 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-xl bg-popover p-1 text-popover-foreground shadow-edge-popover transition-[opacity,scale] duration-100 outline-none data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0 motion-reduce:transition-none",
         className,
       )}
       {...props}
@@ -55,14 +55,43 @@ function MenuGroupLabel({
   );
 }
 
+const menuItemClassName =
+  "relative flex cursor-default items-center gap-2.5 rounded-md px-2 py-2 text-sm text-foreground outline-none select-none focus:bg-muted data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50";
+
 function MenuItem({
   className,
   ...props
 }: React.ComponentProps<typeof MenuPrimitive.MenuItem>) {
   return (
     <MenuPrimitive.MenuItem
+      className={cn(menuItemClassName, className)}
+      {...props}
+    />
+  );
+}
+
+const MenuRadioGroup = MenuPrimitive.MenuRadioGroup;
+
+function MenuRadioItem({
+  className,
+  ...props
+}: React.ComponentProps<typeof MenuPrimitive.MenuRadioItem>) {
+  return (
+    <MenuPrimitive.MenuRadioItem
+      className={cn(menuItemClassName, className)}
+      {...props}
+    />
+  );
+}
+
+function MenuItemIndicator({
+  className,
+  ...props
+}: React.ComponentProps<typeof MenuPrimitive.MenuItemIndicator>) {
+  return (
+    <MenuPrimitive.MenuItemIndicator
       className={cn(
-        "relative flex cursor-default items-center gap-2.5 rounded-md px-2 py-2 text-sm text-foreground outline-none select-none focus:bg-muted data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50",
+        "ms-auto flex size-4 items-center justify-center [&_svg]:size-4",
         className,
       )}
       {...props}
@@ -88,6 +117,9 @@ export {
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
 };
