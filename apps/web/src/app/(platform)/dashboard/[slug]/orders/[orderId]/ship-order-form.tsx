@@ -34,6 +34,9 @@ export function ShipOrderForm({
   return (
     <form
       action={formAction}
+      onSubmit={(event) => {
+        if (isPending) event.preventDefault();
+      }}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
       className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5"
@@ -77,7 +80,7 @@ export function ShipOrderForm({
             autoComplete="off"
             spellCheck={false}
             dir="ltr"
-            placeholder="1Z999AA10123456784"
+            placeholder="From the carrier's label"
             value={tracking}
             onChange={(event) => setTracking(event.target.value)}
             className="font-mono"
@@ -86,9 +89,14 @@ export function ShipOrderForm({
         <Button
           type="submit"
           variant={isShipped ? "outline" : "default"}
-          disabled={isPending}
+          aria-disabled={isPending || undefined}
+          className="aria-disabled:opacity-60"
         >
-          {isShipped ? "Save tracking" : "Mark as shipped"}
+          {isPending
+            ? "Saving…"
+            : isShipped
+              ? "Save tracking"
+              : "Mark as shipped"}
         </Button>
       </div>
       {state.error ? (
@@ -97,7 +105,11 @@ export function ShipOrderForm({
         </p>
       ) : null}
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
-        {state.shippedAt && !isPending ? "Saved." : ""}
+        {state.shippedAt &&
+        !isPending &&
+        tracking.trim() === (trackingNumber ?? "")
+          ? "Saved."
+          : ""}
       </p>
     </form>
   );

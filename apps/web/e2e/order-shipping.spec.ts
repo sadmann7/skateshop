@@ -84,12 +84,26 @@ test("an owner marks a paid order shipped with a tracking number", async ({
   ).toBeVisible();
   await expect(tracking).toBeFocused();
 
+  const longTracking = "9".repeat(100);
+  await tracking.fill(longTracking);
+  const save = page.getByRole("button", { name: "Save tracking" });
+  await save.click();
+  await expect(
+    page.getByText(`Shipped · tracking ${longTracking}`),
+  ).toBeVisible();
+  await expect(save).toBeFocused();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
   const [saved] = await query<{ status: string; tracking_number: string }>(
     "select status, tracking_number from skateshop.orders where id = $1",
     [orderId],
   );
   expect(saved).toEqual({
     status: "fulfilled",
-    tracking_number: "1Z999AA10123456799",
+    tracking_number: "9".repeat(100),
   });
 });

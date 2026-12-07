@@ -202,7 +202,7 @@ async function OrderDetail({
       </div>
 
       <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-10">
-        <div className="flex w-full flex-1 flex-col gap-8">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-8">
           {canShip ? (
             <ShipOrderForm
               slug={store.slug}
@@ -353,7 +353,7 @@ async function OrderDetail({
                           : "bg-muted-foreground",
                     )}
                   />
-                  <span className="flex-1 text-sm leading-4.5 text-foreground">
+                  <span className="min-w-0 flex-1 text-sm leading-4.5 wrap-anywhere text-foreground">
                     {event.label}
                   </span>
                   <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
@@ -419,11 +419,24 @@ async function OrderDetail({
               Payment
             </h2>
             <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-              {isPaid
-                ? "Paid through Stripe Checkout. Refunds happen in your Stripe Dashboard."
-                : order.status === "pending"
-                  ? "Waiting for the buyer to pay in Stripe Checkout."
-                  : "Not paid. The checkout expired."}
+              {isPaid ? (
+                <>
+                  Paid through Stripe Checkout. Refunds happen in your{" "}
+                  <a
+                    href={stripeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-foreground underline underline-offset-2"
+                  >
+                    Stripe Dashboard
+                  </a>
+                  .
+                </>
+              ) : order.status === "pending" ? (
+                "Waiting for the buyer to pay in Stripe Checkout."
+              ) : (
+                "Not paid. The checkout expired."
+              )}
             </p>
           </section>
         </aside>
