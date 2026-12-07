@@ -20,16 +20,16 @@ export default async function StoreNotFound() {
         storefront={storefront}
         alternates={mapLocalePaths(homePaths, storefront.href)}
       />
-      <main className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 py-16 sm:px-6 sm:py-24">
-        <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance font-stretch-expanded sm:text-6xl">
+      <main className="mx-auto flex w-full max-w-360 flex-col items-start gap-4 px-4 py-16 md:px-6 md:py-24 lg:px-12">
+        <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-balance text-(--s-foreground) md:text-[32px]/10 md:tracking-normal rtl:tracking-normal">
           {t("store.notFound")}
         </h1>
-        <p className="max-w-xl text-lg text-pretty text-muted-foreground">
+        <p className="max-w-xl text-base/6 text-pretty text-(--s-body) rtl:leading-7">
           {t("store.notFoundText")}
         </p>
         <Link
           href={storefront.href()}
-          className="text-sm font-medium underline underline-offset-4 transition-colors hover:text-muted-foreground"
+          className="text-sm/5 text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
         >
           {t("store.backToStore")}
         </Link>

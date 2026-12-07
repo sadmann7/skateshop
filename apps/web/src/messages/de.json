@@ -1,9 +1,16 @@
 {
   "store": {
     "language": "Sprache",
+    "menu": "Menü",
+    "allProducts": "Alle Produkte",
     "catalogTitle": "Alles im Shop",
     "productCountOne": "{count} Produkt",
     "productCountMany": "{count} Produkte",
+    "sortLabel": "Sortieren",
+    "sortFeatured": "Empfohlen",
+    "sortNewest": "Neueste",
+    "sortPriceAsc": "Preis: aufsteigend",
+    "sortPriceDesc": "Preis: absteigend",
     "from": "Ab {price}",
     "fromLabel": "Ab",
     "lowStock": "Noch {count}",

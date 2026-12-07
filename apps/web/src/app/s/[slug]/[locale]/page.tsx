@@ -12,7 +12,7 @@ import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getStoreBrandInitial, getStoreCoverText } from "@/lib/store-branding";
+import { getStoreCoverText, hasStoreAccent } from "@/lib/store-branding";
 import {
   getLiveProductStocks,
   getStoreProducts,
@@ -20,6 +20,8 @@ import {
   productPath,
   type Storefront,
 } from "@/lib/storefront";
+
+import { StoreCatalog, StoreCatalogFallback } from "./store-catalog";
 
 const lowStockThreshold = 5;
 
@@ -50,27 +52,123 @@ export default async function StorePage() {
   const products = await getStoreProducts(store, storefront.locale);
   const alternates = mapLocalePaths(getHomePaths(storefront), storefront.href);
   const { headline, tagline } = getStoreCoverText(store, storefront.locale);
-  const initial = getStoreBrandInitial(store);
   const hasPhotoCover = Boolean(store.coverImage);
+  const hasAccent = hasStoreAccent(store.accentColor);
+  const hasAccentCover = !hasPhotoCover && hasAccent;
   const productCountLabel =
     products.length === 1
       ? t("store.productCountOne", { count: 1 })
       : t("store.productCountMany", { count: products.length });
 
+  const sortLabels = {
+    label: t("store.sortLabel"),
+    featured: t("store.sortFeatured"),
+    newest: t("store.sortNewest"),
+    priceAsc: t("store.sortPriceAsc"),
+    priceDesc: t("store.sortPriceDesc"),
+  };
+
+  const catalogItems = products.map((product) => {
+    const formattedPrice = formatPrice(
+      product.price,
+      store.currency,
+      storefront.locale,
+    );
+
+    return {
+      id: product.id,
+      price: product.price,
+      createdAt: product.createdAt,
+      node: (
+        <li>
+          <Link
+            href={storefront.href(productPath(product.slug))}
+            prefetch
+            className="group flex h-full flex-col gap-2.5 rounded-(--s-radius-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-4 focus-visible:ring-offset-(--s-background) focus-visible:outline-none md:gap-3"
+          >
+            <div className="relative flex aspect-4/5 items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile) shadow-(--s-tile-shadow-phone) transition-[box-shadow,background-color] duration-150 group-hover:bg-(--s-tile-hover) group-hover:shadow-(--s-tile-shadow-hover) md:shadow-(--s-tile-shadow)">
+              {product.image ? (
+                <Image
+                  src={product.image.url}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+                  className="object-cover"
+                />
+              ) : (
+                <ImageIcon
+                  aria-hidden="true"
+                  className="size-8 text-(--s-soft)/35"
+                />
+              )}
+              <Suspense>
+                <ProductTileOverlay
+                  storeId={store.id}
+                  productId={product.id}
+                  hasAccent={hasAccent}
+                  labels={{
+                    lowStock: t("store.lowStock", {
+                      count: "{count}",
+                    }),
+                    soldOut: t("store.soldOut"),
+                  }}
+                />
+              </Suspense>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-(--s-tile-ring-overlay) transition-shadow duration-150 group-hover:shadow-(--s-tile-ring-overlay-hover)"
+              />
+            </div>
+
+            <div className="flex flex-col gap-0.5 text-sm/5 md:flex-row md:items-baseline md:justify-between md:gap-3 md:text-base/6">
+              <span className="min-w-0 truncate text-(--s-foreground) transition-colors duration-150 md:text-(--s-body) md:group-hover:text-(--s-foreground)">
+                {product.name}
+              </span>
+              <Suspense
+                fallback={
+                  <ProductPrice
+                    product={product}
+                    formattedPrice={formattedPrice}
+                    fromLabel={t("store.fromLabel")}
+                  />
+                }
+              >
+                <LiveProductPrice
+                  storeId={store.id}
+                  product={product}
+                  formattedPrice={formattedPrice}
+                  fromLabel={t("store.fromLabel")}
+                  soldOut={t("store.soldOut")}
+                />
+              </Suspense>
+            </div>
+          </Link>
+        </li>
+      ),
+    };
+  });
+
   return (
     <>
       <StoreHeader storefront={storefront} alternates={alternates} />
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col bg-(--s-background)">
         <section
           style={
-            hasPhotoCover
-              ? undefined
-              : {
+            hasAccentCover
+              ? {
                   backgroundColor: "var(--store-accent)",
                   color: "var(--store-accent-foreground)",
                 }
+              : undefined
           }
-          className="relative overflow-hidden bg-foreground text-background"
+          className={cn(
+            "relative overflow-hidden",
+            hasPhotoCover
+              ? "bg-(--s-tile) text-white"
+              : hasAccentCover
+                ? undefined
+                : "border-b border-(--s-line) bg-(--s-background)",
+          )}
         >
           {store.coverImage ? (
             <>
@@ -84,148 +182,74 @@ export default async function StorePage() {
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-linear-to-t from-black/80 via-black/45 to-black/20"
+                className="absolute inset-0 bg-linear-to-t from-black/75 via-black/40 to-black/20"
               />
             </>
           ) : null}
 
-          <div className="relative mx-auto flex min-h-70 max-w-7xl items-end px-4 py-6 sm:min-h-90 sm:px-10 sm:py-12">
-            <div
-              className={
-                hasPhotoCover
-                  ? "relative z-10 flex max-w-2xl min-w-0 flex-col gap-3 text-white"
-                  : "relative z-10 flex max-w-2xl min-w-0 flex-col gap-3"
-              }
-            >
-              <h1 className="text-5xl leading-[0.95] font-extrabold tracking-[-0.055em] text-balance wrap-anywhere sm:text-[80px] sm:leading-[0.95] rtl:text-[44px] rtl:leading-[1.22] rtl:font-bold rtl:tracking-normal sm:rtl:text-6xl sm:rtl:leading-[1.12]">
+          <div className="relative mx-auto flex min-h-50 max-w-360 items-center px-5 py-8 md:min-h-0 md:px-6 md:pt-18 md:pb-14 lg:px-12 lg:pt-24 lg:pb-18">
+            <div className="relative z-10 flex max-w-180 min-w-0 flex-col gap-2.5 md:gap-4 rtl:md:gap-3">
+              <h1
+                className={cn(
+                  "text-[34px]/9.5 font-semibold tracking-[-0.03em] text-balance wrap-anywhere md:text-5xl/13 md:tracking-normal rtl:tracking-normal rtl:md:text-[44px]/15",
+                  hasAccentCover && "font-bold md:font-semibold",
+                  !hasPhotoCover && !hasAccentCover && "text-(--s-foreground)",
+                )}
+              >
                 {headline}
               </h1>
               {tagline ? (
-                <p className="max-w-xl text-[15px] leading-relaxed text-pretty wrap-anywhere opacity-90 sm:text-[17px]">
+                <p
+                  className={cn(
+                    "text-[15px]/5.5 text-pretty wrap-anywhere md:text-base/6 rtl:md:leading-7",
+                    hasPhotoCover
+                      ? "text-white/90"
+                      : hasAccentCover
+                        ? "opacity-90"
+                        : "text-(--s-body)",
+                  )}
+                >
                   {tagline}
                 </p>
               ) : null}
             </div>
-
-            {!hasPhotoCover ? (
-              <div
-                aria-hidden="true"
-                style={{
-                  backgroundColor: "var(--store-accent-foreground)",
-                  color: "var(--store-accent)",
-                }}
-                className="pointer-events-none absolute inset-e-20 -bottom-28 hidden h-82.5 w-30 rotate-18 items-center justify-center rounded-[60px] md:flex rtl:-rotate-18"
-              >
-                {store.logo ? (
-                  <Image
-                    src={store.logo}
-                    alt=""
-                    width={48}
-                    height={48}
-                    className="size-12 -rotate-18 rounded-xl object-cover rtl:rotate-18"
-                  />
-                ) : (
-                  <span className="-rotate-18 text-[40px] font-extrabold rtl:rotate-18">
-                    {initial}
-                  </span>
-                )}
-              </div>
-            ) : null}
           </div>
         </section>
 
         <section
           aria-labelledby="catalog-heading"
-          className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 pt-7 pb-10 sm:gap-6 sm:px-10 sm:pt-14 sm:pb-18"
+          className="mx-auto flex w-full max-w-360 flex-1 flex-col px-4 pt-8 pb-12 md:px-6 md:pt-12 md:pb-24 lg:px-12"
         >
-          <div className="flex items-baseline justify-between gap-4">
-            <h2
-              id="catalog-heading"
-              className="text-xl font-bold tracking-[-0.03em] sm:text-[22px] rtl:tracking-normal"
-            >
-              {t("store.catalogTitle")}
-            </h2>
-            {products.length > 0 ? (
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {productCountLabel}
-              </span>
-            ) : null}
-          </div>
-
           {products.length > 0 ? (
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-5 lg:grid-cols-4">
-              {products.map((product) => {
-                const formattedPrice = formatPrice(
-                  product.price,
-                  store.currency,
-                  storefront.locale,
-                );
-                return (
-                  <li key={product.id}>
-                    <Link
-                      href={storefront.href(productPath(product.slug))}
-                      prefetch
-                      className="group flex h-full flex-col rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                    >
-                      <div className="relative flex aspect-[4/4.6] items-center justify-center overflow-hidden rounded-[10px] bg-muted sm:aspect-auto sm:h-75 sm:rounded-xl">
-                        {product.image ? (
-                          <Image
-                            src={product.image.url}
-                            alt=""
-                            fill
-                            sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 48vw"
-                            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <ImageIcon
-                            aria-hidden="true"
-                            className="size-8 text-muted-foreground/35"
-                          />
-                        )}
-                        <Suspense>
-                          <ProductStockBadge
-                            storeId={store.id}
-                            productId={product.id}
-                            labels={{
-                              lowStock: t("store.lowStock", {
-                                count: "{count}",
-                              }),
-                              soldOut: t("store.soldOut"),
-                            }}
-                          />
-                        </Suspense>
-                      </div>
-                      <div className="mt-2.5 flex flex-col gap-0.5 sm:mt-3">
-                        <span className="text-sm leading-snug font-medium wrap-anywhere sm:text-[15px]">
-                          {product.name}
-                        </span>
-                        <Suspense
-                          fallback={
-                            <ProductPrice
-                              product={product}
-                              formattedPrice={formattedPrice}
-                              fromLabel={t("store.fromLabel")}
-                            />
-                          }
-                        >
-                          <LiveProductPrice
-                            storeId={store.id}
-                            product={product}
-                            formattedPrice={formattedPrice}
-                            fromLabel={t("store.fromLabel")}
-                            soldOut={t("store.soldOut")}
-                          />
-                        </Suspense>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <Suspense
+              fallback={
+                <StoreCatalogFallback
+                  heading={t("store.catalogTitle")}
+                  countLabel={productCountLabel}
+                  items={catalogItems}
+                  sortLabels={sortLabels}
+                />
+              }
+            >
+              <StoreCatalog
+                heading={t("store.catalogTitle")}
+                countLabel={productCountLabel}
+                items={catalogItems}
+                sortLabels={sortLabels}
+              />
+            </Suspense>
           ) : (
-            <p className="rounded-xl border border-dashed p-8 text-muted-foreground">
-              {t("store.empty")}
-            </p>
+            <div className="flex flex-col gap-5 md:gap-8">
+              <h2
+                id="catalog-heading"
+                className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
+              >
+                {t("store.catalogTitle")}
+              </h2>
+              <p className="rounded-(--s-radius-tile) border border-dashed border-(--s-line) p-8 text-sm/5 text-(--s-soft)">
+                {t("store.empty")}
+              </p>
+            </div>
           )}
         </section>
       </main>
@@ -245,13 +269,9 @@ function ProductPrice({
   fromLabel,
 }: ProductPriceProps) {
   return (
-    <span className="flex flex-wrap items-baseline gap-1.5 text-[13px] sm:text-sm">
-      {product.hasMultiplePrices ? (
-        <span className="text-muted-foreground">{fromLabel}</span>
-      ) : null}
-      <bdi dir="ltr" className="font-mono font-medium tabular-nums">
-        {formattedPrice}
-      </bdi>
+    <span className="inline-flex shrink-0 flex-wrap items-baseline gap-1 text-(--s-soft) tabular-nums">
+      {product.hasMultiplePrices ? <span>{fromLabel}</span> : null}
+      <bdi dir="ltr">{formattedPrice}</bdi>
     </span>
   );
 }
@@ -271,51 +291,64 @@ async function LiveProductPrice({
   if ((stocks.get(props.product.id) ?? 0) > 0)
     return <ProductPrice {...props} />;
 
-  return (
-    <span className="text-[13px] text-muted-foreground sm:text-sm">
-      {soldOut}
-    </span>
-  );
+  return <span className="shrink-0 text-(--s-soft)">{soldOut}</span>;
 }
 
-interface ProductStockBadgeProps {
+interface ProductTileOverlayProps {
   storeId: string;
   productId: string;
+  hasAccent: boolean;
   labels: { lowStock: string; soldOut: string };
 }
 
-async function ProductStockBadge({
+async function ProductTileOverlay({
   storeId,
   productId,
+  hasAccent,
   labels,
-}: ProductStockBadgeProps) {
+}: ProductTileOverlayProps) {
   const stock = (await getLiveProductStocks(storeId)).get(productId) ?? 0;
   if (stock > lowStockThreshold) return null;
   if (stock > 0) {
     return (
-      <Badge
-        style={{
-          backgroundColor: "var(--store-accent)",
-          color: "var(--store-accent-foreground)",
-        }}
-        className="font-semibold"
+      <TileBadge
+        style={
+          hasAccent
+            ? {
+                backgroundColor: "var(--store-accent)",
+                color: "var(--store-accent-foreground)",
+                boxShadow: "var(--s-accent-edge)",
+              }
+            : undefined
+        }
+        className={
+          hasAccent
+            ? undefined
+            : "bg-(--s-background) text-(--s-foreground) shadow-(--s-badge-ring)"
+        }
       >
         {labels.lowStock.replace("{count}", String(stock))}
-      </Badge>
+      </TileBadge>
     );
   }
   return (
-    <Badge className="bg-background/90 font-medium text-muted-foreground">
-      {labels.soldOut}
-    </Badge>
+    <>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-(--s-tile)/50"
+      />
+      <TileBadge className="bg-(--s-sold-out-bg) text-(--s-sold-out-foreground)">
+        {labels.soldOut}
+      </TileBadge>
+    </>
   );
 }
 
-function Badge({ className, ...props }: ComponentProps<"span">) {
+function TileBadge({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "absolute inset-s-2.5 top-2.5 rounded-full px-2 py-0.5 text-[11px] sm:inset-s-3.5 sm:top-3.5 sm:px-2.5 sm:text-xs",
+        "absolute inset-s-2.5 top-2.5 z-10 inline-flex h-5.5 items-center rounded-(--s-radius-button) px-2 text-xs/5.5 font-medium md:inset-s-3 md:top-3 md:rounded-(--s-radius-badge)",
         className,
       )}
       {...props}
