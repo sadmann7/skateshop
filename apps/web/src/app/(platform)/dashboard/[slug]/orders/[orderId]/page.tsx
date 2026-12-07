@@ -12,16 +12,18 @@ import { Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import {
+  formatCityLine,
   formatOrderNumber,
   getStripeOrderDashboardUrl,
   isOrderId,
-  truncateStripeId,
 } from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
 
 import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
 import { OrderStatusPill } from "../order-status-pill";
+import { ShipOrderForm } from "./ship-order-form";
+
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -87,8 +89,7 @@ async function OrderDetail({
     order.status === "paid" ||
     order.status === "fulfilled" ||
     order.status === "refunded";
-  const paymentReference =
-    order.stripePaymentIntentId ?? order.stripeCheckoutSessionId;
+  const canShip = order.status === "paid" || order.status === "fulfilled";
 
   const history: {
     id: string;
@@ -202,6 +203,14 @@ async function OrderDetail({
 
       <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-10">
         <div className="flex w-full flex-1 flex-col gap-8">
+          {canShip ? (
+            <ShipOrderForm
+              slug={store.slug}
+              orderId={order.id}
+              isShipped={order.status === "fulfilled"}
+              trackingNumber={order.trackingNumber}
+            />
+          ) : null}
           <section aria-labelledby="order-items-heading">
             <h2
               id="order-items-heading"
@@ -386,13 +395,7 @@ async function OrderDetail({
                     </>
                   ) : null}
                   <br />
-                  {[
-                    order.shippingAddress.postalCode,
-                    order.shippingAddress.city,
-                    order.shippingAddress.state,
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
+                  {formatCityLine(order.shippingAddress)}
                   {shippingCountry ? (
                     <>
                       <br />
@@ -415,14 +418,17 @@ async function OrderDetail({
             <h2 className="text-sm leading-4.5 font-medium text-foreground">
               Payment
             </h2>
-            <p
-              title={paymentReference}
-              className="font-mono text-xs leading-4 text-muted-foreground"
-            >
-              {truncateStripeId(paymentReference)}
-            </p>
             <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-              Refunds happen in your Stripe Dashboard.
+              Paid through Stripe Checkout. Refunds happen in your{" "}
+              <a
+                href={stripeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-foreground underline underline-offset-2"
+              >
+                Stripe Dashboard
+              </a>
+              .
             </p>
           </section>
         </aside>
