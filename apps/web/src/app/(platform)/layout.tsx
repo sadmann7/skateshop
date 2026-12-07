@@ -6,6 +6,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeShortcut } from "@/components/theme-shortcut";
 import { clerkAppearance } from "@/lib/clerk-appearance";
 import { fontMono, fontPlatform } from "@/lib/fonts";
 import { getSiteUrl } from "@/lib/site";
@@ -39,7 +40,10 @@ export default function RootLayout({
           signInUrl="/sign-in"
           signUpUrl="/sign-in/create"
         >
-          <ThemeProvider storageKey="platform-theme">{children}</ThemeProvider>
+          <ThemeProvider storageKey="platform-theme">
+            <ThemeShortcut />
+            {children}
+          </ThemeProvider>
         </ClerkProvider>
         <SpeedInsights />
       </body>
