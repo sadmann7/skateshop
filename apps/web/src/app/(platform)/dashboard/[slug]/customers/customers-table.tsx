@@ -15,6 +15,7 @@ import * as React from "react";
 import { formatPrice } from "@/lib/format";
 
 import { denseTableClassName } from "../dense-table";
+import { ExportMenu } from "../export-menu";
 import { OrderDate } from "../orders/order-date";
 import { useTimeZoneCookie } from "../use-time-zone-cookie";
 import { customersTableConfig } from "./customers-table-config";
@@ -167,7 +168,12 @@ function CustomersTableContent({
       <DataTableToolbar
         table={table}
         globalFilterPlaceholder="Search name or email..."
-      />
+      >
+        <ExportMenu
+          href={`/dashboard/${slug}/customers/export`}
+          options={[{ label: "Customers" }]}
+        />
+      </DataTableToolbar>
     </DataTable>
   );
 }
