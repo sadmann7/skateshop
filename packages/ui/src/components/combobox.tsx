@@ -160,7 +160,7 @@ function ComboboxList({
   return (
     <ComboboxPrimitive.ComboboxList
       className={cn(
-        "no-scrollbar max-h-[min(calc(--spacing(72)-(--spacing(9))),calc(var(--available-height)-(--spacing(9))))] scroll-py-1 overflow-y-auto overscroll-contain p-1 [--available-height:inherit] data-empty:p-0",
+        "no-scrollbar max-h-[min(calc(--spacing(72)-(--spacing(9))),calc(var(--available-height)-(--spacing(9))))] scroll-py-1 overflow-y-auto overscroll-contain p-1 [--available-height:inherit] group-has-data-empty/combobox-content:p-0",
         className,
       )}
       {...props}
@@ -226,7 +226,7 @@ function ComboboxEmpty({
   return (
     <ComboboxPrimitive.ComboboxEmpty
       className={cn(
-        "hidden w-full justify-center py-2 text-center text-sm text-muted-foreground group-data-empty/combobox-content:flex",
+        "hidden w-full justify-center py-2 text-center text-sm text-muted-foreground data-empty:flex",
         className,
       )}
       {...props}
