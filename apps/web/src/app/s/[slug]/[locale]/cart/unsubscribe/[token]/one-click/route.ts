@@ -20,3 +20,16 @@ export async function POST(
   );
   return new Response(null, { status: isStopped ? 200 : 404 });
 }
+
+export async function GET(
+  _request: Request,
+  {
+    params,
+  }: RouteContext<"/s/[slug]/[locale]/cart/unsubscribe/[token]/one-click">,
+) {
+  const { token } = await params;
+  return new Response(null, {
+    status: 303,
+    headers: { Location: `../${encodeURIComponent(token)}` },
+  });
+}
