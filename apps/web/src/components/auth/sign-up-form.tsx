@@ -143,7 +143,7 @@ export function SignUpForm({ isResuming }: { isResuming: boolean }) {
 
   if (step === "verify-email") {
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step} className="flex flex-col gap-6">
         <AuthHeading
           title={t("verifyEmailTitle")}
           description={t("verifyEmailDescription", { email: emailAddress })}
@@ -179,7 +179,7 @@ export function SignUpForm({ isResuming }: { isResuming: boolean }) {
 
   if (step === "unsupported") {
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step} className="flex flex-col gap-6">
         <AuthHeading
           title={t("signUpTitle")}
           description={t("unsupportedStep")}
@@ -194,7 +194,7 @@ export function SignUpForm({ isResuming }: { isResuming: boolean }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div key={step} className="flex flex-col gap-6">
       <AuthHeading
         title={t("signUpTitle")}
         description={t("signUpDescription")}

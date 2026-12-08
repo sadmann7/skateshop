@@ -336,7 +336,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
 
   if (step.name === "start") {
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step.name} className="flex flex-col gap-6">
         <AuthHeading
           title={t("signInTitle")}
           description={t("signInDescription")}
@@ -369,7 +369,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
 
   if (step.name === "password") {
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step.name} className="flex flex-col gap-6">
         <AuthHeading title={t("passwordTitle")} />
         <div className="-mt-4 flex flex-wrap items-center gap-x-2 text-sm">
           {identifierLine}
@@ -407,7 +407,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
       email_link: t("methodEmailLink"),
     };
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step.name} className="flex flex-col gap-6">
         <AuthHeading
           title={t("methodsTitle")}
           isFocused
@@ -432,7 +432,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
   if (step.name === "email-code" || step.name === "reset-code") {
     const isReset = step.name === "reset-code";
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step.name} className="flex flex-col gap-6">
         <AuthHeading
           title={isReset ? t("resetTitle") : t("codeTitle")}
           description={
@@ -480,7 +480,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
 
   if (step.name === "email-link") {
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step.name} className="flex flex-col gap-6">
         <AuthHeading
           title={t("linkTitle")}
           isFocused
@@ -500,7 +500,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
 
   if (step.name === "new-password") {
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step.name} className="flex flex-col gap-6">
         <AuthHeading
           title={t("newPasswordTitle")}
           description={t("newPasswordDescription")}
@@ -535,7 +535,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
     const hasResend =
       step.strategy === "email_code" || step.strategy === "phone_code";
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step.name} className="flex flex-col gap-6">
         <AuthHeading
           title={isClientTrust ? t("clientTrustTitle") : t("mfaTitle")}
           description={descriptions[step.strategy]}
@@ -600,7 +600,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
       backup_code: t("mfaMethodBackup"),
     };
     return (
-      <div className="flex flex-col gap-6">
+      <div key={step.name} className="flex flex-col gap-6">
         <AuthHeading title={t("methodsTitle")} isFocused />
         <FormAlert error={error} />
         <MethodList
@@ -616,7 +616,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div key={step.name} className="flex flex-col gap-6">
       <AuthHeading
         title={t("signInTitle")}
         description={t("unsupportedStep")}
