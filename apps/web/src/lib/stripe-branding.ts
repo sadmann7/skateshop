@@ -123,6 +123,17 @@ async function getCheckoutLogoFile(stripeAccountId: string, logoUrl: string) {
   return existing?.id ?? uploadLogo(logoUrl, key, stripeAccountId);
 }
 
+export async function prepareCheckoutLogo(
+  stripeAccountId: string,
+  logoUrl: string,
+) {
+  try {
+    await getCheckoutLogoFile(stripeAccountId, logoUrl);
+  } catch (error) {
+    console.error("Could not upload a store logo to Stripe", error);
+  }
+}
+
 export async function loadCheckoutLogoFile(
   stripeAccountId: string,
   logoUrl: string | null,
