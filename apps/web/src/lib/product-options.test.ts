@@ -100,11 +100,9 @@ describe("syncOptionVariants", () => {
   test("skips options without values and clears values when none are left", () => {
     const rows = [variant("a", { size: "52" })];
     assert.deepEqual(
-      syncOptionVariants(
-        [size, { ...hardness, values: [] }],
-        rows,
-        create,
-      ).map((item) => item.key),
+      syncOptionVariants([size, { ...hardness, values: [] }], rows, create).map(
+        (item) => item.key,
+      ),
       ["a", "new:54"],
     );
     assert.deepEqual(syncOptionVariants([], rows, create), [

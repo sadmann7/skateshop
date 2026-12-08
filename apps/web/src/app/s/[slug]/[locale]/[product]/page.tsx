@@ -141,7 +141,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
     canAcceptPayments: store.canAcceptPayments,
     variants: formattedVariants,
     labels: {
-      options: t("store.variants"),
+      options:
+        product.optionNames.length > 0
+          ? product.optionNames.join(" / ")
+          : t("store.variants"),
       addToCart: t("cart.add"),
       adding: t("cart.adding"),
       soldOut: t("store.soldOut"),

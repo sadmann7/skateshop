@@ -86,11 +86,14 @@ export type SaveProductResult =
   | {
       productId: string;
       variants: { id: string; inventory: number }[];
+      /** The saved IDs of each option and its values, in the order they were sent. */
+      options: { id: string; valueIds: string[] }[];
       error?: undefined;
     }
   | {
       productId?: undefined;
       variants?: undefined;
+      options?: undefined;
       error:
         | "not-found"
         | "slug-taken"
@@ -592,14 +595,25 @@ export async function saveProduct(
 
       for (const translation of input.translations ?? []) {
         if (translation.locale === input.locale) continue;
-        await saveTranslation(tx, storeId, savedId, translation, savedVariants, {
-          options,
-          savedOptions,
-          variants: input.variants,
-        });
+        await saveTranslation(
+          tx,
+          storeId,
+          savedId,
+          translation,
+          savedVariants,
+          {
+            options,
+            savedOptions,
+            variants: input.variants,
+          },
+        );
       }
 
-      return { productId: savedId, variants: savedVariants };
+      return {
+        productId: savedId,
+        variants: savedVariants,
+        options: savedOptions,
+      };
     });
   } catch (error) {
     const known = getSaveProductError(error);

@@ -243,20 +243,21 @@ describe("parseProductForm translations", () => {
   });
 });
 
+const row = (values: string, price = "40") =>
+  [
+    ["variantId", ""],
+    ["variantValues", values],
+    ["variantSku", ""],
+    ["variantPrice", price],
+    ["variantInventory", "2"],
+  ] as [string, string][];
+
 describe("parseProductForm options", () => {
   const settings = {
     currency: "usd",
     locale: "en",
     translationLocales: ["en", "es"],
   };
-  const row = (values: string, price = "40") =>
-    [
-      ["variantId", ""],
-      ["variantValues", values],
-      ["variantSku", ""],
-      ["variantPrice", price],
-      ["variantInventory", "2"],
-    ] as [string, string][];
   const base: [string, string][] = [
     ["name", "Street Wheels"],
     ["slug", "street-wheels"],

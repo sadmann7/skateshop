@@ -120,7 +120,8 @@ function parseOptions(formData: FormData, errors: ProductFormErrors) {
     if (id && !isProductId(id)) errors.form = "Reload the page and try again.";
     const valueIds = getTexts(formData, `optionValueId.${index}`);
     const values = getTexts(formData, `optionValue.${index}`);
-    if (values.length === 0) errors[`${key}.values`] = "Add at least one value.";
+    if (values.length === 0)
+      errors[`${key}.values`] = "Add at least one value.";
 
     const seenValues = new Set<string>();
     return {

@@ -114,6 +114,30 @@ async function ProductEditor({
           names: Object.fromEntries(
             variant.translations.map((item) => [item.locale, item.name]),
           ),
+          optionValues: Object.fromEntries(
+            product.options.flatMap((option) => {
+              const value = option.values.find((item) =>
+                variant.optionValueIds.includes(item.id),
+              );
+              return value ? [[option.id, value.id]] : [];
+            }),
+          ),
+        })),
+        options: product.options.map((option) => ({
+          key: option.id,
+          id: option.id,
+          name: option.name,
+          names: Object.fromEntries(
+            option.translations.map((item) => [item.locale, item.name]),
+          ),
+          values: option.values.map((value) => ({
+            key: value.id,
+            id: value.id,
+            value: value.value,
+            names: Object.fromEntries(
+              value.translations.map((item) => [item.locale, item.value]),
+            ),
+          })),
         })),
         translations: Object.fromEntries(
           product.translations.map((item) => [
