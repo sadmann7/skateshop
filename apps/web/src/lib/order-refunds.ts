@@ -1,5 +1,8 @@
+import type Stripe from "stripe";
+
 import {
   createOrderRefund,
+  listUnsentOrderRefunds,
   markOrderRefundFailed,
   type OrderRefundRequest,
   setOrderRefundStripeId,
@@ -11,6 +14,7 @@ import {
   getStripeRefundAmount,
   isDeclinedStripeError,
   maxRefundReasonLength,
+  reconcileUnsentRefunds,
 } from "@/lib/refunds";
 import { getStripe } from "@/lib/stripe";
 
@@ -23,12 +27,67 @@ export type RefundOrderResult =
   | "too-many"
   | "declined";
 
+async function getCharge(
+  stripe: Stripe,
+  stripeAccountId: string,
+  paymentIntentId: string,
+) {
+  const intent = await stripe.paymentIntents.retrieve(
+    paymentIntentId,
+    { expand: ["latest_charge"] },
+    { stripeAccount: stripeAccountId },
+  );
+  const charge = intent.latest_charge;
+  return charge && typeof charge !== "string" ? charge : null;
+}
+
+async function settleUnsentRefunds(
+  stripe: Stripe,
+  storeId: string,
+  orderId: string,
+) {
+  const db = await getDb();
+  const unsent = await listUnsentOrderRefunds(db, storeId, orderId);
+  if (!unsent) return;
+
+  const charge = await getCharge(
+    stripe,
+    unsent.stripeAccountId,
+    unsent.stripePaymentIntentId,
+  );
+  const stripeRefunds = charge
+    ? await stripe.refunds
+        .list(
+          { charge: charge.id, limit: 100 },
+          { stripeAccount: unsent.stripeAccountId },
+        )
+        .autoPagingToArray({ limit: 1000 })
+    : [];
+  const { found, missing } = reconcileUnsentRefunds(
+    unsent.refunds,
+    stripeRefunds.map((refund) => ({
+      id: refund.id,
+      orderRefundId: refund.metadata?.orderRefundId ?? null,
+    })),
+  );
+  for (const refund of found) {
+    await setOrderRefundStripeId(db, storeId, refund.id, refund.stripeRefundId);
+  }
+  for (const id of missing) await markOrderRefundFailed(db, storeId, id);
+  if (charge && found.length > 0) {
+    await syncChargeRefund(unsent.stripeAccountId, charge.id);
+  }
+}
+
 /** Refunds a store's order on its Stripe account once per request ID, then records it through the same sync as a refund made in Stripe. */
 export async function refundOrder(
   storeId: string,
   orderId: string,
   request: OrderRefundRequest,
 ): Promise<RefundOrderResult> {
+  const stripe = getStripe();
+  await settleUnsentRefunds(stripe, storeId, orderId);
+
   const db = await getDb();
   const result = await createOrderRefund(db, storeId, orderId, request);
   if (result.status !== "created" && result.status !== "existing") {
@@ -38,15 +97,13 @@ export async function refundOrder(
   const { refund, order } = result;
   if (refund.status === "failed") return "declined";
 
-  const stripe = getStripe();
   const stripeAccount = { stripeAccount: order.stripeAccountId };
-  const intent = await stripe.paymentIntents.retrieve(
+  const charge = await getCharge(
+    stripe,
+    order.stripeAccountId,
     order.stripePaymentIntentId,
-    { expand: ["latest_charge"] },
-    stripeAccount,
   );
-  const charge = intent.latest_charge;
-  if (!charge || typeof charge === "string") {
+  if (!charge) {
     await markOrderRefundFailed(db, storeId, refund.id);
     return "not-refundable";
   }

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -11,8 +11,6 @@ import {
 } from "./schema/index.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
-
-const unsentRefundExpiry = sql`now() - interval '2 minutes'`;
 
 export interface OrderRefundRequest {
   id: string;
@@ -105,19 +103,6 @@ export async function createOrderRefund(
         and(eq(orderItems.orderId, order.id), eq(orderItems.storeId, storeId)),
       )
       .orderBy(asc(orderItems.id));
-    // A refund Stripe never got stops holding the order once its request is stale; a later sync still applies it if Stripe did make it.
-    await tx
-      .update(orderRefunds)
-      .set({ status: "failed" })
-      .where(
-        and(
-          eq(orderRefunds.orderId, order.id),
-          eq(orderRefunds.status, "pending"),
-          isNull(orderRefunds.appliedAt),
-          isNull(orderRefunds.stripeRefundId),
-          lt(orderRefunds.createdAt, unsentRefundExpiry),
-        ),
-      );
     const pending = await tx
       .select({ amount: orderRefunds.amount, items: orderRefunds.items })
       .from(orderRefunds)
@@ -230,6 +215,45 @@ export async function markOrderRefundFailed(
         isNull(orderRefunds.stripeRefundId),
       ),
     );
+}
+
+/** Lists an order's dashboard refunds that may not have reached Stripe, with the charge to look for them on. */
+export async function listUnsentOrderRefunds(
+  db: Database,
+  storeId: string,
+  orderId: string,
+) {
+  const rows = await db
+    .select({
+      id: orderRefunds.id,
+      createdAt: orderRefunds.createdAt,
+      stripeAccountId: orders.stripeAccountId,
+      stripePaymentIntentId: orders.stripePaymentIntentId,
+    })
+    .from(orderRefunds)
+    .innerJoin(
+      orders,
+      and(
+        eq(orders.id, orderRefunds.orderId),
+        eq(orders.storeId, orderRefunds.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(orderRefunds.orderId, orderId),
+        eq(orderRefunds.storeId, storeId),
+        eq(orderRefunds.status, "pending"),
+        isNull(orderRefunds.stripeRefundId),
+        isNull(orderRefunds.appliedAt),
+      ),
+    );
+  const [first] = rows;
+  if (!first?.stripePaymentIntentId) return null;
+  return {
+    stripeAccountId: first.stripeAccountId,
+    stripePaymentIntentId: first.stripePaymentIntentId,
+    refunds: rows.map((row) => ({ id: row.id, createdAt: row.createdAt })),
+  };
 }
 
 /** Records the Stripe refund a dashboard refund created, so a retry doesn't create it again. */
@@ -427,6 +451,8 @@ export async function applyStripeRefunds(
         .set({
           status: "succeeded",
           amount: getShareOfOrder(order, charge, stripeRefund.amount),
+          cancel: isCancelRow,
+          restock: row.restock && (isCancelRow || !row.cancel),
           appliedAt: sql`now()`,
         })
         .where(eq(orderRefunds.id, row.id));

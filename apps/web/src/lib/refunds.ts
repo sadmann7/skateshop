@@ -37,6 +37,35 @@ export function isDeclinedStripeError(error: unknown) {
   );
 }
 
+const unsentRefundExpiryMs = 5 * 60 * 1000;
+
+/** Sorts dashboard refunds that may not have reached Stripe into ones Stripe has, and ones old enough that their request has surely ended without it. */
+export function reconcileUnsentRefunds(
+  unsent: { id: string; createdAt: Date }[],
+  stripeRefunds: { id: string; orderRefundId: string | null }[],
+  now = new Date(),
+) {
+  const byRequest = new Map(
+    stripeRefunds.flatMap((refund) =>
+      refund.orderRefundId ? [[refund.orderRefundId, refund.id] as const] : [],
+    ),
+  );
+  const found: { id: string; stripeRefundId: string }[] = [];
+  const missing: string[] = [];
+  for (const refund of unsent) {
+    const stripeRefundId = byRequest.get(refund.id);
+    if (stripeRefundId) {
+      found.push({ id: refund.id, stripeRefundId });
+    } else if (
+      now.getTime() - refund.createdAt.getTime() >=
+      unsentRefundExpiryMs
+    ) {
+      missing.push(refund.id);
+    }
+  }
+  return { found, missing };
+}
+
 export function getRefundItems(formData: FormData): OrderRefundItem[] {
   const items: OrderRefundItem[] = [];
   for (const [name, value] of formData) {

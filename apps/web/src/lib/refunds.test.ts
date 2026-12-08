@@ -5,6 +5,7 @@ import {
   getRefundItems,
   getStripeRefundAmount,
   isDeclinedStripeError,
+  reconcileUnsentRefunds,
 } from "./refunds.ts";
 
 function stripeError(type: string) {
@@ -80,5 +81,28 @@ describe("getRefundItems", () => {
       { orderItemId: "a", quantity: 2 },
       { orderItemId: "d", quantity: 1.5 },
     ]);
+  });
+});
+
+describe("reconcileUnsentRefunds", () => {
+  test("links refunds Stripe has and frees only old ones it doesn't", () => {
+    const now = new Date("2026-12-08T12:00:00Z");
+    const minutesAgo = (minutes: number) =>
+      new Date(now.getTime() - minutes * 60 * 1000);
+    assert.deepEqual(
+      reconcileUnsentRefunds(
+        [
+          { id: "made", createdAt: minutesAgo(30) },
+          { id: "lost", createdAt: minutesAgo(6) },
+          { id: "running", createdAt: minutesAgo(1) },
+        ],
+        [
+          { id: "re_made", orderRefundId: "made" },
+          { id: "re_other", orderRefundId: null },
+        ],
+        now,
+      ),
+      { found: [{ id: "made", stripeRefundId: "re_made" }], missing: ["lost"] },
+    );
   });
 });
