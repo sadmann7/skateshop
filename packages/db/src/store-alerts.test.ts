@@ -5,7 +5,11 @@ import { after, before, beforeEach, describe, test } from "node:test";
 
 import { cancelOrder, markOrderPaid, reserveOrder } from "./checkout.ts";
 import { orderEmails, orders, stores, variants } from "./schema/index.ts";
-import { listLowStockItems, updateStoreEmailAlerts } from "./store-alerts.ts";
+import {
+  listAbandonedCartLines,
+  listLowStockItems,
+  updateStoreEmailAlerts,
+} from "./store-alerts.ts";
 import { getStoreBySlug } from "./storefront.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -79,6 +83,14 @@ async function pay(sessionId: string, email = "buyer@example.com") {
     discount: null,
     taxTotal: 0,
   });
+}
+
+async function statusToken(orderId: string) {
+  const [order] = await db
+    .select({ statusToken: orders.statusToken })
+    .from(orders)
+    .where(and(eq(orders.id, orderId), eq(orders.storeId, storeId)));
+  return order!.statusToken;
 }
 
 async function emailKinds(orderId: string) {
@@ -198,5 +210,22 @@ describe("abandoned cart reminders", () => {
       "returning@example.com",
     );
     assert.deepEqual(await emailKinds(abandonedId), []);
+  });
+
+  test("puts an abandoned checkout back in the cart, but not a paid one", async () => {
+    const abandonedId = await reserve("cs_restore", 2);
+    await cancelOrder(db, account, "cs_restore");
+    assert.deepEqual(
+      await listAbandonedCartLines(db, storeId, await statusToken(abandonedId)),
+      [{ variantId, quantity: 2 }],
+    );
+
+    const paidId = await reserve("cs_restore_paid", 1);
+    await pay("cs_restore_paid");
+    assert.deepEqual(
+      await listAbandonedCartLines(db, storeId, await statusToken(paidId)),
+      [],
+    );
+    assert.deepEqual(await listAbandonedCartLines(db, storeId, "nope"), []);
   });
 });

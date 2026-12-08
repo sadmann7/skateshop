@@ -2,7 +2,7 @@ import { and, asc, eq, isNull, lt } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { orderItems, stores, variants } from "./schema/index.ts";
+import { orderItems, orders, stores, variants } from "./schema/index.ts";
 
 export const maxLowStockThreshold = 10_000;
 
@@ -63,4 +63,33 @@ export async function listLowStockItems(
       ),
     )
     .orderBy(asc(variants.id));
+}
+
+const statusTokenPattern = /^[0-9a-f]{64}$/;
+
+/** Lists what was in a store's abandoned checkout, found by the order's status token, so a reminder can put it back in the cart. */
+export async function listAbandonedCartLines(
+  db: Database,
+  storeId: string,
+  statusToken: string,
+) {
+  if (!statusTokenPattern.test(statusToken)) return [];
+  return db
+    .select({ variantId: orderItems.variantId, quantity: orderItems.quantity })
+    .from(orderItems)
+    .innerJoin(
+      orders,
+      and(
+        eq(orders.id, orderItems.orderId),
+        eq(orders.storeId, orderItems.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(orders.storeId, storeId),
+        eq(orders.statusToken, statusToken),
+        eq(orders.status, "canceled"),
+      ),
+    )
+    .orderBy(asc(orderItems.id));
 }

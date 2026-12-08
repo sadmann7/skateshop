@@ -359,7 +359,10 @@ describe("getAbandonedCartEmail", () => {
   });
 
   test("ignores sessions the store expired early, open ones and ones without an email", () => {
-    assert.equal(getAbandonedCartEmail(session, expiresAt * 1000 - 60_000), null);
+    assert.equal(
+      getAbandonedCartEmail(session, expiresAt * 1000 - 60_000),
+      null,
+    );
     assert.equal(
       getAbandonedCartEmail(
         { ...session, status: "open" },

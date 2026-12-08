@@ -14,6 +14,7 @@ import {
 import {
   type EmailMessages,
   getOrderEmailContent,
+  type OrderEmailKind,
   splitIsolates,
 } from "./order-email-content.ts";
 
@@ -97,7 +98,7 @@ function claimed(
       ],
       ...order,
     },
-  } as ClaimedOrderEmail;
+  } as ClaimedOrderEmail & { kind: OrderEmailKind };
 }
 
 function isolated(text: string) {
