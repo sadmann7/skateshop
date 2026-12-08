@@ -8,7 +8,7 @@ export function getRootDomain() {
 
 export function getHostname(host: string) {
   try {
-    return new URL(`http://${host}`).hostname;
+    return new URL(`http://${host}`).hostname.replace(/\.$/, "");
   } catch {
     return "";
   }
@@ -30,6 +30,38 @@ export function getDeploymentHostnames() {
     process.env.VERCEL_BRANCH_URL,
     process.env.VERCEL_PROJECT_PRODUCTION_URL,
   ].filter((hostname): hostname is string => Boolean(hostname));
+}
+
+export function isPlatformHostname(
+  hostname: string,
+  rootDomain: string,
+  deploymentHostnames: string[],
+) {
+  return (
+    hostname === rootDomain ||
+    hostname === `www.${rootDomain}` ||
+    loopbackHostnames.has(hostname) ||
+    hostname.endsWith(".vercel.app") ||
+    deploymentHostnames.includes(hostname)
+  );
+}
+
+export function getCustomDomainHostname(
+  host: string,
+  rootDomain: string,
+  deploymentHostnames: string[],
+) {
+  const hostname = getHostname(host);
+  if (
+    !hostname.includes(".") ||
+    hostname.startsWith("[") ||
+    /^[\d.]+$/.test(hostname) ||
+    hostname.endsWith(`.${rootDomain}`) ||
+    isPlatformHostname(hostname, rootDomain, deploymentHostnames)
+  ) {
+    return null;
+  }
+  return hostname;
 }
 
 export function getStoreOrigin(
@@ -102,8 +134,17 @@ export function getStoreSegment(
   return `${slug}--path`;
 }
 
+export function getDomainStoreSegment(slug: string, host: string) {
+  let port = "";
+  try {
+    const url = new URL(`http://${host}`);
+    port = url.port ? `-${url.port}` : "";
+  } catch {}
+  return `${slug}--domain${port}`;
+}
+
 const storeSegmentPattern =
-  /^([a-z0-9]+(?:-[a-z0-9]+)*)--(sub|root|path)(?:-(\d+))?$/;
+  /^([a-z0-9]+(?:-[a-z0-9]+)*)--(sub|root|path|domain)(?:-(\d+))?$/;
 
 export function parseStoreSegment(
   segment: string,
@@ -116,20 +157,73 @@ export function parseStoreSegment(
   const port = portNumber ? `:${portNumber}` : "";
   const protocol = getProtocol(rootDomain);
   const storeOrigin = `${protocol}://${slug}.${rootDomain}${port}`;
+  if (form === "domain") {
+    return {
+      slug,
+      form,
+      port,
+      basePath: "",
+      canonicalBase: "",
+      origin: undefined,
+    } satisfies StoreLinks;
+  }
   if (form === "sub") {
-    return { slug, basePath: "", canonicalBase: "", origin: storeOrigin };
+    return {
+      slug,
+      form,
+      port,
+      basePath: "",
+      canonicalBase: "",
+      origin: storeOrigin,
+    } satisfies StoreLinks;
   }
 
   const basePath = `/s/${slug}`;
   if (form === "root") {
     return {
       slug,
+      form,
+      port,
       basePath,
       canonicalBase: storeOrigin,
       origin: `${protocol}://${rootDomain}${port}`,
-    };
+    } satisfies StoreLinks;
   }
-  return { slug, basePath, canonicalBase: basePath, origin: undefined };
+  return {
+    slug,
+    form: "path",
+    port,
+    basePath,
+    canonicalBase: basePath,
+    origin: undefined,
+  } satisfies StoreLinks;
+}
+
+export interface StoreLinks {
+  slug: string;
+  form: "sub" | "root" | "path" | "domain";
+  port: string;
+  basePath: string;
+  canonicalBase: string;
+  origin: string | undefined;
+}
+
+// A verified domain is the store's canonical address on every host. A request
+// on a domain renders only while the store holds one, and the proxy's route
+// cache can still send a just-removed domain here for up to a minute.
+export function applyStoreDomain(
+  links: StoreLinks,
+  domain: { hostname: string; isVerified: boolean } | null,
+  rootDomain = getRootDomain(),
+): StoreLinks | null {
+  if (!domain) return links.form === "domain" ? null : links;
+
+  const domainOrigin = `${getProtocol(rootDomain)}://${domain.hostname}${links.port}`;
+  const canonicalBase = domain.isVerified ? domainOrigin : links.canonicalBase;
+  if (links.form === "domain") {
+    return { ...links, canonicalBase, origin: domainOrigin };
+  }
+  return { ...links, canonicalBase };
 }
 
 export function getStorePathFromPathname(pathname: string) {

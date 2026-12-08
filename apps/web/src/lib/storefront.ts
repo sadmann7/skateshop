@@ -18,7 +18,11 @@ import { cache } from "react";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
-import { defaultLocaleSegment, parseStoreSegment } from "@/lib/tenancy";
+import {
+  applyStoreDomain,
+  defaultLocaleSegment,
+  parseStoreSegment,
+} from "@/lib/tenancy";
 
 export interface Storefront {
   store: StorefrontStore;
@@ -47,11 +51,15 @@ export const getStorefront = cache(
     segment: string,
     localeSegment: string,
   ): Promise<Storefront | null> => {
-    const links = parseStoreSegment(segment);
-    if (!links || links.slug === placeholderStoreSlug) return null;
+    const segmentLinks = parseStoreSegment(segment);
+    if (!segmentLinks || segmentLinks.slug === placeholderStoreSlug) {
+      return null;
+    }
 
-    const store = await loadStore(links.slug);
+    const store = await loadStore(segmentLinks.slug);
     if (!store) return null;
+    const links = applyStoreDomain(segmentLinks, store.domain);
+    if (!links) return null;
 
     const locale =
       localeSegment === defaultLocaleSegment
