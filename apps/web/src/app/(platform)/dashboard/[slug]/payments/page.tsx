@@ -283,10 +283,18 @@ function StatusSection({
         ariaLabel="Payments status"
         className="gap-4 p-5"
       >
-        <StatusHeading tone="warning" title="Continue setup" />
+        <StatusHeading
+          tone="warning"
+          title={
+            status === "not-started"
+              ? "Continue setup"
+              : "Stripe needs a few details"
+          }
+        />
         <StatusBody>
-          Your Stripe account is started. Pick up where you left off; until
-          Stripe has your details, buyers can browse but not check out.
+          {status === "not-started"
+            ? "Your Stripe account is started. Pick up where you left off; until Stripe has your details, buyers can browse but not check out."
+            : "Until these are in, buyers see your products but can't check out."}
         </StatusBody>
         {payments.dueItems.length > 0 ? (
           <Checklist items={payments.dueItems} />
@@ -469,7 +477,7 @@ function Checklist({ items }: { items: string[] }) {
         >
           <span
             aria-hidden="true"
-            className="mt-px size-4.5 shrink-0 rounded-full ring-[1.5px] ring-muted-foreground/60 ring-inset"
+            className="mt-2 size-1.5 shrink-0 rounded-full bg-muted-foreground"
           />
           {item}
         </li>

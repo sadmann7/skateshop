@@ -9,7 +9,7 @@ import {
 } from "./helpers";
 
 const store = "payments-setup-e2e";
-// A fixed ID reuses one sandbox account through the session route's idempotency key.
+// A fixed ID lets Stripe's idempotency key reuse one sandbox account for 24 hours.
 const storeId = "00000000-0000-4000-8000-0000000005e2";
 const startButton = /Connect Stripe|Set up payments/;
 
@@ -28,6 +28,9 @@ test("payments starts Stripe from one button and offers to continue an unfinishe
 
   const start = page.getByRole("button", { name: startButton });
   await start.click();
+  await expect(
+    page.getByRole("region", { name: "Stripe setup" }),
+  ).toBeFocused();
   const stripe = page
     .frameLocator("iframe[src*='connect-js.stripe.com']")
     .first();

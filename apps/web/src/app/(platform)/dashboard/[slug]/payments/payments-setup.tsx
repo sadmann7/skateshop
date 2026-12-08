@@ -81,7 +81,7 @@ export function PaymentsSetup({
           role="region"
           aria-label="Stripe setup"
           tabIndex={-1}
-          className="flex scroll-mt-6 flex-col gap-4 border-t border-border pt-5 outline-none"
+          className="flex scroll-mt-6 flex-col gap-4 rounded-sm border-t border-border pt-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-card"
         >
           {publishableKey ? (
             <>

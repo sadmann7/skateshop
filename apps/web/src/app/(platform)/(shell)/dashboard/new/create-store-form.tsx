@@ -389,7 +389,7 @@ export function CreateStoreForm({
               After this
             </dt>
             <dd className="text-muted-foreground">
-              Connect Stripe to take payments, then add products.
+              Set up payments with Stripe, then add products.
             </dd>
           </div>
         </dl>

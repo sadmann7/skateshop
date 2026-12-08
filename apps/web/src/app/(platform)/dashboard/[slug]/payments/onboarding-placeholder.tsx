@@ -10,7 +10,7 @@ export function OnboardingPlaceholder({ className }: { className?: string }) {
         role="status"
         className="absolute inset-0 flex items-center justify-center px-6 text-center text-[0.8125rem] leading-5 text-muted-foreground"
       >
-        Opening Stripe…
+        Loading Stripe…
       </p>
     </div>
   );
