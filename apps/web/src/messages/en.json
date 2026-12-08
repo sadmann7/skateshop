@@ -44,7 +44,7 @@
     "paid": {
       "title": "Thanks for your order",
       "body": "Your payment went through and your order is confirmed.",
-      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use {email} for updates about it."
+      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use <ltr>{email}</ltr> for updates about it."
     },
     "pending": {
       "title": "Your payment is processing",
@@ -62,7 +62,7 @@
     "shipped": {
       "title": "Your order is on its way",
       "body": "The store has shipped your order.",
-      "bodyWithTracking": "The store has shipped your order. Tracking number: {tracking}."
+      "bodyWithTracking": "The store has shipped your order. Tracking number: <ltr>{tracking}</ltr>."
     },
     "refunded": {
       "title": "This order was refunded",

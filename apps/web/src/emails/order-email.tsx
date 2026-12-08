@@ -16,7 +16,10 @@ import {
   Text,
 } from "react-email";
 
-import type { OrderEmailContent } from "@/lib/order-email-content";
+import {
+  type OrderEmailContent,
+  splitIsolates,
+} from "@/lib/order-email-content";
 
 const colors = {
   page: "#F4F4F5",
@@ -137,7 +140,7 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
                 letterSpacing: "0.02em",
               }}
             >
-              {content.orderLabel}
+              <IsolatedText text={content.orderLabel} />
             </Text>
             <Heading
               as="h1"
@@ -149,12 +152,12 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
                 fontWeight: 600,
               }}
             >
-              {content.heading}
+              <IsolatedText text={content.heading} />
             </Heading>
             <Text
               style={{ ...muted, margin: 0, fontSize: 15, lineHeight: "23px" }}
             >
-              {content.intro}
+              <IsolatedText text={content.intro} />
             </Text>
             {content.tracking ? (
               <Section
@@ -249,7 +252,7 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
                       fontWeight: line.isStrong ? 600 : 400,
                     }}
                   >
-                    {line.label}
+                    <IsolatedText text={line.label} />
                   </Text>
                 </Column>
                 <Column style={{ paddingTop: 10, textAlign: end }}>
@@ -313,7 +316,7 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
                 color: content.brand.accentForeground,
               }}
             >
-              {content.action.label}
+              <IsolatedText text={content.action.label} />
             </Button>
           </Section>
         </Container>
@@ -327,9 +330,21 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
             color: colors.footer,
           }}
         >
-          {content.footer}
+          <IsolatedText text={content.footer} />
         </Text>
       </Body>
     </Html>
+  );
+}
+
+function IsolatedText({ text }: { text: string }) {
+  return splitIsolates(text).map((part, index) =>
+    part.isIsolated ? (
+      <span key={index} style={{ whiteSpace: "nowrap" }}>
+        {`\u2068${part.value}\u2069`}
+      </span>
+    ) : (
+      part.value
+    ),
   );
 }

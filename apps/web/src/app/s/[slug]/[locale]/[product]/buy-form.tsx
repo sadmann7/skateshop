@@ -10,6 +10,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { useCartCount } from "@/components/cart-provider";
+import { isolate } from "@/lib/format";
 
 import { addToCart, type AddToCartState } from "../cart/actions";
 import { useProductSelection } from "./product-selection";
@@ -92,13 +93,16 @@ export function BuyForm({
   const soldOutNote =
     firstAvailable && soldOutVariants.length > 0
       ? soldOutVariants.length === 1
-        ? labels.variantSoldOut.replace("{variant}", soldOutVariants[0]!.name)
+        ? labels.variantSoldOut.replace(
+            "{variant}",
+            isolate(soldOutVariants[0]!.name),
+          )
         : labels.variantsSoldOut.replace(
             "{variants}",
             new Intl.ListFormat(locale, {
               style: "long",
               type: "conjunction",
-            }).format(soldOutVariants.map((variant) => variant.name)),
+            }).format(soldOutVariants.map((variant) => isolate(variant.name))),
           )
       : null;
 

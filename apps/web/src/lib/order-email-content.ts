@@ -89,6 +89,13 @@ function getAddressLines(
   ].filter((line): line is string => Boolean(line));
 }
 
+export function splitIsolates(text: string) {
+  return text
+    .split(/\u2068([^\u2069]*)\u2069/)
+    .map((value, index) => ({ value, isIsolated: index % 2 === 1 }))
+    .filter((part) => part.value !== "");
+}
+
 export function getOrderEmailLocale(locale: string, fallback: Locale = "en") {
   return isLocale(locale) ? locale : fallback;
 }
@@ -149,7 +156,7 @@ export function getOrderEmailContent(
   if (order.shippingTotal > 0) {
     totals.push({
       label: order.shippingRateName
-        ? `${t("shipping")} · ${order.shippingRateName}`
+        ? `${t("shipping")} · ${isolate(order.shippingRateName)}`
         : t("shipping"),
       value: price(order.shippingTotal),
     });

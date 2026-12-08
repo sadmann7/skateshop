@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 import { getOrderBySession } from "@skateshop/db/checkout";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
@@ -122,12 +123,14 @@ async function CheckoutSummary({
           </h1>
           <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
             {status === "paid" && order.email
-              ? t("checkout.paid.bodyWithEmail", {
-                  email: `\u2068${order.email}\u2069`,
+              ? t.rich("checkout.paid.bodyWithEmail", {
+                  email: order.email,
+                  ltr: renderLtrValue,
                 })
               : status === "shipped" && order.trackingNumber
-                ? t("checkout.shipped.bodyWithTracking", {
-                    tracking: `\u2068${order.trackingNumber}\u2069`,
+                ? t.rich("checkout.shipped.bodyWithTracking", {
+                    tracking: order.trackingNumber,
+                    ltr: renderLtrValue,
                   })
                 : t(`checkout.${status}.body`)}
           </p>
@@ -220,6 +223,14 @@ async function CheckoutSummary({
         </Link>
       </main>
     </>
+  );
+}
+
+function renderLtrValue(chunks: ReactNode) {
+  return (
+    <bdi dir="ltr" className="inline-block max-w-full wrap-anywhere">
+      {chunks}
+    </bdi>
   );
 }
 

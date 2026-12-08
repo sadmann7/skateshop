@@ -44,7 +44,7 @@
     "paid": {
       "title": "Danke für deine Bestellung",
       "body": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt.",
-      "bodyWithEmail": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt. Der Shop schreibt dir an {email}, wenn es Neuigkeiten gibt."
+      "bodyWithEmail": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt. Der Shop schreibt dir an <ltr>{email}</ltr>, wenn es Neuigkeiten gibt."
     },
     "pending": {
       "title": "Deine Zahlung wird bearbeitet",
@@ -62,7 +62,7 @@
     "shipped": {
       "title": "Deine Bestellung ist unterwegs",
       "body": "Der Shop hat deine Bestellung verschickt.",
-      "bodyWithTracking": "Der Shop hat deine Bestellung verschickt. Sendungsnummer: {tracking}."
+      "bodyWithTracking": "Der Shop hat deine Bestellung verschickt. Sendungsnummer: <ltr>{tracking}</ltr>."
     },
     "refunded": {
       "title": "Diese Bestellung wurde erstattet",
