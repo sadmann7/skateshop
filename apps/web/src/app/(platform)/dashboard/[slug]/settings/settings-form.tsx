@@ -20,6 +20,7 @@ import { Input } from "@skateshop/ui/components/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -290,11 +291,13 @@ export function SettingsForm({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {countries.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
+                        <SelectGroup>
+                          {countries.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
                       </SelectContent>
                     </Select>
                     <FieldDescription id="settings-country-description">
@@ -426,11 +429,16 @@ export function SettingsForm({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {chosenLanguages.map((language) => (
-                        <SelectItem key={language.value} value={language.value}>
-                          {language.label}
-                        </SelectItem>
-                      ))}
+                      <SelectGroup>
+                        {chosenLanguages.map((language) => (
+                          <SelectItem
+                            key={language.value}
+                            value={language.value}
+                          >
+                            {language.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
                     </SelectContent>
                   </Select>
                   <FieldError id="settings-default-locale-error">
