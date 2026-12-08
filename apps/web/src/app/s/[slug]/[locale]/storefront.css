@@ -1,0 +1,149 @@
+[data-surface="store"] {
+  --s-background: #ffffff;
+  --s-subtle: #fafafa;
+  --s-tile: #f4f4f5;
+  --s-tile-hover: #f4f4f5;
+  --s-foreground: #18181b;
+  --s-body: #52525b;
+  --s-soft: #71717a;
+  --s-line: #e4e4e7;
+  --s-control-line: #d4d4d8;
+  --s-disabled-foreground: #a1a1aa;
+  --s-action: #000000;
+  --s-action-hover: #1f2937;
+  --s-action-foreground: #ffffff;
+  --s-ring: #3b82f6;
+  --s-error: #dc2626;
+  --s-success: #15803d;
+  --s-warning: #b45309;
+
+  --s-dark-background: #09090b;
+  --s-dark-subtle: #111113;
+  --s-dark-tile: #18181b;
+  --s-dark-tile-hover: #1c1c1f;
+  --s-dark-foreground: #fafafa;
+  --s-dark-body: #d4d4d8;
+  --s-dark-soft: #a1a1aa;
+  --s-dark-line: #27272a;
+  --s-dark-control-line: #3f3f46;
+  --s-dark-disabled-foreground: #71717a;
+  --s-dark-action: #ffffff;
+  --s-dark-action-hover: #e4e4e7;
+  --s-dark-action-foreground: #000000;
+  --s-dark-ring: #60a5fa;
+  --s-dark-error: #f87171;
+  --s-dark-success: #4ade80;
+  --s-dark-warning: #fbbf24;
+
+  --s-radius-button: 6px;
+  --s-radius-tile: 8px;
+  --s-radius-badge: 4px;
+
+  --s-tile-shadow:
+    0 0 0 1px rgb(0 0 0 / 8%), 0 1px 2px -1px rgb(0 0 0 / 8%),
+    0 2px 4px rgb(0 0 0 / 4%);
+  --s-tile-shadow-hover:
+    0 0 0 1px rgb(0 0 0 / 8%), 0 1px 2px -1px rgb(0 0 0 / 8%),
+    0 2px 8px rgb(0 0 0 / 10%);
+  --s-tile-shadow-phone: 0 0 0 1px rgb(0 0 0 / 8%);
+  --s-tile-ring-overlay: none;
+  --s-tile-ring-overlay-hover: none;
+  --s-panel-ring: 0 0 0 1px rgb(0 0 0 / 8%);
+  --s-menu-shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 8%);
+  --s-sticky-bar-shadow: 0 -8px 24px rgb(0 0 0 / 6%);
+  --s-badge-ring: 0 0 0 1px rgb(0 0 0 / 8%);
+  --s-sold-out-bg: #e4e4e7;
+  --s-sold-out-foreground: #52525b;
+  --s-logo-edge: none;
+
+  --font-sans: var(--s-font-sans);
+  --background: var(--s-background);
+  --foreground: var(--s-foreground);
+  --soft-foreground: var(--s-body);
+  --muted-foreground: var(--s-soft);
+  --card: var(--s-subtle);
+  --card-foreground: var(--s-foreground);
+  --popover: var(--s-background);
+  --popover-foreground: var(--s-foreground);
+  --primary: var(--s-action);
+  --primary-foreground: var(--s-action-foreground);
+  --secondary: var(--s-tile);
+  --secondary-foreground: var(--s-foreground);
+  --muted: var(--s-tile);
+  --accent: var(--s-tile);
+  --accent-foreground: var(--s-foreground);
+  --destructive: var(--s-error);
+  --border: var(--s-line);
+  --input: var(--s-control-line);
+  --ring: var(--s-ring);
+  --success: var(--s-success);
+  --warning: var(--s-warning);
+  --edge: var(--s-panel-ring);
+  --edge-popover: var(--s-menu-shadow);
+  --radius: var(--s-radius-tile);
+  --corner-sm: var(--s-radius-badge);
+  --corner-md: var(--s-radius-button);
+  --corner-lg: var(--s-radius-tile);
+  --corner-xl: var(--s-radius-tile);
+  --corner-2xl: var(--s-radius-tile);
+  --corner-3xl: var(--s-radius-tile);
+  --corner-4xl: 9999px;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+  --default-transition-duration: 150ms;
+}
+
+[data-surface="store"][lang="ar"] {
+  --font-sans: var(--s-font-arabic), var(--s-font-sans);
+}
+
+[data-surface="store"].dark {
+  --s-background: var(--s-dark-background);
+  --s-subtle: var(--s-dark-subtle);
+  --s-tile: var(--s-dark-tile);
+  --s-tile-hover: var(--s-dark-tile-hover);
+  --s-foreground: var(--s-dark-foreground);
+  --s-body: var(--s-dark-body);
+  --s-soft: var(--s-dark-soft);
+  --s-line: var(--s-dark-line);
+  --s-control-line: var(--s-dark-control-line);
+  --s-disabled-foreground: var(--s-dark-disabled-foreground);
+  --s-action: var(--s-dark-action);
+  --s-action-hover: var(--s-dark-action-hover);
+  --s-action-foreground: var(--s-dark-action-foreground);
+  --s-ring: var(--s-dark-ring);
+  --s-error: var(--s-dark-error);
+  --s-success: var(--s-dark-success);
+  --s-warning: var(--s-dark-warning);
+
+  --s-tile-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  --s-tile-shadow-hover: inset 0 0 0 1px rgb(255 255 255 / 14%);
+  --s-tile-shadow-phone: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  --s-tile-ring-overlay: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  --s-tile-ring-overlay-hover: inset 0 0 0 1px rgb(255 255 255 / 14%);
+  --s-panel-ring: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  --s-menu-shadow:
+    0 0 0 1px rgb(0 0 0 / 24%), inset 0 0 0 1px rgb(255 255 255 / 12%),
+    0 8px 24px rgb(0 0 0 / 45%);
+  --s-sticky-bar-shadow: 0 -8px 24px rgb(0 0 0 / 40%);
+  --s-badge-ring: inset 0 0 0 1px rgb(255 255 255 / 14%);
+  --s-sold-out-bg: #27272a;
+  --s-sold-out-foreground: #d4d4d8;
+  --s-logo-edge: inset 0 0 0 1px rgb(255 255 255 / 14%);
+}
+
+[data-surface="store"] body {
+  --s-accent-edge: var(--store-accent-edge-light, none);
+}
+
+[data-surface="store"].dark body {
+  --s-accent-edge: var(--store-accent-edge-dark, none);
+}
+
+@media (width < 64rem) {
+  [data-surface="store"] body:has([data-sticky-buy-bar]) footer {
+    padding-bottom: 4rem;
+  }
+}

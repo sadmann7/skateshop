@@ -12,11 +12,12 @@ import {
   getStoreOgPalette,
   hasArabicScript,
   loadStoreOgFonts,
-  ogFonts,
   ogSize,
   OgStoreTile,
   OgText,
   storeImageHeaders,
+  storeOgColors,
+  storeOgFonts,
 } from "@/lib/og";
 import { getStorefront } from "@/lib/storefront";
 import { decodeSegment, getRootDomain } from "@/lib/tenancy";
@@ -148,8 +149,8 @@ export async function GET(
           <OgText
             text={product.name}
             fontSize={titleSize}
-            lineHeight={isArabicProduct ? 1.2 : 1.02}
-            letterSpacing="-0.035em"
+            lineHeight={isArabicProduct ? 1.25 : 1.08}
+            letterSpacing="-0.02em"
           />
 
           <div
@@ -166,7 +167,8 @@ export async function GET(
                 fontSize={30}
                 lineHeight={1.2}
                 maxLines={1}
-                letterSpacing="-0.02em"
+                letterSpacing="0em"
+                fontWeight={400}
                 color={palette.mutedForeground}
                 isBlock={false}
               />
@@ -184,14 +186,18 @@ export async function GET(
                       fontSize={28}
                       lineHeight={1.2}
                       maxLines={1}
-                      letterSpacing="-0.02em"
+                      letterSpacing="0em"
+                      fontWeight={400}
                       color={palette.mutedForeground}
                       isBlock={false}
                     />
                   </div>
                 ) : null}
                 <span
-                  style={{ fontFamily: ogFonts.mono.family, fontWeight: 500 }}
+                  style={{
+                    fontFamily: storeOgFonts.body.family,
+                    fontWeight: 400,
+                  }}
                 >
                   {formattedPrice}
                 </span>
@@ -202,8 +208,9 @@ export async function GET(
 
         <div
           style={{
-            fontFamily: ogFonts.mono.family,
+            fontFamily: storeOgFonts.body.family,
             fontSize: 22,
+            fontWeight: 400,
             color: palette.mutedForeground,
           }}
         >
@@ -218,9 +225,10 @@ export async function GET(
             flexShrink: 0,
             width: 486,
             height: 486,
-            borderRadius: 24,
+            borderRadius: 16,
             overflow: "hidden",
-            backgroundColor: "#ffffff",
+            backgroundColor: storeOgColors.tile,
+            border: "1px solid rgba(0, 0, 0, 0.08)",
           }}
         >
           {/* oxlint-disable-next-line nextjs/no-img-element -- Satori requires plain img elements inside ImageResponse. */}
