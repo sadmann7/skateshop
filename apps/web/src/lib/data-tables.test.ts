@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  customersTableConfig,
+  getCustomersListOptions,
+} from "../app/(platform)/dashboard/[slug]/customers/customers-table-config.ts";
+import {
   getOrdersListOptions,
   ordersTableConfig,
 } from "../app/(platform)/dashboard/[slug]/orders/orders-table-config.ts";
@@ -96,6 +100,30 @@ describe("orders table search params", () => {
     const query = ordersTableConfig.parse("?sort=number.asc");
     assert.deepEqual(getOrdersListOptions(query).sorting, [
       { id: "date", desc: true },
+    ]);
+  });
+});
+
+describe("customers table search params", () => {
+  test("reads the search, valid countries and a last order range", () => {
+    const query = customersTableConfig.parse(
+      "?search=mia&country=us,ca,bogus&lastOrder=2026-12-01,2026-12-03&sort=spent.desc",
+    );
+    assert.deepEqual(getCustomersListOptions(query), {
+      page: 1,
+      perPage: 20,
+      sorting: [{ id: "spent", desc: true }],
+      query: "mia",
+      countries: ["US", "CA"],
+      from: new Date("2026-12-01T00:00:00Z"),
+      to: new Date("2026-12-04T00:00:00Z"),
+    });
+  });
+
+  test("defaults to the most recent buyers first", () => {
+    const query = customersTableConfig.parse("?sort=email.asc");
+    assert.deepEqual(getCustomersListOptions(query).sorting, [
+      { id: "lastOrder", desc: true },
     ]);
   });
 });

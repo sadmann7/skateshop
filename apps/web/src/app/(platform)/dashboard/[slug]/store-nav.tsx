@@ -10,6 +10,7 @@ import {
   SettingsIcon,
   TicketPercentIcon,
   TruckIcon,
+  UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -64,6 +65,14 @@ function getStoreNavItems(
       icon: ReceiptIcon,
       isExact: false,
       count: counts.orderCount,
+      hasSetupBadge: false,
+    },
+    {
+      href: `/dashboard/${slug}/customers`,
+      label: "Customers",
+      icon: UsersIcon,
+      isExact: false,
+      count: 0,
       hasSetupBadge: false,
     },
     {
