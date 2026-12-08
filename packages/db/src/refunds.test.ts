@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, test } from "node:test";
@@ -58,7 +58,7 @@ async function paidOrder(sessionId: string) {
     .select({ id: variants.id })
     .from(variants)
     .where(eq(variants.storeId, store.id))
-    .orderBy(asc(variants.id));
+    .orderBy(desc(variants.inventory), asc(variants.id));
   assert.ok(first && second);
   await reserveOrder(db, {
     id: randomUUID(),
@@ -402,6 +402,93 @@ describe("refund sync", () => {
   });
 });
 
+describe("refunds Stripe hasn't settled", () => {
+  test("stops holding a refund Stripe never got once its request is stale", async () => {
+    const order = await paidOrder("cs_refund_stale");
+    const stale = request({ mode: "full" });
+    await createOrderRefund(db, order.storeId, order.orderId, stale);
+    assert.equal(
+      (
+        await createOrderRefund(
+          db,
+          order.storeId,
+          order.orderId,
+          request({ mode: "full" }),
+        )
+      ).status,
+      "nothing",
+    );
+
+    await db
+      .update(orderRefunds)
+      .set({ createdAt: new Date(Date.now() - 3 * 60 * 1000) })
+      .where(eq(orderRefunds.id, stale.id));
+    const retried = await createOrderRefund(
+      db,
+      order.storeId,
+      order.orderId,
+      stale,
+    );
+    assert.equal(retried.status, "existing");
+    assert.equal(
+      (
+        await createOrderRefund(
+          db,
+          order.storeId,
+          order.orderId,
+          request({ mode: "full" }),
+        )
+      ).status,
+      "created",
+    );
+  });
+
+  test("applies a refund in flight only once it succeeds, and leaves the order alone when it fails", async () => {
+    const order = await paidOrder("cs_refund_in_flight");
+    const deckStock = await inventoryOf(order.deck.variantId);
+    const ask = request({ cancel: true });
+    await createOrderRefund(db, order.storeId, order.orderId, ask);
+    const stripeRefund = {
+      id: "re_in_flight",
+      amount: 15000,
+      orderRefundId: ask.id,
+    };
+
+    assert.equal(
+      await sync(order.paymentIntentId, [
+        { ...stripeRefund, status: "pending" },
+      ]),
+      "partial",
+    );
+    let row = await orderOf(order.orderId);
+    assert.equal(row.status, "paid");
+    assert.equal(row.refundedAmount, 0);
+    assert.equal(await inventoryOf(order.deck.variantId), deckStock);
+    assert.deepEqual(await refundEmails(order.orderId), []);
+
+    await sync(order.paymentIntentId, [{ ...stripeRefund, status: "failed" }]);
+    row = await orderOf(order.orderId);
+    assert.equal(row.status, "paid");
+    assert.equal(row.refundedAmount, 0);
+    assert.equal(await inventoryOf(order.deck.variantId), deckStock);
+    assert.deepEqual(
+      (await itemsOf(order.orderId)).map((item) => item.refundedQuantity),
+      [0, 0],
+    );
+    assert.equal(
+      (
+        await createOrderRefund(
+          db,
+          order.storeId,
+          order.orderId,
+          request({ mode: "full" }),
+        )
+      ).status,
+      "created",
+    );
+  });
+});
+
 describe("cancelling", () => {
   test("cancels an unshipped paid order, refunding it in full with the stock back", async () => {
     const order = await paidOrder("cs_cancel");
@@ -443,6 +530,30 @@ describe("cancelling", () => {
       ).status,
       "not-refundable",
     );
+  });
+
+  test("refunds without restocking a cancel that lands after the order shipped", async () => {
+    const order = await paidOrder("cs_cancel_then_ship");
+    const deckStock = await inventoryOf(order.deck.variantId);
+    const ask = request({ cancel: true });
+    await createOrderRefund(db, order.storeId, order.orderId, ask);
+    await markOrderShipped(db, order.storeId, order.orderId, null);
+
+    assert.equal(
+      await sync(order.paymentIntentId, [
+        {
+          id: "re_cancel_shipped",
+          amount: 15000,
+          status: "succeeded",
+          orderRefundId: ask.id,
+        },
+      ]),
+      "refunded",
+    );
+    const row = await orderOf(order.orderId);
+    assert.equal(row.status, "refunded");
+    assert.equal(row.canceledAt, null);
+    assert.equal(await inventoryOf(order.deck.variantId), deckStock);
   });
 
   test("won't cancel a shipped order", async () => {

@@ -46,7 +46,10 @@ export async function refundOrder(
     stripeAccount,
   );
   const charge = intent.latest_charge;
-  if (!charge || typeof charge === "string") return "not-refundable";
+  if (!charge || typeof charge === "string") {
+    await markOrderRefundFailed(db, storeId, refund.id);
+    return "not-refundable";
+  }
 
   if (!refund.stripeRefundId && !refund.appliedAt) {
     try {

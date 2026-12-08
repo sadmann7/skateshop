@@ -396,6 +396,7 @@ export async function syncOrderRefund(
         total: orders.total,
         refundedAmount: orders.refundedAmount,
         paidAt: orders.paidAt,
+        shippedAt: orders.shippedAt,
       })
       .from(orders)
       .where(
@@ -418,13 +419,24 @@ export async function syncOrderRefund(
       return order.status;
     }
 
+    // Stripe counts a refund still in flight as refunded; it only counts here once it succeeds.
+    const inFlight = charge.refunds
+      .filter(
+        (refund) =>
+          refund.status === "pending" || refund.status === "requires_action",
+      )
+      .reduce((sum, refund) => sum + refund.amount, 0);
+    const isFullyRefunded = charge.isFullyRefunded && inFlight === 0;
     // The charge can be in another currency than the order, so the refund is kept as a share of the order total.
-    const refundedAmount = charge.isFullyRefunded
+    const refundedAmount = isFullyRefunded
       ? order.total
       : charge.amount > 0
         ? Math.min(
             order.total,
-            Math.round((order.total * charge.amountRefunded) / charge.amount),
+            Math.round(
+              (order.total * (charge.amountRefunded - inFlight)) /
+                charge.amount,
+            ),
           )
         : 0;
 
@@ -435,7 +447,7 @@ export async function syncOrderRefund(
       });
     }
 
-    if (!charge.isFullyRefunded) {
+    if (!isFullyRefunded) {
       await tx
         .update(orders)
         .set({ refundedAmount })

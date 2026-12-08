@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -11,6 +11,8 @@ import {
 } from "./schema/index.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+const unsentRefundExpiry = sql`now() - interval '2 minutes'`;
 
 export interface OrderRefundRequest {
   id: string;
@@ -103,6 +105,19 @@ export async function createOrderRefund(
         and(eq(orderItems.orderId, order.id), eq(orderItems.storeId, storeId)),
       )
       .orderBy(asc(orderItems.id));
+    // A refund Stripe never got stops holding the order once its request is stale; a later sync still applies it if Stripe did make it.
+    await tx
+      .update(orderRefunds)
+      .set({ status: "failed" })
+      .where(
+        and(
+          eq(orderRefunds.orderId, order.id),
+          eq(orderRefunds.status, "pending"),
+          isNull(orderRefunds.appliedAt),
+          isNull(orderRefunds.stripeRefundId),
+          lt(orderRefunds.createdAt, unsentRefundExpiry),
+        ),
+      );
     const pending = await tx
       .select({ amount: orderRefunds.amount, items: orderRefunds.items })
       .from(orderRefunds)
@@ -318,10 +333,25 @@ export async function restockOrderItems(
   }
 }
 
-/** Records each Stripe refund on an order once, applying the items and restock a dashboard refund asked for, and returns whether one asked to cancel the order. */
+function getShareOfOrder(
+  order: { total: number },
+  charge: { amount: number },
+  amount: number,
+) {
+  return charge.amount > 0
+    ? Math.min(order.total, Math.round((order.total * amount) / charge.amount))
+    : 0;
+}
+
+/** Records each Stripe refund on an order once it succeeds, applying the items and restock a dashboard refund asked for, and returns whether one canceled the order. */
 export async function applyStripeRefunds(
   tx: Transaction,
-  order: { id: string; storeId: string; total: number },
+  order: {
+    id: string;
+    storeId: string;
+    total: number;
+    shippedAt: Date | null;
+  },
   charge: { amount: number },
   refunds: StripeRefund[],
 ) {
@@ -355,15 +385,7 @@ export async function applyStripeRefunds(
           storeId: order.storeId,
           source: "stripe",
           stripeRefundId: stripeRefund.id,
-          amount:
-            charge.amount > 0
-              ? Math.min(
-                  order.total,
-                  Math.round(
-                    (order.total * stripeRefund.amount) / charge.amount,
-                  ),
-                )
-              : 0,
+          amount: getShareOfOrder(order, charge, stripeRefund.amount),
         })
         .returning();
       if (!row) continue;
@@ -374,14 +396,12 @@ export async function applyStripeRefunds(
         .where(eq(orderRefunds.id, row.id));
     }
 
+    const isCancelRow = row.cancel && !order.shippedAt;
     if (row.appliedAt) {
-      if (row.cancel) isCancel = true;
+      if (isCancelRow) isCancel = true;
       continue;
     }
-    if (
-      stripeRefund.status === "succeeded" ||
-      stripeRefund.status === "pending"
-    ) {
+    if (stripeRefund.status === "succeeded") {
       for (const item of row.items) {
         await tx
           .update(orderItems)
@@ -395,7 +415,7 @@ export async function applyStripeRefunds(
             ),
           );
       }
-      if (row.restock) {
+      if (row.restock && (isCancelRow || !row.cancel)) {
         await restockOrderItems(
           tx,
           order,
@@ -404,9 +424,13 @@ export async function applyStripeRefunds(
       }
       await tx
         .update(orderRefunds)
-        .set({ status: "succeeded", appliedAt: sql`now()` })
+        .set({
+          status: "succeeded",
+          amount: getShareOfOrder(order, charge, stripeRefund.amount),
+          appliedAt: sql`now()`,
+        })
         .where(eq(orderRefunds.id, row.id));
-      if (row.cancel) isCancel = true;
+      if (isCancelRow) isCancel = true;
     } else if (
       stripeRefund.status === "failed" ||
       stripeRefund.status === "canceled"
