@@ -570,6 +570,32 @@ describe("planProductImport", () => {
     assert.equal(again?.inventory, 5);
     assert.equal(again?.loadedInventory, 5);
 
+    const lowered = plan(
+      "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,0,8\n",
+    );
+    assert.equal(lowered?.inventory, 0);
+    assert.equal(lowered?.loadedInventory, 5);
+
+    const warningsFor = (csv: string) =>
+      planProductImport(
+        readProductImport(csv, "usd").products,
+        { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
+        new Map([[existing.id, existing]]),
+        "en",
+      )[0]?.warnings ?? [];
+    assert.equal(
+      warningsFor(
+        "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,10,8\n",
+      ).filter((warning) => warning.startsWith("Stock changed")).length,
+      1,
+    );
+    assert.equal(
+      warningsFor(
+        "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,8,8\n",
+      ).filter((warning) => warning.startsWith("Stock changed")).length,
+      0,
+    );
+
     const withoutColumn = plan(
       "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,8\n",
     );

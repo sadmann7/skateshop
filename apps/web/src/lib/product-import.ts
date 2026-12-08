@@ -744,16 +744,20 @@ function planKeptOptionsUpdate(
   return { input, errors, removed: [] };
 }
 
-/** Takes the file's exported stock as loaded when stock moved since the export, so a save keeps the sales made after it, and today's stock when the file already matches it, so running a file again changes nothing. */
+/** Takes the file's exported stock as loaded when stock moved since the export, so a save keeps the sales made after it, and today's stock when the file already matches it, so running a file again changes nothing. Never lets the change take stock below zero. */
 function getLoadedInventory(
   variant: ImportVariant | undefined,
   current: number,
 ) {
-  return variant?.exportedInventory !== null &&
-    variant?.exportedInventory !== undefined &&
-    variant.inventory !== current
-    ? variant.exportedInventory
-    : current;
+  if (
+    variant?.exportedInventory === null ||
+    variant?.exportedInventory === undefined ||
+    variant.inventory === null ||
+    variant.inventory === current
+  ) {
+    return current;
+  }
+  return Math.min(variant.exportedInventory, variant.inventory + current);
 }
 
 function isOwnImage(url: string, existing: ExistingProduct) {
@@ -808,15 +812,16 @@ export function planProductImport(
     if (hasImages && product.images.some((url) => !isOwnImage(url, existing))) {
       warnings.push("Images aren't copied since the product already has some.");
     }
-    const hasStockMoved = update.input.variants.some(
+    const addsStockChange = update.input.variants.some(
       (variant) =>
         variant.loadedInventory !== undefined &&
+        variant.loadedInventory !== variant.inventory &&
         variant.loadedInventory !==
           existing.variants.find((item) => item.id === variant.id)?.inventory,
     );
-    if (hasStockMoved) {
+    if (addsStockChange) {
       warnings.push(
-        "Stock changed since this file was exported, so its stock changes are added to today's stock.",
+        "Stock changed since this file was exported, so the file's stock changes are added to today's stock. Importing the file again adds them again.",
       );
     }
     return {
