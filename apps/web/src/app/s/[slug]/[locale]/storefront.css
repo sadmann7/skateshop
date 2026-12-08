@@ -257,6 +257,7 @@
   --s-wordmark-weight: var(--s-heading-weight-arabic);
   --s-heading-tracking: normal;
   --s-wordmark-tracking: normal;
+  --s-footer-name-font: var(--s-font-ui);
 }
 
 [data-surface="store"].dark {

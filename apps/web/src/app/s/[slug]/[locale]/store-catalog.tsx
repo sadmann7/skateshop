@@ -3,6 +3,7 @@
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -111,32 +112,34 @@ export function StoreCatalog({
               align="end"
               sideOffset={4}
               alignItemWithTrigger={false}
-              className="w-50 min-w-50 rounded-(--s-radius-menu) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
+              className="w-50 min-w-50 rounded-(--s-radius-menu) bg-(--s-background) text-(--s-foreground) shadow-(--s-menu-shadow)"
             >
-              <SelectItem
-                value="featured"
-                className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
-              >
-                {sortLabels.featured}
-              </SelectItem>
-              <SelectItem
-                value="newest"
-                className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
-              >
-                {sortLabels.newest}
-              </SelectItem>
-              <SelectItem
-                value="price-asc"
-                className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
-              >
-                {sortLabels.priceAsc}
-              </SelectItem>
-              <SelectItem
-                value="price-desc"
-                className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
-              >
-                {sortLabels.priceDesc}
-              </SelectItem>
+              <SelectGroup>
+                <SelectItem
+                  value="featured"
+                  className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
+                >
+                  {sortLabels.featured}
+                </SelectItem>
+                <SelectItem
+                  value="newest"
+                  className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
+                >
+                  {sortLabels.newest}
+                </SelectItem>
+                <SelectItem
+                  value="price-asc"
+                  className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
+                >
+                  {sortLabels.priceAsc}
+                </SelectItem>
+                <SelectItem
+                  value="price-desc"
+                  className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
+                >
+                  {sortLabels.priceDesc}
+                </SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         ) : null}

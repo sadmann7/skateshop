@@ -15,6 +15,7 @@ import { Input } from "@skateshop/ui/components/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -230,11 +231,13 @@ export function CreateStoreForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {countries.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
+                <SelectGroup>
+                  {countries.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               </SelectContent>
             </Select>
             <FieldDescription id="store-country-description">
@@ -307,11 +310,13 @@ export function CreateStoreForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {chosenLanguages.map((language) => (
-                  <SelectItem key={language.value} value={language.value}>
-                    {language.label}
-                  </SelectItem>
-                ))}
+                <SelectGroup>
+                  {chosenLanguages.map((language) => (
+                    <SelectItem key={language.value} value={language.value}>
+                      {language.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               </SelectContent>
             </Select>
             <FieldDescription id="store-default-locale-description">
