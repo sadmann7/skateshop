@@ -8,7 +8,6 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeShortcut } from "@/components/theme-shortcut";
-import { clerkAppearance } from "@/lib/clerk-appearance";
 import { fontMono, fontPlatform } from "@/lib/fonts";
 import { getSiteUrl } from "@/lib/site";
 
@@ -37,11 +36,7 @@ export default function RootLayout({
     >
       <body>
         <SkipNav />
-        <ClerkProvider
-          appearance={clerkAppearance}
-          signInUrl="/sign-in"
-          signUpUrl="/sign-up"
-        >
+        <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
           <ThemeProvider storageKey="platform-theme">
             <ThemeShortcut />
             {children}
