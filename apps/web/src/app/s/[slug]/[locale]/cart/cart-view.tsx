@@ -24,6 +24,7 @@ import {
   getCartDiscount,
 } from "@/lib/cart-discount";
 import { formatPrice } from "@/lib/format";
+import { withNetworkFallback } from "@/lib/store-action";
 
 import {
   applyDiscountCode,
@@ -95,6 +96,7 @@ const discountCodeErrors = {
   usedUp: "discountUsedUp",
   minimum: "discountMinimum",
   busy: "discountBusy",
+  network: "network",
 } as const satisfies Record<
   NonNullable<DiscountCodeState>["error"],
   keyof CartViewProps["errors"]
@@ -146,8 +148,17 @@ export function CartView({
     applyQuantityChange,
   );
   const { addPendingCount } = useCartCount();
+  const [networkErrorAt, setNetworkErrorAt] = React.useState<number | null>(
+    null,
+  );
   const [state, checkoutAction, isCheckingOut] = React.useActionState(
-    checkoutCart.bind(null, slug, locale),
+    (previous: CheckoutState | null, formData: FormData) => {
+      setNetworkErrorAt(null);
+      return withNetworkFallback(
+        () => checkoutCart(slug, locale, previous, formData),
+        { error: "network" as const },
+      );
+    },
     null,
   );
   React.useEffect(() => {
@@ -156,7 +167,11 @@ export function CartView({
     }
   }, [state]);
   const [discountState, applyCodeAction, isApplyingCode] = React.useActionState(
-    applyDiscountCode.bind(null, slug, locale),
+    (previous: DiscountCodeState, formData: FormData) =>
+      withNetworkFallback(
+        () => applyDiscountCode(slug, locale, previous, formData),
+        { error: "network" as const, at: Date.now() },
+      ),
     null,
   );
   const [isRemovingCode, startRemovingCode] = React.useTransition();
@@ -176,10 +191,21 @@ export function CartView({
   const price = (amount: number) =>
     formatPrice(amount, currency, displayLocale);
 
+  async function reachServer(call: () => Promise<unknown>) {
+    setNetworkErrorAt(null);
+    const isReached = await withNetworkFallback(async () => {
+      await call();
+      return true;
+    }, false);
+    if (!isReached) setNetworkErrorAt(Date.now());
+    return isReached;
+  }
+
   function removeCode() {
     startRemovingCode(async () => {
-      await removeDiscountCode(slug, locale);
-      codeRef.current?.focus();
+      if (await reachServer(() => removeDiscountCode(slug, locale))) {
+        codeRef.current?.focus();
+      }
     });
   }
 
@@ -194,7 +220,7 @@ export function CartView({
     formData.set("email", next.email);
     if (next.wantsReminder) formData.set("wantsReminder", "on");
     React.startTransition(async () => {
-      await saveCartContact(slug, locale, formData);
+      await reachServer(() => saveCartContact(slug, locale, formData));
     });
   }
 
@@ -202,7 +228,9 @@ export function CartView({
     React.startTransition(async () => {
       setOptimisticLines({ variantId: line.variantId, quantity });
       addPendingCount(quantity - line.quantity);
-      await updateCartLine(slug, locale, line.variantId, quantity);
+      await reachServer(() =>
+        updateCartLine(slug, locale, line.variantId, quantity),
+      );
     });
   }
 
@@ -596,6 +624,10 @@ export function CartView({
         {isOverStock ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.soldOut}
+          </p>
+        ) : networkErrorAt !== null ? (
+          <p role="alert" className="text-sm/5 text-(--s-error)">
+            {errors.network}
           </p>
         ) : state && !isEmailError ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">

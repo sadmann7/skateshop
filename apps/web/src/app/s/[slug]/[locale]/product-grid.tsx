@@ -56,6 +56,7 @@ export function getCatalogItems(
     limit: t("cart.limit"),
     full: t("cart.full"),
     unavailable: t("checkout.unavailable"),
+    network: t("cart.network"),
   };
   const quickViewLabels = {
     trigger: t("store.chooseOptions"),

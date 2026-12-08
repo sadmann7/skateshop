@@ -231,6 +231,7 @@ async function CartContent({
           amount: price(discountCode?.minimumAmount ?? 0),
         }),
         discountBusy: t("cart.discountBusy"),
+        network: t("cart.network"),
       }}
     />
   );
