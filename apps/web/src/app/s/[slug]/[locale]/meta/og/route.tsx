@@ -8,11 +8,11 @@ import {
   getStoreOgPalette,
   hasArabicScript,
   loadStoreOgFonts,
-  ogFonts,
   ogSize,
   OgStoreTile,
   OgText,
   storeImageHeaders,
+  storeOgFonts,
 } from "@/lib/og";
 import { getStoreCoverText } from "@/lib/store-branding";
 import { getStorefront } from "@/lib/storefront";
@@ -94,14 +94,16 @@ export async function GET(
       <OgText
         text={headline}
         fontSize={headlineSize}
-        lineHeight={isArabicHeadline ? 1.2 : 0.98}
+        lineHeight={isArabicHeadline ? 1.25 : 1.06}
+        letterSpacing="0em"
         maxWidth={1056}
       />
 
       <div
         style={{
-          fontFamily: ogFonts.mono.family,
+          fontFamily: storeOgFonts.body.family,
           fontSize: 24,
+          fontWeight: 400,
           color: palette.mutedForeground,
         }}
       >

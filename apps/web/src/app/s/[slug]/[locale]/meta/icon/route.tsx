@@ -5,9 +5,9 @@ import {
   getStoreInitial,
   getStoreOgFontFamily,
   loadStoreOgFonts,
-  ogColors,
   OgStoreTile,
   storeImageHeaders,
+  storeOgColors,
 } from "@/lib/og";
 import { resolveAccentContrast } from "@/lib/store-branding";
 import { getStorefront } from "@/lib/storefront";
@@ -30,10 +30,10 @@ export async function GET(
     : null;
   const backgroundColor = contrast?.isAccessible
     ? contrast.hex
-    : ogColors.foreground;
+    : storeOgColors.action;
   const color = contrast?.isAccessible
     ? contrast.foreground
-    : ogColors.background;
+    : storeOgColors.actionForeground;
 
   return new ImageResponse(
     <div

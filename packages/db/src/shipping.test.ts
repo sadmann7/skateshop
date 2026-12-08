@@ -7,6 +7,7 @@ import {
   listShippingRates,
   maxShippingRates,
   removeShippingRate,
+  updateShippingRate,
 } from "./shipping.ts";
 import { getStoreBySlug } from "./storefront.ts";
 import { createTestDb } from "./testing.ts";
@@ -58,6 +59,27 @@ describe("shipping rates", () => {
     assert.equal(await removeShippingRate(db, rayo, rate.id), false);
     assert.equal(await removeShippingRate(db, kickflip, rate.id), true);
     assert.equal((await listShippingRates(db, kickflip)).length, 4);
+  });
+
+  test("edits a rate in place, only within its own store", async () => {
+    const kickflip = await storeId("kickflip");
+    const rayo = await storeId("rayo");
+    const [rate] = await listShippingRates(db, kickflip);
+    assert.ok(rate);
+
+    const edit = { name: "Express", amount: 1500 };
+    assert.equal(await updateShippingRate(db, rayo, rate.id, edit), false);
+    assert.equal(await updateShippingRate(db, kickflip, rate.id, edit), true);
+
+    const rates = await listShippingRates(db, kickflip);
+    assert.equal(rates.length, 4);
+    assert.deepEqual(
+      rates.find((item) => item.id === rate.id),
+      { id: rate.id, ...edit },
+    );
+    await assert.rejects(
+      updateShippingRate(db, kickflip, rate.id, { name: "Paid", amount: -1 }),
+    );
   });
 
   test("refuses a negative amount", async () => {

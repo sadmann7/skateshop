@@ -42,7 +42,7 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
     name: 'Quantity, Classic Deck 8.0"',
   });
   await expect(deckQuantity).toHaveValue("2");
-  await expect(page.getByRole("region", { name: "Subtotal" })).toContainText(
+  await expect(page.getByRole("region", { name: "Summary" })).toContainText(
     "$129.97",
   );
 
@@ -100,7 +100,7 @@ test("a buyer pays the store's shipping rate and sees it on the order", async ({
   try {
     await addToCart(page, "grip-tape", "Standard");
     await cartLink(page).click();
-    await expect(page.getByRole("region", { name: "Subtotal" })).toContainText(
+    await expect(page.getByRole("region", { name: "Summary" })).toContainText(
       "Shipping from $5.00 is added at checkout.",
     );
     await page.getByRole("button", { name: "Check out" }).click();
