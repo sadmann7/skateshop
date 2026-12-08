@@ -1,0 +1,226 @@
+import { eq } from "drizzle-orm";
+import assert from "node:assert/strict";
+import { after, describe, test } from "node:test";
+
+import { getOwnerStore } from "./dashboard.ts";
+import { exportStoreCustomers, exportStoreOrders } from "./exports.ts";
+import { orderItems, orders, variants } from "./schema/index.ts";
+import { createTestDb } from "./testing.ts";
+
+const { client, db } = await createTestDb();
+
+after(async () => {
+  await client.close();
+});
+
+let session = 0;
+
+async function insertOrder(
+  storeId: string,
+  values: Partial<typeof orders.$inferInsert> = {},
+) {
+  session += 1;
+  const [row] = await db
+    .insert(orders)
+    .values({
+      storeId,
+      status: "paid",
+      locale: "en",
+      currency: "usd",
+      subtotal: 1000,
+      total: 1000,
+      stripeAccountId: "acct_test",
+      stripeCheckoutSessionId: `cs_exports_${session}`,
+      paidAt: new Date("2026-12-01T10:00:00Z"),
+      ...values,
+    })
+    .returning({ id: orders.id });
+  assert.ok(row);
+  return row.id;
+}
+
+async function collect<T>(batches: AsyncGenerator<T[]>) {
+  const all: T[][] = [];
+  for await (const batch of batches) all.push(batch);
+  return all;
+}
+
+const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+const rayo = await getOwnerStore(db, "user_test", "rayo");
+assert.ok(kickflip && rayo);
+
+describe("exportStoreOrders", () => {
+  test("reads every matching order of the store in the list's order, with line items", async () => {
+    const [variant] = await db
+      .select({ id: variants.id, sku: variants.sku })
+      .from(variants)
+      .where(eq(variants.storeId, kickflip.id))
+      .limit(1);
+    assert.ok(variant);
+
+    const cheap = await insertOrder(kickflip.id, {
+      email: "ana@orders.export.test",
+      subtotal: 2000,
+      discountTotal: 500,
+      discountCode: "SAVE5",
+      shippingTotal: 700,
+      taxTotal: 120,
+      total: 2320,
+      refundedAmount: 1000,
+    });
+    const dear = await insertOrder(kickflip.id, {
+      email: "ben@orders.export.test",
+      total: 9000,
+    });
+    await insertOrder(kickflip.id, {
+      email: "cy@orders.export.test",
+      status: "pending",
+      paidAt: null,
+    });
+    await insertOrder(rayo.id, { email: "dee@orders.export.test" });
+
+    await db.insert(orderItems).values([
+      {
+        orderId: cheap,
+        storeId: kickflip.id,
+        variantId: variant.id,
+        productName: "Deck",
+        variantName: "8.25",
+        unitPrice: 1000,
+        quantity: 2,
+        refundedQuantity: 1,
+      },
+      {
+        orderId: dear,
+        storeId: kickflip.id,
+        variantId: null,
+        productName: "Removed wheel",
+        variantName: "Default",
+        unitPrice: 9000,
+        quantity: 1,
+      },
+    ]);
+
+    const batches = await collect(
+      exportStoreOrders(
+        db,
+        kickflip.id,
+        {
+          query: "orders.export.test",
+          statuses: ["paid"],
+          sorting: [{ id: "total", desc: false }],
+        },
+        1,
+      ),
+    );
+
+    assert.deepEqual(
+      batches.map((batch) => batch.map((order) => order.id)),
+      [[cheap], [dear]],
+    );
+    const [first] = batches[0] ?? [];
+    assert.ok(first);
+    assert.equal(first.discountCode, "SAVE5");
+    assert.equal(first.refundedAmount, 1000);
+    assert.deepEqual(first.items, [
+      {
+        orderId: cheap,
+        productName: "Deck",
+        variantName: "8.25",
+        sku: variant.sku,
+        unitPrice: 1000,
+        quantity: 2,
+        refundedQuantity: 1,
+      },
+    ]);
+    assert.equal(batches[1]?.[0]?.items[0]?.sku, null);
+  });
+
+  test("keeps to the date range", async () => {
+    const inside = await insertOrder(kickflip.id, {
+      email: "in@range.export.test",
+      paidAt: new Date("2026-06-10T10:00:00Z"),
+    });
+    await insertOrder(kickflip.id, {
+      email: "out@range.export.test",
+      paidAt: new Date("2026-06-12T10:00:00Z"),
+    });
+
+    const batches = await collect(
+      exportStoreOrders(db, kickflip.id, {
+        query: "range.export.test",
+        from: new Date("2026-06-10T00:00:00Z"),
+        to: new Date("2026-06-11T00:00:00Z"),
+      }),
+    );
+    assert.deepEqual(
+      batches.flat().map((order) => order.id),
+      [inside],
+    );
+  });
+});
+
+describe("exportStoreCustomers", () => {
+  test("reads every matching customer of the store in the list's order", async () => {
+    await insertOrder(kickflip.id, {
+      email: "Kim@Customers.Export.test",
+      total: 3000,
+      shippingAddress: {
+        name: "Kim Lee",
+        line1: "1 Main St",
+        city: "Portland",
+        postalCode: "97201",
+        country: "us",
+      },
+      paidAt: new Date("2026-11-01T10:00:00Z"),
+    });
+    await insertOrder(kickflip.id, {
+      email: "kim@customers.export.test",
+      total: 2000,
+      refundedAmount: 500,
+      paidAt: new Date("2026-12-01T10:00:00Z"),
+    });
+    await insertOrder(kickflip.id, {
+      email: "lou@customers.export.test",
+      total: 9000,
+    });
+    await insertOrder(rayo.id, { email: "max@customers.export.test" });
+
+    const batches = await collect(
+      exportStoreCustomers(
+        db,
+        kickflip.id,
+        {
+          query: "customers.export.test",
+          sorting: [{ id: "spent", desc: true }],
+        },
+        1,
+      ),
+    );
+
+    assert.deepEqual(batches, [
+      [
+        {
+          email: "lou@customers.export.test",
+          name: null,
+          country: null,
+          orderCount: 1,
+          totalSpent: 9000,
+          firstOrderAt: new Date("2026-12-01T10:00:00Z"),
+          lastOrderAt: new Date("2026-12-01T10:00:00Z"),
+        },
+      ],
+      [
+        {
+          email: "kim@customers.export.test",
+          name: "Kim Lee",
+          country: "US",
+          orderCount: 2,
+          totalSpent: 4500,
+          firstOrderAt: new Date("2026-11-01T10:00:00Z"),
+          lastOrderAt: new Date("2026-12-01T10:00:00Z"),
+        },
+      ],
+    ]);
+  });
+});
