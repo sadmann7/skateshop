@@ -13,6 +13,8 @@ export default function robots(): MetadataRoute.Robots {
         "/dashboard",
         "/checkout",
         "/s/*/checkout",
+        "/orders/",
+        "/s/*/orders/",
         "/sign-in",
         "/sign-up",
       ],

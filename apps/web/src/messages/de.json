@@ -160,7 +160,7 @@
       "intro": "{store} hat {amount} deiner Bestellung erstattet. Es kann 5 bis 10 Werktage dauern, bis du es auf deinem Kontoauszug siehst.",
       "introFull": "{store} hat deine Bestellung vollständig erstattet. Es kann 5 bis 10 Werktage dauern, bis du es auf deinem Kontoauszug siehst."
     },
-    "visitStore": "{store} besuchen",
+    "viewOrder": "Bestellung ansehen",
     "buyerFooter": "Du erhältst diese E-Mail, weil du bei {store} bestellt hast."
   },
   "packingSlip": {
@@ -175,5 +175,56 @@
     "total": "Gesamt",
     "itemCount": "{count, plural, one {# Artikel} other {# Artikel}}",
     "thanks": "Danke für deinen Einkauf bei {store}."
+  },
+  "orderStatus": {
+    "orderNumber": "Bestellung {number}",
+    "placedOn": "Aufgegeben am {date}",
+    "status": {
+      "pending": {
+        "title": "Deine Zahlung wird verarbeitet",
+        "body": "Der Shop bestätigt deine Bestellung, sobald die Zahlung eingegangen ist."
+      },
+      "paid": {
+        "title": "Deine Bestellung ist bestätigt",
+        "body": "Der Shop bereitet deine Bestellung vor. Diese Seite zeigt es an, sobald sie verschickt ist."
+      },
+      "shipped": {
+        "title": "Deine Bestellung ist unterwegs",
+        "body": "Der Shop hat deine Bestellung verschickt."
+      },
+      "expired": {
+        "title": "Dieser Bezahlvorgang ist abgelaufen",
+        "body": "Für diese Bestellung wurde nichts berechnet."
+      },
+      "canceled": {
+        "title": "Diese Bestellung wurde storniert",
+        "body": "Der Shop hat deine Bestellung storniert und die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deiner Abrechnung erscheint."
+      },
+      "refunded": {
+        "title": "Diese Bestellung wurde erstattet",
+        "body": "Der Shop hat deine Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deiner Abrechnung erscheint."
+      }
+    },
+    "tracking": "Sendungsnummer",
+    "history": "Bestellverlauf",
+    "event": {
+      "placed": "Bestellung aufgegeben",
+      "paid": "Zahlung erhalten",
+      "shipped": "Verschickt",
+      "tracking_updated": "Sendungsnummer geändert",
+      "expired": "Bezahlvorgang abgelaufen",
+      "canceled": "Vom Shop storniert",
+      "refunded": "{amount} erstattet"
+    },
+    "summary": "Bestellübersicht",
+    "quantity": "Menge {count}",
+    "subtotal": "Zwischensumme",
+    "discount": "Rabatt",
+    "shipping": "Versand",
+    "tax": "Steuern",
+    "taxIncluded": "inkl. Steuern",
+    "total": "Gesamt",
+    "refunded": "Erstattet",
+    "backToStore": "Zurück zum Shop"
   }
 }
