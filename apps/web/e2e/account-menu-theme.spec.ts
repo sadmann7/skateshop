@@ -47,6 +47,16 @@ test("the account menu switches the theme from one row and stays open", async ({
     })
     .toBe(1);
 
+  const background = (name: string) =>
+    option(name).evaluate((node) => getComputedStyle(node).backgroundColor);
+  await option("Light").hover();
+  await expect(option("Light")).toHaveAttribute("data-highlighted");
+  expect(await background("Light")).not.toBe(await background("System"));
+  await option("System").hover();
+  await expect
+    .poll(() => background("System"))
+    .not.toBe(await background("Light"));
+
   await option("Dark").click();
   await expect(html).toHaveClass(/\bdark\b/);
   await expect(option("Dark")).toHaveAttribute("aria-checked", "true");
