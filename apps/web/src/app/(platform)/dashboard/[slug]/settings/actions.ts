@@ -6,12 +6,15 @@ import {
   getOwnerStore,
   updateStoreSettings,
 } from "@skateshop/db/dashboard";
+import { getStoreDomain } from "@skateshop/db/domains";
 import { revalidatePath, updateTag } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { expireStoreCheckouts } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
+import { setDomainRoute } from "@/lib/domain-routes";
+import { getDomains } from "@/lib/domains";
 import { parseStoreSettings, type StoreSettingsErrors } from "@/lib/new-store";
 
 export interface StoreSettingsState {
@@ -90,11 +93,20 @@ export async function archiveStoreAction(
   const store = await getOwnerStore(db, userId, slug);
   if (!store) redirect("/dashboard");
 
+  const domain = await getStoreDomain(db, store.id);
   const isArchived = await archiveStore(db, store.id, userId);
   if (!isArchived) {
     return {
       error: "Couldn't archive this store. Reload the page and try again.",
     };
+  }
+  if (domain) {
+    await Promise.all([
+      getDomains()?.remove(domain.hostname),
+      setDomainRoute(domain.hostname, null),
+    ]).catch((error: unknown) => {
+      console.error("Could not remove the archived store's domain", error);
+    });
   }
   await expireStoreCheckouts(store.id).catch((error: unknown) => {
     console.error("Could not close the archived store's checkouts", error);

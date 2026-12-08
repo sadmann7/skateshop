@@ -140,3 +140,10 @@ export function getStoreSlugForDomain(hostname: string) {
 export async function setDomainRoute(hostname: string, slug: string | null) {
   await createRouteStore().write(getDomainRouteKey(hostname), slug);
 }
+
+// Edge Config keeps routes across deploys; the local map loses them on a
+// restart, so the dashboard puts them back whenever it checks a domain.
+export async function ensureDomainRoute(hostname: string, slug: string) {
+  if (process.env.EDGE_CONFIG) return;
+  await setDomainRoute(hostname, slug);
+}

@@ -66,6 +66,7 @@ interface SettingsFormProps {
   languages: LanguageOption[];
   missingTranslations: MissingTranslationSummary[];
   appearance?: ReactNode;
+  domains?: ReactNode;
   tax?: ReactNode;
   initialValues: {
     name: string;
@@ -101,6 +102,7 @@ export function SettingsForm({
   languages,
   missingTranslations,
   appearance,
+  domains,
   tax,
   initialValues,
 }: SettingsFormProps) {
@@ -506,6 +508,8 @@ export function SettingsForm({
         {appearance}
 
         {tax}
+
+        {domains}
 
         <section className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="border-b border-border px-5 py-4">

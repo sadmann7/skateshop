@@ -7,6 +7,7 @@ import {
   claimVerifyAttempt,
   getStoreDomain,
   maxDomainAddsPerHour,
+  maxVerifyAttemptsPerHour,
   releaseStoreDomain,
   setStoreDomainVerified,
 } from "./domains.ts";
@@ -207,5 +208,44 @@ describe("store domains", () => {
     const claimed = await claim("rayo", "gone.example");
     assert.ok(claimed.domain);
     await releaseStoreDomain(db, await storeId("rayo"), claimed.domain.id);
+  });
+
+  test("counts every verification attempt against one hourly budget", async () => {
+    const kickflip = await storeId("kickflip");
+    const rayo = await storeId("rayo");
+    const own = await claimStoreDomain(db, kickflip, "budget.kickflip.test");
+    const other = await claimStoreDomain(db, rayo, "budget.rayo.test");
+    assert.ok(own.domain && other.domain);
+    const start = new Date("2098-01-01T00:00:00Z");
+    const at = (minutes: number) =>
+      new Date(start.getTime() + minutes * 60 * 1000);
+
+    for (let minute = 0; minute < maxVerifyAttemptsPerHour; minute++) {
+      assert.equal(
+        await claimVerifyAttempt(
+          db,
+          kickflip,
+          own.domain.id,
+          30_000,
+          at(minute + 0.5),
+        ),
+        true,
+      );
+    }
+    assert.equal(
+      await claimVerifyAttempt(db, kickflip, own.domain.id, 30_000, at(50)),
+      false,
+    );
+    assert.equal(
+      await claimVerifyAttempt(db, rayo, other.domain.id, 30_000, at(50)),
+      false,
+    );
+    assert.equal(
+      await claimVerifyAttempt(db, rayo, other.domain.id, 30_000, at(61)),
+      true,
+    );
+
+    await releaseStoreDomain(db, kickflip, own.domain.id);
+    await releaseStoreDomain(db, rayo, other.domain.id);
   });
 });
