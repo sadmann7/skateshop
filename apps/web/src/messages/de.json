@@ -110,6 +110,8 @@
     "subtotal": "Zwischensumme",
     "shipping": "Versand",
     "discount": "Rabatt",
+    "tax": "Steuern",
+    "taxIncluded": "Enthaltene Steuern",
     "total": "Gesamt",
     "refunded": "Erstattet",
     "shipTo": "Lieferadresse",

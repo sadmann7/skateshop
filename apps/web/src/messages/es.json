@@ -110,6 +110,8 @@
     "subtotal": "Subtotal",
     "shipping": "Envío",
     "discount": "Descuento",
+    "tax": "Impuestos",
+    "taxIncluded": "Impuestos incluidos",
     "total": "Total",
     "refunded": "Reembolsado",
     "shipTo": "Enviar a",

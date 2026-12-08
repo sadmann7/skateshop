@@ -11,6 +11,7 @@ import {
   getStoreBrandInitial,
   resolveAccentContrast,
 } from "./store-branding.ts";
+import { getTaxBehavior } from "./tax.ts";
 import { getStoreUrl } from "./tenancy.ts";
 
 export type EmailMessages = Record<Locale, typeof en>;
@@ -130,7 +131,11 @@ export function getOrderEmailContent(
   ).toString();
 
   const totals: OrderEmailContent["totals"] = [];
-  if (order.shippingTotal > 0 || order.discountTotal > 0) {
+  if (
+    order.shippingTotal > 0 ||
+    order.discountTotal > 0 ||
+    order.taxTotal > 0
+  ) {
     totals.push({ label: t("subtotal"), value: price(order.subtotal) });
   }
   if (order.discountTotal > 0) {
@@ -147,6 +152,15 @@ export function getOrderEmailContent(
         ? `${t("shipping")} · ${order.shippingRateName}`
         : t("shipping"),
       value: price(order.shippingTotal),
+    });
+  }
+  if (order.taxTotal > 0) {
+    totals.push({
+      label:
+        getTaxBehavior(order.currency) === "inclusive"
+          ? t("taxIncluded")
+          : t("tax"),
+      value: price(order.taxTotal),
     });
   }
   totals.push({ label: t("total"), value: total, isStrong: true });
