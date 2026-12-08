@@ -3,7 +3,6 @@
 import type { listOwnerProducts } from "@skateshop/db/catalog";
 import type { DataTableFeatures } from "@skateshop/ui/lib/data-table-features";
 
-import { Badge } from "@skateshop/ui/components/badge";
 import { DataTable } from "@skateshop/ui/components/data-table/data-table";
 import { DataTableColumnHeader } from "@skateshop/ui/components/data-table/data-table-column-header";
 import { DataTableToolbar } from "@skateshop/ui/components/data-table/data-table-toolbar";
@@ -16,6 +15,7 @@ import * as React from "react";
 
 import { formatPrice } from "@/lib/format";
 
+import { denseTableClassName } from "../dense-table";
 import { OrderDate } from "../orders/order-date";
 import {
   productsTableConfig,
@@ -25,6 +25,12 @@ import {
 
 type ProductsResult = Awaited<ReturnType<typeof listOwnerProducts>>;
 type ProductRow = ProductsResult["products"][number];
+
+const statusDots: Record<ProductStatus, string> = {
+  active: "bg-success",
+  draft: "bg-muted-foreground",
+  archived: "border border-muted-foreground",
+};
 
 const statusLabels: Record<ProductStatus, string> = {
   active: "Active",
@@ -78,11 +84,16 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
         columnHelper.accessor("status", {
           header: ColumnHeader,
           cell: ({ cell }) => (
-            <Badge
-              variant={cell.getValue() === "active" ? "secondary" : "outline"}
-            >
+            <span className="inline-flex h-5.5 w-max items-center gap-1.5 rounded-full px-2 text-xs leading-4 font-medium whitespace-nowrap text-soft-foreground ring-1 ring-border ring-inset">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  statusDots[cell.getValue()],
+                )}
+              />
               {statusLabels[cell.getValue()]}
-            </Badge>
+            </span>
           ),
           size: 120,
           meta: {
@@ -111,16 +122,19 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
         }),
         columnHelper.accessor("inventory", {
           header: ColumnHeader,
-          cell: ({ cell }) => (
-            <span
-              className={cn(
-                "tabular-nums",
-                cell.getValue() === 0 && "text-destructive",
-              )}
-            >
-              {cell.getValue()}
-            </span>
-          ),
+          cell: ({ row, cell }) =>
+            row.original.minPrice === null ? (
+              <span className="text-muted-foreground">—</span>
+            ) : (
+              <span
+                className={cn(
+                  "tabular-nums",
+                  cell.getValue() === 0 && "text-muted-foreground",
+                )}
+              >
+                {cell.getValue() === 0 ? "Sold out" : cell.getValue()}
+              </span>
+            ),
           size: 100,
           meta: { label: "Stock" },
         }),
@@ -149,7 +163,11 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
   });
 
   return (
-    <DataTable aria-label="Products" table={table}>
+    <DataTable
+      aria-label="Products"
+      table={table}
+      className={denseTableClassName}
+    >
       <DataTableToolbar table={table} />
     </DataTable>
   );
