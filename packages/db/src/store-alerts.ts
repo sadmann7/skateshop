@@ -157,7 +157,9 @@ export async function optOutOfCartReminders(
 ) {
   if (!statusTokenPattern.test(statusToken)) return false;
   const [order] = await db
-    .select({ email: orders.cartEmail })
+    .select({
+      email: sql<string | null>`coalesce(${orders.cartEmail}, ${orders.email})`,
+    })
     .from(orders)
     .where(
       and(eq(orders.storeId, storeId), eq(orders.statusToken, statusToken)),

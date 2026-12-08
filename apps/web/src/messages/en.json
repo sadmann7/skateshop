@@ -117,7 +117,7 @@
     "shippingFree": "Shipping is free.",
     "shippingFreeOption": "Free shipping is available at checkout.",
     "email": "Email",
-    "emailHint": "Optional. Stripe fills it in at checkout.",
+    "emailHint": "Optional. Your receipt goes here, and Stripe won't let you change it at checkout.",
     "reminder": "Email me this cart once if I don't finish checking out.",
     "emailRequired": "Enter your email to get your cart by email.",
     "emailInvalid": "Enter a valid email, like name@example.com."

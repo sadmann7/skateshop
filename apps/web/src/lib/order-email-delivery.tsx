@@ -68,7 +68,10 @@ async function renderEmail(
       subject: content.subject,
       html: await render(<StoreAlertEmail content={content} />),
       headers: content.unsubscribe
-        ? { "List-Unsubscribe": `<${content.unsubscribe.href}>` }
+        ? {
+            "List-Unsubscribe": `<${content.unsubscribe.href}/one-click>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          }
         : undefined,
     };
   }

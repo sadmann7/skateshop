@@ -117,7 +117,7 @@
     "shippingFree": "El envío es gratis.",
     "shippingFreeOption": "El envío gratis está disponible al pagar.",
     "email": "Correo electrónico",
-    "emailHint": "Opcional. Stripe lo rellena en el pago.",
+    "emailHint": "Opcional. Tu recibo llega aquí y Stripe no te deja cambiarlo en el pago.",
     "reminder": "Envíame este carrito una vez por correo si no termino el pago.",
     "emailRequired": "Escribe tu correo para recibir tu carrito por correo.",
     "emailInvalid": "Escribe un correo válido, como nombre@ejemplo.com."

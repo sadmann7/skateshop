@@ -117,7 +117,7 @@
     "shippingFree": "Der Versand ist kostenlos.",
     "shippingFreeOption": "An der Kasse ist kostenloser Versand möglich.",
     "email": "E-Mail",
-    "emailHint": "Optional. Stripe trägt sie beim Bezahlen ein.",
+    "emailHint": "Optional. Deine Quittung geht hierhin, und Stripe lässt dich sie beim Bezahlen nicht ändern.",
     "reminder": "Schick mir diesen Warenkorb einmal per E-Mail, falls ich nicht bezahle.",
     "emailRequired": "Gib deine E-Mail ein, um den Warenkorb per E-Mail zu bekommen.",
     "emailInvalid": "Gib eine gültige E-Mail ein, etwa name@beispiel.de."

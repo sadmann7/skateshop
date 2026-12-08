@@ -344,6 +344,22 @@ describe("abandoned cart reminders", () => {
     assert.deepEqual(await emailKinds(laterId), []);
   });
 
+  test("unsubscribes a reminder queued before the cart page asked for the email", async () => {
+    const orderId = await reserve("cs_unsubscribe_legacy", 1);
+    await db
+      .update(orders)
+      .set({ email: "Legacy@Example.com" })
+      .where(and(eq(orders.id, orderId), eq(orders.storeId, storeId)));
+    assert.equal(
+      await optOutOfCartReminders(db, storeId, await statusToken(orderId)),
+      true,
+    );
+    assert.equal(
+      await hasOptedOutOfCartReminders(db, storeId, "legacy@example.com"),
+      true,
+    );
+  });
+
   test("puts an abandoned checkout back in the cart, but not a paid one", async () => {
     const abandonedId = await reserve("cs_restore", 2);
     await cancelOrder(db, account, "cs_restore");
