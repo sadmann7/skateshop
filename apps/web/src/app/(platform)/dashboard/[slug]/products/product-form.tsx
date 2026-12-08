@@ -844,7 +844,10 @@ export function ProductForm({
         ref={formRef}
         action={formAction}
         onSubmit={(event) => {
-          if (isSavingRef.current || isArchiving) event.preventDefault();
+          if (isSavingRef.current || isArchiving) {
+            event.preventDefault();
+            return;
+          }
           isSavingRef.current = true;
         }}
         aria-labelledby={fieldId("title")}

@@ -373,7 +373,7 @@ export function ProductImages({
                   <button
                     id={editButtonId(image.id)}
                     type="button"
-                    aria-label={`Edit ${name}${image.alt ? "" : ", no alt text"}`}
+                    aria-label={`Edit ${name}${index === 0 ? ", main image" : ""}${image.alt ? "" : ", no alt text"}`}
                     className="absolute inset-0 cursor-pointer rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
                     onClick={() => setEditingId(image.id)}
                   >
