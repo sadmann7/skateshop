@@ -57,6 +57,8 @@ describe("parsing pasted cells", () => {
     assert.equal(parseGridPrice("24,50 €", "eur"), 24.5);
     assert.equal(parseGridPrice("1,299.00", "usd"), 1299);
     assert.equal(parseGridPrice("free", "usd"), undefined);
+    assert.equal(parseGridPrice("-5", "usd"), undefined);
+    assert.equal(parseGridPrice("(5.00)", "usd"), undefined);
   });
 
   test("reads whole stock counts only", () => {
@@ -125,6 +127,6 @@ describe("applyInventoryResults", () => {
     assert.equal(getRowStatus(next[0]), "saved");
     assert.equal(next[1]?.sku, "KF-139");
     assert.equal(getRowStatus(next[1]), "error");
-    assert.equal(next[1]?.error, "Another variant already uses this SKU.");
+    assert.equal(next[1]?.error, "Another variant uses this SKU.");
   });
 });

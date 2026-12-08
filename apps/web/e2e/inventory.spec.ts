@@ -77,11 +77,15 @@ test("edits, pastes and saves stock and prices across variants", async ({
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(summary).toHaveText("2 variants need attention.");
   await expect(getCell(page, "Coconut", "status")).toHaveText(
-    "Another variant already uses this SKU.",
+    "Another variant uses this SKU.",
   );
   await expect(getCell(page, "Original", "status")).toHaveText(
-    /Orders took stock meanwhile/,
+    "Stock sold meanwhile; this would go below 0.",
   );
+  await expect(
+    page.getByRole("button", { name: "Save changes" }),
+  ).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Discard" })).toBeEnabled();
   expect(await getStoreVariants(storeId)).toMatchObject([
     { sku: "WAX-OG", inventory: 2 },
     { sku: null, inventory: 40 },

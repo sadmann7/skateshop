@@ -83,12 +83,20 @@ export async function saveInventory(
   storeId: string,
   changes: InventoryChange[],
 ): Promise<InventoryChangeResult[]> {
-  return db.transaction(async (tx) => {
-    const results: InventoryChangeResult[] = [];
-    for (const change of changes) {
-      results.push(await saveInventoryChange(tx, storeId, change));
+  // Locking variants in ID order, as checkout does, keeps the two from deadlocking.
+  const byVariant = [...changes].sort((a, b) =>
+    a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0,
+  );
+  const results = await db.transaction(async (tx) => {
+    const saved = new Map<InventoryChange, InventoryChangeResult>();
+    for (const change of byVariant) {
+      saved.set(change, await saveInventoryChange(tx, storeId, change));
     }
-    return results;
+    return saved;
+  });
+  return changes.flatMap((change) => {
+    const result = results.get(change);
+    return result ? [result] : [];
   });
 }
 

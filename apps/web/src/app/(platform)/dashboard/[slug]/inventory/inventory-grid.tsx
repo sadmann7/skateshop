@@ -14,7 +14,9 @@ import { useState } from "react";
 import {
   applyInventoryResults,
   getInventoryChanges,
+  getIsRowEdited,
   getRowStatus,
+  getRowStatusText,
   type InventoryRow,
   parseGridPrice,
   parseGridStock,
@@ -76,10 +78,10 @@ function getColumns(currency: string) {
         parseValue: parseGridStock,
       } satisfies DataGridColumnMeta,
     }),
-    columnHelper.display({
+    columnHelper.accessor(getRowStatusText, {
       id: "status",
       header: "Status",
-      size: 260,
+      size: 300,
       enableCellEditing: false,
       cell: ({ row }) => <InventoryStatus row={row.original} />,
     }),
@@ -105,6 +107,7 @@ export function InventoryGrid({
     enablePaste: true,
     onDataChange: (nextRows, details) => {
       const changedIds = new Set(details.changes.map((change) => change.rowId));
+      setSummary(null);
       setRows(
         nextRows.map((row) =>
           changedIds.has(row.id)
@@ -115,9 +118,7 @@ export function InventoryGrid({
     },
   });
 
-  const editedCount = rows.filter(
-    (row) => getRowStatus(row) === "edited",
-  ).length;
+  const editedCount = rows.filter(getIsRowEdited).length;
   const height = Math.min(maxGridHeight, (rows.length + 1) * rowSize + 2);
 
   function onDiscard() {
@@ -143,9 +144,11 @@ export function InventoryGrid({
     }
 
     setIsSaving(true);
-    const response = await saveInventoryAction(slug, changes).finally(() =>
-      setIsSaving(false),
-    );
+    const response = await saveInventoryAction(slug, changes)
+      .catch(() => ({
+        error: "Couldn't save the changes. Try again.",
+      }))
+      .finally(() => setIsSaving(false));
     if (response.error !== undefined) {
       toast.error(response.error);
       return;
@@ -220,7 +223,6 @@ function InventoryStatus({ row }: { row: InventoryRow }) {
 
   return (
     <span
-      title={row.error ?? undefined}
       className={cn(
         "block truncate text-sm",
         status === "error" && "text-destructive",
@@ -228,11 +230,7 @@ function InventoryStatus({ row }: { row: InventoryRow }) {
         status === "saved" && "text-emerald-800 dark:text-emerald-300",
       )}
     >
-      {status === "error"
-        ? row.error
-        : status === "edited"
-          ? "Edited"
-          : "Saved"}
+      {getRowStatusText(row)}
     </span>
   );
 }

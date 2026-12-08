@@ -33,10 +33,9 @@ export interface InventoryRow {
 export type InventoryRowStatus = "unchanged" | "edited" | "saved" | "error";
 
 const saveErrors: Record<InventoryChangeError, string> = {
-  "not-found": "This variant was removed. Reload the page.",
-  "sku-taken": "Another variant already uses this SKU.",
-  "stock-changed":
-    "Orders took stock meanwhile, so this would go below zero. Reload to see the current stock.",
+  "not-found": "This variant was removed. Reload.",
+  "sku-taken": "Another variant uses this SKU.",
+  "stock-changed": "Stock sold meanwhile; this would go below 0.",
 };
 
 function toMainUnit(amount: number, currency: string) {
@@ -74,6 +73,13 @@ export function getIsRowEdited(row: InventoryRow) {
   );
 }
 
+export function getRowStatusText(row: InventoryRow) {
+  const status = getRowStatus(row);
+  if (status === "error") return row.error ?? "";
+  if (status === "edited") return "Edited";
+  return status === "saved" ? "Saved" : "";
+}
+
 export function getRowStatus(row: InventoryRow): InventoryRowStatus {
   if (row.error) return "error";
   if (getIsRowEdited(row)) return "edited";
@@ -82,6 +88,7 @@ export function getRowStatus(row: InventoryRow): InventoryRowStatus {
 
 /** Reads a price pasted or typed in the currency's main unit, such as "$24.99" or "24,99", or returns undefined to skip it. */
 export function parseGridPrice(text: string, currency: string) {
+  if (/[-(]/.test(text)) return undefined;
   const amount = parsePrice(text.replaceAll(/[^\d.,]/g, ""), currency);
   return amount === null ? undefined : toMainUnit(amount, currency);
 }
