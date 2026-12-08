@@ -62,7 +62,7 @@ export async function updateStoreEmailAlerts(
   return Boolean(updated);
 }
 
-/** Lists the variants in an order whose stock is now under the store's low-stock level, with what's left. */
+/** Lists the variants in an order whose unsold stock is under the store's low-stock level, with what buyers can still buy. */
 export async function listLowStockItems(
   db: Database,
   storeId: string,
@@ -73,7 +73,7 @@ export async function listLowStockItems(
       variantId: variants.id,
       productName: orderItems.productName,
       variantName: orderItems.variantName,
-      inventory: unsoldStock(db),
+      inventory: variants.inventory,
       threshold: stores.lowStockThreshold,
     })
     .from(orderItems)

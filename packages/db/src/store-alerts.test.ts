@@ -158,7 +158,7 @@ describe("low stock emails", () => {
         item.inventory,
         item.threshold,
       ]),
-      [[8, 9]],
+      [[7, 9]],
     );
   });
 
