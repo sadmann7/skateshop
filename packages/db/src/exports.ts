@@ -8,11 +8,8 @@ import {
   type ListStoreCustomersOptions,
 } from "./customers.ts";
 import { getStoreOrdersQuery, type ListStoreOrdersOptions } from "./orders.ts";
-import {
-  getStoreItemName,
-  loadStoreItemNames,
-  soldOrderStatuses,
-} from "./sales.ts";
+import { soldOrderStatuses } from "./sales-window.ts";
+import { getStoreItemName, loadStoreItemNames } from "./sales.ts";
 import { orderItems, orders, variants } from "./schema/index.ts";
 
 export type ExportStoreOrdersOptions = Omit<

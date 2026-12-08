@@ -11,8 +11,6 @@ import {
   variantTranslations,
 } from "./schema/index.ts";
 
-export { soldOrderStatuses };
-
 /** When an order happened for every date filter and chart: when it was paid, or else when it was created. */
 export const orderDate = sql<Date>`coalesce(${orders.paidAt}, ${orders.createdAt})`;
 
