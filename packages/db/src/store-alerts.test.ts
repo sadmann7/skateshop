@@ -44,6 +44,10 @@ before(async () => {
 
 beforeEach(async () => {
   await db
+    .update(orders)
+    .set({ status: "canceled" })
+    .where(and(eq(orders.storeId, storeId), eq(orders.status, "pending")));
+  await db
     .update(variants)
     .set({ inventory: 10 })
     .where(eq(variants.id, variantId));
@@ -130,6 +134,31 @@ describe("low stock emails", () => {
         item.threshold,
       ]),
       [[4, 5]],
+    );
+  });
+
+  test("still emails once when another checkout holds the same stock", async () => {
+    await setAlerts({ lowStockThreshold: 9 });
+    const firstId = await reserve("cs_low_held_first", 1);
+    const secondId = await reserve("cs_low_held_second", 1);
+    await reserve("cs_low_held_open", 1);
+    await pay("cs_low_held_first");
+    await pay("cs_low_held_second");
+    assert.deepEqual(await emailKinds(firstId), [
+      "new_order",
+      "order_confirmation",
+    ]);
+    assert.deepEqual(await emailKinds(secondId), [
+      "low_stock",
+      "new_order",
+      "order_confirmation",
+    ]);
+    assert.deepEqual(
+      (await listLowStockItems(db, storeId, secondId)).map((item) => [
+        item.inventory,
+        item.threshold,
+      ]),
+      [[8, 9]],
     );
   });
 

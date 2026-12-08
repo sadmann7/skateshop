@@ -1,10 +1,40 @@
-import { and, asc, eq, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, type SQL, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./index.ts";
 
 import { orderItems, orders, stores, variants } from "./schema/index.ts";
 
 export const maxLowStockThreshold = 10_000;
+
+const heldItems = alias(orderItems, "held_items");
+const heldOrders = alias(orders, "held_orders");
+
+// Checkout takes stock when it starts, so unsold stock adds back what other unpaid checkouts hold. Only a sale or a stock edit changes it.
+export function unsoldStock(
+  db: Pick<Database, "select">,
+  exceptOrderId: string | null = null,
+): SQL<number> {
+  const held = db
+    .select({ quantity: sql`coalesce(sum(${heldItems.quantity}), 0)` })
+    .from(heldItems)
+    .innerJoin(
+      heldOrders,
+      and(
+        eq(heldOrders.id, heldItems.orderId),
+        eq(heldOrders.storeId, heldItems.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(heldItems.variantId, variants.id),
+        eq(heldItems.storeId, variants.storeId),
+        eq(heldOrders.status, "pending"),
+        exceptOrderId ? ne(heldOrders.id, exceptOrderId) : undefined,
+      ),
+    );
+  return sql<number>`(${variants.inventory} + (${held}))`.mapWith(Number);
+}
 
 export interface StoreEmailAlerts {
   hasAbandonedCartReminders: boolean;
@@ -43,7 +73,7 @@ export async function listLowStockItems(
       variantId: variants.id,
       productName: orderItems.productName,
       variantName: orderItems.variantName,
-      inventory: variants.inventory,
+      inventory: unsoldStock(db),
       threshold: stores.lowStockThreshold,
     })
     .from(orderItems)
@@ -59,7 +89,7 @@ export async function listLowStockItems(
       and(
         eq(orderItems.orderId, orderId),
         eq(orderItems.storeId, storeId),
-        lt(variants.inventory, stores.lowStockThreshold),
+        sql`${unsoldStock(db)} < ${stores.lowStockThreshold}`,
       ),
     )
     .orderBy(asc(variants.id));

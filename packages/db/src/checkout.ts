@@ -35,6 +35,7 @@ import {
   variants,
   variantTranslations,
 } from "./schema/index.ts";
+import { unsoldStock } from "./store-alerts.ts";
 import { pickVariantName } from "./storefront.ts";
 
 /** Loads what checkout needs from a store: its Stripe account, whether it can take payments, and whether it has codes buyers can enter. */
@@ -361,7 +362,7 @@ export async function markOrderPaid(
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-// Stock was taken when checkout started, so this sale crossed the owner's level when what's left is under it and adding the sale back reaches it.
+// A sale crosses the owner's level when unsold stock is under it now and adding the sale back reaches it.
 async function hasCrossedLowStock(
   tx: Transaction,
   order: { id: string; storeId: string },
@@ -381,8 +382,8 @@ async function hasCrossedLowStock(
       and(
         eq(orderItems.orderId, order.id),
         eq(orderItems.storeId, order.storeId),
-        sql`${variants.inventory} < ${stores.lowStockThreshold}`,
-        sql`${variants.inventory} + ${orderItems.quantity} >= ${stores.lowStockThreshold}`,
+        sql`${unsoldStock(tx, order.id)} < ${stores.lowStockThreshold}`,
+        sql`${unsoldStock(tx, order.id)} + ${orderItems.quantity} >= ${stores.lowStockThreshold}`,
       ),
     )
     .limit(1);
