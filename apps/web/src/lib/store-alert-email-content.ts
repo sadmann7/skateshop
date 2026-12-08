@@ -92,7 +92,7 @@ export function getAbandonedCartEmailContent(
   const storeUrl = (path: string) =>
     new URL(
       `${localePrefix}${path}`,
-      getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
+      getStoreUrl(store, options.rootDomain, options.rootDomain),
     ).toString();
 
   return {

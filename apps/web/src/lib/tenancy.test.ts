@@ -148,27 +148,46 @@ describe("getStoreOrigin", () => {
 });
 
 describe("getStoreUrl", () => {
+  const kickflip = { slug: "kickflip", verifiedDomain: null };
+  const withDomain = { slug: "kickflip", verifiedDomain: "shop.kickflip.test" };
+
   test("links to the store's subdomain from the platform domain", () => {
     assert.equal(
-      getStoreUrl("kickflip", "skateshop.dev", "skateshop.dev"),
+      getStoreUrl(kickflip, "skateshop.dev", "skateshop.dev"),
       "https://kickflip.skateshop.dev",
     );
     assert.equal(
-      getStoreUrl("kickflip", "www.skateshop.dev", "skateshop.dev"),
+      getStoreUrl(kickflip, "www.skateshop.dev", "skateshop.dev"),
       "https://kickflip.skateshop.dev",
     );
     assert.equal(
-      getStoreUrl("kickflip", "localhost:3000", "localhost"),
+      getStoreUrl({ slug: "kickflip" }, "localhost:3000", "localhost"),
       "http://kickflip.localhost:3000",
     );
   });
 
-  test("falls back to the store path on any other host", () => {
+  test("links to a verified custom domain instead of the subdomain", () => {
     assert.equal(
-      getStoreUrl("kickflip", "skateshop-git-main.vercel.app", "skateshop.dev"),
-      "/s/kickflip",
+      getStoreUrl(withDomain, "skateshop.dev", "skateshop.dev"),
+      "https://shop.kickflip.test",
     );
-    assert.equal(getStoreUrl("kickflip", "", "skateshop.dev"), "/s/kickflip");
+    assert.equal(
+      getStoreUrl(withDomain, "localhost:3000", "localhost"),
+      "http://shop.kickflip.test:3000",
+    );
+  });
+
+  test("keeps previews and unknown hosts on the store path", () => {
+    for (const store of [kickflip, withDomain]) {
+      for (const host of [
+        "skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app",
+        "skateshop-git-main.vercel.app",
+        "preview.example",
+        "",
+      ]) {
+        assert.equal(getStoreUrl(store, host, "skateshop.dev"), "/s/kickflip");
+      }
+    }
   });
 });
 
