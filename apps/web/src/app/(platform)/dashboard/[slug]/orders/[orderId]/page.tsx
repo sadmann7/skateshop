@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 
+import {
+  listOrderTimeline,
+  maxOrderNoteLength,
+} from "@skateshop/db/order-events";
 import { getStoreOrder } from "@skateshop/db/orders";
 import { listOrderRefunds } from "@skateshop/db/refunds";
 import { Button } from "@skateshop/ui/components/button";
-import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, PackageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -26,10 +29,18 @@ import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
 import { OrderStatusPill } from "../order-status-pill";
 import { OrderActions } from "./order-actions";
+import { OrderNoteForm } from "./order-note-form";
+import { OrderTimeline, type OrderTimelineItem } from "./order-timeline";
 import { ShipOrderForm } from "./ship-order-form";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+const orderEmailSubjects = {
+  new_order: "New order",
+  order_confirmation: "Order confirmation",
+  order_shipped: "Shipping",
+  order_refunded: "Refund",
+} as const;
 
 export async function generateMetadata({
   params,
@@ -92,9 +103,10 @@ async function OrderDetail({
   if (!isOrderId(orderId)) notFound();
 
   const db = await getDb();
-  const [order, refunds] = await Promise.all([
+  const [order, refunds, timeline] = await Promise.all([
     getStoreOrder(db, store.id, orderId),
     listOrderRefunds(db, store.id, orderId),
+    listOrderTimeline(db, store.id, orderId),
   ]);
   if (!order) notFound();
 
@@ -140,25 +152,96 @@ async function OrderDetail({
     ]),
   );
 
-  const history: {
-    id: string;
-    label: string;
-    note?: string | null;
-    time: Date;
-    tone: "success" | "done" | "muted" | "info";
-  }[] = [];
+  const itemCount = totalQuantity === 1 ? "1 item" : `${totalQuantity} items`;
+  const history: OrderTimelineItem[] = timeline.map((entry) => {
+    if (entry.type === "email") {
+      const recipient =
+        entry.kind === "new_order"
+          ? "the store owner"
+          : (order.email ?? "the buyer");
+      const subject = orderEmailSubjects[entry.kind];
+      return {
+        id: entry.id,
+        time: entry.time,
+        actor: null,
+        action: entry.isSent
+          ? `${subject} email sent to ${recipient}`
+          : `${subject} email to ${recipient} couldn't be sent`,
+        tone: "muted",
+      };
+    }
+    const actor =
+      entry.actor === "stripe"
+        ? "Stripe"
+        : entry.actor === "buyer"
+          ? (order.shippingAddress?.name ?? "The buyer")
+          : (entry.userName ?? "Store owner");
+    switch (entry.kind) {
+      case "placed":
+        return {
+          id: entry.id,
+          time: entry.time,
+          actor,
+          action: `started checkout · ${itemCount} held`,
+          tone: "info",
+        };
+      case "paid":
+        return {
+          id: entry.id,
+          time: entry.time,
+          actor,
+          action: "confirmed the payment",
+          tone: "success",
+        };
+      case "expired":
+        return {
+          id: entry.id,
+          time: entry.time,
+          actor,
+          action: "closed the checkout without payment · stock returned",
+          tone: "muted",
+        };
+      case "shipped":
+        return {
+          id: entry.id,
+          time: entry.time,
+          actor,
+          action: entry.body
+            ? `marked it shipped · tracking ${entry.body}`
+            : "marked it shipped",
+          tone: "done",
+        };
+      case "tracking_updated":
+        return {
+          id: entry.id,
+          time: entry.time,
+          actor,
+          action: entry.body
+            ? `changed the tracking number to ${entry.body}`
+            : "removed the tracking number",
+          tone: "muted",
+        };
+      case "note":
+        return {
+          id: entry.id,
+          time: entry.time,
+          actor,
+          action: "added a private note",
+          note: entry.body ?? "",
+          tone: "muted",
+        };
+    }
+  });
 
   for (const refund of shownRefunds) {
     const count = refund.items.reduce((sum, item) => sum + item.quantity, 0);
     const amount = formatPrice(refund.amount, order.currency, "en");
     const details = [
       refund.status === "pending"
-        ? `${amount} refund processing`
+        ? `started a ${amount} refund`
         : refund.cancel
-          ? `Canceled · ${amount} refunded`
-          : refund.source === "stripe"
-            ? `${amount} refunded in Stripe`
-            : `${amount} refunded`,
+          ? `canceled the order · ${amount} refunded`
+          : `refunded ${amount}`,
       count > 0 && !refund.cancel
         ? count === 1
           ? "1 item"
@@ -170,8 +253,12 @@ async function OrderDetail({
     ].filter(Boolean);
     history.push({
       id: `refund-${refund.id}`,
-      label: details.join(" · "),
-      note: refund.reason,
+      actor:
+        refund.source === "stripe"
+          ? "Stripe Dashboard"
+          : (refund.createdByName ?? "Store owner"),
+      action: details.join(" · "),
+      detail: refund.reason,
       time: refund.appliedAt ?? refund.createdAt,
       tone: "muted",
     });
@@ -182,52 +269,23 @@ async function OrderDetail({
   ) {
     history.push({
       id: "refunded",
-      label: `${formatPrice(order.refundedAmount, order.currency, "en")} refunded in Stripe`,
+      actor: "Stripe Dashboard",
+      action: `refunded ${formatPrice(order.refundedAmount, order.currency, "en")}`,
       time: order.refundedAt ?? order.updatedAt,
       tone: "muted",
     });
   }
-  if (order.shippedAt) {
-    history.push({
-      id: "shipped",
-      label: order.trackingNumber
-        ? `Shipped · tracking ${order.trackingNumber}`
-        : "Shipped",
-      time: order.shippedAt,
-      tone: "done",
-    });
-  } else if (order.status === "fulfilled") {
+  if (order.status === "fulfilled" && !order.shippedAt) {
     history.push({
       id: "fulfilled",
-      label: "Order fulfilled",
+      actor: null,
+      action: "Order fulfilled",
       time: order.updatedAt,
       tone: "done",
     });
   }
-  if (isPaid) {
-    history.push({
-      id: "paid",
-      label: "Payment succeeded",
-      time: order.paidAt ?? order.updatedAt,
-      tone: "success",
-    });
-  }
-  if (order.status === "canceled" && !isPaid) {
-    history.push({
-      id: "canceled",
-      label: "Canceled · stock returned",
-      time: order.updatedAt,
-      tone: "muted",
-    });
-  }
-  history.push({
-    id: "created",
-    label: `Checkout started · ${totalQuantity === 1 ? "1 item" : `${totalQuantity} items`} held`,
-    time: order.createdAt,
-    tone: "info",
-  });
 
-  history.sort((a, b) => b.time.getTime() - a.time.getTime());
+  history.sort((a, b) => a.time.getTime() - b.time.getTime());
 
   const shippingCountry = order.shippingAddress?.country
     ? (countryNames.of(order.shippingAddress.country.toUpperCase()) ??
@@ -477,45 +535,19 @@ async function OrderDetail({
             </dl>
           </section>
 
-          <section aria-labelledby="order-history-heading">
+          <section
+            aria-labelledby="order-history-heading"
+            className="flex flex-col gap-2"
+          >
             <h2 id="order-history-heading" className={sectionHeading}>
-              History
+              Activity
             </h2>
-            <ol className="flex flex-col">
-              {history.map((event) => (
-                <li
-                  key={event.id}
-                  className="flex min-h-7.5 items-baseline gap-3 py-1.5"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "size-1.5 shrink-0 -translate-y-px rounded-full",
-                      event.tone === "success"
-                        ? "bg-success"
-                        : event.tone === "done"
-                          ? "bg-cobalt"
-                          : event.tone === "info"
-                            ? "bg-ring"
-                            : "bg-muted-foreground",
-                    )}
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-[0.8125rem] leading-4.5 wrap-anywhere text-foreground">
-                      {event.label}
-                    </span>
-                    {event.note ? (
-                      <span className="text-[0.8125rem] leading-4.5 wrap-anywhere whitespace-pre-line text-muted-foreground">
-                        {event.note}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
-                    <OrderDate date={event.time} now={now} withTime />
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <OrderTimeline items={history} now={now} />
+            <OrderNoteForm
+              slug={store.slug}
+              orderId={order.id}
+              maxLength={maxOrderNoteLength}
+            />
           </section>
         </div>
 
