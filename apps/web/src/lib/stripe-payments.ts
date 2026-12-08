@@ -37,4 +37,24 @@ export async function getStorePayments(
   };
 }
 
+export async function getStorePaymentsStatus(
+  stripeAccountId: string,
+  currency: string,
+) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(cacheTags.payments(stripeAccountId));
+
+  const account = await getStripe().accounts.retrieve(
+    stripeAccountId,
+    {},
+    { timeout: 8000 },
+  );
+  const payoutAccount = getPayoutAccount(
+    account.external_accounts?.data ?? [],
+    currency,
+  );
+  return getPaymentsState(account, payoutAccount).status;
+}
+
 export type StorePayments = Awaited<ReturnType<typeof getStorePayments>>;

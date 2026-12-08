@@ -156,5 +156,18 @@
     },
     "visitStore": "Visit {store}",
     "buyerFooter": "You're getting this because you ordered from {store}."
+  },
+  "packingSlip": {
+    "title": "Packing slip",
+    "orderNumber": "Order {number}",
+    "orderDate": "Order date",
+    "shipTo": "Ship to",
+    "shippingMethod": "Shipping",
+    "item": "Item",
+    "quantity": "Qty",
+    "price": "Price",
+    "total": "Total",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "thanks": "Thanks for shopping with {store}."
   }
 }

@@ -133,6 +133,9 @@ export async function listStoreOrders(
             id: orders.id,
             status: orders.status,
             email: orders.email,
+            shippingName: sql<
+              string | null
+            >`${orders.shippingAddress}->>'name'`,
             locale: orders.locale,
             currency: orders.currency,
             subtotal: orders.subtotal,

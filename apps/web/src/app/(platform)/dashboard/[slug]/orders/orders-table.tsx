@@ -20,7 +20,13 @@ import { denseTableClassName } from "../dense-table";
 import { ExportMenu } from "../export-menu";
 import { useTimeZoneCookie } from "../use-time-zone-cookie";
 import { OrderDate } from "./order-date";
+import { SelectPageCheckbox, SelectRowCheckbox } from "./order-select";
 import { OrderStatusPill } from "./order-status-pill";
+import {
+  BulkShipDialog,
+  deselectOrders,
+  OrdersActionBar,
+} from "./orders-action-bar";
 import { ordersTableConfig, orderStatuses } from "./orders-table-config";
 
 type OrdersResult = Awaited<ReturnType<typeof listStoreOrders>>;
@@ -52,10 +58,33 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
   const [now] = React.useState(() => new Date());
   useTimeZoneCookie(timeZone, "date");
   const { counts } = result;
+  const [notice, setNotice] = React.useState("");
+  const [shipping, setShipping] = React.useState<OrderRow[]>([]);
+  const [isShipOpen, setIsShipOpen] = React.useState(false);
+  const noticeRef = React.useRef<HTMLParagraphElement>(null);
 
   const columns = React.useMemo(
     () =>
       columnHelper.columns([
+        columnHelper.display({
+          id: "select",
+          header: ({ table }) => (
+            <SelectPageCheckbox
+              table={table}
+              label="Select all paid and shipped orders on this page"
+            />
+          ),
+          cell: ({ row }) =>
+            row.getCanSelect() ? (
+              <SelectRowCheckbox
+                row={row}
+                label={`Select order ${formatOrderNumber(row.original.id)}`}
+              />
+            ) : null,
+          size: 36,
+          enableSorting: false,
+          enableHiding: false,
+        }),
         columnHelper.accessor("id", {
           id: "number",
           header: ColumnHeader,
@@ -145,28 +174,68 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
     columns,
     pageCount: result.pageCount,
     getRowId: (row) => row.id,
-    enableRowSelection: false,
+    enableRowSelection: (row) =>
+      row.original.status === "paid" || row.original.status === "fulfilled",
     shallow: false,
   });
 
   return (
-    <DataTable
-      aria-label="Orders"
-      table={table}
-      className={denseTableClassName}
-    >
-      <DataTableToolbar
+    <>
+      <DataTable
+        aria-label="Orders"
         table={table}
-        globalFilterPlaceholder="Search order or email..."
+        className={denseTableClassName}
+        actionBar={
+          <OrdersActionBar
+            slug={slug}
+            table={table}
+            onShip={(orders) => {
+              setShipping(orders);
+              setIsShipOpen(true);
+            }}
+          />
+        }
       >
-        <ExportMenu
-          href={`/dashboard/${slug}/orders/export`}
-          options={[
-            { label: "One row per order" },
-            { label: "One row per line item", params: { rows: "items" } },
-          ]}
-        />
-      </DataTableToolbar>
-    </DataTable>
+        <DataTableToolbar
+          table={table}
+          globalFilterPlaceholder="Search order or email..."
+        >
+          <ExportMenu
+            href={`/dashboard/${slug}/orders/export`}
+            options={[
+              { label: "One row per order" },
+              { label: "One row per line item", params: { rows: "items" } },
+            ]}
+          />
+        </DataTableToolbar>
+        <p
+          ref={noticeRef}
+          role="status"
+          tabIndex={-1}
+          className="text-[0.8125rem] text-muted-foreground outline-none empty:hidden"
+        >
+          {notice}
+        </p>
+      </DataTable>
+      <BulkShipDialog
+        slug={slug}
+        orders={shipping}
+        open={isShipOpen}
+        onOpenChange={setIsShipOpen}
+        getFinalFocus={() =>
+          document.querySelector<HTMLElement>(
+            "[data-slot=action-bar] [data-slot=action-bar-item]",
+          ) ?? noticeRef.current
+        }
+        onShipped={(shippedIds) => {
+          deselectOrders(table, shippedIds);
+          setNotice(
+            shippedIds.length === 1
+              ? "1 order marked shipped."
+              : `${shippedIds.length} orders marked shipped.`,
+          );
+        }}
+      />
+    </>
   );
 }

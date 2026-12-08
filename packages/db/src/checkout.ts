@@ -24,6 +24,7 @@ import {
 } from "./refunds.ts";
 import {
   discountCodes,
+  orderEvents,
   orderItems,
   orders,
   productImages,
@@ -247,6 +248,12 @@ export async function reserveOrder(
           storeId: order.storeId,
         })),
       );
+      await tx.insert(orderEvents).values({
+        orderId: order.id,
+        storeId: order.storeId,
+        kind: "placed",
+        actor: "buyer",
+      });
       return true;
     })
     .catch((error: unknown) => {
@@ -334,6 +341,12 @@ export async function markOrderPaid(
       .returning({ id: orders.id, storeId: orders.storeId });
     if (!order) return false;
 
+    await tx.insert(orderEvents).values({
+      orderId: order.id,
+      storeId: order.storeId,
+      kind: "paid",
+      actor: "stripe",
+    });
     await queueOrderEmails(tx, order, [
       { kind: "new_order", key: "new_order" },
       { kind: "order_confirmation", key: "order_confirmation" },
@@ -376,6 +389,12 @@ export async function cancelOrder(
       .returning({ id: orders.id, storeId: orders.storeId });
     if (!order) return false;
 
+    await tx.insert(orderEvents).values({
+      orderId: order.id,
+      storeId: order.storeId,
+      kind: "expired",
+      actor: "stripe",
+    });
     await restockOrder(tx, order);
     return true;
   });
@@ -392,22 +411,31 @@ export async function listPendingCheckouts(db: Database, storeId: string) {
     .where(and(eq(orders.storeId, storeId), eq(orders.status, "pending")));
 }
 
-/** Marks a store's paid order shipped, queueing the buyer's email the first time, or updates the tracking number of one already shipped. */
+/** Marks a store's paid order shipped, queueing the buyer's email the first time, or updates the tracking number of one already shipped unless `onlyUnshipped` is set, recording who did it on the order's timeline. */
 export async function markOrderShipped(
   db: Database,
   storeId: string,
   orderId: string,
   trackingNumber: string | null,
+  userId: string,
+  { onlyUnshipped = false }: { onlyUnshipped?: boolean } = {},
 ) {
   return db.transaction(async (tx) => {
     const [order] = await tx
-      .select({ shippedAt: orders.shippedAt })
+      .select({
+        shippedAt: orders.shippedAt,
+        trackingNumber: orders.trackingNumber,
+      })
       .from(orders)
       .where(
         and(
           eq(orders.id, orderId),
           eq(orders.storeId, storeId),
-          inArray(orders.status, ["paid", "fulfilled"]),
+          inArray(
+            orders.status,
+            onlyUnshipped ? ["paid"] : ["paid", "fulfilled"],
+          ),
+          onlyUnshipped ? isNull(orders.shippedAt) : undefined,
         ),
       )
       .for("update");
@@ -421,6 +449,16 @@ export async function markOrderShipped(
         shippedAt: order.shippedAt ?? sql`now()`,
       })
       .where(eq(orders.id, orderId));
+    if (!order.shippedAt || order.trackingNumber !== trackingNumber) {
+      await tx.insert(orderEvents).values({
+        orderId,
+        storeId,
+        kind: order.shippedAt ? "tracking_updated" : "shipped",
+        actor: "owner",
+        userId,
+        body: trackingNumber,
+      });
+    }
     if (!order.shippedAt) {
       await queueOrderEmails(tx, { id: orderId, storeId }, [
         { kind: "order_shipped", key: "order_shipped" },

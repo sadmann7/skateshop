@@ -17,6 +17,7 @@ import { discountCodes } from "./discounts.ts";
 import { skateshop } from "./pg-schema.ts";
 import { variants } from "./products.ts";
 import { stores } from "./stores.ts";
+import { users } from "./users.ts";
 
 export const orderStatus = skateshop.enum("order_status", [
   "pending",
@@ -209,8 +210,50 @@ export const orderEmails = skateshop.table(
   ],
 );
 
+export const orderEventKind = skateshop.enum("order_event_kind", [
+  "placed",
+  "paid",
+  "expired",
+  "shipped",
+  "tracking_updated",
+  "note",
+]);
+
+export const orderEventActor = skateshop.enum("order_event_actor", [
+  "buyer",
+  "stripe",
+  "owner",
+]);
+
+export const orderEvents = skateshop.table(
+  "order_events",
+  {
+    id: id(),
+    orderId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    kind: orderEventKind().notNull(),
+    actor: orderEventActor().notNull(),
+    userId: text().references(() => users.id, { onDelete: "restrict" }),
+    body: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index().on(table.orderId, table.createdAt),
+    foreignKey({
+      name: "order_events_order_fk",
+      columns: [table.orderId, table.storeId],
+      foreignColumns: [orders.id, orders.storeId],
+    }).onDelete("cascade"),
+    check(
+      "order_events_note_body",
+      sql`${table.kind} <> 'note' or length(${table.body}) between 1 and 2000`,
+    ),
+  ],
+);
+
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type OrderEmail = typeof orderEmails.$inferSelect;
 export type OrderRefund = typeof orderRefunds.$inferSelect;
+export type OrderEvent = typeof orderEvents.$inferSelect;
 export type OrderEmailKind = OrderEmail["kind"];

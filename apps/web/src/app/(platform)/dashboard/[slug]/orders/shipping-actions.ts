@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
 import { markOrderShipped } from "@skateshop/db/checkout";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -14,12 +15,68 @@ export interface MarkShippedState {
   shippedAt?: number;
 }
 
+export interface BulkMarkShippedResult {
+  error?: string;
+  shippedIds?: string[];
+  skippedIds?: string[];
+}
+
 function getText(formData: FormData, name: string) {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
 }
 
 const maxTrackingLength = 100;
+const maxBulkOrders = 100;
+
+const shipments = z
+  .array(
+    z.object({
+      orderId: z.uuid(),
+      trackingNumber: z.string().trim().max(maxTrackingLength),
+    }),
+  )
+  .min(1)
+  .max(maxBulkOrders);
+
+async function shipOrders(
+  slug: string,
+  orders: { orderId: string; trackingNumber: string }[],
+  options: { onlyUnshipped?: boolean } = {},
+) {
+  const store = await requireOwnerStore(slug);
+  const { userId } = await auth();
+  if (!userId) return null;
+
+  const db = await getDb();
+  const shippedIds: string[] = [];
+  const skippedIds: string[] = [];
+  for (const order of orders) {
+    const isShipped = await markOrderShipped(
+      db,
+      store.id,
+      order.orderId,
+      order.trackingNumber || null,
+      userId,
+      options,
+    );
+    (isShipped ? shippedIds : skippedIds).push(order.orderId);
+  }
+
+  if (shippedIds.length > 0) {
+    after(async () => {
+      for (const orderId of shippedIds) {
+        await deliverOrderEmails({ storeId: store.id, orderId }).catch(
+          (error: unknown) => {
+            console.error("Could not send the shipped email", error);
+          },
+        );
+      }
+    });
+    revalidatePath(`/dashboard/${slug}/orders`, "layout");
+  }
+  return { shippedIds, skippedIds };
+}
 
 export async function markOrderShippedAction(
   slug: string,
@@ -27,7 +84,6 @@ export async function markOrderShippedAction(
   _state: MarkShippedState,
   formData: FormData,
 ): Promise<MarkShippedState> {
-  const store = await requireOwnerStore(slug);
   if (!z.uuid().safeParse(orderId).success) {
     return { error: "This order doesn't exist." };
   }
@@ -39,21 +95,25 @@ export async function markOrderShippedAction(
     };
   }
 
-  const isShipped = await markOrderShipped(
-    await getDb(),
-    store.id,
-    orderId,
-    trackingNumber || null,
-  );
-  if (!isShipped) {
+  const result = await shipOrders(slug, [{ orderId, trackingNumber }]);
+  if (!result) return { error: "Sign in again to ship this order." };
+  if (result.shippedIds.length === 0) {
     return { error: "Only a paid order can be marked shipped." };
   }
-
-  after(() =>
-    deliverOrderEmails({ storeId: store.id, orderId }).catch((error) => {
-      console.error("Could not send the shipped email", error);
-    }),
-  );
-  revalidatePath(`/dashboard/${slug}/orders`, "layout");
   return { shippedAt: Date.now() };
+}
+
+export async function bulkMarkShippedAction(
+  slug: string,
+  orders: { orderId: string; trackingNumber: string }[],
+): Promise<BulkMarkShippedResult> {
+  const parsed = shipments.safeParse(orders);
+  if (!parsed.success) {
+    return {
+      error: `Choose up to ${maxBulkOrders} orders, with tracking numbers of up to ${maxTrackingLength} characters.`,
+    };
+  }
+  const result = await shipOrders(slug, parsed.data, { onlyUnshipped: true });
+  if (!result) return { error: "Sign in again to ship these orders." };
+  return result;
 }

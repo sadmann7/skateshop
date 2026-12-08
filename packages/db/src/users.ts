@@ -4,6 +4,11 @@ import type { Database } from "./index.ts";
 
 import { stores, users } from "./schema/index.ts";
 
+/** A joined user's name, or their email when they have none, or null once they're deleted. */
+export const userDisplayName = sql<
+  string | null
+>`case when ${users.deletedAt} is null then coalesce(${users.name}, ${users.email}) end`;
+
 /** The fields of a Clerk user JSON object that the database keeps. */
 export interface ClerkUserJson {
   id: string;
