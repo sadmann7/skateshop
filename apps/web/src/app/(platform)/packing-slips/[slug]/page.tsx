@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreOrder, type StoreOrderDetail } from "@skateshop/db/orders";
+import { cn } from "@skateshop/ui/lib/utils";
 import { cookies } from "next/headers";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -254,13 +255,13 @@ function PackingSlip({
         </div>
       </dl>
 
-      <div
-        role="region"
-        aria-label={t("packingSlip.itemCount", { count: itemCount })}
-        tabIndex={0}
-        className="-mx-1 overflow-x-auto rounded-sm px-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none print:mx-0 print:overflow-visible print:px-0"
-      >
-        <table className="w-full min-w-120 border-collapse print:min-w-0">
+      <div className="-mx-1 overflow-x-auto rounded-sm px-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none print:mx-0 print:overflow-visible print:px-0">
+        <table
+          className={cn(
+            "w-full border-collapse print:min-w-0",
+            showPrices && "min-w-120",
+          )}
+        >
           <caption className="sr-only">
             {t("packingSlip.itemCount", { count: itemCount })}
           </caption>
