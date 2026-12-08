@@ -1,4 +1,9 @@
-import { getOwnerProduct, saveProduct } from "@skateshop/db/catalog";
+import {
+  addProductImage,
+  getOwnerProduct,
+  type ProductInput,
+  saveProduct,
+} from "@skateshop/db/catalog";
 import { getOwnerStore } from "@skateshop/db/dashboard";
 import { exportStoreProducts } from "@skateshop/db/exports";
 import { findProductImportMatches } from "@skateshop/db/product-import";
@@ -30,7 +35,7 @@ async function getStore(slug: string) {
   return store;
 }
 
-async function exportCsv(store: Store, name: string) {
+async function exportCsv(store: Store, name?: string) {
   const batches = mapBatches(
     exportStoreProducts(db, store.id, { locale: store.defaultLocale, name }, 2),
     (product) => getProductExportRows(product, store.currency, origin),
@@ -83,12 +88,42 @@ async function importCsv(store: Store, text: string) {
     plans.flatMap((plan) => plan.errors),
     [],
   );
+  assert.equal(plans.filter((plan) => plan.action === "create").length, 0);
   for (const plan of plans) {
     if (plan.action !== "update") continue;
     const saved = await saveProduct(db, store.id, plan.productId, plan.input);
     assert.equal(saved.error, undefined, `${plan.handle}: ${saved.error}`);
   }
   return plans;
+}
+
+async function createProduct(
+  store: Store,
+  input: Omit<ProductInput, "locale">,
+) {
+  const saved = await saveProduct(db, store.id, null, {
+    ...input,
+    locale: "en",
+  });
+  assert.ok(saved.productId, saved.error);
+  return saved.productId;
+}
+
+async function getStock(store: Store, sku: string) {
+  const { rows } = await client.query<{ inventory: number }>(
+    "select inventory from skateshop.variants where store_id = $1 and sku = $2",
+    [store.id, sku],
+  );
+  return rows[0]?.inventory;
+}
+
+function editRow(text: string, sku: string, edit: (row: string[]) => void) {
+  const lines = text.split("\r\n");
+  const header = (lines[0] ?? "").replace(/^\uFEFF/, "").split(",");
+  const index = lines.findIndex((line) => line.split(",").includes(sku));
+  const row = (lines[index] ?? "").split(",");
+  edit(row);
+  return { lines, header, index, row };
 }
 
 describe("product CSV round trip", () => {
@@ -148,29 +183,148 @@ describe("product CSV round trip", () => {
         })),
       },
     ];
-    for (const input of inputs) {
-      const saved = await saveProduct(db, store.id, null, {
-        ...input,
-        locale: "en",
+    for (const input of inputs) await createProduct(store, input);
+    await createProduct(store, {
+      status: "active",
+      name: "+1 Grip",
+      description: null,
+      slug: "round-trip-grip",
+      options: [
+        { name: "-Cut", values: [{ value: "'-) Grip" }, { value: "''=x" }] },
+      ],
+      variants: [
+        {
+          name: "'-) Grip",
+          sku: "-RT-GRIP-1",
+          price: 999,
+          inventory: 5,
+          optionValues: [0],
+        },
+        {
+          name: "''=x",
+          sku: "@RT-GRIP-2",
+          price: 999,
+          inventory: 6,
+          optionValues: [1],
+        },
+      ],
+    });
+    const pictured = await createProduct(store, {
+      status: "active",
+      name: "Round Trip Bearings",
+      description: null,
+      slug: "round-trip-bearings",
+      variants: [{ name: "Default", sku: "RT-BRG", price: 2400, inventory: 9 }],
+    });
+    for (const url of [
+      "https://utfs.io/f/round-trip-bearings.webp",
+      "/images/seed/round-trip-bearings.webp",
+    ]) {
+      await addProductImage(db, store.id, pictured, {
+        key: url,
+        url,
+        width: 800,
+        height: 800,
       });
-      assert.equal(saved.error, undefined);
     }
 
     const before = await snapshotCatalog(store);
-    const plans = await importCsv(store, await exportCsv(store, "round trip"));
+    const plans = await importCsv(store, await exportCsv(store));
 
+    assert.equal(plans.length, before.length);
+    assert.ok(plans.some((plan) => plan.handle === "classic-deck"));
     assert.deepEqual(
-      plans.map((plan) => [plan.handle, plan.action]),
-      [
-        ["round-trip-tee", "update"],
-        ["round-trip-wax", "update"],
-        ["round-trip-deck", "update"],
-      ],
-    );
-    assert.deepEqual(
-      plans.flatMap((plan) => [...plan.images, ...plan.removedVariants]),
+      plans.flatMap((plan) => [
+        ...plan.images,
+        ...plan.removedVariants,
+        ...plan.warnings,
+      ]),
       [],
     );
     assert.deepEqual(await snapshotCatalog(store), before);
+  });
+
+  test("keeps stock sold after the export and applies the owner's stock edits", async () => {
+    const store = await getStore("kickflip");
+    await createProduct(store, {
+      status: "active",
+      name: "Stock Deck",
+      description: null,
+      slug: "stock-deck",
+      options: [
+        { name: "Width", values: [{ value: "8.0" }, { value: "8.5" }] },
+      ],
+      variants: [
+        {
+          name: "8.0",
+          sku: "SD-80",
+          price: 6000,
+          inventory: 10,
+          optionValues: [0],
+        },
+        {
+          name: "8.5",
+          sku: "SD-85",
+          price: 6000,
+          inventory: 6,
+          optionValues: [1],
+        },
+      ],
+    });
+    const text = await exportCsv(store, "stock deck");
+    await client.query(
+      "update skateshop.variants set inventory = inventory - 3 where store_id = $1 and sku = $2",
+      [store.id, "SD-80"],
+    );
+
+    const { header, lines, index, row } = editRow(
+      text,
+      "SD-85",
+      (cells) => cells,
+    );
+    row[header.indexOf("Variant Inventory Qty")] = "9";
+    lines[index] = row.join(",");
+    await importCsv(store, lines.join("\r\n"));
+
+    assert.equal(await getStock(store, "SD-80"), 7);
+    assert.equal(await getStock(store, "SD-85"), 9);
+  });
+
+  test("adds a variant from a copied row with the row's own stock", async () => {
+    const store = await getStore("kickflip");
+    await createProduct(store, {
+      status: "active",
+      name: "Copy Tee",
+      description: null,
+      slug: "copy-tee",
+      options: [{ name: "Size", values: [{ value: "S" }] }],
+      variants: [
+        {
+          name: "S",
+          sku: "CT-S",
+          price: 2000,
+          inventory: 10,
+          optionValues: [0],
+        },
+      ],
+    });
+    const text = await exportCsv(store, "copy tee");
+
+    const { header, lines, row } = editRow(text, "CT-S", (cells) => cells);
+    const copy = header.map((column, index) =>
+      column === "Handle" ||
+      column === "Variant Price" ||
+      column === "Exported Inventory Qty"
+        ? (row[index] ?? "")
+        : "",
+    );
+    copy[header.indexOf("Option1 Value")] = "M";
+    copy[header.indexOf("Variant SKU")] = "CT-M";
+    copy[header.indexOf("Variant Inventory Qty")] = "15";
+    lines.splice(lines.length - 1, 0, copy.join(","));
+    await importCsv(store, lines.join("\r\n"));
+
+    assert.equal(await getStock(store, "CT-S"), 10);
+    assert.equal(await getStock(store, "CT-M"), 15);
   });
 });

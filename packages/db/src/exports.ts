@@ -214,7 +214,7 @@ async function loadProductBatch(
         },
       },
       variants: {
-        columns: { sku: true, price: true, inventory: true },
+        columns: { name: true, sku: true, price: true, inventory: true },
         orderBy: [asc(variants.position)],
         with: { optionValues: { columns: { valueId: true } } },
       },
@@ -239,6 +239,7 @@ async function loadProductBatch(
           description: translation?.description ?? null,
           options: product.options.map((option) => option.name),
           variants: product.variants.map((variant) => ({
+            name: variant.name,
             sku: variant.sku,
             price: variant.price,
             inventory: variant.inventory,

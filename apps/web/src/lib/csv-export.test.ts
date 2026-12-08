@@ -189,8 +189,8 @@ const product: StoreProductExport = {
   description: "Soft & light",
   options: ["Size"],
   variants: [
-    { sku: "TEE-S", price: 2500, inventory: 4, values: ["S"] },
-    { sku: null, price: 2600, inventory: 0, values: ["M"] },
+    { name: "S", sku: "TEE-S", price: 2500, inventory: 4, values: ["S"] },
+    { name: "M", sku: null, price: 2600, inventory: 0, values: ["M"] },
   ],
   images: [
     "/images/seed/tee-1.webp",
@@ -238,6 +238,27 @@ describe("getProductExportRows", () => {
       { Handle: "street-tee", "Image Src": "https://example.com/tee-4.webp" },
       { Handle: "street-tee", "Image Src": "https://example.com/tee-5.webp" },
     ]);
+  });
+
+  test("names each variant of a product without options", () => {
+    const rows = getProductExportRows(
+      {
+        ...product,
+        options: [],
+        variants: [
+          { name: "Small", sku: null, price: 2500, inventory: 4, values: [] },
+          { name: "Large", sku: null, price: 2600, inventory: 0, values: [] },
+        ],
+        images: [],
+      },
+      "usd",
+      "https://shop.test",
+    );
+    const nameIndex = productExportHeader.indexOf("Variant Name");
+    assert.deepEqual(
+      rows.map((row) => row[nameIndex]),
+      ["Small", "Large"],
+    );
   });
 
   test("leaves out images that aren't served over https", () => {
