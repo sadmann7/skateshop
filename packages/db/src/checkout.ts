@@ -35,6 +35,7 @@ import {
   variants,
   variantTranslations,
 } from "./schema/index.ts";
+import { unsoldStock } from "./store-alerts.ts";
 import { pickVariantName } from "./storefront.ts";
 
 /** Loads what checkout needs from a store: its Stripe account, whether it can take payments, and whether it has codes buyers can enter. */
@@ -46,6 +47,7 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       currency: stores.currency,
       stripeAccountId: stores.stripeAccountId,
       canAcceptPayments: stores.canAcceptPayments,
+      hasAbandonedCartReminders: stores.hasAbandonedCartReminders,
       hasDiscountCodes: exists(
         db
           .select({ id: discountCodes.id })
@@ -350,9 +352,67 @@ export async function markOrderPaid(
     await queueOrderEmails(tx, order, [
       { kind: "new_order", key: "new_order" },
       { kind: "order_confirmation", key: "order_confirmation" },
+      ...((await hasCrossedLowStock(tx, order))
+        ? [{ kind: "low_stock" as const, key: "low_stock" }]
+        : []),
     ]);
     return true;
   });
+}
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+// A sale crosses the owner's level when unsold stock is under it now and adding the sale back reaches it.
+async function hasCrossedLowStock(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+) {
+  const [row] = await tx
+    .select({ id: orderItems.id })
+    .from(orderItems)
+    .innerJoin(
+      variants,
+      and(
+        eq(variants.id, orderItems.variantId),
+        eq(variants.storeId, orderItems.storeId),
+      ),
+    )
+    .innerJoin(stores, eq(stores.id, orderItems.storeId))
+    .where(
+      and(
+        eq(orderItems.orderId, order.id),
+        eq(orderItems.storeId, order.storeId),
+        sql`${unsoldStock(tx, order.id)} < ${stores.lowStockThreshold}`,
+        sql`${unsoldStock(tx, order.id)} + ${orderItems.quantity} >= ${stores.lowStockThreshold}`,
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+async function shouldRemindAbandonedCart(
+  tx: Transaction,
+  order: { id: string; storeId: string; createdAt: Date },
+  email: string,
+) {
+  const [store] = await tx
+    .select({ isOn: stores.hasAbandonedCartReminders })
+    .from(stores)
+    .where(and(eq(stores.id, order.storeId), isNull(stores.archivedAt)));
+  if (!store?.isOn) return false;
+
+  const [paidSince] = await tx
+    .select({ id: orders.id })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.storeId, order.storeId),
+        sql`lower(${orders.email}) = lower(${email})`,
+        gt(orders.paidAt, order.createdAt),
+      ),
+    )
+    .limit(1);
+  return !paidSince;
 }
 
 async function restockOrder(
@@ -370,11 +430,12 @@ async function restockOrder(
   );
 }
 
-/** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. */
+/** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. With `abandonedBy`, the email a buyer gave before the session ran out, it also queues one reminder when the store has them on. */
 export async function cancelOrder(
   db: Database,
   stripeAccountId: string,
   sessionId: string,
+  abandonedBy: string | null = null,
 ) {
   return db.transaction(async (tx) => {
     const [order] = await tx
@@ -386,7 +447,11 @@ export async function cancelOrder(
           eq(orders.status, "pending"),
         ),
       )
-      .returning({ id: orders.id, storeId: orders.storeId });
+      .returning({
+        id: orders.id,
+        storeId: orders.storeId,
+        createdAt: orders.createdAt,
+      });
     if (!order) return false;
 
     await tx.insert(orderEvents).values({
@@ -396,6 +461,18 @@ export async function cancelOrder(
       actor: "stripe",
     });
     await restockOrder(tx, order);
+    if (
+      abandonedBy &&
+      (await shouldRemindAbandonedCart(tx, order, abandonedBy))
+    ) {
+      await tx
+        .update(orders)
+        .set({ email: abandonedBy })
+        .where(and(eq(orders.id, order.id), eq(orders.storeId, order.storeId)));
+      await queueOrderEmails(tx, order, [
+        { kind: "abandoned_cart", key: "abandoned_cart" },
+      ]);
+    }
     return true;
   });
 }

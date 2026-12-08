@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   text,
   timestamp,
@@ -87,6 +88,8 @@ export const stores = skateshop.table(
     coverImageKey: text(),
     coverHeadline: jsonb().$type<Record<string, string>>(),
     coverTagline: jsonb().$type<Record<string, string>>(),
+    hasAbandonedCartReminders: boolean().notNull().default(false),
+    lowStockThreshold: integer(),
     archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
@@ -107,6 +110,10 @@ export const stores = skateshop.table(
     check("stores_country_format", sql`${table.country} ~ '^[a-z]{2}$'`),
     check("stores_currency_format", sql`${table.currency} ~ '^[a-z]{3}$'`),
     check("stores_tax_code_format", sql`${table.taxCode} ~ '^txcd_[0-9]{8}$'`),
+    check(
+      "stores_low_stock_threshold_range",
+      sql`${table.lowStockThreshold} between 1 and 10000`,
+    ),
     check(
       "stores_accent_color_format",
       sql`${table.accentColor} ~ '^#[0-9A-F]{6}$'`,

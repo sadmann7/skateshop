@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreCustomerId } from "@skateshop/db/customers";
+import { ownerEmailKinds } from "@skateshop/db/order-emails";
 import {
   listOrderTimeline,
   maxOrderNoteLength,
@@ -41,6 +42,8 @@ const orderEmailSubjects = {
   order_confirmation: "Order confirmation",
   order_shipped: "Shipping",
   order_refunded: "Refund",
+  abandoned_cart: "Cart reminder",
+  low_stock: "Low stock",
 } as const;
 
 export async function generateMetadata({
@@ -157,10 +160,9 @@ async function OrderDetail({
   const itemCount = totalQuantity === 1 ? "1 item" : `${totalQuantity} items`;
   const history: OrderTimelineItem[] = timeline.map((entry) => {
     if (entry.type === "email") {
-      const recipient =
-        entry.kind === "new_order"
-          ? "the store owner"
-          : (order.email ?? "the buyer");
+      const recipient = ownerEmailKinds.has(entry.kind)
+        ? "the store owner"
+        : (order.email ?? "the buyer");
       const subject = orderEmailSubjects[entry.kind];
       return {
         id: entry.id,

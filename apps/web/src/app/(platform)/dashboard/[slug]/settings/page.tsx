@@ -25,6 +25,7 @@ import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
 import { StoreAppearanceForm } from "./appearance-form";
 import { DomainSettings } from "./domain-settings";
+import { EmailAlerts } from "./email-alerts";
 import { ReceiptBranding } from "./receipt-branding";
 import { SettingsForm } from "./settings-form";
 import { TaxForm } from "./tax-form";
@@ -158,6 +159,16 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
         <Suspense fallback={<Skeleton className="h-60 rounded-xl" />}>
           <TaxSettings store={store} />
         </Suspense>
+      }
+      emails={
+        <EmailAlerts
+          slug={store.slug}
+          canRemind={store.country === "us"}
+          initialValues={{
+            hasAbandonedCartReminders: store.hasAbandonedCartReminders,
+            lowStockThreshold: store.lowStockThreshold,
+          }}
+        />
       }
       initialValues={{
         name: store.name,

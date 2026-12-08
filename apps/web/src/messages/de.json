@@ -162,7 +162,21 @@
       "introFull": "{store} hat deine Bestellung vollständig erstattet. Es kann 5 bis 10 Werktage dauern, bis du es auf deinem Kontoauszug siehst."
     },
     "viewOrder": "Bestellung ansehen",
-    "buyerFooter": "Du erhältst diese E-Mail, weil du bei {store} bestellt hast."
+    "buyerFooter": "Du erhältst diese E-Mail, weil du bei {store} bestellt hast.",
+    "abandonedCart": {
+      "subject": "Du hast etwas in deinem Warenkorb bei {store} gelassen",
+      "heading": "Noch am Überlegen?",
+      "intro": "Dein Warenkorb bei {store} wartet. Nichts ist für dich reserviert, es kann also ausverkauft sein.",
+      "action": "Zurück zum Warenkorb"
+    },
+    "lowStock": {
+      "subject": "{count, plural, one {# Artikel wird} other {# Artikel werden}} bei {store} knapp",
+      "heading": "Bestand wird knapp",
+      "intro": "Ein Verkauf hat {count, plural, one {diesen Artikel} other {diese Artikel}} unter {threshold} gebracht, die Grenze, die du gewählt hast. Füll nach, bevor {count, plural, one {er ausverkauft ist} other {sie ausverkauft sind}}.",
+      "left": "Noch {count}",
+      "action": "Bestand öffnen"
+    },
+    "abandonedFooter": "Du bekommst diese E-Mail, weil du bei {store} einen Bezahlvorgang begonnen hast. Es ist die einzige Erinnerung."
   },
   "packingSlip": {
     "title": "Lieferschein",

@@ -25,6 +25,12 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const claimLeaseMs = 5 * 60 * 1000;
 
+/** The order emails that go to the store's owner rather than the buyer. */
+export const ownerEmailKinds: ReadonlySet<OrderEmailKind> = new Set([
+  "new_order",
+  "low_stock",
+]);
+
 export interface QueuedOrderEmail {
   kind: OrderEmailKind;
   key: string;
@@ -189,14 +195,13 @@ export async function claimOrderEmail(
       and(eq(orders.id, email.orderId), eq(orders.storeId, email.storeId)),
     );
 
-  const recipient =
-    email.kind === "new_order"
-      ? store?.ownerEmail
-        ? { email: store.ownerEmail, locale: store.defaultLocale }
-        : null
-      : order?.email
-        ? { email: order.email, locale: order.locale }
-        : null;
+  const recipient = ownerEmailKinds.has(email.kind)
+    ? store?.ownerEmail
+      ? { email: store.ownerEmail, locale: store.defaultLocale }
+      : null
+    : order?.email
+      ? { email: order.email, locale: order.locale }
+      : null;
 
   if (!store || !order || !link || !recipient) {
     await db
@@ -227,6 +232,14 @@ export async function markOrderEmailSent(db: Database, emailId: string) {
   await db
     .update(orderEmails)
     .set({ sentAt: sql`now()` })
+    .where(eq(orderEmails.id, emailId));
+}
+
+/** Marks a claimed order email as not needed anymore, such as a low-stock alert after a restock. */
+export async function markOrderEmailSkipped(db: Database, emailId: string) {
+  await db
+    .update(orderEmails)
+    .set({ skippedAt: sql`now()` })
     .where(eq(orderEmails.id, emailId));
 }
 

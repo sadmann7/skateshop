@@ -162,7 +162,21 @@
       "introFull": "{store} refunded your order in full. It can take 5 to 10 business days to show on your statement."
     },
     "viewOrder": "View your order",
-    "buyerFooter": "You're getting this because you ordered from {store}."
+    "buyerFooter": "You're getting this because you ordered from {store}.",
+    "abandonedCart": {
+      "subject": "You left something in your cart at {store}",
+      "heading": "Still thinking it over?",
+      "intro": "Your cart at {store} is waiting. Nothing is held for you, so these may sell out.",
+      "action": "Return to your cart"
+    },
+    "lowStock": {
+      "subject": "{count, plural, one {# item is} other {# items are}} running low at {store}",
+      "heading": "Running low",
+      "intro": "A sale just took {count, plural, one {this item} other {these items}} under the {threshold} you asked to hear about. Restock before {count, plural, one {it sells} other {they sell}} out.",
+      "left": "{count} left",
+      "action": "Open inventory"
+    },
+    "abandonedFooter": "You're getting this because you started a checkout at {store}. It's the only reminder you'll get."
   },
   "packingSlip": {
     "title": "Packing slip",

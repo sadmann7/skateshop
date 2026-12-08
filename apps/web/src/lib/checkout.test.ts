@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  canRemindAbandonedCarts,
   checkoutExpiresInSeconds,
+  getAbandonedCartEmail,
   getCheckoutBranding,
   getCheckoutOutcome,
   getCheckoutSessionParams,
@@ -13,6 +15,7 @@ import {
   getShippingAddress,
   getShippingCost,
   isGoneStripeError,
+  isMarketingConsentError,
 } from "./checkout.ts";
 
 const now = new Date("2026-12-05T12:00:00Z");
@@ -340,6 +343,114 @@ describe("isGoneStripeError", () => {
     assert.equal(isGoneStripeError(stripeError("resource_missing")), true);
     assert.equal(isGoneStripeError(stripeError("rate_limit")), false);
     assert.equal(isGoneStripeError(new Error("network")), false);
+  });
+});
+
+describe("getAbandonedCartEmail", () => {
+  const expiresAt = Date.parse("2026-12-05T12:31:00Z") / 1000;
+  const session = {
+    status: "expired" as const,
+    expires_at: expiresAt,
+    customer_details: { email: "late@example.com" },
+    consent: { promotions: "opt_in", terms_of_service: null },
+  } as Parameters<typeof getAbandonedCartEmail>[0];
+
+  test("returns the buyer's email once the session ran out on its own", () => {
+    assert.equal(
+      getAbandonedCartEmail(session, expiresAt * 1000 + 5000),
+      "late@example.com",
+    );
+  });
+
+  test("ignores sessions the store expired early, open ones and ones without an email", () => {
+    assert.equal(
+      getAbandonedCartEmail(session, expiresAt * 1000 - 60_000),
+      null,
+    );
+    assert.equal(
+      getAbandonedCartEmail(
+        { ...session, status: "open" },
+        expiresAt * 1000 + 5000,
+      ),
+      null,
+    );
+    assert.equal(
+      getAbandonedCartEmail(
+        { ...session, customer_details: null },
+        expiresAt * 1000 + 5000,
+      ),
+      null,
+    );
+  });
+
+  test("needs the buyer's opt-in to marketing emails", () => {
+    assert.equal(
+      getAbandonedCartEmail(
+        {
+          ...session,
+          consent: { promotions: "opt_out", terms_of_service: null },
+        },
+        expiresAt * 1000 + 5000,
+      ),
+      null,
+    );
+    assert.equal(
+      getAbandonedCartEmail(
+        { ...session, consent: null },
+        expiresAt * 1000 + 5000,
+      ),
+      null,
+    );
+  });
+});
+
+describe("canRemindAbandonedCarts", () => {
+  test("asks for consent only for US stores that turned reminders on", () => {
+    assert.equal(
+      canRemindAbandonedCarts({
+        country: "us",
+        hasAbandonedCartReminders: true,
+      }),
+      true,
+    );
+    assert.equal(
+      canRemindAbandonedCarts({
+        country: "de",
+        hasAbandonedCartReminders: true,
+      }),
+      false,
+    );
+    assert.equal(
+      canRemindAbandonedCarts({
+        country: "us",
+        hasAbandonedCartReminders: false,
+      }),
+      false,
+    );
+  });
+});
+
+describe("isMarketingConsentError", () => {
+  test("spots Stripe refusing the consent field, and nothing else", () => {
+    const refused = Object.assign(
+      new Error(
+        "To set `consent_collection.promotions`, please visit https://dashboard.stripe.com/settings/checkout to agree to the Terms of Service.",
+      ),
+      { type: "StripeInvalidRequestError" },
+    );
+    assert.equal(isMarketingConsentError(refused), true);
+    assert.equal(
+      isMarketingConsentError(
+        Object.assign(new Error("No such price"), {
+          type: "StripeInvalidRequestError",
+        }),
+      ),
+      false,
+    );
+    assert.equal(
+      isMarketingConsentError(new Error("consent_collection")),
+      false,
+    );
   });
 });
 

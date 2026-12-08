@@ -48,7 +48,7 @@ export interface OrderEmailContent {
   footer: string;
 }
 
-function getAccent(accentColor: string | null) {
+export function getEmailAccent(accentColor: string | null) {
   const contrast = accentColor ? resolveAccentContrast(accentColor) : null;
   if (!contrast?.isAccessible) return fallbackAccent;
   return { background: contrast.hex, foreground: contrast.foreground };
@@ -100,8 +100,13 @@ export function getOrderEmailLocale(locale: string, fallback: Locale = "en") {
   return isLocale(locale) ? locale : fallback;
 }
 
+export type OrderEmailKind = Exclude<
+  ClaimedOrderEmail["kind"],
+  "abandoned_cart" | "low_stock"
+>;
+
 export function getOrderEmailContent(
-  email: ClaimedOrderEmail,
+  email: ClaimedOrderEmail & { kind: OrderEmailKind },
   options: {
     messages: EmailMessages;
     siteUrl: URL;
@@ -125,7 +130,7 @@ export function getOrderEmailContent(
   const number = isolate(formatOrderNumber(order.id));
   const total = price(order.total);
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
-  const accent = getAccent(store.accentColor);
+  const accent = getEmailAccent(store.accentColor);
   const isOwner = email.kind === "new_order";
 
   const statusHref = new URL(

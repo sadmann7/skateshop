@@ -183,6 +183,8 @@ export const orderEmailKind = skateshop.enum("order_email_kind", [
   "order_confirmation",
   "order_shipped",
   "order_refunded",
+  "abandoned_cart",
+  "low_stock",
 ]);
 
 export const orderEmails = skateshop.table(

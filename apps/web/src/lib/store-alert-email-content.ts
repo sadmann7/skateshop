@@ -1,0 +1,165 @@
+import type { ClaimedOrderEmail } from "@skateshop/db/order-emails";
+
+import { createTranslator } from "use-intl/core";
+
+import { getDirection } from "./locales.ts";
+import {
+  type EmailMessages,
+  getEmailAccent,
+  getOrderEmailLocale,
+} from "./order-email-content.ts";
+import { getStoreBrandInitial } from "./store-branding.ts";
+import { getStoreUrl } from "./tenancy.ts";
+
+export interface StoreAlertEmailContent {
+  locale: ReturnType<typeof getOrderEmailLocale>;
+  direction: "ltr" | "rtl";
+  subject: string;
+  preview: string;
+  brand: {
+    name: string;
+    initial: string;
+    logoUrl: string | null;
+    accent: string;
+    accentForeground: string;
+  };
+  heading: string;
+  intro: string;
+  items: {
+    name: string;
+    variant: string | null;
+    detail: string;
+    imageUrl: string | null;
+  }[];
+  action: { label: string; href: string };
+  footer: string;
+}
+
+export interface LowStockItem {
+  variantId: string;
+  productName: string;
+  variantName: string | null;
+  inventory: number;
+  threshold: number | null;
+}
+
+interface StoreAlertOptions {
+  messages: EmailMessages;
+  siteUrl: URL;
+  rootDomain: string;
+}
+
+function getTools(email: ClaimedOrderEmail, options: StoreAlertOptions) {
+  const locale = getOrderEmailLocale(email.recipient.locale);
+  const direction: "ltr" | "rtl" = getDirection(locale);
+  const t = createTranslator({
+    locale,
+    messages: options.messages[locale],
+    namespace: "orderEmails",
+  });
+  // First-strong isolates keep Latin store and product names in order inside right-to-left text.
+  const isolate = (value: string) =>
+    direction === "rtl" ? `\u2068${value}\u2069` : value;
+  const accent = getEmailAccent(email.store.accentColor);
+  const brand = {
+    name: email.store.name,
+    initial: getStoreBrandInitial(email.store),
+    logoUrl: email.store.logo?.startsWith("https://") ? email.store.logo : null,
+    accent: accent.background,
+    accentForeground: accent.foreground,
+  };
+  return { locale, direction, t, isolate, brand };
+}
+
+function getVariantLabel(name: string | null) {
+  return name && name !== "Default" ? name : null;
+}
+
+function getPreview(intro: string) {
+  return intro.replace(/[\u2068\u2069]/g, "");
+}
+
+export function getAbandonedCartEmailContent(
+  email: ClaimedOrderEmail,
+  options: StoreAlertOptions,
+): StoreAlertEmailContent {
+  const { locale, direction, t, isolate, brand } = getTools(email, options);
+  const { order, store } = email;
+  const storeName = isolate(store.name);
+  const localePrefix = locale === store.defaultLocale ? "" : `/${locale}`;
+  const intro = t("abandonedCart.intro", { store: storeName });
+
+  return {
+    locale,
+    direction,
+    subject: t("abandonedCart.subject", { store: storeName }),
+    preview: getPreview(intro),
+    brand,
+    heading: t("abandonedCart.heading"),
+    intro,
+    items: order.items.map((item) => {
+      const variant = getVariantLabel(item.variantName);
+      return {
+        name: isolate(item.productName),
+        variant: variant ? isolate(variant) : null,
+        detail: t("quantity", { count: item.quantity }),
+        imageUrl: item.image?.url.startsWith("https://")
+          ? item.image.url
+          : null,
+      };
+    }),
+    action: {
+      label: t("abandonedCart.action"),
+      href: new URL(
+        `${localePrefix}/cart/restore/${order.statusToken}`,
+        getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
+      ).toString(),
+    },
+    footer: t("abandonedFooter", { store: storeName }),
+  };
+}
+
+export function getLowStockEmailContent(
+  email: ClaimedOrderEmail,
+  items: LowStockItem[],
+  options: StoreAlertOptions,
+): StoreAlertEmailContent {
+  const { locale, direction, t, isolate, brand } = getTools(email, options);
+  const storeName = isolate(email.store.name);
+  const images = new Map(
+    email.order.items.map((item) => [
+      `${item.productName}\n${item.variantName}`,
+      item.image?.url,
+    ]),
+  );
+  const threshold = items[0]?.threshold ?? 0;
+  const intro = t("lowStock.intro", { count: items.length, threshold });
+
+  return {
+    locale,
+    direction,
+    subject: t("lowStock.subject", { count: items.length, store: storeName }),
+    preview: getPreview(intro),
+    brand,
+    heading: t("lowStock.heading"),
+    intro,
+    items: items.map((item) => {
+      const variant = getVariantLabel(item.variantName);
+      const imageUrl = images.get(`${item.productName}\n${item.variantName}`);
+      return {
+        name: isolate(item.productName),
+        variant: variant ? isolate(variant) : null,
+        detail: t("lowStock.left", { count: item.inventory }),
+        imageUrl: imageUrl?.startsWith("https://") ? imageUrl : null,
+      };
+    }),
+    action: {
+      label: t("lowStock.action"),
+      href: new URL(
+        `/dashboard/${email.store.slug}/inventory`,
+        options.siteUrl,
+      ).toString(),
+    },
+    footer: t("newOrder.footer", { store: storeName }),
+  };
+}

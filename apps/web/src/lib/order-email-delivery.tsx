@@ -7,11 +7,14 @@ import {
   listUnsentOrderEmails,
   markOrderEmailFailed,
   markOrderEmailSent,
+  markOrderEmailSkipped,
   type OrderEmailScope,
   releaseOrderEmail,
 } from "@skateshop/db/order-emails";
+import { listLowStockItems } from "@skateshop/db/store-alerts";
 
 import { OrderEmail } from "@/emails/order-email";
+import { StoreAlertEmail } from "@/emails/store-alert-email";
 import { getDb } from "@/lib/db";
 import {
   type EmailSender,
@@ -23,24 +26,58 @@ import {
 import { messages } from "@/lib/i18n";
 import { getOrderEmailContent } from "@/lib/order-email-content";
 import { getSiteUrl } from "@/lib/site";
+import {
+  getAbandonedCartEmailContent,
+  getLowStockEmailContent,
+} from "@/lib/store-alert-email-content";
 import { getRootDomain } from "@/lib/tenancy";
 
 const staleAfterMs = 10 * 60 * 1000;
 const expireAfterMs = 3 * 24 * 60 * 60 * 1000;
 
-async function buildMessage(email: ClaimedOrderEmail) {
-  const content = getOrderEmailContent(email, {
+async function renderEmail(email: ClaimedOrderEmail) {
+  const options = {
     messages,
     siteUrl: getSiteUrl(),
     rootDomain: getRootDomain(),
-  });
-  const html = await render(<OrderEmail content={content} />);
+  };
+  const { kind } = email;
+  if (kind === "abandoned_cart") {
+    const content = getAbandonedCartEmailContent(email, options);
+    return {
+      subject: content.subject,
+      html: await render(<StoreAlertEmail content={content} />),
+    };
+  }
+  if (kind === "low_stock") {
+    const items = await listLowStockItems(
+      await getDb(),
+      email.store.id,
+      email.order.id,
+    );
+    if (items.length === 0) return null;
+    const content = getLowStockEmailContent(email, items, options);
+    return {
+      subject: content.subject,
+      html: await render(<StoreAlertEmail content={content} />),
+    };
+  }
+  const content = getOrderEmailContent({ ...email, kind }, options);
+  return {
+    subject: content.subject,
+    html: await render(<OrderEmail content={content} />),
+  };
+}
+
+async function buildMessage(email: ClaimedOrderEmail) {
+  const rendered = await renderEmail(email);
+  if (!rendered) return null;
   return {
     from: formatEmailFrom(email.store.name, getEmailFromAddress()),
     to: email.recipient.email,
-    subject: content.subject,
-    html,
-    text: toPlainText(html),
+    subject: rendered.subject,
+    html: rendered.html,
+    text: toPlainText(rendered.html),
     idempotencyKey: `order-email/${email.id}`,
   };
 }
@@ -58,9 +95,13 @@ async function sendOrderEmails(ids: string[], sender: EmailSender) {
     const email = await claimOrderEmail(db, id);
     if (!email) continue;
 
-    let message: Awaited<ReturnType<typeof buildMessage>> | null = null;
+    let message: Awaited<ReturnType<typeof buildMessage>> = null;
     try {
       message = await buildMessage(email);
+      if (!message) {
+        await markOrderEmailSkipped(db, email.id);
+        continue;
+      }
       await sender.send(message);
     } catch (error) {
       const kind = getEmailErrorKind(error, message ? "transient" : "message");

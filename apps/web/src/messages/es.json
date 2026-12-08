@@ -162,7 +162,21 @@
       "introFull": "{store} reembolsó tu pedido por completo. Puede tardar de 5 a 10 días hábiles en aparecer en tu estado de cuenta."
     },
     "viewOrder": "Ver tu pedido",
-    "buyerFooter": "Recibes esto porque hiciste un pedido en {store}."
+    "buyerFooter": "Recibes esto porque hiciste un pedido en {store}.",
+    "abandonedCart": {
+      "subject": "Dejaste algo en tu carrito de {store}",
+      "heading": "¿Todavía lo estás pensando?",
+      "intro": "Tu carrito de {store} te espera. No te reservamos nada, así que podría agotarse.",
+      "action": "Volver al carrito"
+    },
+    "lowStock": {
+      "subject": "{count, plural, one {Queda poco de # artículo} other {Queda poco de # artículos}} en {store}",
+      "heading": "Queda poco stock",
+      "intro": "Una venta acaba de dejar {count, plural, one {este artículo} other {estos artículos}} por debajo de {threshold}, el nivel que elegiste. Repón antes de que se {count, plural, one {agote} other {agoten}}.",
+      "left": "Quedan {count}",
+      "action": "Abrir inventario"
+    },
+    "abandonedFooter": "Recibes esto porque empezaste un pago en {store}. Es el único recordatorio que recibirás."
   },
   "packingSlip": {
     "title": "Albarán",

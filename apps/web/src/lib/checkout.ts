@@ -61,6 +61,7 @@ export function getCheckoutSessionParams(checkout: {
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
   allowPromotionCodes: boolean;
+  askMarketingConsent?: boolean;
   tax: { taxCode: string } | null;
   successUrl: string;
   cancelUrl: string;
@@ -89,6 +90,9 @@ export function getCheckoutSessionParams(checkout: {
         },
       },
     })),
+    ...(checkout.askMarketingConsent
+      ? { consent_collection: { promotions: "auto" } }
+      : {}),
     shipping_address_collection: {
       allowed_countries: [checkout.country.toUpperCase()],
     },
@@ -139,6 +143,41 @@ export function getCheckoutOutcome(
     return "paid";
   }
   return "pending";
+}
+
+// Stripe asks for marketing consent only for US merchants, and an expired session keeps the buyer's email only once they opt in.
+export function canRemindAbandonedCarts(store: {
+  country: string;
+  hasAbandonedCartReminders: boolean;
+}) {
+  return store.hasAbandonedCartReminders && store.country === "us";
+}
+
+// Stripe refuses the consent field until the account accepts its terms for promotional emails in the Dashboard.
+export function isMarketingConsentError(error: unknown) {
+  return (
+    error instanceof Error &&
+    "type" in error &&
+    error.type === "StripeInvalidRequestError" &&
+    (("param" in error &&
+      typeof error.param === "string" &&
+      error.param.startsWith("consent_collection")) ||
+      error.message.includes("consent_collection"))
+  );
+}
+
+// A session the store expires itself, when the buyer starts checkout again or the store changes, ends before its `expires_at`.
+export function getAbandonedCartEmail(
+  session: Pick<
+    Stripe.Checkout.Session,
+    "status" | "expires_at" | "customer_details" | "consent"
+  >,
+  now = Date.now(),
+) {
+  if (session.status !== "expired") return null;
+  if (session.expires_at * 1000 > now) return null;
+  if (session.consent?.promotions !== "opt_in") return null;
+  return session.customer_details?.email ?? null;
 }
 
 export function getShippingAddress(

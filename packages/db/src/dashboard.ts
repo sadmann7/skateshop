@@ -42,6 +42,8 @@ const ownerStoreColumns = {
   canAcceptPayments: stores.canAcceptPayments,
   isTaxEnabled: stores.isTaxEnabled,
   taxCode: stores.taxCode,
+  hasAbandonedCartReminders: stores.hasAbandonedCartReminders,
+  lowStockThreshold: stores.lowStockThreshold,
   logo: stores.logo,
   logoKey: stores.logoKey,
   accentColor: stores.accentColor,
