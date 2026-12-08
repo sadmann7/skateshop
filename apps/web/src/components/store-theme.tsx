@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 const darkQuery = "(prefers-color-scheme: dark)";
 
@@ -27,7 +27,7 @@ export function StoreSystemTheme() {
     () => true,
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const query = window.matchMedia(darkQuery);
     const onChange = () => applySystemTheme(query.matches);
     onChange();

@@ -134,24 +134,18 @@ for (const { colorMode, scheme, theme } of firstLoadCases) {
   }) => {
     const themeSlug = getThemeSlug(colorMode);
     const context = await browser.newContext({ colorScheme: scheme });
-    await context.addInitScript(() => {
-      document.addEventListener("DOMContentLoaded", () => {
-        const root = document.documentElement;
-        root.dataset.firstPaint = `${root.className} ${root.style.colorScheme}`;
-      });
-    });
     const page = await context.newPage();
-    const errors = collectErrors(page);
+    const html = page.locator("html");
 
+    await page.route("**/_next/static/**", (route) => route.abort());
+    await page.goto(getStoreSubdomainUrl(themeSlug));
+    await expect(html).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    expect(await html.evaluate((root) => root.style.colorScheme)).toBe(theme);
+    await page.unrouteAll();
+
+    const errors = collectErrors(page);
     for (const path of ["", "/no-such-product"]) {
       await page.goto(getStoreSubdomainUrl(themeSlug, path));
-      const html = page.locator("html");
-      if (!path) {
-        await expect(html).toHaveAttribute(
-          "data-first-paint",
-          new RegExp(`\\b${theme}\\b.* ${theme}$`),
-        );
-      }
       await expect(page.locator("main")).toBeVisible();
       await page.waitForLoadState("networkidle");
       await expect(html).toHaveClass(new RegExp(`\\b${theme}\\b`));
