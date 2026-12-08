@@ -29,6 +29,7 @@ import { getTranslator } from "@/lib/i18n";
 import { checkoutLimit, getClientIp } from "@/lib/rate-limit";
 import { getStorefront } from "@/lib/storefront";
 import { getStripe, isStripeLiveMode } from "@/lib/stripe";
+import { loadCheckoutLogoFile } from "@/lib/stripe-branding";
 import { defaultTaxCode } from "@/lib/tax";
 import {
   getCustomDomainHostname,
@@ -199,6 +200,15 @@ export async function checkoutCart(
         notice: store.isDemo
           ? getTranslator(storefront.locale)("demo.stripeNotice")
           : undefined,
+        branding: {
+          name: storefront.store.name,
+          accentColor: storefront.store.accentColor,
+          colorMode: storefront.store.colorMode,
+          logoFile: await loadCheckoutLogoFile(
+            stripeAccount,
+            storefront.store.logo,
+          ),
+        },
         items,
         shippingRates,
         allowPromotionCodes: store.hasDiscountCodes,

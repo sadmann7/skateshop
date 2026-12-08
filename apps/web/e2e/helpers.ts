@@ -376,6 +376,24 @@ export async function getStoreVariants(storeId: string) {
   }
 }
 
+export async function getProductVariants(storeId: string, productSlug: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{ id: string; inventory: number }>(
+      `select v.id, v.inventory
+       from skateshop.variants v
+       join skateshop.product_translations t
+         on t.product_id = v.product_id and t.store_id = v.store_id
+       where v.store_id = $1 and t.slug = $2
+       order by v.position`,
+      [storeId, productSlug],
+    );
+    return result.rows;
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function setVariantInventory(
   variantId: string,
   inventory: number,
