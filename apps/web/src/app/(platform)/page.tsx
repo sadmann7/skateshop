@@ -239,7 +239,7 @@ export default function Page() {
             lead="Open source, MIT licensed."
             rest="Read every line, change what you need, and run it on your own Postgres and Stripe."
           />
-          <div className="grid gap-10 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <dl className="grid gap-x-6 sm:grid-cols-2 lg:col-span-8">
               {stack.map((item) => (
                 <div key={item.name} className="flex flex-col border-t py-4">
@@ -251,7 +251,7 @@ export default function Page() {
               ))}
             </dl>
             <div className="flex flex-col items-start gap-4 lg:col-span-4">
-              <pre className="w-full overflow-hidden rounded-lg bg-card px-4 py-3 font-mono text-[13px]/5 shadow-edge">
+              <pre className="w-full overflow-x-auto rounded-lg bg-card px-4 py-3 font-mono text-[13px]/5 shadow-edge">
                 <code>{`git clone \\\n  ${githubUrl}`}</code>
               </pre>
               <Button

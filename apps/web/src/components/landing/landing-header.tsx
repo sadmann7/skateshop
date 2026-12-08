@@ -14,10 +14,10 @@ export const navLinkClassName =
   "rounded-md px-2 py-1.5 text-sm text-soft-foreground transition-colors hover:text-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const pillClassName =
-  "h-10 rounded-full px-4.5 text-base focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "h-10 rounded-full px-4.5 text-base focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const headerButtonClassName =
-  "h-8 px-3 text-sm focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "h-8 px-3 text-sm focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const lightPillClassName =
   "border-transparent bg-card shadow-edge hover:bg-muted dark:border-transparent dark:bg-card dark:hover:bg-muted";
@@ -30,7 +30,7 @@ export function LandingHeader() {
         className="-ms-1 flex items-center gap-2 rounded-md px-1 py-1 text-[17px] font-medium tracking-[-0.03em] focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <LogoMark className="size-5.5" />
-        skateshop
+        <span className="max-[359px]:sr-only">skateshop</span>
       </Link>
       <nav aria-label="Main" className="ms-4 hidden items-center gap-1 sm:flex">
         <StoreLink slug={demoStoreSlug} className={navLinkClassName}>
