@@ -36,6 +36,8 @@ describe("getRedirectPath", () => {
       "/\\evil.example",
       "/\t/evil.example",
       "javascript:alert(1)",
+      "/.//evil.example/",
+      `${origin}//evil.example`,
     ]) {
       assert.equal(getRedirectPath(value, origin, "/dashboard"), "/dashboard");
     }

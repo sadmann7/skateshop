@@ -341,6 +341,7 @@ export function ResendButton({
 }) {
   const [secondsLeft, setSecondsLeft] = useState(resendCooldownSeconds);
   const [hasResent, setHasResent] = useState(false);
+  const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -351,9 +352,12 @@ export function ResendButton({
   return (
     <div className="flex flex-col items-center gap-1">
       <TextButton
-        isDisabled={secondsLeft > 0}
+        isDisabled={secondsLeft > 0 || isSending}
         onPress={async () => {
-          if (await onResend()) {
+          setIsSending(true);
+          const isSent = await onResend();
+          setIsSending(false);
+          if (isSent) {
             setHasResent(true);
             setSecondsLeft(resendCooldownSeconds);
           }

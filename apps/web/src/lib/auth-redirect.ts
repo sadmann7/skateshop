@@ -12,7 +12,7 @@ export function getRedirectPath(
 ) {
   if (!value || !URL.canParse(value, origin)) return fallback;
   const url = new URL(value, origin);
-  if (url.origin !== origin) return fallback;
+  if (url.origin !== origin || url.pathname.startsWith("//")) return fallback;
   const isAuthPage = authPaths.some(
     (path) => url.pathname === path || url.pathname.startsWith(`${path}/`),
   );

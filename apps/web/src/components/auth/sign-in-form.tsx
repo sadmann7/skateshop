@@ -294,9 +294,9 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
 
   const onEmailLinkVerified = useEffectEvent(async (cause: unknown) => {
     if (cause) return fail(cause);
-    const verification = signIn.emailLink.verification;
-    if (verification?.status === "verified") return continueSignIn();
-    fail({ code: verification?.status ?? "failed" });
+    const { status } = signIn.firstFactorVerification;
+    if (status === "verified") return continueSignIn();
+    fail({ code: status === "expired" ? "expired" : "failed" });
   });
 
   const waitForEmailLink = useEffectEvent(() =>
