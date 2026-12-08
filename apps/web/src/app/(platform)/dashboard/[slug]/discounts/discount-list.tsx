@@ -164,13 +164,15 @@ export function DiscountList({
                     {formatDiscountValue(discount)}
                   </span>
                 </div>
-                <span className="col-start-1 truncate text-[0.8125rem] leading-5 text-muted-foreground sm:col-start-auto">
+                <span className="col-start-1 text-[0.8125rem] leading-5 text-muted-foreground sm:col-start-auto sm:truncate">
                   {conditions.length > 0 ? conditions.join(" · ") : "Any order"}
                 </span>
                 <span className="col-start-1 font-mono text-xs leading-5 text-muted-foreground tabular-nums sm:col-start-auto sm:text-end sm:text-[0.8125rem]">
-                  <span className="text-foreground">{discount.uses}</span>
+                  <span className="text-foreground">
+                    {discount.uses.toLocaleString("en-US")}
+                  </span>
                   {discount.maxRedemptions !== null
-                    ? ` / ${discount.maxRedemptions}`
+                    ? ` / ${discount.maxRedemptions.toLocaleString("en-US")}`
                     : null}
                   <span className="sm:sr-only">
                     {discount.uses === 1 && discount.maxRedemptions === null

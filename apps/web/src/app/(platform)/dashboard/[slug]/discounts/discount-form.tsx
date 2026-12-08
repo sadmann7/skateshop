@@ -164,7 +164,7 @@ export function DiscountForm({
           placeholder="SPRING20"
           className="font-mono uppercase placeholder:normal-case"
         />
-        <FieldDescription id={`${id}-code-description`} className="sr-only">
+        <FieldDescription id={`${id}-code-description`}>
           Letters, numbers or dashes.
         </FieldDescription>
         <FieldError id={`${id}-code-error`}>{errors.code}</FieldError>
@@ -191,7 +191,7 @@ export function DiscountForm({
           <FieldLabel htmlFor={`${id}-value`}>
             {values.kind === "percent" ? "Percentage off" : "Amount off"}
           </FieldLabel>
-          <InputGroup className="sm:max-w-48">
+          <InputGroup className="h-9 sm:max-w-48">
             <InputGroupInput
               {...fieldProps("value")}
               required
@@ -220,7 +220,7 @@ export function DiscountForm({
             Minimum order{" "}
             <span className="font-normal text-muted-foreground">optional</span>
           </FieldLabel>
-          <InputGroup>
+          <InputGroup className="h-9">
             <InputGroupInput
               {...fieldProps("minimumAmount")}
               inputMode="decimal"
@@ -243,7 +243,7 @@ export function DiscountForm({
             Usage limit{" "}
             <span className="font-normal text-muted-foreground">optional</span>
           </FieldLabel>
-          <InputGroup>
+          <InputGroup className="h-9">
             <InputGroupInput
               {...fieldProps("maxRedemptions")}
               inputMode="numeric"
