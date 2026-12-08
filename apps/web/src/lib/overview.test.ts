@@ -112,7 +112,10 @@ describe("getAverageOrderNote", () => {
 describe("getChange", () => {
   test("has no change without a previous value", () => {
     assert.equal(getChange(500, 0), null);
-    assert.deepEqual(getChange(0, 400), { text: "\u2068−100%\u2069", pct: -100 });
+    assert.deepEqual(getChange(0, 400), {
+      text: "\u2068−100%\u2069",
+      pct: -100,
+    });
     assert.deepEqual(getChange(400, 400), { text: "\u20680%\u2069", pct: 0 });
   });
 });

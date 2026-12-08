@@ -62,7 +62,6 @@ function bucketDate(key: string) {
   );
 }
 
-/** Short axis label for a `YYYY-MM-DD` or `YYYY-MM` bucket key. */
 export function formatBucketTick(key: string) {
   const date = bucketDate(key);
   return key.length === 7
@@ -70,7 +69,6 @@ export function formatBucketTick(key: string) {
     : dayFormatter.format(date);
 }
 
-/** Full label for a `YYYY-MM-DD` or `YYYY-MM` bucket key, with the year. */
 export function formatBucketLabel(key: string) {
   const date = bucketDate(key);
   return key.length === 7

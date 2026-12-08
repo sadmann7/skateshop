@@ -161,11 +161,11 @@ export function OverviewDashboard({
         >
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-3 rounded-full bg-cobalt" />
-            Last {period}
+            <bdi>Last {period}</bdi>
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-3 border-t border-dashed border-muted-foreground/70" />
-            {period} before
+            <bdi>{period} before</bdi>
           </span>
         </div>
       </div>
