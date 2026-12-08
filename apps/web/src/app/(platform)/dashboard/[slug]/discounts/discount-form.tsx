@@ -147,7 +147,7 @@ export function DiscountForm({
             ? discount.uses > 0
               ? `Saving replaces the code in Stripe. ${discount.uses === 1 ? "The order that already used it counts" : `The ${discount.uses} orders that already used it count`} toward the limit.`
               : "Saving replaces the code in Stripe with these terms."
-            : "Buyers enter it at checkout, and Stripe takes the discount off their order."}
+            : "Buyers enter it in their cart, and Stripe takes the discount off their order."}
         </DialogDescription>
       </div>
 

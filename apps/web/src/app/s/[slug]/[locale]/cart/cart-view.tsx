@@ -174,6 +174,9 @@ export function CartView({
     discountState ?? (discount && "error" in discount ? discount : null);
   const [settledCodeError, setSettledCodeError] =
     React.useState<typeof codeErrorSource>(null);
+  React.useEffect(() => {
+    if (discountState?.error) codeRef.current?.focus();
+  }, [discountState]);
   const price = (amount: number) =>
     formatPrice(amount, currency, displayLocale);
 
@@ -415,7 +418,11 @@ export function CartView({
           </div>
         ) : null}
         <p role="status" className="sr-only">
-          {appliedCode ? labels.discountApplied : ""}
+          {!appliedCode
+            ? ""
+            : discountAmount === null
+              ? errors.discountMinimum
+              : labels.discountApplied}
         </p>
         <p className="text-[13px]/4.5 text-(--s-soft) lg:border-b lg:border-(--s-line) lg:pb-2 lg:text-sm/5">
           {labels.shipping}
@@ -451,7 +458,7 @@ export function CartView({
                   setSettledCodeError(codeErrorSource);
                 }}
                 className={cn(
-                  "h-11 min-w-0 flex-1 rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) uppercase transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6 rtl:text-right",
+                  "h-11 w-0 min-w-0 flex-1 rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) uppercase transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6 rtl:text-right",
                   codeError
                     ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
                     : "shadow-[inset_0_0_0_1px_var(--s-control-line)] focus-visible:shadow-[inset_0_0_0_1px_var(--s-foreground)]",
