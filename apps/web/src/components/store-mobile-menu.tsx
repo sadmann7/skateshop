@@ -14,7 +14,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
-import type { Locale } from "@/lib/locales";
+import type { getTextLanguage, Locale } from "@/lib/locales";
 
 import { getLanguageName } from "@/lib/format";
 import { type LanguageLink, withSearch } from "@/lib/language-links";
@@ -23,6 +23,13 @@ interface StoreMobileMenuProps {
   homeHref: string;
   menuLabel: string;
   allProductsLabel: string;
+  collectionsLabel: string;
+  collections: {
+    id: string;
+    name: string;
+    href: string;
+    textLanguage: ReturnType<typeof getTextLanguage>;
+  }[];
   languageLabel: string;
   locale: Locale;
   links: LanguageLink[];
@@ -45,6 +52,8 @@ function StoreMobileMenuInner({
   homeHref,
   menuLabel,
   allProductsLabel,
+  collectionsLabel,
+  collections,
   languageLabel,
   locale,
   links,
@@ -81,6 +90,25 @@ function StoreMobileMenuInner({
             {allProductsLabel}
           </MenuItem>
         </MenuGroup>
+        {collections.length > 0 ? (
+          <>
+            <MenuSeparator className="my-1 bg-(--s-line)" />
+            <MenuGroup>
+              <MenuGroupLabel className="px-2.5 pt-1.5 pb-1 text-xs/4 font-normal text-(--s-soft)">
+                {collectionsLabel}
+              </MenuGroupLabel>
+              {collections.map((collection) => (
+                <MenuItem
+                  key={collection.id}
+                  render={<Link href={collection.href} />}
+                  className="h-8 rounded-(--s-radius-button) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
+                >
+                  <span {...collection.textLanguage}>{collection.name}</span>
+                </MenuItem>
+              ))}
+            </MenuGroup>
+          </>
+        ) : null}
         {links.length > 1 ? (
           <>
             <MenuSeparator className="my-1 bg-(--s-line)" />

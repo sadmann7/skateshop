@@ -5,10 +5,13 @@ import Link from "next/link";
 
 import { BrowserFrame } from "@/components/landing/browser-frame";
 import { DashboardPreview } from "@/components/landing/dashboard-preview";
+import { kickflipPreview } from "@/components/landing/demo-stores";
 import {
-  kickflipPreview,
-  rayoPreviews,
-} from "@/components/landing/demo-stores";
+  AddressPreview,
+  CheckoutPreview,
+  LanguagePreview,
+} from "@/components/landing/feature-previews";
+import { HeroDeck } from "@/components/landing/hero-deck";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import {
   githubUrl,
@@ -24,6 +27,15 @@ import { StoreLink } from "@/components/landing/store-link";
 import { StorePreview } from "@/components/landing/store-preview";
 import { demoStoreSlug } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
+
+const builtOn = [
+  "Next.js",
+  "Postgres",
+  "Drizzle",
+  "Stripe Connect",
+  "Clerk",
+  "Tailwind CSS",
+];
 
 const stack = [
   { name: "Next.js", detail: "Stores, dashboard and this page in one app" },
@@ -81,6 +93,25 @@ function OpenStoreButton({ className }: { className?: string }) {
   );
 }
 
+function FeatureCell({
+  title,
+  detail,
+  children,
+}: {
+  title: string;
+  detail: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-8 border-b bg-background p-6 last:border-b-0 sm:p-8 md:border-e md:border-b-0 md:last:border-e-0">
+      <p className="text-base/6 font-[450] tracking-[-0.02em] text-pretty">
+        {title} <span className="text-muted-foreground">{detail}</span>
+      </p>
+      <div className="mt-auto">{children}</div>
+    </div>
+  );
+}
+
 export default function Page() {
   const domain = getDisplayDomain();
 
@@ -90,83 +121,88 @@ export default function Page() {
       <main className="overflow-x-clip">
         <section
           aria-labelledby="hero-heading"
-          className="mx-auto max-w-300 px-4 pt-16 sm:px-6 sm:pt-28"
+          className="mx-auto grid max-w-300 items-center gap-y-10 px-4 pt-12 sm:px-6 sm:pt-20 lg:min-h-150 lg:grid-cols-[1fr_auto_1fr] lg:pt-0"
         >
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
-            <div className="flex flex-col gap-7 lg:col-span-7">
-              <h1
-                id="hero-heading"
-                className="text-[48px]/[48px] font-normal tracking-[-0.06em] text-balance sm:text-[72px]/[72px]"
-              >
-                A store of your own.
-              </h1>
-              <div className="flex flex-wrap gap-3">
-                <OpenStoreButton />
-                <StoreLink
-                  slug={demoStoreSlug}
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "lg" }),
-                    pillClassName,
-                    lightPillClassName,
-                  )}
-                >
-                  See a demo store
-                </StoreLink>
-              </div>
-            </div>
-            <ul className="flex flex-col gap-2 text-base/6 font-[450] tracking-[-0.02em] lg:col-span-4 lg:col-start-9 lg:pb-1">
-              <li>On its own address</li>
-              <li>In the languages its buyers read</li>
-              <li>Paid into its own Stripe account</li>
-            </ul>
-          </div>
-          <div className="relative mt-14 sm:mt-20">
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-[-10%] -top-24 bottom-0 -z-10 bg-[radial-gradient(closest-side,var(--card),transparent)] dark:bg-[radial-gradient(closest-side,rgb(255_255_255/4%),transparent)]"
-            />
-            <BrowserFrame
-              address={`kickflip.${domain}`}
-              label="Kickflip Supply, a demo store on its own subdomain, selling decks, wheels and hardware in US dollars."
+          <div className="flex flex-col gap-6">
+            <h1
+              id="hero-heading"
+              className="text-[48px]/[48px] font-normal tracking-[-0.06em] text-balance sm:text-[64px]/[64px]"
             >
-              <StorePreview
-                store={kickflipPreview}
-                imageSizes="(min-width: 1200px) 270px, (min-width: 640px) 24vw, 45vw"
-                isAboveFold
-              />
-            </BrowserFrame>
+              A store of
+              <br />
+              your own
+            </h1>
+            <div className="flex flex-wrap gap-3">
+              <OpenStoreButton />
+              <StoreLink
+                slug={demoStoreSlug}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  pillClassName,
+                  lightPillClassName,
+                )}
+              >
+                See a demo store
+              </StoreLink>
+            </div>
           </div>
+          <HeroDeck className="order-first h-56 w-full sm:h-72 lg:order-0 lg:h-90 lg:w-90" />
+          <ul className="flex flex-col gap-2 text-base/6 font-[450] tracking-[-0.02em] lg:ps-16">
+            <li>On its own address</li>
+            <li>In the languages its buyers read</li>
+            <li>Paid into its own Stripe account</li>
+          </ul>
         </section>
 
         <section
-          aria-labelledby="languages-heading"
+          aria-label="Built on"
+          className="mx-auto max-w-300 px-4 pt-16 sm:px-6 lg:pt-8"
+        >
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-3 text-lg font-medium tracking-[-0.03em] text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-10 sm:gap-y-4 sm:text-xl">
+            {builtOn.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          aria-labelledby="storefront-heading"
           className="mx-auto flex max-w-300 flex-col gap-10 px-4 pt-28 sm:gap-14 sm:px-6 sm:pt-40"
         >
           <SectionHeading
-            id="languages-heading"
-            lead="Buyers read the store in their language."
-            rest="English, Spanish, German and Arabic, with right-to-left layouts that mirror the whole page."
+            id="storefront-heading"
+            lead="A storefront that is ready to sell."
+            rest="Pick a colour and a headline, add products, and share the address. Buyers check out without an account."
           />
-          <div className="grid gap-6 md:grid-cols-2">
-            {rayoPreviews.map((store) => (
-              <BrowserFrame
-                key={store.locale}
-                address={
-                  store.locale === "ar" ? `rayo.${domain}` : `rayo.${domain}/en`
-                }
-                label={
-                  store.locale === "ar"
-                    ? "Rayo Skate in Arabic, laid out right to left, with prices in dirhams."
-                    : "The same Rayo Skate store in English, laid out left to right."
-                }
-              >
-                <StorePreview
-                  store={store}
-                  imageSizes="(min-width: 1200px) 270px, (min-width: 768px) 22vw, 45vw"
-                  className="[&_ul]:sm:grid-cols-2"
-                />
-              </BrowserFrame>
-            ))}
+          <BrowserFrame
+            address={`kickflip.${domain}`}
+            label="Kickflip Supply, a demo store on its own subdomain, selling decks, wheels and hardware in US dollars."
+          >
+            <StorePreview
+              store={kickflipPreview}
+              imageSizes="(min-width: 1200px) 270px, (min-width: 640px) 24vw, 45vw"
+              isAboveFold
+            />
+          </BrowserFrame>
+          <div className="grid overflow-hidden rounded-xl shadow-edge md:grid-cols-3">
+            <FeatureCell
+              title="Its own address."
+              detail="Every store gets a subdomain, and nothing on it says skateshop."
+            >
+              <AddressPreview domain={domain} />
+            </FeatureCell>
+            <FeatureCell
+              title="Four languages."
+              detail="Sellers write each product once per language, and Arabic mirrors the whole page."
+            >
+              <LanguagePreview />
+            </FeatureCell>
+            <FeatureCell
+              title="Guest checkout."
+              detail="Buyers pay with Stripe Checkout and never make an account."
+            >
+              <CheckoutPreview />
+            </FeatureCell>
           </div>
         </section>
 
@@ -260,26 +296,31 @@ export default function Page() {
 
         <section
           aria-labelledby="start-heading"
-          className="mx-auto flex max-w-300 flex-col items-start gap-8 px-4 py-28 sm:px-6 sm:py-40"
+          className="mx-auto max-w-300 px-4 py-28 sm:px-6 sm:py-40"
         >
-          <h2
-            id="start-heading"
-            className="max-w-180 text-[40px]/[42px] font-normal tracking-[-0.06em] text-balance sm:text-[64px]/[64px]"
-          >
-            Pick an address. Open the store this afternoon.
-          </h2>
-          <div className="flex flex-wrap gap-3">
-            <OpenStoreButton />
-            <StoreLink
-              slug="rayo"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                pillClassName,
-                lightPillClassName,
-              )}
+          <div className="flex flex-col items-start gap-8 rounded-2xl bg-card px-6 py-14 shadow-edge sm:items-center sm:px-10 sm:py-20 sm:text-center">
+            <h2
+              id="start-heading"
+              className="max-w-180 text-[40px]/[42px] font-normal tracking-[-0.06em] text-balance sm:text-[56px]/[56px]"
             >
-              See Rayo in Arabic
-            </StoreLink>
+              Pick an address.{" "}
+              <span className="text-muted-foreground">
+                Open the store this afternoon.
+              </span>
+            </h2>
+            <div className="flex flex-wrap gap-3">
+              <OpenStoreButton />
+              <StoreLink
+                slug={demoStoreSlug}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  pillClassName,
+                  lightPillClassName,
+                )}
+              >
+                See a demo store
+              </StoreLink>
+            </div>
           </div>
         </section>
       </main>

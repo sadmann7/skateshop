@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+
+import { headers } from "next/headers";
+import { Suspense } from "react";
+
+import { getStoreLanguages } from "@/lib/locales";
+import { requireOwnerStore } from "@/lib/owner-store";
+import { getStoreUrlPreview } from "@/lib/product-handle";
+import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+
+import { ProductEditorSkeleton } from "../../products/product-editor-skeleton";
+import { CollectionForm } from "../collection-form";
+
+export const metadata: Metadata = { title: "New collection" };
+
+export default function NewCollectionPage({
+  params,
+}: PageProps<"/dashboard/[slug]/collections/new">) {
+  return (
+    <main>
+      <Suspense fallback={<ProductEditorSkeleton />}>
+        <NewCollectionForm params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function NewCollectionForm({
+  params,
+}: Pick<PageProps<"/dashboard/[slug]/collections/new">, "params">) {
+  const { slug } = await params;
+  const store = await requireOwnerStore(slug);
+  const host = (await headers()).get("host") ?? "";
+
+  return (
+    <CollectionForm
+      storeSlug={store.slug}
+      collectionId={null}
+      languages={getStoreLanguages(store)}
+      storeUrlPreview={getStoreUrlPreview(
+        getStoreUrl(store.slug, host, getRootDomain()),
+        host,
+      )}
+      initialValues={{ name: "", slug: "", description: "", translations: {} }}
+    />
+  );
+}

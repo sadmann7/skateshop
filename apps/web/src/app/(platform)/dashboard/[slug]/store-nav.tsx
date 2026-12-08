@@ -3,10 +3,12 @@
 import { cn } from "@skateshop/ui/lib/utils";
 import {
   CreditCardIcon,
+  LayersIcon,
   LayoutGridIcon,
   PackageIcon,
   ReceiptIcon,
   SettingsIcon,
+  TicketPercentIcon,
   TruckIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -14,6 +16,7 @@ import { usePathname } from "next/navigation";
 
 export interface StoreNavCounts {
   productCount: number;
+  collectionCount: number;
   orderCount: number;
 }
 
@@ -48,11 +51,27 @@ function getStoreNavItems(
       hasSetupBadge: false,
     },
     {
+      href: `/dashboard/${slug}/collections`,
+      label: "Collections",
+      icon: LayersIcon,
+      isExact: false,
+      count: counts.collectionCount,
+      hasSetupBadge: false,
+    },
+    {
       href: `/dashboard/${slug}/orders`,
       label: "Orders",
       icon: ReceiptIcon,
       isExact: false,
       count: counts.orderCount,
+      hasSetupBadge: false,
+    },
+    {
+      href: `/dashboard/${slug}/discounts`,
+      label: "Discounts",
+      icon: TicketPercentIcon,
+      isExact: false,
+      count: 0,
       hasSetupBadge: false,
     },
     {
