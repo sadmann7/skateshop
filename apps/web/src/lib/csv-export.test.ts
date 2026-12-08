@@ -1,4 +1,7 @@
-import type { StoreOrderExport } from "@skateshop/db/exports";
+import type {
+  StoreOrderExport,
+  StoreProductExport,
+} from "@skateshop/db/exports";
 
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
@@ -9,7 +12,11 @@ import {
   getCustomerExportRow,
   getOrderExportHeader,
   getOrderExportRows,
+  getProductExportRows,
+  productExportHeader,
+  textToHtml,
 } from "./csv-export.ts";
+import { htmlToText } from "./product-import.ts";
 
 const order: StoreOrderExport = {
   id: "0f1e2d3c-0000-4000-8000-000000000000",
@@ -172,5 +179,95 @@ describe("getCustomerExportRow", () => {
         "2026-12-01 10:00",
       ],
     );
+  });
+});
+
+const product: StoreProductExport = {
+  status: "active",
+  slug: "street-tee",
+  name: "Street Tee",
+  description: "Soft & light",
+  options: ["Size"],
+  variants: [
+    { sku: "TEE-S", price: 2500, inventory: 4, values: ["S"] },
+    { sku: null, price: 2600, inventory: 0, values: ["M"] },
+  ],
+  images: [
+    "/images/seed/tee-1.webp",
+    "http://example.com/tee-2.webp",
+    "https://example.com/tee-3.webp",
+    "https://example.com/tee-4.webp",
+    "https://example.com/tee-5.webp",
+  ],
+};
+
+describe("getProductExportRows", () => {
+  test("writes one row per variant with the product's fields on the first, and extra images on their own rows", () => {
+    const rows = getProductExportRows(product, "usd", "https://shop.test");
+    const named = rows.map((row) =>
+      Object.fromEntries(
+        productExportHeader.flatMap((column, index) =>
+          row[index] === null || row[index] === undefined
+            ? []
+            : [[column, row[index]]],
+        ),
+      ),
+    );
+    assert.deepEqual(named, [
+      {
+        Handle: "street-tee",
+        Title: "Street Tee",
+        "Body (HTML)": "Soft &amp; light",
+        "Option1 Name": "Size",
+        "Option1 Value": "S",
+        "Variant SKU": "TEE-S",
+        "Variant Inventory Qty": 4,
+        "Variant Price": "25.00",
+        "Image Src": "https://shop.test/images/seed/tee-1.webp",
+        Status: "active",
+      },
+      {
+        Handle: "street-tee",
+        "Option1 Value": "M",
+        "Variant Inventory Qty": 0,
+        "Variant Price": "26.00",
+        "Image Src": "https://example.com/tee-3.webp",
+      },
+      { Handle: "street-tee", "Image Src": "https://example.com/tee-4.webp" },
+      { Handle: "street-tee", "Image Src": "https://example.com/tee-5.webp" },
+    ]);
+  });
+
+  test("leaves out images that aren't served over https", () => {
+    const rows = getProductExportRows(product, "usd", "http://localhost:3000");
+    const imageIndex = productExportHeader.indexOf("Image Src");
+    assert.deepEqual(
+      rows.map((row) => row[imageIndex]),
+      [
+        "https://example.com/tee-3.webp",
+        "https://example.com/tee-4.webp",
+        "https://example.com/tee-5.webp",
+      ],
+    );
+  });
+});
+
+describe("textToHtml", () => {
+  test("writes text the import reads back unchanged", () => {
+    for (const text of [
+      "Plain",
+      "a & b <b>tag</b> &amp; <br> &#61;",
+      "Line one\nLine two\n\nAfter a gap",
+      "=SUM(A1)",
+      "-5 off",
+      "+1",
+      "@here",
+    ]) {
+      assert.equal(htmlToText(textToHtml(text)), text);
+    }
+  });
+
+  test("keeps a leading formula character from reaching the spreadsheet", () => {
+    assert.equal(textToHtml("=SUM(A1)"), "&#61;SUM(A1)");
   });
 });

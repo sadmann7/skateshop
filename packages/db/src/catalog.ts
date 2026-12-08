@@ -175,13 +175,12 @@ export interface ListOwnerProductsOptions extends TablePageInput<OwnerProductSor
   statuses?: Product["status"][];
 }
 
-/** Lists one page of a store's products, named in the given locale, with search, status filter and sorting done in the database. */
-export async function listOwnerProducts(
+/** Builds the products list's search, status filter and sorting, for the list and the CSV export. */
+export function getOwnerProductsQuery(
   db: Database,
   storeId: string,
-  options: ListOwnerProductsOptions,
+  options: Omit<ListOwnerProductsOptions, "page" | "perPage">,
 ) {
-  const paging = getTablePaging(options, 10);
   const localized = alias(productTranslations, "localized_translation");
   const fallback = db
     .selectDistinctOn([productTranslations.productId], {
@@ -252,6 +251,36 @@ export async function listOwnerProducts(
       : [desc(products.updatedAt)]),
     asc(products.id),
   ];
+
+  return {
+    localized,
+    fallback,
+    stats,
+    name,
+    inventory,
+    where,
+    orderBy,
+    withJoins,
+  };
+}
+
+/** Lists one page of a store's products, named in the given locale, with search, status filter and sorting done in the database. */
+export async function listOwnerProducts(
+  db: Database,
+  storeId: string,
+  options: ListOwnerProductsOptions,
+) {
+  const paging = getTablePaging(options, 10);
+  const {
+    localized,
+    fallback,
+    stats,
+    name,
+    inventory,
+    where,
+    orderBy,
+    withJoins,
+  } = getOwnerProductsQuery(db, storeId, options);
 
   const [[totalRow], statusRows] = await Promise.all([
     withJoins(db.select({ count: count() }).from(products).$dynamic()).where(
