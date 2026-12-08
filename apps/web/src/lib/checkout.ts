@@ -4,7 +4,11 @@ import type Stripe from "stripe";
 
 import type { Locale } from "@/lib/locales";
 
-import { hasStoreAccent, normalizeHexColor } from "./store-branding.ts";
+import {
+  getAccentEdges,
+  hasStoreAccent,
+  normalizeHexColor,
+} from "./store-branding.ts";
 import { getTaxBehavior, shippingTaxCode } from "./tax.ts";
 
 const checkoutLocales: Partial<
@@ -21,24 +25,28 @@ export interface CheckoutBranding {
 }
 
 const checkoutBackgrounds = { light: "#FAFAFA", dark: "#0A0A0A" };
+// Checkout draws the pay button with no edge, so an accent this close to the background hides it.
+const minCheckoutButtonContrast = 1.3;
 
 export function getCheckoutBranding(
   store: CheckoutBranding,
 ): Stripe.Checkout.SessionCreateParams.BrandingSettings {
   const name = store.name.trim();
+  const ground = store.colorMode === "dark" ? "dark" : "light";
   const accent =
     store.accentColor && hasStoreAccent(store.accentColor)
       ? normalizeHexColor(store.accentColor)
       : null;
+  const edges = accent ? getAccentEdges(accent) : null;
+  const edge = ground === "dark" ? edges?.onDark : edges?.onLight;
+  const button =
+    accent && (edge ?? Infinity) >= minCheckoutButtonContrast ? accent : null;
   return {
     ...(name ? { display_name: name } : {}),
     ...(store.logoFile ? { logo: { type: "file", file: store.logoFile } } : {}),
-    ...(accent ? { button_color: accent } : {}),
+    ...(button ? { button_color: button } : {}),
     ...(store.logoFile || accent
-      ? {
-          background_color:
-            checkoutBackgrounds[store.colorMode === "dark" ? "dark" : "light"],
-        }
+      ? { background_color: checkoutBackgrounds[ground] }
       : {}),
   };
 }

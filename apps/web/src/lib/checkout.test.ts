@@ -397,13 +397,39 @@ describe("getCheckoutBranding", () => {
     );
   });
 
+  test("skips an accent the pay button would vanish into", () => {
+    for (const [accentColor, colorMode] of [
+      ["#18181B", "dark"],
+      ["#FFEE88", "light"],
+    ] as const) {
+      assert.equal(
+        getCheckoutBranding({
+          name: "Rayo",
+          logoFile: null,
+          accentColor,
+          colorMode,
+        }).button_color,
+        undefined,
+      );
+    }
+    assert.equal(
+      getCheckoutBranding({
+        name: "Rayo",
+        logoFile: null,
+        accentColor: "#FFC800",
+        colorMode: "light",
+      }).button_color,
+      "#FFC800",
+    );
+  });
+
   test("skips an accent Stripe's button text can't be read on", () => {
     assert.equal(
       getCheckoutBranding({
         name: "Rayo",
         logoFile: null,
         accentColor: "#FFEE88",
-        colorMode: "light",
+        colorMode: "dark",
       }).button_color,
       "#FFEE88",
     );

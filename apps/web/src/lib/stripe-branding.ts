@@ -19,6 +19,7 @@ interface BrandedStore {
 }
 
 const logoTypes = new Set(["image/png", "image/jpeg"]);
+const checkoutLogoDeadlineMs = 3000;
 
 // Stripe copies the platform's icon and colors onto every new account. The copied icon is a platform file the account can't read, unlike one the owner uploads.
 async function isAccountFile(stripeAccountId: string, fileId: string) {
@@ -82,7 +83,7 @@ async function uploadLogo(
   name: string,
   stripeAccount?: string,
 ) {
-  const response = await fetch(logoUrl);
+  const response = await fetch(logoUrl, { signal: AbortSignal.timeout(5000) });
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (!response.ok || !logoTypes.has(type)) {
     throw new Error(`Could not download the store logo (${response.status})`);
@@ -115,7 +116,10 @@ async function getCheckoutLogoFile(stripeAccountId: string, logoUrl: string) {
     { purpose: "business_logo", limit: 100 },
     { stripeAccount: stripeAccountId },
   );
-  const existing = files.data.find((file) => file.filename?.startsWith(key));
+  const names = new Set([`${key}.png`, `${key}.jpg`]);
+  const existing = files.data.find(
+    (file) => file.filename && names.has(file.filename),
+  );
   return existing?.id ?? uploadLogo(logoUrl, key, stripeAccountId);
 }
 
@@ -126,7 +130,13 @@ export async function loadCheckoutLogoFile(
   if (!logoUrl || !URL.canParse(logoUrl)) return null;
   if (new URL(logoUrl).protocol !== "https:") return null;
   try {
-    return await getCheckoutLogoFile(stripeAccountId, logoUrl);
+    // The logo is optional, so a slow upload never holds up the buyer.
+    return await Promise.race([
+      getCheckoutLogoFile(stripeAccountId, logoUrl),
+      new Promise<null>((resolve) => {
+        setTimeout(resolve, checkoutLogoDeadlineMs, null);
+      }),
+    ]);
   } catch (error) {
     console.error("Could not upload a store logo to Stripe", error);
     return null;
