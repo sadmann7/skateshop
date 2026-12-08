@@ -72,12 +72,7 @@ export function AccountMenu({ account, onManageAccount }: AccountMenuProps) {
           <StoreIcon aria-hidden="true" className="text-muted-foreground" />
           Your stores
         </MenuItem>
-        <MenuItem
-          onSelect={() => {
-            onManageAccount?.();
-            clerk.openUserProfile();
-          }}
-        >
+        <MenuItem render={<Link href="/account" />} onSelect={onManageAccount}>
           <UserIcon aria-hidden="true" className="text-muted-foreground" />
           Manage account
         </MenuItem>
