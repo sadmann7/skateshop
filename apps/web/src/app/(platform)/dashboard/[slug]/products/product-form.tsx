@@ -1181,7 +1181,11 @@ export function ProductForm({
                         >
                           <span
                             aria-hidden="true"
-                            className="px-2 text-xs text-muted-foreground sm:hidden"
+                            className={cn(
+                              "px-2 text-xs text-muted-foreground sm:hidden",
+                              (part === "price" || part === "inventory") &&
+                                "text-end",
+                            )}
                           >
                             {short}
                           </span>
@@ -1231,7 +1235,7 @@ export function ProductForm({
                           />
                         </label>
                       ))}
-                      <div className="flex justify-end max-sm:order-0 max-sm:row-start-1 max-sm:self-end sm:self-center">
+                      <div className="flex justify-end max-sm:col-start-4 max-sm:row-start-1 max-sm:self-end sm:self-center">
                         {variant.isOrdered ? (
                           <TooltipButton
                             label={`${variant.name || `Variant ${index + 1}`} has been ordered, so it can't be removed`}
@@ -1402,7 +1406,7 @@ export function ProductForm({
                 <dt className="text-xs leading-4 text-muted-foreground">
                   Price
                 </dt>
-                <dd className="font-mono text-foreground tabular-nums">
+                <dd className="text-foreground tabular-nums">
                   {lowestPrice === null || highestPrice === null
                     ? "—"
                     : lowestPrice === highestPrice
@@ -1460,7 +1464,7 @@ export function ProductForm({
                   >
                     <span className="sr-only">Store link: </span>
                     {storeUrlPreview}/<wbr />
-                    <span className="text-foreground">
+                    <span className="inline-block text-foreground">
                       {handle.value || "classic-popsicle-deck"}
                     </span>
                   </p>
