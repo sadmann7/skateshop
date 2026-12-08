@@ -6,3 +6,6 @@ export function getSiteUrl(rootDomain = process.env.ROOT_DOMAIN) {
 }
 
 export const demoStoreSlug = "kickflip";
+
+export const landingSupportingLine =
+  "On its own address, in the languages its buyers read, and paid straight into its own Stripe account.";
