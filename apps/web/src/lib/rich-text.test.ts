@@ -74,6 +74,46 @@ describe("sanitizeRichText", () => {
     );
   });
 
+  test("handles slash-separated attributes and malformed closing tags without hanging", () => {
+    assert.equal(sanitizeRichText('<a/href="javascript:alert(1)">x</a>'), "x");
+    assert.equal(
+      sanitizeRichText("<p>x</p</p><script>alert(1)</script>"),
+      "<p>x</p>",
+    );
+    assert.equal(
+      sanitizeRichText('<a/href="https://example.com">ok</a>'),
+      '<a href="https://example.com/" target="_blank" rel="noopener noreferrer">ok</a>',
+    );
+  });
+
+  test("terminates quickly on thousands of malformed fuzz inputs", () => {
+    const alphabet = ["<", ">", "/", "=", '"', "'", "a", "p"];
+    let seed = 0x5eed1234;
+    function nextRandom() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed;
+    }
+
+    const totalStart = performance.now();
+    for (let index = 0; index < 3000; index++) {
+      const length = 1 + (nextRandom() % 48);
+      let input = "";
+      for (let pos = 0; pos < length; pos++) {
+        input += alphabet[nextRandom() % alphabet.length];
+      }
+      const start = performance.now();
+      const output = sanitizeRichText(input);
+      const elapsed = performance.now() - start;
+      assert.ok(
+        elapsed < 200,
+        `Input #${index} (${JSON.stringify(input)}) took ${elapsed.toFixed(1)}ms`,
+      );
+      assert.equal(/<script\b/i.test(output), false);
+      assert.equal(/javascript:/i.test(output), false);
+    }
+    assert.ok(performance.now() - totalStart < 5000);
+  });
+
   test("extracts plain text excerpt for metadata", () => {
     assert.equal(
       richTextToPlainText(
