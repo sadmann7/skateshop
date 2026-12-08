@@ -35,6 +35,7 @@ export interface StoreSortLabels {
 interface StoreCatalogProps {
   heading: string;
   headingLevel?: 1 | 2;
+  headingLanguage?: { lang?: string; dir?: string };
   description?: React.ReactNode;
   countLabel: string;
   items: StoreCatalogItem[];
@@ -44,6 +45,7 @@ interface StoreCatalogProps {
 export function StoreCatalog({
   heading,
   headingLevel = 2,
+  headingLanguage,
   description,
   countLabel,
   items,
@@ -86,6 +88,7 @@ export function StoreCatalog({
         <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:justify-between md:gap-4">
           <Heading
             id="catalog-heading"
+            {...headingLanguage}
             className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:flex-1 md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
           >
             {heading}
@@ -153,6 +156,7 @@ export function StoreCatalog({
 export function StoreCatalogFallback({
   heading,
   headingLevel = 2,
+  headingLanguage,
   description,
   countLabel,
   items,
@@ -167,6 +171,7 @@ export function StoreCatalogFallback({
         <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:justify-between md:gap-4">
           <Heading
             id="catalog-heading"
+            {...headingLanguage}
             className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:flex-1 md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
           >
             {heading}

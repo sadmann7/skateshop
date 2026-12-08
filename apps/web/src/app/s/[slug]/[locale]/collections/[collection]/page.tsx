@@ -106,6 +106,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   const catalog = {
     heading: collection.name,
     headingLevel: 1 as const,
+    headingLanguage: getTextLanguage(collection.locale, storefront.locale),
     countLabel: getProductCountLabel(t, collection.products.length),
     items: catalogItems,
     sortLabels: getSortLabels(t),
