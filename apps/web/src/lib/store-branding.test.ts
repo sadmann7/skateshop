@@ -5,6 +5,7 @@ import {
   cleanLocalizedTextMap,
   getStoreCoverText,
   getStoreThemeStyle,
+  hasStoreAccent,
   minAccentContrast,
   normalizeHexColor,
   resolveAccentContrast,
@@ -76,11 +77,22 @@ describe("getStoreThemeStyle", () => {
     });
   });
 
-  test("returns the accent and chosen ink for an accessible color", () => {
+  test("returns the accent, ink and per-mode edge for accessible colors", () => {
     assert.deepEqual(getStoreThemeStyle("#FFC800"), {
       "--store-accent": "#FFC800",
       "--store-accent-foreground": "#0A0A0A",
+      "--store-accent-edge-light": "inset 0 0 0 1px rgb(0 0 0 / 12%)",
+      "--store-accent-edge-dark": "none",
     });
+    assert.deepEqual(getStoreThemeStyle("#1D4ED8"), {
+      "--store-accent": "#1D4ED8",
+      "--store-accent-foreground": "#FFFFFF",
+      "--store-accent-edge-light": "none",
+      "--store-accent-edge-dark": "inset 0 0 0 1px rgb(255 255 255 / 14%)",
+    });
+    assert.equal(hasStoreAccent("#FFC800"), true);
+    assert.equal(hasStoreAccent("#787878"), false);
+    assert.equal(hasStoreAccent(null), false);
   });
 });
 

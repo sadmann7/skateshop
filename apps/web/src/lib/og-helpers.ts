@@ -12,6 +12,15 @@ export const ogColors = {
   coping: "#e14c2f",
 };
 
+export const storeOgColors = {
+  background: "#ffffff",
+  tile: "#f4f4f5",
+  foreground: "#18181b",
+  mutedForeground: "#71717a",
+  action: "#000000",
+  actionForeground: "#ffffff",
+};
+
 export interface GoogleFont {
   family: string;
   axes: string;
@@ -33,6 +42,24 @@ export const ogFonts = {
     family: "IBM Plex Sans Arabic",
     axes: "wght@700",
     weight: 700,
+  },
+} satisfies Record<string, GoogleFont>;
+
+export const storeOgFonts = {
+  sans: {
+    family: "Geist",
+    axes: "wght@600",
+    weight: 600,
+  },
+  body: {
+    family: "Geist",
+    axes: "wght@400",
+    weight: 400,
+  },
+  arabic: {
+    family: "IBM Plex Sans Arabic",
+    axes: "wght@600",
+    weight: 600,
   },
 } satisfies Record<string, GoogleFont>;
 
@@ -84,8 +111,8 @@ export function splitRtlTokens(text: string) {
 
 export function getStoreOgFontFamily(text: string) {
   return hasArabicScript(text)
-    ? `${ogFonts.arabic.family}, ${ogFonts.wide.family}`
-    : ogFonts.wide.family;
+    ? `${storeOgFonts.arabic.family}, ${storeOgFonts.sans.family}`
+    : storeOgFonts.sans.family;
 }
 
 export const storeImageHeaders = {
@@ -107,22 +134,22 @@ export function getStoreOgPalette(
   const contrast = accentColor ? resolveAccentContrast(accentColor) : null;
   if (!contrast?.isAccessible) {
     return {
-      background: ogColors.background,
-      foreground: ogColors.foreground,
-      mutedForeground: ogColors.mutedForeground,
-      tileBackground: ogColors.foreground,
-      tileForeground: ogColors.background,
+      background: storeOgColors.background,
+      foreground: storeOgColors.foreground,
+      mutedForeground: storeOgColors.mutedForeground,
+      tileBackground: storeOgColors.action,
+      tileForeground: storeOgColors.actionForeground,
     };
   }
 
   const usesDarkInk = contrast.tone === "dark";
   return {
     background: contrast.hex,
-    foreground: usesDarkInk ? ogColors.foreground : "#ffffff",
+    foreground: usesDarkInk ? "#0a0a0a" : "#ffffff",
     mutedForeground: usesDarkInk
-      ? "rgba(24, 25, 28, 0.72)"
+      ? "rgba(10, 10, 10, 0.72)"
       : "rgba(255, 255, 255, 0.8)",
-    tileBackground: usesDarkInk ? ogColors.foreground : "#ffffff",
+    tileBackground: usesDarkInk ? "#0a0a0a" : "#ffffff",
     tileForeground: contrast.hex,
   };
 }

@@ -111,7 +111,7 @@ export async function listStoreProducts(
   locale: string,
 ) {
   const rows = await db.query.products.findMany({
-    columns: { id: true },
+    columns: { id: true, createdAt: true },
     where: and(eq(products.storeId, store.id), eq(products.status, "active")),
     with: {
       translations: {
@@ -151,6 +151,7 @@ export async function listStoreProducts(
           stock,
           isSoldOut: stock === 0,
           image: row.images[0] ?? null,
+          createdAt: row.createdAt,
         },
       ];
     })

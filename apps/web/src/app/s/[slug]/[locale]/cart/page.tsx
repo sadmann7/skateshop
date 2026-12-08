@@ -12,6 +12,7 @@ import { loadCart, readCart, releaseCartCheckout } from "@/lib/cart-cookie";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { hasStoreAccent } from "@/lib/store-branding";
 import {
   getLiveCanAcceptPayments,
   getStorefront,
@@ -61,15 +62,15 @@ export default async function CartPage({
           <main
             id={MAIN_CONTENT_ID}
             aria-busy="true"
-            className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16"
+            className="mx-auto grid w-full max-w-360 items-start gap-4 bg-(--s-background) px-4 pt-6 pb-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-16 lg:px-12 lg:pt-14 lg:pb-24"
           >
-            <div className="flex flex-col gap-6">
-              <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
+            <div className="flex flex-col gap-4 lg:gap-6">
+              <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-(--s-foreground) lg:text-[32px]/10 lg:tracking-normal rtl:tracking-normal">
                 {t("cart.title")}
               </h1>
-              <div className="h-68 rounded-xl bg-muted motion-safe:animate-pulse" />
+              <div className="h-60 rounded-(--s-radius-tile) bg-(--s-tile) motion-safe:animate-pulse" />
             </div>
-            <div className="h-56 rounded-xl bg-muted motion-safe:animate-pulse" />
+            <div className="h-52 rounded-(--s-radius-tile) bg-(--s-tile) motion-safe:animate-pulse" />
           </main>
         }
       >
@@ -122,6 +123,7 @@ async function CartContent({
       displayLocale={storefront.locale}
       currency={store.currency}
       storeHref={storefront.href()}
+      hasAccent={hasStoreAccent(store.accentColor)}
       canAcceptPayments={canAcceptPayments}
       lines={lines.map(({ variant, quantity }) => ({
         variantId: variant.id,
@@ -141,6 +143,7 @@ async function CartContent({
       }))}
       labels={{
         title: t("cart.title"),
+        summary: t("cart.summary"),
         empty: t("cart.empty"),
         keepShopping: t("cart.keepShopping"),
         quantity: t("cart.quantity"),
