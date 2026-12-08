@@ -38,6 +38,7 @@ describe("sanitizeStoreUrl", () => {
       "//evil.com",
       "/\\evil.com",
       "http://example.com",
+      "https://user:pass@evil.com/login",
       "javascript:alert(1)",
       "JAVASCRIPT:alert(1)",
       "data:text/html,<script>alert(1)</script>",

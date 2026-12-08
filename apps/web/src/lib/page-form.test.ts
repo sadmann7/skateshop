@@ -52,4 +52,24 @@ describe("parsePageForm", () => {
     assert.ok(result.errors.slug);
     assert.equal(getPageSlugError("shipping-info"), null);
   });
+
+  test("rejects oversized raw bodies before sanitizing", () => {
+    const nested = "<b>".repeat(330_000);
+    const data = new FormData();
+    data.set("title", "Shipping");
+    data.set("slug", "shipping");
+    data.set("body", nested);
+    data.set(pageTranslationField("es", "title"), "Envíos");
+    data.set(pageTranslationField("es", "slug"), "envios");
+    data.set(pageTranslationField("es", "body"), nested);
+
+    const start = performance.now();
+    const result = parsePageForm(data, {
+      locale: "en",
+      translationLocales: ["es"],
+    });
+    assert.ok(performance.now() - start < 100);
+    assert.ok(result.errors?.body);
+    assert.ok(result.errors?.[pageTranslationField("es", "body")]);
+  });
 });

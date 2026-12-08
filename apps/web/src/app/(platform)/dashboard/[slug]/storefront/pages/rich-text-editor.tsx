@@ -12,6 +12,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { Link2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { maxRawPageBody } from "@/lib/page-form";
 import { sanitizeRichText } from "@/lib/rich-text";
 import { sanitizeStoreUrl } from "@/lib/store-links";
 
@@ -91,7 +92,11 @@ export function RichTextEditor({
     if (!el) return;
     const raw = el.innerHTML;
     const cleaned =
-      raw === "<br>" || raw === "<p><br></p>" ? "" : sanitizeRichText(raw);
+      raw === "<br>" || raw === "<p><br></p>"
+        ? ""
+        : raw.length > maxRawPageBody
+          ? raw
+          : sanitizeRichText(raw);
     lastHtmlRef.current = cleaned;
     onChange(cleaned);
     syncFormats();
@@ -173,10 +178,10 @@ export function RichTextEditor({
     event.preventDefault();
     const html = event.clipboardData.getData("text/html");
     const text = event.clipboardData.getData("text/plain");
-    if (html) {
+    if (html && html.length <= maxRawPageBody) {
       document.execCommand("insertHTML", false, sanitizeRichText(html));
     } else if (text) {
-      document.execCommand("insertText", false, text);
+      document.execCommand("insertText", false, text.slice(0, maxRawPageBody));
     }
     emitChange();
   }

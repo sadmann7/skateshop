@@ -114,6 +114,13 @@ describe("sanitizeRichText", () => {
     assert.ok(performance.now() - totalStart < 5000);
   });
 
+  test("caps deep tag nesting quickly", () => {
+    const start = performance.now();
+    const output = sanitizeRichText("<b>".repeat(33_000));
+    assert.ok(performance.now() - start < 1000);
+    assert.ok(output.length < 1000);
+  });
+
   test("extracts plain text excerpt for metadata", () => {
     assert.equal(
       richTextToPlainText(

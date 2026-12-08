@@ -8,6 +8,7 @@ export type PageFormErrors = Partial<Record<string, string>>;
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const maxPageTitle = 120;
 export const maxPageBody = 50_000;
+export const maxRawPageBody = maxPageBody * 2;
 
 export function getPageSlugError(slug: string) {
   if (!slug) return "Choose a URL for the page.";
@@ -46,15 +47,16 @@ function parseTranslation(
 
   const title = getText(formData, field("title"));
   const rawBody = getRawText(formData, field("body"));
-  const body = sanitizeRichText(rawBody).trim();
+  const isBodyTooLong = rawBody.length > maxRawPageBody;
+  const body = isBodyTooLong ? "" : sanitizeRichText(rawBody).trim();
   const typedSlug = getText(formData, field("slug")).toLowerCase();
 
   if (title.length > maxPageTitle) {
     errors[field("title")] = `Keep the title to ${maxPageTitle} characters.`;
-  } else if (!title && body) {
+  } else if (!title && (body || isBodyTooLong)) {
     errors[field("title")] = "Add a title, or clear this language's content.";
   }
-  if (body.length > maxPageBody) {
+  if (isBodyTooLong || body.length > maxPageBody) {
     errors[field("body")] = "Keep the page content under 50,000 characters.";
   }
 
@@ -93,8 +95,10 @@ export function parsePageForm(
   const slugError = getPageSlugError(slug);
   if (slugError) errors.slug = slugError;
 
-  const body = sanitizeRichText(getRawText(formData, "body")).trim();
-  if (body.length > maxPageBody) {
+  const rawBody = getRawText(formData, "body");
+  const isBodyTooLong = rawBody.length > maxRawPageBody;
+  const body = isBodyTooLong ? "" : sanitizeRichText(rawBody).trim();
+  if (isBodyTooLong || body.length > maxPageBody) {
     errors.body = "Keep the page content under 50,000 characters.";
   }
 

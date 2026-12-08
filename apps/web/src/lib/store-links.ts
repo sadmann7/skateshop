@@ -33,7 +33,14 @@ export function sanitizeStoreUrl(raw: string): ValidatedStoreUrl | null {
 
   try {
     const parsed = new URL(value);
-    if (parsed.protocol !== "https:" || !parsed.hostname) return null;
+    if (
+      parsed.protocol !== "https:" ||
+      !parsed.hostname ||
+      parsed.username ||
+      parsed.password
+    ) {
+      return null;
+    }
     return { kind: "url", href: parsed.href };
   } catch {
     return null;

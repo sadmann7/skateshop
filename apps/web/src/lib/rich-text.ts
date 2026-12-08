@@ -53,6 +53,7 @@ const baseOptions: IOptions = {
   allowedSchemes: ["https"],
   allowProtocolRelative: false,
   disallowedTagsMode: "discard",
+  nestingLimit: 20,
   nonTextTags,
 };
 
