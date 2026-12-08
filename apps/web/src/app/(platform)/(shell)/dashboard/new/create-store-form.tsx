@@ -80,6 +80,7 @@ export function CreateStoreForm({
   const [hasEditedSlug, setHasEditedSlug] = useState(false);
   const [isSlugTouched, setIsSlugTouched] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [submittedSlug, setSubmittedSlug] = useState("");
   const [chosenLocales, setChosenLocales] = useState(["en"]);
   const [defaultLocale, setDefaultLocale] = useState("en");
   const [country, setCountry] = useState<string | null>(null);
@@ -98,13 +99,14 @@ export function CreateStoreForm({
   values.set("defaultLocale", defaultLocale);
   const clientErrors = parseNewStore(values).errors ?? {};
 
-  const slugCheck = getSlugError(slug);
+  const trimmedSlug = slug.trim();
+  const slugCheck = getSlugError(trimmedSlug);
   const slugError =
     (slug && (isSlugTouched || hasSubmitted || slugCheck === reservedSlugError)
       ? slugCheck
       : null) ??
     (hasSubmitted ? clientErrors.slug : undefined) ??
-    state.errors?.slug;
+    (trimmedSlug === submittedSlug ? state.errors?.slug : undefined);
   const errors: NewStoreErrors = {
     ...state.errors,
     ...(hasSubmitted ? clientErrors : {}),
@@ -121,6 +123,7 @@ export function CreateStoreForm({
       return;
     }
     setHasSubmitted(true);
+    setSubmittedSlug(trimmedSlug);
     if (Object.keys(clientErrors).length === 0) return;
     event.preventDefault();
     focusFirstInvalid(clientErrors, firstLocaleId);
@@ -175,28 +178,28 @@ export function CreateStoreForm({
               className="font-mono"
               aria-invalid={errors.slug ? true : undefined}
               aria-describedby={describedBy(
-                "store-slug-preview",
+                trimmedSlug && "store-slug-preview",
                 "store-slug-description",
                 errors.slug && "store-slug-error",
               )}
               onChange={(event) => {
-                setHasEditedSlug(true);
+                setHasEditedSlug(event.target.value !== "");
                 setSlug(event.target.value.toLowerCase());
               }}
               onBlur={() => setIsSlugTouched(true)}
             />
-            <p
-              id="store-slug-preview"
-              dir="ltr"
-              translate="no"
-              className="font-mono text-xs leading-5 break-all text-muted-foreground"
-            >
-              <span className="sr-only">Store address: </span>
-              <span className={slug ? "text-foreground" : undefined}>
-                {slug || slugPlaceholder}
-              </span>
-              .{rootDomain}
-            </p>
+            {trimmedSlug ? (
+              <p
+                id="store-slug-preview"
+                dir="ltr"
+                translate="no"
+                className="font-mono text-xs leading-5 break-all text-muted-foreground"
+              >
+                <span className="sr-only">Store address: </span>
+                <span className="text-foreground">{trimmedSlug}</span>.
+                {rootDomain}
+              </p>
+            ) : null}
             <FieldDescription id="store-slug-description">
               Lowercase letters, numbers and hyphens. It can't be changed later.
             </FieldDescription>
@@ -342,12 +345,12 @@ export function CreateStoreForm({
               dir="ltr"
               translate="no"
               className={
-                slug
+                trimmedSlug
                   ? "font-mono text-xs leading-4 break-all text-foreground"
-                  : "font-mono text-xs leading-4 break-all text-muted-foreground"
+                  : "text-muted-foreground"
               }
             >
-              {slug || slugPlaceholder}.{rootDomain}
+              {trimmedSlug ? `${trimmedSlug}.${rootDomain}` : "Not chosen yet"}
             </dd>
           </div>
           <div className="flex flex-col gap-1.5">
