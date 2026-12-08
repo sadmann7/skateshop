@@ -11,6 +11,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { createColumnHelper } from "@tanstack/react-table";
 import { useState } from "react";
 
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
   applyInventoryResults,
   getInventoryChanges,
@@ -120,6 +121,7 @@ export function InventoryGrid({
   });
 
   const editedCount = rows.filter(getIsRowEdited).length;
+  useLeaveGuard(editedCount > 0);
   const height = Math.min(maxGridHeight, (rows.length + 1) * rowSize + 2);
 
   function onDiscard() {
