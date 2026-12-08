@@ -558,6 +558,22 @@ describe("markOrderShipped", () => {
     assert.deepEqual(tracked.shippedAt, shipped.shippedAt);
   });
 
+  test("leaves an order shipped in the meantime alone when only unshipped orders may change", async () => {
+    const { store, order } = await paidOrder("cs_ship_only_unshipped", 1);
+
+    assert.equal(
+      await markOrderShipped(db, store.id, order.id, "1Z1", "user_test"),
+      true,
+    );
+    assert.equal(
+      await markOrderShipped(db, store.id, order.id, null, "user_test", {
+        onlyUnshipped: true,
+      }),
+      false,
+    );
+    assert.equal((await orderRow(order.id)).trackingNumber, "1Z1");
+  });
+
   test("won't ship an order that isn't paid", async () => {
     const store = await storeBySlug("kickflip");
     const variant = (await storeVariants(store.id)).at(-1);

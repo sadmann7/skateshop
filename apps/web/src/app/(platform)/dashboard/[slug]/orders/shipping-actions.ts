@@ -42,6 +42,7 @@ const shipments = z
 async function shipOrders(
   slug: string,
   orders: { orderId: string; trackingNumber: string }[],
+  options: { onlyUnshipped?: boolean } = {},
 ) {
   const store = await requireOwnerStore(slug);
   const { userId } = await auth();
@@ -57,6 +58,7 @@ async function shipOrders(
       order.orderId,
       order.trackingNumber || null,
       userId,
+      options,
     );
     (isShipped ? shippedIds : skippedIds).push(order.orderId);
   }
@@ -111,7 +113,7 @@ export async function bulkMarkShippedAction(
       error: `Choose up to ${maxBulkOrders} orders, with tracking numbers of up to ${maxTrackingLength} characters.`,
     };
   }
-  const result = await shipOrders(slug, parsed.data);
+  const result = await shipOrders(slug, parsed.data, { onlyUnshipped: true });
   if (!result) return { error: "Sign in again to ship these orders." };
   return result;
 }
