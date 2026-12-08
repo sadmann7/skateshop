@@ -171,6 +171,7 @@ function CustomersTableContent({
       >
         <ExportMenu
           href={`/dashboard/${slug}/customers/export`}
+          config={customersTableConfig}
           options={[{ label: "Customers" }]}
         />
       </DataTableToolbar>

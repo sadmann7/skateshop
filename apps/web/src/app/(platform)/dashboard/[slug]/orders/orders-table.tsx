@@ -202,6 +202,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
         >
           <ExportMenu
             href={`/dashboard/${slug}/orders/export`}
+            config={ordersTableConfig}
             options={[
               { label: "One row per order" },
               { label: "One row per line item", params: { rows: "items" } },
