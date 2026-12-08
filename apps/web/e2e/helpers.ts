@@ -78,6 +78,10 @@ export async function createStoreWithProduct(
   const db = createE2eDb();
   try {
     await ensureUser(db, ownerId);
+    await db.$client.query(
+      "delete from skateshop.orders where store_id in (select id from skateshop.stores where slug = $1)",
+      [slug],
+    );
     await db.$client.query("delete from skateshop.stores where slug = $1", [
       slug,
     ]);
@@ -142,6 +146,10 @@ export async function getProductStatus(productId: string) {
 export async function removeStore(slug: string) {
   const db = createE2eDb();
   try {
+    await db.$client.query(
+      "delete from skateshop.orders where store_id in (select id from skateshop.stores where slug = $1)",
+      [slug],
+    );
     await db.$client.query("delete from skateshop.stores where slug = $1", [
       slug,
     ]);
@@ -485,6 +493,34 @@ export async function deleteOrders(orderIds: string[]) {
     await db.$client.query(
       "delete from skateshop.orders where id = any($1::uuid[])",
       [orderIds],
+    );
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function insertOrderForVariant(
+  storeId: string,
+  productId: string,
+  variantName: string,
+) {
+  const db = createE2eDb();
+  try {
+    await db.$client.query(
+      `with variant as (
+         select id from skateshop.variants
+         where product_id = $2 and store_id = $1 and name = $3
+       ), new_order as (
+         insert into skateshop.orders
+           (store_id, status, email, locale, currency, subtotal, total, stripe_account_id, stripe_checkout_session_id, paid_at)
+         values ($1, 'paid', 'e2e-options@example.com', 'en', 'usd', 800, 800, 'acct_e2e', 'cs_e2e_' || gen_random_uuid(), now())
+         returning id
+       )
+       insert into skateshop.order_items
+         (order_id, store_id, variant_id, product_name, variant_name, unit_price, quantity)
+       select new_order.id, $1, variant.id, 'Curb Wax', $3, 800, 1
+       from new_order, variant`,
+      [storeId, productId, variantName],
     );
   } finally {
     await db.$client.end();
