@@ -63,9 +63,9 @@ test("exports the filtered products as a CSV that imports back with nothing new 
   );
   const file = await readFile(await download.path());
   expect(file.toString("utf8").split("\r\n")).toEqual([
-    "﻿Handle,Title,Body (HTML),Option1 Name,Option1 Value,Option2 Name,Option2 Value,Option3 Name,Option3 Value,Variant SKU,Variant Inventory Qty,Variant Price,Image Src,Status",
-    "street-wheels,Street Wheels,Hard urethane &amp; a round lip.<br>For parks and ledges.,Size,52mm,,,,,WHL-52,10,34.00,,active",
-    "street-wheels,,,,54mm,,,,,WHL-54,4,36.00,,",
+    "﻿Handle,Title,Body (HTML),Option1 Name,Option1 Value,Option2 Name,Option2 Value,Option3 Name,Option3 Value,Variant SKU,Variant Inventory Qty,Exported Inventory Qty,Variant Price,Image Src,Status",
+    "street-wheels,Street Wheels,Hard urethane &amp; a round lip.<br>For parks and ledges.,Size,52mm,,,,,WHL-52,10,10,34.00,,active",
+    "street-wheels,,,,54mm,,,,,WHL-54,4,4,36.00,,",
     "",
   ]);
 
