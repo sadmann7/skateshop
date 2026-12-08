@@ -91,5 +91,15 @@ for (const width of [320, 360, 390]) {
       () => document.documentElement.scrollWidth,
     );
     expect(scrollWidth).toBe(width);
+
+    const source = page.getByRole("region", {
+      name: "Open source, MIT licensed.",
+      exact: false,
+    });
+    for (const part of [source.locator("dl"), source.locator("pre")]) {
+      const box = await part.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+    }
   });
 }

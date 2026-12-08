@@ -251,7 +251,7 @@ export default function Page() {
               ))}
             </dl>
             <div className="flex flex-col items-start gap-4 lg:col-span-4">
-              <pre className="w-full overflow-x-auto rounded-lg bg-card px-4 py-3 font-mono text-[13px]/5 shadow-edge">
+              <pre className="w-full overflow-hidden rounded-lg bg-card px-4 py-3 font-mono text-[13px]/5 break-all whitespace-pre-wrap shadow-edge">
                 <code>{`git clone \\\n  ${githubUrl}`}</code>
               </pre>
               <Button
