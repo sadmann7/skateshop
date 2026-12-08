@@ -8,6 +8,7 @@ import {
   orders,
   products,
   productTranslations,
+  storeDomains,
   stores,
   users,
   variants,
@@ -420,18 +421,29 @@ export async function archiveStore(
   storeId: string,
   ownerId: string,
 ) {
-  const [archived] = await db
-    .update(stores)
-    .set({ archivedAt: new Date() })
-    .where(
-      and(
-        eq(stores.id, storeId),
-        eq(stores.ownerId, ownerId),
-        isNull(stores.archivedAt),
-      ),
-    )
-    .returning({ id: stores.id });
-  return Boolean(archived);
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const [archived] = await tx
+      .update(stores)
+      .set({ archivedAt: now })
+      .where(
+        and(
+          eq(stores.id, storeId),
+          eq(stores.ownerId, ownerId),
+          isNull(stores.archivedAt),
+        ),
+      )
+      .returning({ id: stores.id });
+    if (!archived) return false;
+
+    await tx
+      .update(storeDomains)
+      .set({ removedAt: now })
+      .where(
+        and(eq(storeDomains.storeId, storeId), isNull(storeDomains.removedAt)),
+      );
+    return true;
+  });
 }
 
 /** Summarizes active products missing a translation for each given locale. */

@@ -5,6 +5,7 @@ import {
   collectionTranslations,
   productCollections,
 } from "./collections.ts";
+import { storeDomains } from "./domains.ts";
 import { orderItems, orders } from "./orders.ts";
 import {
   productImages,
@@ -25,6 +26,14 @@ export const storesRelations = relations(stores, ({ one, many }) => ({
   products: many(products),
   collections: many(collections),
   orders: many(orders),
+  domains: many(storeDomains),
+}));
+
+export const storeDomainsRelations = relations(storeDomains, ({ one }) => ({
+  store: one(stores, {
+    fields: [storeDomains.storeId],
+    references: [stores.id],
+  }),
 }));
 
 export const productsRelations = relations(products, ({ one, many }) => ({

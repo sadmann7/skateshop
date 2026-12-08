@@ -148,6 +148,13 @@
       "when": 1796733237929,
       "tag": "0020_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796735686692,
+      "tag": "0021_store_domains",
+      "breakpoints": true
     }
   ]
 }
