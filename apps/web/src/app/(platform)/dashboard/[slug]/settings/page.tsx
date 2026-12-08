@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { isLocale, locales } from "@/lib/locales";
+import { locales } from "@/lib/locales";
 import { storeCountries } from "@/lib/new-store";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getStripeDashboardUrl } from "@/lib/payments";
@@ -111,11 +111,6 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
     };
   });
 
-  const storeLocales = store.locales.filter(isLocale);
-  const defaultLocale = isLocale(store.defaultLocale)
-    ? store.defaultLocale
-    : (storeLocales[0] ?? "en");
-
   return (
     <SettingsForm
       storeSlug={store.slug}
@@ -137,14 +132,8 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
           store={{
             slug: store.slug,
             name: store.name,
-            description: store.description,
-            defaultLocale,
-            locales: storeLocales.length > 0 ? storeLocales : [defaultLocale],
             logo: store.logo,
             accentColor: store.accentColor,
-            coverImage: store.coverImage,
-            coverHeadline: store.coverHeadline,
-            coverTagline: store.coverTagline,
           }}
           displayHost={storeHost}
           storeUrl={storeUrl}

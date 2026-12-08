@@ -35,6 +35,7 @@ export interface StoreSortLabels {
 
 interface StoreCatalogProps {
   heading: string;
+  headingId?: string;
   headingLevel?: 1 | 2;
   headingLanguage?: { lang?: string; dir?: string };
   description?: React.ReactNode;
@@ -45,6 +46,7 @@ interface StoreCatalogProps {
 
 export function StoreCatalog({
   heading,
+  headingId = "catalog-heading",
   headingLevel = 2,
   headingLanguage,
   description,
@@ -88,7 +90,7 @@ export function StoreCatalog({
       <div className="flex items-end justify-between gap-2 md:items-center md:gap-4">
         <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:justify-between md:gap-4">
           <Heading
-            id="catalog-heading"
+            id={headingId}
             {...headingLanguage}
             className="s-heading text-[22px]/7 text-(--s-foreground) md:flex-1 md:text-[32px]/10 rtl:md:text-[30px]/11"
           >
@@ -158,6 +160,7 @@ export function StoreCatalog({
 
 export function StoreCatalogFallback({
   heading,
+  headingId = "catalog-heading",
   headingLevel = 2,
   headingLanguage,
   description,
@@ -173,7 +176,7 @@ export function StoreCatalogFallback({
       <div className="flex items-end justify-between gap-2 md:items-center md:gap-4">
         <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:justify-between md:gap-4">
           <Heading
-            id="catalog-heading"
+            id={headingId}
             {...headingLanguage}
             className="s-heading text-[22px]/7 text-(--s-foreground) md:flex-1 md:text-[32px]/10 rtl:md:text-[30px]/11"
           >

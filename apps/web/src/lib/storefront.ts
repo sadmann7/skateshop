@@ -1,3 +1,4 @@
+import { listStorefrontHomeSections } from "@skateshop/db/sections";
 import { listShippingRates } from "@skateshop/db/shipping";
 import {
   getProductStock,
@@ -9,6 +10,7 @@ import {
   listProductStock,
   listStoreCollections,
   listStoreProducts,
+  listStoreProductsByIds,
   searchStoreProducts,
   type StorefrontStore,
 } from "@skateshop/db/storefront";
@@ -123,6 +125,35 @@ export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
   cacheTag(cacheTags.store(store.id));
 
   const products = await listStoreProducts(await getDb(), store, locale);
+  return products.map(toCatalogProduct);
+}
+
+export async function getStoreHomeSections(
+  store: StorefrontStore,
+  locale: Locale,
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  return listStorefrontHomeSections(await getDb(), store, locale);
+}
+
+export async function getStoreFeaturedProducts(
+  store: StorefrontStore,
+  locale: Locale,
+  productIds: string[],
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  const products = await listStoreProductsByIds(
+    await getDb(),
+    store,
+    locale,
+    productIds,
+  );
   return products.map(toCatalogProduct);
 }
 
