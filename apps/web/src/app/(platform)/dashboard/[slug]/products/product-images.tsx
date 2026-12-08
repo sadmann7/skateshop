@@ -326,7 +326,11 @@ export function ProductImages({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setSelectedIds([])}
+            onClick={() => {
+              const [first] = selected;
+              setSelectedIds([]);
+              if (first) document.getElementById(editButtonId(first))?.focus();
+            }}
           >
             Clear
           </Button>
@@ -366,15 +370,15 @@ export function ProductImages({
                   key={image.id}
                   value={image.id}
                   className={cn(
-                    "group/tile relative aspect-square overflow-hidden rounded-lg bg-muted ring-1 ring-border select-none ring-inset data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring",
-                    isSelected && "ring-2 ring-foreground",
+                    "group/tile relative aspect-square overflow-hidden rounded-lg bg-muted select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:ring-1 after:ring-border after:ring-inset has-[>button:focus-visible]:after:ring-3 has-[>button:focus-visible]:after:ring-ring/50 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:after:ring-2 data-moving:after:ring-ring",
+                    isSelected && "after:ring-2 after:ring-foreground",
                   )}
                 >
                   <button
                     id={editButtonId(image.id)}
                     type="button"
                     aria-label={`Edit ${name}${index === 0 ? ", main image" : ""}${image.alt ? "" : ", no alt text"}`}
-                    className="absolute inset-0 cursor-pointer rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    className="absolute inset-0 cursor-pointer rounded-lg outline-none"
                     onClick={() => setEditingId(image.id)}
                   >
                     <Image
@@ -382,7 +386,7 @@ export function ProductImages({
                       alt=""
                       fill
                       draggable={false}
-                      loading={index === 0 ? "eager" : undefined}
+                      loading={index < 5 ? "eager" : undefined}
                       sizes="(min-width: 640px) 160px, 33vw"
                       className="object-cover"
                     />
@@ -432,7 +436,9 @@ export function ProductImages({
                     >
                       <GripVerticalIcon aria-hidden="true" className="size-4" />
                     </TooltipTrigger>
-                    <TooltipContent>Reorder {name}</TooltipContent>
+                    <TooltipContent className="group-data-dragging/tile:hidden">
+                      Reorder {name}
+                    </TooltipContent>
                   </Tooltip>
                 </SortableItem>
               );
@@ -507,7 +513,10 @@ export function ProductImages({
                 className="size-4 text-muted-foreground"
               />
               <span>Drop images here or</span>
-              <FileInputTrigger ref={triggerRef}>
+              <FileInputTrigger
+                className="h-8 gap-1 px-3 text-[0.8rem]"
+                ref={triggerRef}
+              >
                 Choose images
               </FileInputTrigger>
               <span className="text-xs text-muted-foreground">
@@ -534,7 +543,7 @@ export function ProductImages({
 
       <Dialog
         open={editing !== undefined}
-        container={editing ? document.body : undefined}
+        container={typeof document === "undefined" ? undefined : document.body}
         onOpenChange={(isOpen) => {
           if (!isOpen) setEditingId(null);
         }}

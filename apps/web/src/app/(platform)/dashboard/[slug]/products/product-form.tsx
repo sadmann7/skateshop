@@ -77,6 +77,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { flushSync } from "react-dom";
 
 import type { StoreLanguage } from "@/lib/locales";
 
@@ -464,18 +465,22 @@ export function ProductForm({
 
   function addVariant() {
     nextKey.current += 1;
-    setVariants((current) => [
-      ...current,
-      {
-        key: `new-${nextKey.current}`,
-        name: "",
-        sku: "",
-        price: current.at(-1)?.price ?? "",
-        inventory: "0",
-        isOrdered: false,
-        names: {},
-      },
-    ]);
+    const index = variants.length;
+    flushSync(() =>
+      setVariants((current) => [
+        ...current,
+        {
+          key: `new-${nextKey.current}`,
+          name: "",
+          sku: "",
+          price: current.at(-1)?.price ?? "",
+          inventory: "0",
+          isOrdered: false,
+          names: {},
+        },
+      ]),
+    );
+    document.getElementById(variantFieldId(index, "name"))?.focus();
   }
 
   function updateTranslation(
@@ -994,7 +999,7 @@ export function ProductForm({
                         aria-hidden="true"
                         className="text-muted-foreground"
                       />
-                      Unarchive product
+                      Unarchive as draft
                     </MenuItem>
                   ) : null}
                 </MenuContent>
@@ -1065,7 +1070,9 @@ export function ProductForm({
                       className="size-4 text-muted-foreground"
                     />
                     <span>Drop images here or</span>
-                    <FileInputTrigger>Choose images</FileInputTrigger>
+                    <FileInputTrigger className="h-8 gap-1 px-3 text-[0.8rem]">
+                      Choose images
+                    </FileInputTrigger>
                     <span className="text-xs text-muted-foreground">
                       JPEG, PNG, WebP or AVIF, up to 4 MB each.{" "}
                       {maxImages - newImages.length} of {maxImages} left.
@@ -1386,8 +1393,17 @@ export function ProductForm({
                         </SelectTrigger>
                         <SelectContent>
                           {statusOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              <StatusDot status={option.value} />
+                            <SelectItem
+                              key={option.value}
+                              value={option.value}
+                              label={option.label}
+                              className={cn(
+                                "before:size-1.5 before:shrink-0 before:rounded-full",
+                                option.value === "active"
+                                  ? "before:bg-success"
+                                  : "before:bg-muted-foreground",
+                              )}
+                            >
                               {option.label}
                             </SelectItem>
                           ))}
