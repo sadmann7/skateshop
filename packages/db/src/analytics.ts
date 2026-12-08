@@ -46,6 +46,12 @@ function byNet(a: { net: number }, b: { net: number }) {
 
 const soldStatuses = ["paid", "fulfilled", "refunded"] as const;
 
+// Refund-and-cancel leaves a paid order canceled, so paid_at tells it apart from an expired checkout.
+const wasPaid = or(
+  inArray(orders.status, [...soldStatuses]),
+  and(eq(orders.status, "canceled"), isNotNull(orders.paidAt)),
+);
+
 /** Loads best sellers, sales by country, language and collection, discount codes, refunds and new versus returning buyers for one store over a range. */
 export async function getStoreAnalytics(
   db: Database,
@@ -61,7 +67,7 @@ export async function getStoreAnalytics(
   const soldBetween = (start: Date, end: Date) =>
     and(
       eq(orders.storeId, store.id),
-      inArray(orders.status, [...soldStatuses]),
+      wasPaid,
       gte(orderDateExpr, start),
       lt(orderDateExpr, end),
     );
@@ -208,7 +214,7 @@ export async function getStoreAnalytics(
       .where(
         and(
           eq(orders.storeId, store.id),
-          inArray(orders.status, [...soldStatuses]),
+          wasPaid,
           isNotNull(orders.email),
           lt(orderDateExpr, salesWindow.end),
         ),

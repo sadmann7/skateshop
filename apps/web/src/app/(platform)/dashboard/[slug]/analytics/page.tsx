@@ -106,7 +106,7 @@ async function StoreAnalytics({ params, searchParams }: AnalyticsPageProps) {
       value: money(totals.gross),
       change: getChange(totals.gross, previousTotals.gross),
       isGood: true,
-      note: ordersLabel(totals.orders),
+      note: `${ordersLabel(totals.orders)}, refunded included`,
     },
     {
       label: "Discounts",
@@ -207,6 +207,10 @@ async function StoreAnalytics({ params, searchParams }: AnalyticsPageProps) {
               bestSellers={analytics.bestSellers}
               currency={currency}
             />
+            <p className="text-xs leading-4 text-muted-foreground">
+              Revenue is item prices before order discounts, less refunded
+              items.
+            </p>
           </section>
 
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-10">

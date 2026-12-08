@@ -23,7 +23,7 @@ let sessionCount = 0;
 
 async function insertOrder(
   storeId: string,
-  values: Partial<typeof orders.$inferInsert> & { paidAt: Date },
+  values: Partial<typeof orders.$inferInsert> & { paidAt: Date | null },
   items: { variantId: string; quantity: number; refundedQuantity?: number }[],
 ) {
   sessionCount += 1;
@@ -52,7 +52,7 @@ async function insertOrder(
       total: subtotal - (values.discountTotal ?? 0),
       stripeAccountId: "acct_an",
       stripeCheckoutSessionId: `cs_an_${sessionCount}`,
-      createdAt: values.paidAt,
+      createdAt: values.paidAt ?? undefined,
       ...values,
     })
     .returning({ id: orders.id });
@@ -147,6 +147,26 @@ describe("getStoreAnalytics", () => {
     await insertOrder(
       kickflip.id,
       {
+        email: "canceled@example.com",
+        status: "canceled",
+        paidAt: new Date("2026-12-04T10:00:00Z"),
+        refundedAmount: grip.price,
+      },
+      [{ variantId: grip.id, quantity: 1, refundedQuantity: 1 }],
+    );
+    await insertOrder(
+      kickflip.id,
+      {
+        email: "expired@example.com",
+        status: "canceled",
+        paidAt: null,
+        createdAt: new Date("2026-12-04T10:00:00Z"),
+      },
+      [{ variantId: grip.id, quantity: 3 }],
+    );
+    await insertOrder(
+      kickflip.id,
+      {
         email: "pending@example.com",
         status: "pending",
         paidAt: new Date("2026-12-05T10:00:00Z"),
@@ -180,11 +200,12 @@ describe("getStoreAnalytics", () => {
 
     const analytics = await getStoreAnalytics(db, kickflip, { now });
 
-    const gross = grip.price * 4 - 500 + deck.price * 2;
-    assert.equal(analytics.totals.orders, 2);
+    const gross = grip.price * 4 - 500 + deck.price * 2 + grip.price;
+    const refunded = deck.price + grip.price;
+    assert.equal(analytics.totals.orders, 3);
     assert.equal(analytics.totals.gross, gross);
-    assert.equal(analytics.totals.refunded, deck.price);
-    assert.equal(analytics.totals.net, gross - deck.price);
+    assert.equal(analytics.totals.refunded, refunded);
+    assert.equal(analytics.totals.net, gross - refunded);
     assert.equal(analytics.totals.discounts, 500);
     assert.equal(analytics.previousTotals.orders, 0);
     assert.equal(analytics.series.length, 30);
@@ -211,14 +232,14 @@ describe("getStoreAnalytics", () => {
       analytics.countries
         .map((row) => row.country ?? "")
         .sort((a, b) => a.localeCompare(b)),
-      ["ES", "US"],
+      ["", "ES", "US"],
     );
     assert.deepEqual(
       analytics.languages
         .map((row) => [row.locale, row.orders] as const)
         .sort((a, b) => a[0].localeCompare(b[0])),
       [
-        ["en", 1],
+        ["en", 2],
         ["es", 1],
       ],
     );
@@ -234,7 +255,7 @@ describe("getStoreAnalytics", () => {
       { code: "KICK10", orders: 1, net: grip.price * 4 - 500, discount: 500 },
     ]);
     assert.deepEqual(analytics.buyers, {
-      new: { buyers: 1, net: deck.price },
+      new: { buyers: 2, net: deck.price },
       returning: { buyers: 1, net: grip.price * 4 - 500 },
     });
 
@@ -247,7 +268,7 @@ describe("getStoreAnalytics", () => {
     assert.equal(empty.series.length, 7);
 
     const year = await getStoreAnalytics(db, kickflip, { now, range: "12m" });
-    assert.equal(year.totals.orders, 3);
+    assert.equal(year.totals.orders, 4);
     assert.equal(year.unit, "month");
   });
 });
