@@ -117,13 +117,12 @@ async function getStock(store: Store, sku: string) {
   return rows[0]?.inventory;
 }
 
-function editRow(text: string, sku: string, edit: (row: string[]) => void) {
+function readRows(text: string) {
   const lines = text.split("\r\n");
   const header = (lines[0] ?? "").replace(/^\uFEFF/, "").split(",");
-  const index = lines.findIndex((line) => line.split(",").includes(sku));
-  const row = (lines[index] ?? "").split(",");
-  edit(row);
-  return { lines, header, index, row };
+  const findRow = (sku: string) =>
+    lines.findIndex((line) => line.split(",").includes(sku));
+  return { lines, header, findRow };
 }
 
 describe("product CSV round trip", () => {
@@ -244,7 +243,7 @@ describe("product CSV round trip", () => {
     assert.deepEqual(await snapshotCatalog(store), before);
   });
 
-  test("keeps stock sold after the export and applies the owner's stock edits", async () => {
+  test("keeps stock sold after the export and adds the owner's stock edits to it", async () => {
     const store = await getStore("kickflip");
     await createProduct(store, {
       status: "active",
@@ -272,22 +271,25 @@ describe("product CSV round trip", () => {
       ],
     });
     const text = await exportCsv(store, "stock deck");
-    await client.query(
-      "update skateshop.variants set inventory = inventory - 3 where store_id = $1 and sku = $2",
-      [store.id, "SD-80"],
-    );
+    for (const [sku, sold] of [
+      ["SD-80", 3],
+      ["SD-85", 2],
+    ] as const) {
+      await client.query(
+        "update skateshop.variants set inventory = inventory - $1 where store_id = $2 and sku = $3",
+        [sold, store.id, sku],
+      );
+    }
 
-    const { header, lines, index, row } = editRow(
-      text,
-      "SD-85",
-      (cells) => cells,
-    );
-    row[header.indexOf("Variant Inventory Qty")] = "9";
+    const { lines, header, findRow } = readRows(text);
+    const index = findRow("SD-80");
+    const row = (lines[index] ?? "").split(",");
+    row[header.indexOf("Variant Inventory Qty")] = "12";
     lines[index] = row.join(",");
     await importCsv(store, lines.join("\r\n"));
 
-    assert.equal(await getStock(store, "SD-80"), 7);
-    assert.equal(await getStock(store, "SD-85"), 9);
+    assert.equal(await getStock(store, "SD-80"), 9);
+    assert.equal(await getStock(store, "SD-85"), 4);
   });
 
   test("adds a variant from a copied row with the row's own stock", async () => {
@@ -310,7 +312,8 @@ describe("product CSV round trip", () => {
     });
     const text = await exportCsv(store, "copy tee");
 
-    const { header, lines, row } = editRow(text, "CT-S", (cells) => cells);
+    const { lines, header, findRow } = readRows(text);
+    const row = (lines[findRow("CT-S")] ?? "").split(",");
     const copy = header.map((column, index) =>
       column === "Handle" ||
       column === "Variant Price" ||
