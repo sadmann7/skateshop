@@ -5,6 +5,7 @@ import {
   getProductCollectionIds,
   listOwnerCollections,
 } from "@skateshop/db/collections";
+import { listShippingRates } from "@skateshop/db/shipping";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
@@ -33,13 +34,21 @@ const getProduct = cache(async (slug: string, productId: string) => {
   if (!isProductId(productId)) notFound();
 
   const db = await getDb();
-  const [product, collections, collectionIds] = await Promise.all([
-    getOwnerProduct(db, store.id, productId, store.defaultLocale),
-    listOwnerCollections(db, store.id, store.defaultLocale),
-    getProductCollectionIds(db, store.id, productId),
-  ]);
+  const [product, collections, collectionIds, shippingRates] =
+    await Promise.all([
+      getOwnerProduct(db, store.id, productId, store.defaultLocale),
+      listOwnerCollections(db, store.id, store.defaultLocale),
+      getProductCollectionIds(db, store.id, productId),
+      listShippingRates(db, store.id),
+    ]);
   if (!product) notFound();
-  return { store, product, collections, collectionIds };
+  return {
+    store,
+    product,
+    collections,
+    collectionIds,
+    hasShippingRates: shippingRates.length > 0,
+  };
 });
 
 type ProductSearchParams =
@@ -66,11 +75,9 @@ async function ProductEditor({
   searchParams: ProductSearchParams;
 }) {
   const { slug, productId } = await params;
-  const { language } = await searchParams;
-  const { store, product, collections, collectionIds } = await getProduct(
-    slug,
-    productId,
-  );
+  const { language, created } = await searchParams;
+  const { store, product, collections, collectionIds, hasShippingRates } =
+    await getProduct(slug, productId);
   const host = (await headers()).get("host") ?? "";
   const storeUrl = getStoreUrl(store, host, getRootDomain());
 
@@ -85,6 +92,9 @@ async function ProductEditor({
       maxImages={maxProductImages}
       storeUrlPreview={getStoreUrlPreview(storeUrl, host)}
       storeProductUrl={`${storeUrl}/${product.slug}`}
+      hasShippingRates={hasShippingRates}
+      canAcceptPayments={store.canAcceptPayments}
+      isJustCreated={created === "1"}
       archiveAction={setProductArchivedAction.bind(
         null,
         store.slug,
