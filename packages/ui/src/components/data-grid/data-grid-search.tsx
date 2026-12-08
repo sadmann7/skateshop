@@ -151,7 +151,7 @@ function DataGridSearchContentImpl<TData extends RowData>({
     <div
       role="search"
       data-slot="data-grid-search"
-      className="absolute inset-e-4 top-4 z-50 flex animate-in flex-col gap-2 rounded-lg border bg-background p-2 shadow-lg fade-in-0 slide-in-from-top-2"
+      className="absolute inset-e-4 top-4 z-50 flex max-w-[calc(100%-2rem)] animate-in flex-col gap-2 rounded-lg border bg-background p-2 shadow-lg fade-in-0 slide-in-from-top-2"
     >
       <div className="flex items-center gap-2">
         <Input
@@ -161,7 +161,7 @@ function DataGridSearchContentImpl<TData extends RowData>({
           autoCapitalize="off"
           spellCheck={false}
           placeholder="Find in table..."
-          className="w-64"
+          className="w-64 min-w-0"
           ref={inputRef}
           defaultValue={searchQuery}
           onChange={onChange}
