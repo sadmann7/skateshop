@@ -28,9 +28,11 @@ import { fuzzyScore } from "@skateshop/ui/lib/text-match";
 import {
   ArrowUpRightIcon,
   CheckIcon,
+  FileTextIcon,
   LayoutListIcon,
   LayoutTemplateIcon,
   LinkIcon,
+  MenuIcon,
   MonitorIcon,
   MoonIcon,
   PackageIcon,
@@ -352,6 +354,40 @@ function CommandMenuContent({
                 <LayoutTemplateIcon />
               </CommandItemIcon>
               <span className="flex-1 truncate">Home page</span>
+            </CommandItem>
+            <CommandItem
+              value={`/dashboard/${slug}/storefront/navigation`}
+              label="Navigation"
+              keywords={["menu", "header", "footer", "social", "links"]}
+              render={
+                <Link
+                  href={`/dashboard/${slug}/storefront/navigation`}
+                  tabIndex={-1}
+                />
+              }
+              onSelect={close}
+            >
+              <CommandItemIcon>
+                <MenuIcon />
+              </CommandItemIcon>
+              <span className="flex-1 truncate">Navigation</span>
+            </CommandItem>
+            <CommandItem
+              value={`/dashboard/${slug}/storefront/pages`}
+              label="Pages"
+              keywords={["about", "shipping", "returns", "content"]}
+              render={
+                <Link
+                  href={`/dashboard/${slug}/storefront/pages`}
+                  tabIndex={-1}
+                />
+              }
+              onSelect={close}
+            >
+              <CommandItemIcon>
+                <FileTextIcon />
+              </CommandItemIcon>
+              <span className="flex-1 truncate">Pages</span>
             </CommandItem>
           </CommandGroup>
           <CommandGroup>
