@@ -222,8 +222,15 @@
     {
       "idx": 31,
       "version": "7",
-      "when": 1796766112891,
-      "tag": "0031_cart_reminder_consent",
+      "when": 1796766193235,
+      "tag": "0031_store_navigation",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796769950271,
+      "tag": "0032_cart_reminder_consent",
       "breakpoints": true
     }
   ]
