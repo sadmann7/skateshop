@@ -84,6 +84,7 @@ import type { StoreLanguage } from "@/lib/locales";
 
 import { PendingImagePreview } from "@/components/file-upload-status";
 import { TooltipButton } from "@/components/tooltip-button";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { formatPrice } from "@/lib/format";
 import {
   formatPriceInput,
@@ -451,36 +452,7 @@ export function ProductForm({
     description: isNew ? "Create product" : "Save product",
   });
 
-  useEffect(() => {
-    if (!isDirty) return;
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault();
-    }
-    function onClick(event: MouseEvent) {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey) return;
-      if (event.shiftKey || event.altKey) return;
-      const link =
-        event.target instanceof Element
-          ? event.target.closest<HTMLAnchorElement>("a[href]")
-          : null;
-      if (!link || link.target === "_blank" || link.hasAttribute("download")) {
-        return;
-      }
-      if (
-        window.confirm("Leave this page? Your unsaved changes will be lost.")
-      ) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-    }
-    window.addEventListener("beforeunload", onBeforeUnload);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [isDirty]);
+  useLeaveGuard(isDirty);
 
   useEffect(() => {
     const invalid = Object.keys(state.errors ?? {})[0];
