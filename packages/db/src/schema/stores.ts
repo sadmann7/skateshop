@@ -16,6 +16,39 @@ import { users } from "./users.ts";
 
 export { reservedStoreSlugs };
 
+export const storeStyle = skateshop.enum("store_style", [
+  "plain",
+  "workshop",
+  "zine",
+  "soft",
+]);
+
+export const storeColorMode = skateshop.enum("store_color_mode", [
+  "system",
+  "light",
+  "dark",
+]);
+
+export const storeAccentStrength = skateshop.enum("store_accent_strength", [
+  "subtle",
+  "standard",
+  "bold",
+  "tint",
+]);
+
+export const storeHeadingFont = skateshop.enum("store_heading_font", [
+  "geist",
+  "instrument_serif",
+  "geist_mono",
+  "archivo",
+]);
+
+export const storeBodyFont = skateshop.enum("store_body_font", [
+  "geist",
+  "newsreader",
+  "geist_mono",
+]);
+
 const reservedStoreSlugList = sql.raw(
   reservedStoreSlugs.map((slug) => `'${slug}'`).join(", "),
 );
@@ -45,6 +78,11 @@ export const stores = skateshop.table(
     logo: text(),
     logoKey: text(),
     accentColor: text(),
+    style: storeStyle().notNull().default("plain"),
+    colorMode: storeColorMode().notNull().default("system"),
+    accentStrength: storeAccentStrength(),
+    headingFont: storeHeadingFont(),
+    bodyFont: storeBodyFont(),
     coverImage: text(),
     coverImageKey: text(),
     coverHeadline: jsonb().$type<Record<string, string>>(),

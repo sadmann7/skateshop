@@ -194,6 +194,31 @@ export async function setDemoStoreOwner(slug: string, ownerId: string) {
   }
 }
 
+export async function getDemoStoreProduct(slug: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      storeId: string;
+      productId: string;
+      productName: string;
+    }>(
+      `select s.id as "storeId", t.product_id as "productId", t.name as "productName"
+       from skateshop.stores s
+       join skateshop.product_translations t
+         on t.store_id = s.id and t.locale = s.default_locale
+       where s.slug = $1
+       order by t.name
+       limit 1`,
+      [slug],
+    );
+    const [row] = result.rows;
+    if (!row) throw new Error(`Seeded ${slug} store has no products.`);
+    return row;
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function createSingleLanguageStore() {
   const slug = `solo-${Date.now().toString(36)}`;
   const db = createE2eDb();
