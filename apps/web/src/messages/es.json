@@ -24,6 +24,8 @@
     "summary": "Resumen del pedido",
     "total": "Total",
     "discount": "Descuento",
+    "tax": "Impuestos",
+    "taxIncluded": "Impuestos incluidos",
     "backToStore": "Volver a la tienda",
     "paid": {
       "title": "Gracias por tu pedido",

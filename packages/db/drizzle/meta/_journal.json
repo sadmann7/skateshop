@@ -120,6 +120,13 @@
       "when": 1796686370448,
       "tag": "0016_discount_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796688747481,
+      "tag": "0017_store_tax",
+      "breakpoints": true
     }
   ]
 }

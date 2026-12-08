@@ -50,6 +50,7 @@ async function settleCheckoutSession(
       shippingTotal: getShippingCost(session).total,
       shippingRateName: getShippingCost(session).rateName,
       discount: getSessionDiscount(session),
+      taxTotal: session.total_details?.amount_tax ?? 0,
     });
   } else if (outcome === "canceled") {
     await cancelOrder(await getDb(), stripeAccountId, session.id);

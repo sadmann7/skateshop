@@ -58,6 +58,8 @@ export async function getCheckoutStore(db: Database, storeId: string) {
           ),
       ).mapWith(Boolean),
       isDemo: stores.isDemo,
+      isTaxEnabled: stores.isTaxEnabled,
+      taxCode: stores.taxCode,
     })
     .from(stores)
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
@@ -271,6 +273,7 @@ export async function markOrderPaid(
       discountCodeId: string | null;
       amount: number;
     } | null;
+    taxTotal: number;
   },
 ) {
   const discountCode = payment.discount?.code ?? null;
@@ -287,6 +290,7 @@ export async function markOrderPaid(
       shippingRateName: payment.shippingRateName,
       discountCode,
       discountTotal: payment.discount?.amount ?? 0,
+      taxTotal: payment.taxTotal,
       discountCodeId: discountCode
         ? sql`coalesce((${db
             .select({ id: discountCodes.id })
@@ -511,6 +515,7 @@ export async function getOrderBySession(
       shippingRateName: true,
       discountCode: true,
       discountTotal: true,
+      taxTotal: true,
       trackingNumber: true,
     },
     where: and(

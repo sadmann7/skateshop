@@ -21,6 +21,7 @@ import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { getTaxBehavior } from "@/lib/tax";
 
 import { ClearCart } from "./clear-cart";
 
@@ -183,6 +184,16 @@ async function CheckoutSummary({
                 <span className="tabular-nums">
                   {price(order.shippingTotal)}
                 </span>
+              </div>
+            ) : null}
+            {order.taxTotal > 0 ? (
+              <div className="flex items-baseline justify-between gap-4 border-t pt-4">
+                <span className="font-medium">
+                  {getTaxBehavior(order.currency) === "inclusive"
+                    ? t("checkout.taxIncluded")
+                    : t("checkout.tax")}
+                </span>
+                <span className="tabular-nums">{price(order.taxTotal)}</span>
               </div>
             ) : null}
             <div className="flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4 text-lg font-bold">

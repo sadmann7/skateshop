@@ -19,11 +19,15 @@ const now = new Date("2026-12-05T12:00:00Z");
 function params(
   locale: "en" | "es" | "ar",
   shippingRates: { name: string; amount: number }[] = [],
-  options: { allowPromotionCodes?: boolean } = {},
+  options: {
+    allowPromotionCodes?: boolean;
+    currency?: string;
+    taxCode?: string;
+  } = {},
 ) {
   return getCheckoutSessionParams({
     orderId: "order_1",
-    currency: "aed",
+    currency: options.currency ?? "aed",
     country: "ae",
     locale,
     items: [
@@ -37,6 +41,7 @@ function params(
     ],
     shippingRates,
     allowPromotionCodes: options.allowPromotionCodes ?? false,
+    tax: options.taxCode ? { taxCode: options.taxCode } : null,
     successUrl: "https://rayo.skateshop.dev/checkout",
     cancelUrl: "https://rayo.skateshop.dev/rayo-deck",
     now,
@@ -55,6 +60,7 @@ describe("getCheckoutSessionParams", () => {
       items: [],
       shippingRates: [],
       allowPromotionCodes: false,
+      tax: null,
       successUrl: "https://rayo.skateshop.dev/checkout",
       cancelUrl: "https://rayo.skateshop.dev/cart",
       now,
@@ -119,6 +125,45 @@ describe("getCheckoutSessionParams", () => {
       params("en", [], { allowPromotionCodes: true }).allow_promotion_codes,
       true,
     );
+  });
+
+  test("leaves tax out entirely while the store has it off", () => {
+    const session = params("en", [{ name: "Standard", amount: 1500 }]);
+    assert.equal(session.automatic_tax, undefined);
+    assert.equal(session.line_items?.[0]?.price_data?.tax_behavior, undefined);
+    assert.equal(
+      session.line_items?.[0]?.price_data?.product_data?.tax_code,
+      undefined,
+    );
+    assert.equal(
+      session.shipping_options?.[0]?.shipping_rate_data?.tax_code,
+      undefined,
+    );
+  });
+
+  test("has Stripe work out tax with the store's code when it's on", () => {
+    const session = params("en", [{ name: "Standard", amount: 1500 }], {
+      currency: "usd",
+      taxCode: "txcd_30071000",
+    });
+    assert.deepEqual(session.automatic_tax, { enabled: true });
+    const price = session.line_items?.[0]?.price_data;
+    assert.equal(price?.tax_behavior, "exclusive");
+    assert.equal(price?.product_data?.tax_code, "txcd_30071000");
+    assert.deepEqual(
+      {
+        behavior:
+          session.shipping_options?.[0]?.shipping_rate_data?.tax_behavior,
+        code: session.shipping_options?.[0]?.shipping_rate_data?.tax_code,
+      },
+      { behavior: "exclusive", code: "txcd_92010001" },
+    );
+  });
+
+  test("keeps tax inside the price outside USD and CAD", () => {
+    const price = params("en", [], { taxCode: "txcd_99999999" }).line_items?.[0]
+      ?.price_data;
+    assert.equal(price?.tax_behavior, "inclusive");
   });
 });
 

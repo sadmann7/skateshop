@@ -18,6 +18,7 @@ import {
   isOrderId,
 } from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { getTaxBehavior } from "@/lib/tax";
 
 import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
@@ -310,6 +311,18 @@ async function OrderDetail({
                   </dt>
                   <dd className="font-mono text-[0.8125rem] text-foreground tabular-nums">
                     {formatPrice(order.shippingTotal, order.currency, "en")}
+                  </dd>
+                </div>
+              ) : null}
+              {order.taxTotal > 0 ? (
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    {getTaxBehavior(order.currency) === "inclusive"
+                      ? "Tax included"
+                      : "Tax"}
+                  </dt>
+                  <dd className="font-mono text-[0.8125rem] text-foreground tabular-nums">
+                    {formatPrice(order.taxTotal, order.currency, "en")}
                   </dd>
                 </div>
               ) : null}

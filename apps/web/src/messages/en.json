@@ -24,6 +24,8 @@
     "summary": "Order summary",
     "total": "Total",
     "discount": "Discount",
+    "tax": "Tax",
+    "taxIncluded": "Tax included",
     "backToStore": "Back to the store",
     "paid": {
       "title": "Thanks for your order",

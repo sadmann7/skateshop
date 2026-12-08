@@ -24,6 +24,8 @@
     "summary": "Bestellübersicht",
     "total": "Gesamt",
     "discount": "Rabatt",
+    "tax": "Steuern",
+    "taxIncluded": "Enthaltene Steuern",
     "backToStore": "Zurück zum Shop",
     "paid": {
       "title": "Danke für deine Bestellung",

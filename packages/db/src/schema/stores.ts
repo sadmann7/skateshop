@@ -62,6 +62,8 @@ export const stores = skateshop.table(
     stripeAccountId: text(),
     canAcceptPayments: boolean().notNull().default(false),
     isDemo: boolean().notNull().default(false),
+    isTaxEnabled: boolean().notNull().default(false),
+    taxCode: text(),
     logo: text(),
     logoKey: text(),
     accentColor: text(),
@@ -88,6 +90,7 @@ export const stores = skateshop.table(
     ),
     check("stores_country_format", sql`${table.country} ~ '^[a-z]{2}$'`),
     check("stores_currency_format", sql`${table.currency} ~ '^[a-z]{3}$'`),
+    check("stores_tax_code_format", sql`${table.taxCode} ~ '^txcd_[0-9]{8}$'`),
     check(
       "stores_accent_color_format",
       sql`${table.accentColor} ~ '^#[0-9A-F]{6}$'`,

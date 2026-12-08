@@ -4,6 +4,8 @@ import type Stripe from "stripe";
 
 import type { Locale } from "@/lib/locales";
 
+import { getTaxBehavior, shippingTaxCode } from "./tax.ts";
+
 const checkoutLocales: Partial<
   Record<Locale, Stripe.Checkout.SessionCreateParams.Locale>
 > = { de: "de", en: "en", es: "es" };
@@ -19,10 +21,13 @@ export function getCheckoutSessionParams(checkout: {
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
   allowPromotionCodes: boolean;
+  tax: { taxCode: string } | null;
   successUrl: string;
   cancelUrl: string;
   now: Date;
 }): Stripe.Checkout.SessionCreateParams {
+  const { tax } = checkout;
+  const taxBehavior = tax ? getTaxBehavior(checkout.currency) : undefined;
   return {
     mode: "payment",
     client_reference_id: checkout.orderId,
@@ -32,10 +37,12 @@ export function getCheckoutSessionParams(checkout: {
       price_data: {
         currency: checkout.currency,
         unit_amount: item.unitPrice,
+        ...(taxBehavior ? { tax_behavior: taxBehavior } : {}),
         product_data: {
           name: item.productName,
           description: item.variantName,
           metadata: { variantId: item.variantId },
+          ...(tax ? { tax_code: tax.taxCode } : {}),
         },
       },
     })),
@@ -52,11 +59,15 @@ export function getCheckoutSessionParams(checkout: {
                 amount: rate.amount,
                 currency: checkout.currency,
               },
+              ...(taxBehavior
+                ? { tax_behavior: taxBehavior, tax_code: shippingTaxCode }
+                : {}),
             },
           })),
         }
       : {}),
     ...(checkout.allowPromotionCodes ? { allow_promotion_codes: true } : {}),
+    ...(tax ? { automatic_tax: { enabled: true } } : {}),
     locale: checkoutLocales[checkout.locale] ?? "auto",
     ...(checkout.notice
       ? { custom_text: { submit: { message: checkout.notice } } }

@@ -11,12 +11,18 @@ import { getDb } from "@/lib/db";
 import { isLocale, locales } from "@/lib/locales";
 import { storeCountries } from "@/lib/new-store";
 import { requireOwnerStore } from "@/lib/owner-store";
+import {
+  getStripeTaxDashboardUrl,
+  loadStripeTaxStatus,
+} from "@/lib/stripe-tax";
+import { defaultTaxCode, getTaxBehavior } from "@/lib/tax";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
 import { StoreAppearanceForm } from "./appearance-form";
 import { SettingsForm } from "./settings-form";
+import { TaxForm } from "./tax-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -133,12 +139,40 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
           storeUrl={storeUrl}
         />
       }
+      tax={
+        <Suspense fallback={<Skeleton className="h-60 rounded-xl" />}>
+          <TaxSettings store={store} />
+        </Suspense>
+      }
       initialValues={{
         name: store.name,
         description: store.description ?? "",
         country: store.country,
         locales: store.locales,
         defaultLocale: store.defaultLocale,
+      }}
+    />
+  );
+}
+
+async function TaxSettings({
+  store,
+}: {
+  store: Awaited<ReturnType<typeof requireOwnerStore>>;
+}) {
+  const status = store.stripeAccountId
+    ? await loadStripeTaxStatus(store.stripeAccountId)
+    : "noAccount";
+
+  return (
+    <TaxForm
+      slug={store.slug}
+      status={status}
+      stripeTaxUrl={getStripeTaxDashboardUrl()}
+      isTaxIncluded={getTaxBehavior(store.currency) === "inclusive"}
+      initialValues={{
+        isTaxEnabled: store.isTaxEnabled,
+        taxCode: store.taxCode ?? defaultTaxCode,
       }}
     />
   );
