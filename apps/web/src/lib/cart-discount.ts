@@ -23,13 +23,14 @@ export function getDiscountCodeError(
     | {
         endedAt: Date | null;
         expiresAt: Date | null;
+        deletedAt?: Date | null;
         maxRedemptions: number | null;
         uses: number;
       }
     | undefined,
   now: Date,
 ): Exclude<DiscountCodeError, "minimum"> | null {
-  if (!code) return "unknown";
+  if (!code || code.deletedAt) return "unknown";
   if (code.endedAt || (code.expiresAt && code.expiresAt <= now)) {
     return "expired";
   }

@@ -386,7 +386,11 @@ describe("codes buyers enter in the cart", () => {
     );
     assert.equal(await getCartDiscountCode(db, rayo, id), undefined);
     await deleteDiscountCode(db, kickflip, id);
-    assert.equal(await getCartDiscountCode(db, kickflip, id), undefined);
+    assert.ok((await getCartDiscountCode(db, kickflip, id))?.deletedAt);
+    assert.equal(
+      await findCartDiscountCode(db, kickflip, "SPRING20"),
+      undefined,
+    );
   });
 
   test("won't find another store's code, even on a shared Stripe account", async () => {

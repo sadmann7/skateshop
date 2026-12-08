@@ -136,9 +136,9 @@ test("an owner's code takes money off a buyer's order and shows on it", async ({
 
   await applyCode(page, minimumCode);
   await expect(
-    cartSummary(page).getByText(
-      "This code needs a subtotal of $10,000.00 or more.",
-    ),
+    cartSummary(page)
+      .getByText("This code needs a subtotal of $10,000.00 or more.")
+      .first(),
   ).toBeVisible();
   await expect(
     cartSummary(page).getByText("Total", { exact: true }),
@@ -156,8 +156,8 @@ test("an owner's code takes money off a buyer's order and shows on it", async ({
   await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, {
     timeout: 30_000,
   });
-  await expect(page.getByText(limitedCode)).toBeVisible();
-  await expect(page.getByText("10% off")).toBeVisible();
+  await expect(page.getByText(limitedCode).first()).toBeVisible();
+  await expect(page.getByText("10% off").first()).toBeVisible();
   await expect(
     page.getByRole("textbox", { name: "Add promotion code" }),
   ).toHaveCount(0);

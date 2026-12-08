@@ -43,6 +43,10 @@ describe("getDiscountCodeError", () => {
     assert.equal(getDiscountCodeError(undefined, now), "unknown");
     assert.equal(getDiscountCodeError(live, now), null);
     assert.equal(
+      getDiscountCodeError({ ...live, deletedAt: new Date(0) }, now),
+      "unknown",
+    );
+    assert.equal(
       getDiscountCodeError({ ...live, endedAt: new Date(0) }, now),
       "expired",
     );

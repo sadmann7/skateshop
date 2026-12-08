@@ -164,6 +164,7 @@ function selectCartDiscountCode(
       maxRedemptions: discountCodes.maxRedemptions,
       expiresAt: discountCodes.expiresAt,
       endedAt: discountCodes.endedAt,
+      deletedAt: discountCodes.deletedAt,
       stripePromotionCodeId: discountCodes.stripePromotionCodeId,
       uses: count(orders.id),
     })
@@ -184,13 +185,7 @@ function selectCartDiscountCode(
         inArray(orders.status, usedOrderStatuses),
       ),
     )
-    .where(
-      and(
-        eq(discountCodes.storeId, storeId),
-        match,
-        isNull(discountCodes.deletedAt),
-      ),
-    )
+    .where(and(eq(discountCodes.storeId, storeId), match))
     .groupBy(discountCodes.id);
 }
 
@@ -203,12 +198,12 @@ export async function findCartDiscountCode(
   const [found] = await selectCartDiscountCode(
     db,
     storeId,
-    eq(discountCodes.code, code),
+    and(eq(discountCodes.code, code), isNull(discountCodes.deletedAt)),
   );
   return found;
 }
 
-/** Loads a code a buyer already applied to their cart, the same way `findCartDiscountCode` finds it. */
+/** Loads a code a buyer already applied to their cart, even once deleted, so the cart can say it no longer works. */
 export async function getCartDiscountCode(
   db: Database,
   storeId: string,
