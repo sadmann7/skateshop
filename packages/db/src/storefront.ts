@@ -177,6 +177,13 @@ export async function listStoreCollections(
         eq(products.storeId, productCollections.storeId),
       ),
     )
+    .innerJoin(
+      variants,
+      and(
+        eq(variants.productId, products.id),
+        eq(variants.storeId, products.storeId),
+      ),
+    )
     .where(
       and(
         eq(productCollections.storeId, store.id),
@@ -313,11 +320,12 @@ const searchConfigs: Record<string, string> = {
 const maxSearchTerms = 8;
 const maxSearchResults = 60;
 
-/** Splits a shopper's search into at most eight words of letters and digits. */
+/** Splits a shopper's search into at most eight words of letters, marks and digits. */
 export function getSearchTerms(query: string) {
   return query
+    .normalize("NFC")
     .toLocaleLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean)
     .slice(0, maxSearchTerms);
 }
@@ -342,7 +350,9 @@ export async function searchStoreProducts(
 
   const config = searchConfig(productTranslations.locale);
   const document = sql`setweight(to_tsvector(${config}, ${productTranslations.name}), 'A') || setweight(to_tsvector(${config}, coalesce(${productTranslations.description}, '')), 'B')`;
-  const tsquery = sql`to_tsquery(${config}, ${terms.map((term) => `${term}:*`).join(" & ")})`;
+  const prefixes = terms.map((term) => `${term}:*`).join(" & ");
+  const tsquery = sql`to_tsquery(${config}, ${prefixes})`;
+  const unstemmed = sql`to_tsvector('simple', ${productTranslations.name} || ' ' || coalesce(${productTranslations.description}, '')) @@ to_tsquery('simple', ${prefixes})`;
   const rank = sql<number>`max(ts_rank(${document}, ${tsquery}))`;
 
   const matches = await db
@@ -360,7 +370,7 @@ export async function searchStoreProducts(
         eq(productTranslations.storeId, store.id),
         eq(products.status, "active"),
         inArray(productTranslations.locale, [locale, store.defaultLocale]),
-        sql`${document} @@ ${tsquery}`,
+        sql`(${document} @@ ${tsquery} or ${unstemmed})`,
       ),
     )
     .groupBy(productTranslations.productId)

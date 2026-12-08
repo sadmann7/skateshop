@@ -569,6 +569,8 @@ describe("searchStoreProducts", () => {
     ]);
     assert.deepEqual(getSearchTerms("'):* & | !"), []);
     assert.deepEqual(getSearchTerms("عجلات الشارع"), ["عجلات", "الشارع"]);
+    assert.deepEqual(getSearchTerms("مَحامِل"), ["مَحامِل"]);
+    assert.deepEqual(getSearchTerms("cafe\u0301"), ["café"]);
   });
 
   test("matches every word as a prefix and stems it in the locale", async () => {
@@ -595,6 +597,7 @@ describe("searchStoreProducts", () => {
       "ruedas-de-calle-52mm",
     ]);
     assert.deepEqual(await slugs(rayo, "en", "bear"), ["fast-bearings"]);
+    assert.deepEqual(await slugs(rayo, "en", "bearin"), ["fast-bearings"]);
     assert.deepEqual(await slugs(kickflip, "en", "'):* & |"), []);
     assert.deepEqual(await slugs(kickflip, "en", "zzzz"), []);
   });
@@ -621,6 +624,12 @@ describe("searchStoreProducts", () => {
     assert.deepEqual(slugs, ["لوح-البرق"]);
     assert.deepEqual(
       (await searchStoreProducts(db, rayo, "ar", "محامل")).map(
+        (product) => product.slug,
+      ),
+      ["محامل-سريعة"],
+    );
+    assert.deepEqual(
+      (await searchStoreProducts(db, rayo, "ar", "مَحامِل")).map(
         (product) => product.slug,
       ),
       ["محامل-سريعة"],
