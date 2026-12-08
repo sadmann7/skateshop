@@ -98,7 +98,7 @@ function OrdersActionBarContent({ slug, table, onShip }: OrdersActionBarProps) {
         onClick={() => onShip(unshipped)}
       >
         <TruckIcon aria-hidden="true" />
-        Mark shipped
+        <span className="max-sm:sr-only">Mark shipped</span>
       </ActionBarItem>
       <ActionBarLink
         href={`/packing-slips/${slug}?orders=${selected.map((order) => order.id).join(",")}`}
@@ -233,7 +233,7 @@ export function BulkShipDialog({
                       [order.id]: value,
                     }));
                   }}
-                  className="h-8 font-mono text-[0.8125rem] sm:w-56 md:text-[0.8125rem]"
+                  className="h-8 font-mono text-base sm:w-56 md:text-[0.8125rem]"
                 />
               </li>
             ))}
