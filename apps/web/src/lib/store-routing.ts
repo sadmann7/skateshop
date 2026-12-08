@@ -1,3 +1,5 @@
+import { reservedStoreSlugs } from "@skateshop/db/reserved-store-slugs";
+
 import {
   getCustomDomainHostname,
   getDomainStoreSegment,
@@ -5,13 +7,19 @@ import {
   getStorePathFromPathname,
   getStoreSegment,
   getStoreSlugFromHost,
+  getStoreSubdomainOrigin,
+  isRootHostname,
 } from "./tenancy.ts";
 
 export type StoreRoute =
   | { type: "store"; pathname: string }
+  | { type: "redirect"; url: string }
   | { type: "static" }
   | { type: "platform" }
   | { type: "not-found" };
+
+const storeSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const reservedSlugs = new Set(reservedStoreSlugs);
 
 const publicImagePrefix = "/images/";
 
@@ -29,17 +37,46 @@ function storeHostRoute(segment: string, pathname: string): StoreRoute {
   return { type: "store", pathname: getStorefrontPath(segment, pathname) };
 }
 
+function getSubdomainRedirectOrigin(
+  host: string,
+  slug: string,
+  rootDomain: string,
+) {
+  let url: URL;
+  try {
+    url = new URL(`http://${host}`);
+  } catch {
+    return null;
+  }
+  if (
+    !isRootHostname(url.hostname, rootDomain) ||
+    !storeSlugPattern.test(slug) ||
+    reservedSlugs.has(slug)
+  ) {
+    return null;
+  }
+
+  const port = url.port ? `:${url.port}` : "";
+  return getStoreSubdomainOrigin(slug, rootDomain, port);
+}
+
 export async function resolveStoreRoute({
   host,
   pathname,
+  search = "",
   rootDomain,
   deploymentHostnames,
+  isStorePathRedirected = false,
+  isFromPlatform = false,
   getStoreSlugForDomain,
 }: {
   host: string;
   pathname: string;
+  search?: string;
   rootDomain: string;
   deploymentHostnames: string[];
+  isStorePathRedirected?: boolean;
+  isFromPlatform?: boolean;
   getStoreSlugForDomain: (hostname: string) => Promise<string | null>;
 }): Promise<StoreRoute> {
   const slug = getStoreSlugFromHost(host, rootDomain);
@@ -62,6 +99,16 @@ export async function resolveStoreRoute({
 
   const storePath = getStorePathFromPathname(pathname);
   if (storePath) {
+    const origin =
+      isStorePathRedirected && !isFromPlatform
+        ? getSubdomainRedirectOrigin(host, storePath.slug, rootDomain)
+        : null;
+    if (origin) {
+      return {
+        type: "redirect",
+        url: `${origin}${storePath.pathname}${search}`,
+      };
+    }
     return {
       type: "store",
       pathname: getStorefrontPath(

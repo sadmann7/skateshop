@@ -135,7 +135,7 @@ export function getOrderEmailContent(
 
   const statusHref = new URL(
     getOrderStatusPath(order.statusToken),
-    getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
+    getStoreUrl(store, options.rootDomain, options.rootDomain),
   ).toString();
   const orderHref = new URL(
     `/dashboard/${store.slug}/orders/${order.id}`,

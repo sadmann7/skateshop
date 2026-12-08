@@ -38,6 +38,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 ## Stores and languages
 
 - `apps/web/src/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, or the `/s/<slug>` path fallback, to `src/app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
+- With `REDIRECT_STORE_PATHS=true`, `/s/<slug>/…` on the platform domain answers 308 to the same page on the store's subdomain. Previews have no wildcard domain, so they keep serving `/s/<slug>`.
 - `reservedStoreSlugs` in `packages/db/src/schema/reserved-store-slugs.ts` lists the subdomains the platform keeps, and the slug check rejects them. Add a subdomain there before using it for anything else, with a migration.
 - On a store host, every path except `/_next` and `/_vercel` goes to the store, and `/favicon.ico` serves the store's icon. A file in `public/` or a root metadata file a store page needs has to be let through in `proxy.ts` too.
 - Sellers create stores on `/dashboard/new`. A store's currency follows its country from `storeCountries` in `apps/web/src/lib/new-store.ts`, since Stripe needs a currency the country supports. Add a country there with its currency.
@@ -46,7 +47,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - Store content comes from `product_translations` and `collection_translations`, falling back to the store's default locale.
 - A store shows a collection at `/collections/<slug>` and search results at `/search`, so `collections` and `search` are reserved product slugs. Menus link to collections, so keep those URLs stable.
 - Store pages are cached and never read `headers()`. Read store content through the `"use cache"` functions in `apps/web/src/lib/storefront.ts`, which tag it with `cacheTags.store(store.id)` from `apps/web/src/lib/cache-tags.ts`. Every cache tag name comes from `cacheTags`. Every action that changes what buyers see calls `updateTag` with that tag, or `revalidateTag(tag, { expire: 0 })` outside a server action. Stock and whether a store takes payments stay live, read inside `<Suspense>`.
-- Store links come from `storefront.href`. The proxy writes the link form the request host implies into the slug segment with `getStoreSegment`: from the root on the store's subdomain, through `/s/<slug>` on any other host. Each form is cached on its own, under the same store tag.
+- Store links come from `storefront.href` inside store pages, and from `getStoreUrl` in `apps/web/src/lib/tenancy.ts` everywhere else, such as the dashboard and emails. The proxy writes the link form the request host implies into the slug segment with `getStoreSegment`: from the root on the store's subdomain, through `/s/<slug>` on any other host. Each form is cached on its own, under the same store tag.
 
 ## Payments
 

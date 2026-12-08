@@ -68,7 +68,7 @@ export default function StoreSettingsPage({
 async function getStoreHost(slug: string) {
   const store = await requireOwnerStore(slug);
   const host = (await headers()).get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
   return { store, storeUrl, storeHost: storeUrl.replace(/^https?:\/\//, "") };
 }
 
