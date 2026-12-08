@@ -74,6 +74,40 @@ describe("getAuthError", () => {
     });
   });
 
+  test("maps current and new password errors to their own fields", () => {
+    assert.deepEqual(
+      getAuthError(apiError("form_password_incorrect", "current_password")),
+      {
+        code: "form_password_incorrect",
+        field: "currentPassword",
+        message: "currentPasswordIncorrect",
+        clerkMessage: null,
+      },
+    );
+    assert.deepEqual(
+      getAuthError(
+        apiError("form_password_validation_failed", "current_password"),
+      ),
+      {
+        code: "form_password_validation_failed",
+        field: "currentPassword",
+        message: "currentPasswordIncorrect",
+        clerkMessage: null,
+      },
+    );
+    assert.deepEqual(
+      getAuthError(
+        apiError("form_new_password_matches_current", "new_password"),
+      ),
+      {
+        code: "form_new_password_matches_current",
+        field: "newPassword",
+        message: "passwordSameAsCurrent",
+        clerkMessage: null,
+      },
+    );
+  });
+
   test("says in our words when sign-ups hit the user quota", () => {
     const error = clerkResponseError(403, {
       code: "user_quota_exceeded",

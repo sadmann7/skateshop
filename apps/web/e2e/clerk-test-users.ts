@@ -8,6 +8,7 @@ const pageSize = 100;
 export const sharedOwnerEmails = new Set([
   "skateshop-e2e+clerk_test@example.com",
   "skateshop-auth-e2e+clerk_test@example.com",
+  "skateshop-account-e2e+clerk_test@example.com",
 ]);
 
 export function createDevClerk(): ClerkClient {

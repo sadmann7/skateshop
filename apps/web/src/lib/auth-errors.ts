@@ -1,4 +1,9 @@
-export type AuthField = "email" | "password" | "code";
+export type AuthField =
+  | "email"
+  | "password"
+  | "currentPassword"
+  | "newPassword"
+  | "code";
 
 export type AuthErrorMessage =
   | "accountLocked"
@@ -6,11 +11,14 @@ export type AuthErrorMessage =
   | "codeExpired"
   | "codeIncorrect"
   | "codeUsedUp"
+  | "currentPasswordIncorrect"
   | "emailInvalid"
   | "emailNotAllowed"
   | "emailTaken"
   | "externalAccountExists"
   | "identifierNotFound"
+  | "imageInvalid"
+  | "lastSignInMethod"
   | "linkClientMismatch"
   | "linkExpired"
   | "linkFailed"
@@ -19,6 +27,7 @@ export type AuthErrorMessage =
   | "oauthCanceled"
   | "passwordIncorrect"
   | "passwordPwned"
+  | "passwordSameAsCurrent"
   | "passwordTooLong"
   | "passwordTooShort"
   | "passwordWeak"
@@ -31,10 +40,11 @@ export interface AuthError {
   code: string;
   field: AuthField | null;
   message: AuthErrorMessage;
-  clerkMessage: string | null;
+  clerkMessage?: string | null;
 }
 
 const messagesByCode: Record<string, AuthErrorMessage> = {
+  cannot_delete_last_identification: "lastSignInMethod",
   captcha_invalid: "captchaFailed",
   captcha_missing_token: "captchaFailed",
   captcha_unavailable: "captchaFailed",
@@ -42,9 +52,11 @@ const messagesByCode: Record<string, AuthErrorMessage> = {
   expired: "linkExpired",
   external_account_exists: "externalAccountExists",
   failed: "linkFailed",
+  file_too_large: "imageInvalid",
   form_code_incorrect: "codeIncorrect",
   form_identifier_exists: "emailTaken",
   form_identifier_not_found: "identifierNotFound",
+  form_new_password_matches_current: "passwordSameAsCurrent",
   form_param_format_invalid: "emailInvalid",
   form_param_missing: "required",
   form_param_nil: "required",
@@ -56,6 +68,9 @@ const messagesByCode: Record<string, AuthErrorMessage> = {
   form_password_pwned: "passwordPwned",
   form_password_size_in_bytes_exceeded: "passwordTooLong",
   form_password_validation_failed: "passwordWeak",
+  identification_deletion_failed: "lastSignInMethod",
+  invalid_image_format: "imageInvalid",
+  last_identification_deletion_failed: "lastSignInMethod",
   network_error: "network",
   not_allowed_access: "emailNotAllowed",
   oauth_access_denied: "oauthCanceled",
@@ -69,8 +84,10 @@ const messagesByCode: Record<string, AuthErrorMessage> = {
 
 const fieldsByParam: Record<string, AuthField> = {
   code: "code",
+  current_password: "currentPassword",
   email_address: "email",
   identifier: "email",
+  new_password: "newPassword",
   password: "password",
 };
 
@@ -78,6 +95,7 @@ const fieldsByCode: Record<string, AuthField> = {
   form_code_incorrect: "code",
   form_identifier_exists: "email",
   form_identifier_not_found: "email",
+  form_new_password_matches_current: "newPassword",
   form_password_incorrect: "password",
   form_password_pwned: "password",
   verification_expired: "code",
@@ -126,6 +144,18 @@ export function getAuthError(error: unknown): AuthError {
   const field = fieldsByParam[paramName] ?? fieldsByCode[code] ?? null;
   if (code === "form_param_format_invalid" && field === "code") {
     return { code, field, message: "codeIncorrect", clerkMessage: null };
+  }
+  if (
+    (code === "form_password_incorrect" ||
+      code === "form_password_validation_failed") &&
+    field === "currentPassword"
+  ) {
+    return {
+      code,
+      field,
+      message: "currentPasswordIncorrect",
+      clerkMessage: null,
+    };
   }
   const message = getMessage(code, readStatus(error));
   const clerkMessage =
