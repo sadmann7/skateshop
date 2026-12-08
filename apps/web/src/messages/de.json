@@ -50,7 +50,11 @@
     "searchNoResults": "Nichts passt zu „{query}“.",
     "searchNoResultsHint": "Prüf die Schreibweise oder versuch es mit weniger Wörtern.",
     "searchPrompt": "Gib ein, wonach du suchst.",
-    "browseCollections": "Oder stöbere in einer Kollektion"
+    "browseCollections": "Oder stöbere in einer Kollektion",
+    "navigation": "Shop-Navigation",
+    "closeMenu": "Menü schließen",
+    "breadcrumb": "Brotkrümel",
+    "pricesIn": "Preise in {currency}"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",
@@ -336,6 +340,7 @@
       "passwordTooShort": "Dieses Passwort ist zu kurz.",
       "passwordWeak": "Wähle ein sichereres Passwort.",
       "required": "Fülle dieses Feld aus.",
+      "signUpsUnavailable": "Neue Konten können gerade nicht erstellt werden. Versuche es später noch einmal.",
       "tooManyRequests": "Zu viele Versuche. Warte kurz und versuche es noch einmal.",
       "unknown": "Etwas ist schiefgelaufen. Versuche es noch einmal."
     }

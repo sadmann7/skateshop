@@ -18,6 +18,16 @@ function getItems(slug: string) {
       label: "Home page",
       isExact: false,
     },
+    {
+      href: `/dashboard/${slug}/storefront/navigation`,
+      label: "Navigation",
+      isExact: false,
+    },
+    {
+      href: `/dashboard/${slug}/storefront/pages`,
+      label: "Pages",
+      isExact: false,
+    },
   ];
 }
 

@@ -50,7 +50,11 @@
     "searchNoResults": "Nothing matches “{query}”.",
     "searchNoResultsHint": "Check the spelling or try fewer words.",
     "searchPrompt": "Type what you're looking for.",
-    "browseCollections": "Or browse a collection"
+    "browseCollections": "Or browse a collection",
+    "navigation": "Store navigation",
+    "closeMenu": "Close menu",
+    "breadcrumb": "Breadcrumb",
+    "pricesIn": "Prices in {currency}"
   },
   "checkout": {
     "soldOut": "This just sold out.",
@@ -336,6 +340,7 @@
       "passwordTooShort": "This password is too short.",
       "passwordWeak": "Choose a stronger password.",
       "required": "Fill in this field.",
+      "signUpsUnavailable": "New accounts can't be created right now. Try again later.",
       "tooManyRequests": "Too many attempts. Wait a moment and try again.",
       "unknown": "Something went wrong. Try again."
     }
