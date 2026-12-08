@@ -44,6 +44,7 @@ interface OrdersTableProps {
   slug: string;
   result: OrdersResult;
   timeZone: string;
+  isStatusFiltered: boolean;
 }
 
 export function OrdersTable(props: OrdersTableProps) {
@@ -54,9 +55,14 @@ export function OrdersTable(props: OrdersTableProps) {
   );
 }
 
-function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
+function OrdersTableContent({
+  slug,
+  result,
+  timeZone,
+  isStatusFiltered,
+}: OrdersTableProps) {
   const [now] = React.useState(() => new Date());
-  useTimeZoneCookie(timeZone, "date");
+  useTimeZoneCookie(timeZone);
   const { counts } = result;
   const [notice, setNotice] = React.useState("");
   const [shipping, setShipping] = React.useState<OrderRow[]>([]);
@@ -207,6 +213,11 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
               { label: "One row per order" },
               { label: "One row per line item", params: { rows: "items" } },
             ]}
+            note={
+              isStatusFiltered
+                ? "Orders with the statuses you filtered."
+                : "Paid, shipped and refunded orders. Filter by status to include others."
+            }
           />
         </DataTableToolbar>
         <p

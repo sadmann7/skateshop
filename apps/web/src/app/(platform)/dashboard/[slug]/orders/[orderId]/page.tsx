@@ -151,6 +151,14 @@ async function OrderDetail({
   const itemNames = new Map(
     order.items.map((item) => [
       item.id,
+      item.storeVariantName
+        ? `${item.storeProductName} · ${item.storeVariantName}`
+        : item.storeProductName,
+    ]),
+  );
+  const orderedNames = new Map(
+    order.items.map((item) => [
+      item.id,
       item.variantName
         ? `${item.productName} · ${item.variantName}`
         : item.productName,
@@ -333,7 +341,7 @@ async function OrderDetail({
               hasShipping={order.shippingTotal > 0}
               items={order.items.map((item) => ({
                 id: item.id,
-                name: itemNames.get(item.id) ?? item.productName,
+                name: itemNames.get(item.id) ?? item.storeProductName,
                 unitPrice: item.unitPrice,
                 remaining: Math.max(
                   0,
@@ -421,7 +429,7 @@ async function OrderDetail({
                     {item.image ? (
                       <Image
                         src={item.image.url}
-                        alt={item.image.alt ?? item.productName}
+                        alt={item.image.alt ?? item.storeProductName}
                         width={36}
                         height={36}
                         className="size-full object-cover"
@@ -432,14 +440,19 @@ async function OrderDetail({
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[0.8125rem] leading-4.5 font-medium text-foreground">
-                      {item.productName}
-                      {item.variantName ? (
+                      {item.storeProductName}
+                      {item.storeVariantName ? (
                         <span className="font-normal text-muted-foreground">
                           {" "}
-                          · {item.variantName}
+                          · {item.storeVariantName}
                         </span>
                       ) : null}
                     </span>
+                    {orderedNames.get(item.id) !== itemNames.get(item.id) ? (
+                      <span className="truncate text-xs leading-4 text-muted-foreground">
+                        Ordered as <bdi>{orderedNames.get(item.id)}</bdi>
+                      </span>
+                    ) : null}
                     {item.refundedQuantity > 0 ? (
                       <span className="text-xs leading-4 text-muted-foreground">
                         {item.refundedQuantity === item.quantity

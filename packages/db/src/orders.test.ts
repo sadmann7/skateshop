@@ -114,8 +114,8 @@ describe("dashboard orders queries", () => {
     assert.equal(all.counts.all, 3);
     assert.equal(all.counts.paid, 2);
     assert.equal(all.counts.pending, 1);
-    assert.equal(all.last30Days.count, 1);
-    assert.equal(all.last30Days.total, 4498);
+    assert.equal(all.sales.count, 1);
+    assert.equal(all.sales.total, 4498);
     assert.deepEqual(
       all.orders.map((order) => order.id),
       [pendingOrder.id, paidRecent.id, oldPaid.id],
@@ -126,7 +126,7 @@ describe("dashboard orders queries", () => {
       .set({ refundedAmount: 500 })
       .where(eq(orders.id, paidRecent.id));
     const afterRefund = await listStoreOrders(db, kickflip.id, { now });
-    assert.equal(afterRefund.last30Days.total, 3998);
+    assert.equal(afterRefund.sales.total, 3998);
     assert.equal(all.orders[1]?.itemCount, 3);
 
     const paidOnly = await listStoreOrders(db, kickflip.id, {
@@ -249,11 +249,18 @@ describe("dashboard orders queries", () => {
 
     const list = await listStoreOrders(db, kickflip.id, { now });
     const overview = await getStoreOverview(db, kickflip, { now });
-    assert.deepEqual(list.last30Days, { count: 1, total: 2500 });
-    assert.deepEqual(list.last30Days, {
-      count: overview.orders,
-      total: overview.sales,
+    assert.deepEqual(list.sales, {
+      count: 1,
+      total: 2500,
+      isDateFiltered: false,
     });
+    assert.deepEqual(
+      { count: list.sales.count, total: list.sales.total },
+      {
+        count: overview.orders,
+        total: overview.sales,
+      },
+    );
   });
 
   test("loads one order with its items and SKU and refuses cross-store lookups", async () => {

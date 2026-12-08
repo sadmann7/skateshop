@@ -6,6 +6,7 @@ import { describe, test } from "node:test";
 import {
   formatCsvAmount,
   formatCsvDate,
+  getCsvFilename,
   getCustomerExportRow,
   getOrderExportHeader,
   getOrderExportRows,
@@ -171,6 +172,42 @@ describe("getCustomerExportRow", () => {
         "2026-11-01 10:00",
         "2026-12-01 10:00",
       ],
+    );
+  });
+});
+
+describe("getCsvFilename", () => {
+  const now = new Date("2026-12-08T16:41:00Z");
+
+  test("names the file after the filtered dates in the owner's time zone", () => {
+    const zone = "America/New_York";
+    assert.equal(
+      getCsvFilename("kickflip", "orders", now, zone, {
+        from: new Date("2026-11-01T04:00:00Z"),
+        to: new Date("2026-12-01T05:00:00Z"),
+      }),
+      "kickflip-orders-2026-11.csv",
+    );
+    assert.equal(
+      getCsvFilename("kickflip", "orders", now, zone, {
+        from: new Date("2026-11-03T05:00:00Z"),
+        to: new Date("2026-11-10T05:00:00Z"),
+      }),
+      "kickflip-orders-2026-11-03-to-2026-11-09.csv",
+    );
+    assert.equal(
+      getCsvFilename("kickflip", "customers", now, zone, {
+        from: new Date("2026-11-03T05:00:00Z"),
+        to: new Date("2026-11-04T05:00:00Z"),
+      }),
+      "kickflip-customers-2026-11-03.csv",
+    );
+  });
+
+  test("uses the export date without a date filter", () => {
+    assert.equal(
+      getCsvFilename("kickflip", "orders", now, "UTC", {}),
+      "kickflip-orders-2026-12-08.csv",
     );
   });
 });

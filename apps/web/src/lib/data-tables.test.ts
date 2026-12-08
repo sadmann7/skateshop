@@ -47,6 +47,7 @@ describe("orders table search params", () => {
       perPage: 20,
       sorting: [{ id: "total", desc: false }],
       query: "#ab12",
+      timeZone: "UTC",
       statuses: ["paid", "refunded"],
       from: new Date("2026-12-01T00:00:00Z"),
       to: new Date("2026-12-04T00:00:00Z"),

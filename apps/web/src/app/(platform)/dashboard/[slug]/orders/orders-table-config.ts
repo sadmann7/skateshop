@@ -37,6 +37,7 @@ export function getOrdersListOptions(
     perPage: query.perPage,
     sorting: query.sorting,
     query: query.globalFilter,
+    timeZone,
   };
 
   for (const filter of query.filters) {

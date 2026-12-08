@@ -1,25 +1,19 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  inArray,
-  lt,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lte, or, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
 import {
   defaultSalesRange,
-  getLast30Days,
   getSalesWindow,
   type SalesRange,
 } from "./sales-window.ts";
+import {
+  getStoreItemName,
+  loadStoreItemNames,
+  netSalesSum,
+  orderDateBucket,
+  soldOrdersOf,
+} from "./sales.ts";
 import {
   orderItems,
   orders,
@@ -31,6 +25,7 @@ import {
 export interface StoreOverviewOptions {
   now?: Date;
   range?: SalesRange;
+  timeZone?: string;
   lowStockThreshold?: number;
 }
 
@@ -44,19 +39,13 @@ export async function getStoreOverview(
   const lowStockThreshold = options.lowStockThreshold ?? 5;
 
   const range = options.range ?? defaultSalesRange;
-  const salesWindow = getSalesWindow(range, now);
-  const last30 = getLast30Days(now);
+  const timeZone = options.timeZone ?? "UTC";
+  const salesWindow = getSalesWindow(range, now, timeZone);
+  const last30 = getSalesWindow("30d", now, timeZone);
 
-  const paidStatuses = ["paid", "fulfilled"] as const;
-  const orderDateExpr = sql`coalesce(${orders.paidAt}, ${orders.createdAt})`;
-  const bucketExpr = sql<string>`to_char((${orderDateExpr} at time zone 'UTC'), ${sql.raw(salesWindow.unit === "month" ? "'YYYY-MM'" : "'YYYY-MM-DD'")})`;
+  const bucketExpr = orderDateBucket(salesWindow.unit, timeZone);
   const paidBetween = (start: Date, end: Date) =>
-    and(
-      eq(orders.storeId, store.id),
-      inArray(orders.status, [...paidStatuses]),
-      gte(orderDateExpr, start),
-      lt(orderDateExpr, end),
-    );
+    soldOrdersOf(store.id, start, end);
   const paidInRangeWhere = paidBetween(salesWindow.start, salesWindow.end);
 
   const [
@@ -81,15 +70,7 @@ export async function getStoreOverview(
       .where(
         and(eq(products.storeId, store.id), eq(products.status, "active")),
       ),
-    db
-      .select({ count: count() })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.storeId, store.id),
-          inArray(orders.status, [...paidStatuses]),
-        ),
-      ),
+    db.select({ count: count() }).from(orders).where(soldOrdersOf(store.id)),
     db
       .select({ count: count() })
       .from(orders)
@@ -98,7 +79,7 @@ export async function getStoreOverview(
       .select({
         bucket: bucketExpr,
         orders: count(),
-        total: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
+        total: netSalesSum,
       })
       .from(orders)
       .where(
@@ -217,6 +198,7 @@ export async function getStoreOverview(
       : db
           .select({
             orderId: orderItems.orderId,
+            variantId: orderItems.variantId,
             productName: orderItems.productName,
             variantName: orderItems.variantName,
           })
@@ -227,7 +209,7 @@ export async function getStoreOverview(
               inArray(orderItems.orderId, recentOrderIds),
             ),
           )
-          .orderBy(asc(orderItems.productName)),
+          .orderBy(asc(orderItems.id)),
     lowStockVariantIds.length === 0
       ? Promise.resolve([])
       : db
@@ -272,7 +254,10 @@ export async function getStoreOverview(
   const rowsByBucket = new Map(bucketRows.map((row) => [row.bucket, row]));
   const series = salesWindow.buckets.map((bucket) => {
     const current = rowsByBucket.get(bucket.key);
-    const previous = rowsByBucket.get(bucket.previousKey);
+    const previous =
+      bucket.previousKey === null
+        ? undefined
+        : rowsByBucket.get(bucket.previousKey);
     return {
       key: bucket.key,
       previousKey: bucket.previousKey,
@@ -282,26 +267,39 @@ export async function getStoreOverview(
       previousOrders: previous?.orders ?? 0,
     };
   });
+  const currentKeys = new Set(salesWindow.buckets.map((bucket) => bucket.key));
   let sales = 0;
   let orderCount = 0;
   let previousSales = 0;
   let previousOrders = 0;
-  for (const point of series) {
-    sales += point.sales;
-    orderCount += point.orders;
-    previousSales += point.previousSales;
-    previousOrders += point.previousOrders;
+  for (const row of bucketRows) {
+    if (currentKeys.has(row.bucket)) {
+      sales += row.total;
+      orderCount += row.orders;
+    } else {
+      previousSales += row.total;
+      previousOrders += row.orders;
+    }
   }
 
+  const itemNames = await loadStoreItemNames(
+    db,
+    store.id,
+    recentItemRows.map((item) => item.variantId),
+  );
   const recentLabelsByOrder = new Map<string, string[]>();
   for (const item of recentItemRows) {
     const labels = recentLabelsByOrder.get(item.orderId) ?? [];
+    const { productName, variantName } = getStoreItemName(itemNames, item);
     labels.push(
-      item.variantName && item.variantName !== "Default"
-        ? `${item.productName} ${item.variantName}`
-        : item.productName,
+      variantName && variantName !== "Default"
+        ? `${productName} ${variantName}`
+        : productName,
     );
     recentLabelsByOrder.set(item.orderId, labels);
+  }
+  for (const labels of recentLabelsByOrder.values()) {
+    labels.sort((a, b) => a.localeCompare(b));
   }
 
   const soldByVariant = new Map<string, number>();
@@ -345,6 +343,8 @@ export async function getStoreOverview(
     totalPaidOrders: totalPaidRow?.count ?? 0,
     range,
     unit: salesWindow.unit,
+    firstDay: salesWindow.firstDay,
+    lastDay: salesWindow.lastDay,
     sales,
     previousSales,
     orders: orderCount,

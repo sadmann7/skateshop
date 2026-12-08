@@ -1,7 +1,7 @@
 import type { SalesRange } from "@skateshop/db/sales-window";
 
 import { isolate } from "./format.ts";
-import { getPeriodName } from "./sales-range.ts";
+import { getCurrentPeriod, getPeriodName } from "./sales-range.ts";
 
 interface SalesSummary {
   range: SalesRange;
@@ -40,7 +40,7 @@ export function getSalesDelta(summary: SalesSummary) {
   return {
     text:
       totalPaidOrders > 0
-        ? `No sales in the last ${period}`
+        ? `No sales ${getCurrentPeriod(range)}`
         : "No paid sales yet",
     isPositive: false,
   };
@@ -56,6 +56,6 @@ export function getAverageOrderNote(summary: {
     return `${(summary.items / summary.orders).toFixed(1)} items per order`;
   }
   return summary.totalPaidOrders > 0
-    ? `No orders in the last ${getPeriodName(summary.range)}`
+    ? `No orders ${getCurrentPeriod(summary.range)}`
     : "No paid orders yet";
 }

@@ -10,6 +10,7 @@ import { cache, Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { describeDateFilter } from "@/lib/sales-range";
 import { toSearchString } from "@/lib/search-params";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
@@ -33,14 +34,16 @@ const getOrders = cache(async (slug: string, search: string) => {
     cookies(),
   ]);
   const timeZone = parseTimeZone(cookieStore.get(timeZoneCookie)?.value);
-  const result = await listStoreOrders(
-    db,
-    store.id,
-    getOrdersListOptions(query, timeZone),
-  );
+  const options = getOrdersListOptions(query, timeZone);
+  const result = await listStoreOrders(db, store.id, options);
   const host = requestHeaders.get("host") ?? "";
   const storeUrl = getStoreUrl(store, host, getRootDomain());
-  return { store, result, storeUrl, timeZone };
+  const period =
+    options.from && options.to
+      ? describeDateFilter(options.from, options.to, timeZone)
+      : "in the last 30 days";
+  const isStatusFiltered = Boolean(options.statuses?.length);
+  return { store, result, storeUrl, timeZone, period, isStatusFiltered };
 });
 
 async function loadOrders({ params, searchParams }: OrdersPageProps) {
@@ -67,23 +70,26 @@ export default function OrdersPage(props: OrdersPageProps) {
 }
 
 async function OrdersSummary(props: OrdersPageProps) {
-  const { store, result } = await loadOrders(props);
-  if (result.counts.all === 0) return "Paid orders land here, newest first.";
+  const { store, result, period } = await loadOrders(props);
+  if (result.storeOrderCount === 0) {
+    return "Paid orders land here, newest first.";
+  }
 
-  const { count, total } = result.last30Days;
+  const { count, total } = result.sales;
   return (
     <span className="hidden sm:inline">
       {count === 0
-        ? "No paid orders in the last 30 days"
-        : `${count === 1 ? "1 order" : `${count} orders`} · ${formatPrice(total, store.currency, "en")} in the last 30 days`}
+        ? `No paid orders ${period}`
+        : `${count === 1 ? "1 order" : `${count} orders`} · ${formatPrice(total, store.currency, "en")} after refunds ${period}`}
     </span>
   );
 }
 
 async function OrdersList(props: OrdersPageProps) {
-  const { store, result, storeUrl, timeZone } = await loadOrders(props);
+  const { store, result, storeUrl, timeZone, isStatusFiltered } =
+    await loadOrders(props);
 
-  if (result.counts.all === 0) {
+  if (result.storeOrderCount === 0) {
     return (
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div
@@ -137,5 +143,12 @@ async function OrdersList(props: OrdersPageProps) {
     );
   }
 
-  return <OrdersTable slug={store.slug} result={result} timeZone={timeZone} />;
+  return (
+    <OrdersTable
+      slug={store.slug}
+      result={result}
+      timeZone={timeZone}
+      isStatusFiltered={isStatusFiltered}
+    />
+  );
 }

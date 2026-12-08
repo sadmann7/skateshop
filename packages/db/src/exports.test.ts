@@ -125,8 +125,8 @@ describe("exportStoreOrders", () => {
     assert.deepEqual(first.items, [
       {
         orderId: cheap,
-        productName: "Deck",
-        variantName: "8.25",
+        productName: "Classic Deck",
+        variantName: '8.0"',
         sku: variant.sku,
         unitPrice: 1000,
         quantity: 2,
