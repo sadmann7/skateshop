@@ -32,6 +32,10 @@ describe("detectDelimiter", () => {
       "\t",
     );
     assert.equal(detectDelimiter("Handle\n").delimiter, ",");
+    assert.equal(
+      detectDelimiter('Width (8");Handle;Title;Price\n').delimiter,
+      ";",
+    );
   });
 
   test("follows Excel's sep= line and leaves it out of the text", () => {

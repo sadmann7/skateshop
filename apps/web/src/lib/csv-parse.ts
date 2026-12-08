@@ -10,12 +10,18 @@ export function detectDelimiter(text: string) {
 
   const counts = new Map(delimiters.map((delimiter) => [delimiter, 0]));
   let isQuoted = false;
+  let isFieldStart = true;
   for (const char of input) {
-    if (char === '"') isQuoted = !isQuoted;
-    else if (!isQuoted && (char === "\n" || char === "\r")) break;
-    else if (!isQuoted && counts.has(char)) {
+    if (char === '"' && (isQuoted || isFieldStart)) {
+      isQuoted = !isQuoted;
+    } else if (!isQuoted && (char === "\n" || char === "\r")) {
+      break;
+    } else if (!isQuoted && counts.has(char)) {
       counts.set(char, (counts.get(char) ?? 0) + 1);
+      isFieldStart = true;
+      continue;
     }
+    isFieldStart = false;
   }
   const [delimiter = ","] = [...counts]
     .filter(([, count]) => count > 0)
