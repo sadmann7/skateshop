@@ -59,6 +59,7 @@ export function QuickAddButton({
       <Button
         type="submit"
         disabled={isPending}
+        focusableWhenDisabled
         data-active={isPending || isAdded || error ? "" : undefined}
         className={cn(cardActionClassName, "border-0 data-active:opacity-100")}
       >

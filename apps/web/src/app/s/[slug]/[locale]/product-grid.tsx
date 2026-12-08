@@ -62,6 +62,7 @@ export function getCatalogItems(
     close: t("store.closeQuickView"),
     details: t("store.viewDetails"),
     error: t("store.quickViewError"),
+    retry: t("store.quickViewRetry"),
   };
 
   return products.map((product) => {

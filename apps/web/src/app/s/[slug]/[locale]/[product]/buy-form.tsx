@@ -239,6 +239,7 @@ export function BuyForm({
                 <Button
                   type="submit"
                   disabled={isPending || !selected || selected.isSoldOut}
+                  focusableWhenDisabled
                   style={primaryButtonStyle}
                   className={cn(
                     primaryButtonClassName,
@@ -302,6 +303,7 @@ export function BuyForm({
             type="submit"
             form={formId}
             disabled={isPending || selected.isSoldOut}
+            focusableWhenDisabled
             style={primaryButtonStyle}
             className={cn(
               primaryButtonClassName,

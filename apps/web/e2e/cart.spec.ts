@@ -3,7 +3,7 @@ import { expect, type Frame, type Page, test } from "@playwright/test";
 import {
   connectDemoStore,
   getDemoStoreProduct,
-  getStoreVariants,
+  getProductVariants,
   setShippingRates,
   setVariantInventory,
 } from "./helpers";
@@ -95,8 +95,10 @@ test("a buyer adds a single-variant product and an optioned product from the pro
   await productCard(page, "Grip Tape").hover();
   await expect(gripTape).toHaveCSS("opacity", "1");
 
-  await gripTape.click();
+  await gripTape.focus();
+  await page.keyboard.press("Enter");
   await expect(gripTape).toHaveText(/^Added/);
+  await expect(gripTape).toBeFocused();
   await expect(cartLink(page)).toHaveAccessibleName("Cart 1");
 
   await deckOptions.click();
@@ -130,9 +132,7 @@ test("a sold-out product shows no add button on the product list", async ({
   page,
 }) => {
   const { storeId } = await getDemoStoreProduct("kickflip");
-  const variant = (await getStoreVariants(storeId)).find(
-    (row) => row.name === "Standard",
-  );
+  const [variant] = await getProductVariants(storeId, "grip-tape");
   if (!variant) throw new Error("Grip Tape's variant was not found.");
   await setVariantInventory(variant.id, 0);
   try {

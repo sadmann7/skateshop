@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@skateshop/ui/components/button";
 import {
   Dialog,
   DialogBackdrop,
@@ -36,7 +37,7 @@ interface QuickViewProps {
   productName: string;
   productLanguage: { lang?: string; dir?: string };
   image: { url: string } | null;
-  labels: Record<"trigger" | "close" | "details" | "error", string>;
+  labels: Record<"trigger" | "close" | "details" | "error" | "retry", string>;
 }
 
 export function QuickView({
@@ -52,9 +53,15 @@ export function QuickView({
   const request = React.useRef<AbortController | null>(null);
 
   function onOpenChange(open: boolean) {
-    request.current?.abort();
-    if (!open) return;
+    if (open) {
+      load();
+    } else {
+      request.current?.abort();
+    }
+  }
 
+  function load() {
+    request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     setState({ status: "loading" });
@@ -82,7 +89,7 @@ export function QuickView({
         className={cn(
           "s-ui flex flex-col overflow-y-auto bg-(--s-background) text-(--s-foreground)",
           "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-(--s-radius-tile) data-[presentation=sheet]:pb-[env(safe-area-inset-bottom)]",
-          "data-[presentation=dialog]:fixed data-[presentation=dialog]:start-1/2 data-[presentation=dialog]:top-1/2 data-[presentation=dialog]:max-h-[calc(100dvh-2rem)] data-[presentation=dialog]:w-[calc(100%-2rem)] data-[presentation=dialog]:max-w-3xl data-[presentation=dialog]:-translate-y-1/2 data-[presentation=dialog]:rounded-(--s-radius-tile) data-[presentation=dialog]:shadow-(--s-tile-shadow-hover) data-[presentation=dialog]:transition-[opacity,scale] data-[presentation=dialog]:duration-150 data-[presentation=dialog]:data-ending-style:scale-98 data-[presentation=dialog]:data-ending-style:opacity-0 data-[presentation=dialog]:data-starting-style:scale-98 data-[presentation=dialog]:data-starting-style:opacity-0 motion-reduce:transition-none data-[presentation=dialog]:ltr:-translate-x-1/2 data-[presentation=dialog]:rtl:translate-x-1/2",
+          "data-[presentation=dialog]:fixed data-[presentation=dialog]:inset-s-1/2 data-[presentation=dialog]:top-1/2 data-[presentation=dialog]:max-h-[calc(100dvh-2rem)] data-[presentation=dialog]:w-[calc(100%-2rem)] data-[presentation=dialog]:max-w-3xl data-[presentation=dialog]:-translate-y-1/2 data-[presentation=dialog]:rounded-(--s-radius-tile) data-[presentation=dialog]:shadow-(--s-tile-shadow-hover) data-[presentation=dialog]:transition-[opacity,scale] data-[presentation=dialog]:duration-150 data-[presentation=dialog]:data-ending-style:scale-98 data-[presentation=dialog]:data-ending-style:opacity-0 data-[presentation=dialog]:data-starting-style:scale-98 data-[presentation=dialog]:data-starting-style:opacity-0 motion-reduce:transition-none data-[presentation=dialog]:ltr:-translate-x-1/2 data-[presentation=dialog]:rtl:translate-x-1/2",
         )}
       >
         <div className="grid gap-4 p-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-6 md:p-6">
@@ -159,9 +166,19 @@ export function QuickView({
                   </Link>
                 </>
               ) : state.status === "error" ? (
-                <p role="alert" className="text-sm/5 text-(--s-error)">
-                  {labels.error}
-                </p>
+                <div className="flex flex-col items-start gap-3">
+                  <p role="alert" className="text-sm/5 text-(--s-error)">
+                    {labels.error}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={load}
+                    className="h-10 rounded-(--s-radius-button) border-0 bg-transparent px-4 text-sm/5 font-medium text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--s-foreground)] focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
+                  >
+                    {labels.retry}
+                  </Button>
+                </div>
               ) : (
                 <div
                   aria-hidden="true"
