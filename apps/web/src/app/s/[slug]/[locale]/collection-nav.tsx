@@ -38,7 +38,7 @@ export function CollectionNav({
       aria-label={label}
       className={cn(
         !isWrapped &&
-          "-mx-4 [scrollbar-width:none] overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0",
+          "-mx-4 scrollbar-none overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0",
       )}
     >
       <ul
