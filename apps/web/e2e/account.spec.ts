@@ -6,6 +6,7 @@ import { placeholderOwnerId } from "@skateshop/db/seed";
 import { upsertClerkUser } from "@skateshop/db/users";
 import { createHmac } from "node:crypto";
 
+import { getRunUserEmail } from "./clerk-test-users";
 import { getPlatformUrl, setDemoStoreOwner, signInAsOwner } from "./helpers";
 
 const testCode = "424242";
@@ -210,7 +211,7 @@ test("blocks account deletion while a store is active, then deletes after archiv
   page,
 }) => {
   const suffix = Date.now().toString(36);
-  const deleteEmail = `skateshop-del-${suffix}+clerk_test@example.com`;
+  const deleteEmail = getRunUserEmail(`delete-${suffix}`);
   const tempSlug = `del-test-${suffix}`;
   const tempUser = await clerk.users.createUser({
     emailAddress: [deleteEmail],

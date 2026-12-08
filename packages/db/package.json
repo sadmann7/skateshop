@@ -33,6 +33,7 @@
     "./seed": "./src/seed.ts",
     "./shipping": "./src/shipping.ts",
     "./store-alerts": "./src/store-alerts.ts",
+    "./testing": "./src/testing.ts",
     "./storefront": "./src/storefront.ts",
     "./stripe-account": "./src/stripe-account.ts",
     "./users": "./src/users.ts"
