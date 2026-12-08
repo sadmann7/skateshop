@@ -7,6 +7,7 @@ import {
 import { headers } from "next/headers";
 import { cache, Suspense } from "react";
 
+import { getAccountSummary } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
@@ -24,15 +25,6 @@ import { StoreSwitcher, type SwitcherStore } from "./store-switcher";
 
 type SlugParams = LayoutProps<"/dashboard/[slug]">["params"];
 
-function getInitials(name: string, email: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0]?.[0] ?? ""}${parts.at(-1)?.[0] ?? ""}`.toUpperCase();
-  }
-  const source = parts[0] || email || "A";
-  return source.slice(0, 2).toUpperCase();
-}
-
 function toSwitcherStore(item: SwitcherStore): SwitcherStore {
   return {
     id: item.id,
@@ -43,14 +35,7 @@ function toSwitcherStore(item: SwitcherStore): SwitcherStore {
 }
 
 const getAccount = cache(async (): Promise<DashboardAccount> => {
-  const user = await currentUser();
-  const email = user?.primaryEmailAddress?.emailAddress ?? "";
-  const fullName =
-    user?.fullName?.trim() ||
-    [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim() ||
-    email ||
-    "Account";
-  return { name: fullName, email, initials: getInitials(fullName, email) };
+  return getAccountSummary(await currentUser());
 });
 
 const getStoreChrome = cache(async (slug: string) => {
