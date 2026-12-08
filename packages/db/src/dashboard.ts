@@ -13,6 +13,7 @@ import {
 
 import type { Database } from "./index.ts";
 
+import { storeVerifiedDomain } from "./domains.ts";
 import { getSalesWindow } from "./sales-window.ts";
 import {
   collections,
@@ -57,6 +58,7 @@ const ownerStoreColumns = {
   coverImageKey: stores.coverImageKey,
   coverHeadline: stores.coverHeadline,
   coverTagline: stores.coverTagline,
+  verifiedDomain: storeVerifiedDomain,
 };
 
 /** Lists the active stores a user owns. */

@@ -60,6 +60,7 @@ function claimed(
       logo: null,
       accentColor: "#1D4ED8",
       defaultLocale: "ar",
+      verifiedDomain: null,
       ...store,
     },
     order: {
@@ -257,6 +258,17 @@ describe("getOrderEmailContent", () => {
       options,
     );
     assert.equal(content.locale, "en");
+  });
+
+  test("links the buyer to the store's verified domain", () => {
+    const content = getOrderEmailContent(
+      claimed({ store: { verifiedDomain: "rayo.example" } }),
+      options,
+    );
+    assert.equal(
+      content.action.href,
+      "https://rayo.example/orders/5f2c000000000000000000000000000000000000000000000000000000000000",
+    );
   });
 
   test("links the owner to the order in the dashboard", () => {

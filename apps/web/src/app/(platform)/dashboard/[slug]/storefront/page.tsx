@@ -40,7 +40,7 @@ async function StorefrontEditor({ params }: { params: StorefrontParams }) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
   const host = (await headers()).get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
   const storeHost = storeUrl.replace(/^https?:\/\//, "");
   const defaultLocale = isLocale(store.defaultLocale)
     ? store.defaultLocale

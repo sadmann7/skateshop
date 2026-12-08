@@ -112,7 +112,7 @@ export function getAbandonedCartEmailContent(
       label: t("abandonedCart.action"),
       href: new URL(
         `${localePrefix}/cart/restore/${order.statusToken}`,
-        getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
+        getStoreUrl(store, options.rootDomain, options.rootDomain),
       ).toString(),
     },
     footer: t("abandonedFooter", { store: storeName }),
