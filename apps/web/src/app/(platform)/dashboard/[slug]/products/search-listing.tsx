@@ -42,7 +42,6 @@ interface SearchListingFieldsProps {
   seoTitle: string;
   seoDescription: string;
   errors: { seoTitle?: string; seoDescription?: string };
-  showsPlaceholders: boolean;
   onSeoTitleChange: (value: string) => void;
   onSeoDescriptionChange: (value: string) => void;
 }
@@ -59,7 +58,6 @@ export function SearchListingFields({
   seoTitle,
   seoDescription,
   errors,
-  showsPlaceholders,
   onSeoTitleChange,
   onSeoDescriptionChange,
 }: SearchListingFieldsProps) {
@@ -81,12 +79,13 @@ export function SearchListingFields({
     ? { lang, dir }
     : fallback.descriptionLanguage;
   const previewDescription = typedDescription || fallbackDescription;
+  const descriptionId = `${id("seoTitle")}-listing`;
   const suffix = languageLabel ? ` in ${languageLabel}` : "";
 
   return (
-    <FieldSet>
+    <FieldSet className="min-w-0">
       <FieldLegend variant="label">Search listing{suffix}</FieldLegend>
-      <FieldDescription>
+      <FieldDescription id={descriptionId}>
         How the product shows in search results and shared links. Empty fields
         use the name and description.
       </FieldDescription>
@@ -146,10 +145,13 @@ export function SearchListingFields({
           autoComplete="off"
           lang={lang}
           dir={dir}
-          placeholder={showsPlaceholders ? fallbackTitle : undefined}
+          placeholder={
+            fallback.titleLanguage.dir === dir ? fallbackTitle : undefined
+          }
           value={seoTitle}
           aria-invalid={errors.seoTitle ? true : undefined}
           aria-describedby={[
+            descriptionId,
             `${id("seoTitle")}-count`,
             errors.seoTitle && `${id("seoTitle")}-error`,
           ]
@@ -179,12 +181,15 @@ export function SearchListingFields({
           lang={lang}
           dir={dir}
           placeholder={
-            showsPlaceholders ? (fallbackDescription ?? undefined) : undefined
+            fallback.descriptionLanguage.dir === dir
+              ? (fallbackDescription ?? undefined)
+              : undefined
           }
           value={seoDescription}
           className="min-h-20 resize-y"
           aria-invalid={errors.seoDescription ? true : undefined}
           aria-describedby={[
+            descriptionId,
             `${id("seoDescription")}-count`,
             errors.seoDescription && `${id("seoDescription")}-error`,
           ]

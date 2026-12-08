@@ -735,7 +735,6 @@ export function ProductForm({
           seoTitle: errors.seoTitle,
           seoDescription: errors.seoDescription,
         }}
-        showsPlaceholders
         onSeoTitleChange={setSeoTitle}
         onSeoDescriptionChange={setSeoDescription}
       />
@@ -967,7 +966,6 @@ export function ProductForm({
             seoTitle: errors[field("seoTitle")],
             seoDescription: errors[field("seoDescription")],
           }}
-          showsPlaceholders={showsDefaultText}
           onSeoTitleChange={(value) =>
             updateTranslation(item.locale, () => ({ seoTitle: value }))
           }
