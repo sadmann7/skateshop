@@ -111,13 +111,31 @@ function SelectItem({
       )}
       {...props}
     >
-      <SelectPrimitive.SelectItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
-        {children}
-      </SelectPrimitive.SelectItemText>
+      {React.Children.toArray(children).every(
+        (child) => typeof child === "string" || typeof child === "number",
+      ) ? (
+        <SelectPrimitive.SelectItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
+          {children}
+        </SelectPrimitive.SelectItemText>
+      ) : (
+        children
+      )}
       <SelectPrimitive.SelectItemIndicator className="pointer-events-none absolute inset-e-2 flex size-4 items-center justify-center">
         <CheckIcon className="pointer-events-none" />
       </SelectPrimitive.SelectItemIndicator>
     </SelectPrimitive.SelectItem>
+  );
+}
+
+function SelectItemIcon({
+  className,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.SelectItemIcon>) {
+  return (
+    <SelectPrimitive.SelectItemIcon
+      className={cn("flex shrink-0 items-center justify-center", className)}
+      {...props}
+    />
   );
 }
 
@@ -138,6 +156,7 @@ export {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectItemIcon,
   SelectLabel,
   SelectSeparator,
   SelectTrigger,

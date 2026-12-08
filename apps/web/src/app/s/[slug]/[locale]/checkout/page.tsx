@@ -118,7 +118,7 @@ async function CheckoutSummary({
         <StatusIcon status={status} />
 
         <div className="flex flex-col gap-2">
-          <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-balance text-(--s-foreground) lg:text-[32px]/10 lg:tracking-normal rtl:tracking-normal">
+          <h1 className="s-heading text-[28px]/8.5 text-balance text-(--s-foreground) lg:text-[32px]/10">
             {t(`checkout.${status}.title`)}
           </h1>
           <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
