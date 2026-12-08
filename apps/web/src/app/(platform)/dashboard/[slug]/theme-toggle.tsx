@@ -34,7 +34,7 @@ export function ThemeToggle() {
             value={value}
             label={label}
             aria-label={label}
-            className="size-7 justify-center rounded-full p-0 text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 data-highlighted:text-foreground data-checked:bg-accent! data-checked:text-foreground data-checked:shadow-edge [&_svg:not([class*='size-'])]:size-3.5"
+            className="size-7 justify-center rounded-full p-0 text-muted-foreground transition-colors focus:bg-transparent focus-visible:ring-2 focus-visible:ring-ring/50 data-highlighted:bg-transparent data-highlighted:text-foreground data-checked:bg-accent! data-checked:text-foreground data-checked:shadow-edge [&_svg:not([class*='size-'])]:size-3.5"
           >
             <Icon aria-hidden="true" />
           </MenuRadioItem>
