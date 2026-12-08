@@ -26,7 +26,10 @@ export function ExportMenu({ href, options }: ExportMenuProps) {
       params.set(key, value);
     }
     const search = params.toString();
-    window.location.assign(search ? `${href}?${search}` : href);
+    const link = document.createElement("a");
+    link.href = search ? `${href}?${search}` : href;
+    link.download = "";
+    link.click();
   }
 
   const [first] = options;
