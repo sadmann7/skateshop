@@ -72,13 +72,19 @@ export function ProductImport({ slug }: { slug: string }) {
           images,
           input,
         })),
-      ).catch(() => ({ error: "The import stopped. Try the rest again." }));
+      ).catch(() => ({
+        error: "The import stopped. Try the rest again.",
+        isInterrupted: true,
+      }));
       if ("error" in response && response.error !== undefined) {
-        const skipped = plans.slice(start).map((plan) => ({
+        const isInterrupted = "isInterrupted" in response;
+        const skipped = plans.slice(start).map((plan, index) => ({
           handle: plan.handle,
           productId: plan.productId,
           error:
-            "Not imported because the import stopped. Run the file again to finish.",
+            isInterrupted && index < batch.length
+              ? "May not have been imported because the import stopped. Run the file again to finish."
+              : "Not imported because the import stopped. Run the file again to finish.",
           failedImages: 0,
         }));
         setStep({

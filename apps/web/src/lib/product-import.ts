@@ -229,7 +229,9 @@ export function readProductImport(text: string, currency: string) {
       currency,
       hasDescription: indexes.description !== undefined,
       hasInventory: indexes.inventory !== undefined,
-      hasOptionColumns: indexes.option1Name !== undefined,
+      hasOptionColumns: optionColumns.some(
+        ([nameColumn]) => indexes[nameColumn] !== undefined,
+      ),
       hasSkuColumn: indexes.sku !== undefined,
       seenSkus,
     }),
@@ -299,7 +301,9 @@ function readProduct(
           ? "draft"
           : null;
 
-  const optionRow = rows.find(({ values }) => values.option1Name)?.values;
+  const optionRow = rows.find(({ values }) =>
+    optionColumns.some(([nameColumn]) => values[nameColumn]),
+  )?.values;
   let optionFields = optionColumns.flatMap(([nameColumn, valueColumn]) => {
     const optionName = optionRow?.[nameColumn] ?? "";
     return optionName ? [{ name: optionName, valueColumn }] : [];

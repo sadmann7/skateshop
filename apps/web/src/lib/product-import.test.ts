@@ -250,6 +250,16 @@ describe("readProductImport", () => {
     ]);
   });
 
+  test("reads option columns when the file has no Option1", () => {
+    const [product] = readProductImport(
+      "Handle,Title,Option2 Name,Option2 Value,Variant Price\ntee,Tee,Size,M,20\ntee,,,L,20\n",
+      "usd",
+    ).products;
+    assert.equal(product?.hasOptionColumns, true);
+    assert.deepEqual(product?.errors, []);
+    assert.deepEqual(product?.options, [{ name: "Size", values: ["M", "L"] }]);
+  });
+
   test("rejects two options with the same name", () => {
     const [product] = readProductImport(
       "Handle,Title,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant Price\ntee,Tee,Size,M,size,L,20\n",
