@@ -127,7 +127,7 @@ async function OrderStatus({
           </span>
           <bdi
             dir="ltr"
-            className="font-mono text-[15px]/6 font-medium wrap-anywhere text-(--s-foreground) select-all"
+            className="self-start font-mono text-[15px]/6 font-medium wrap-anywhere text-(--s-foreground) select-all"
           >
             {order.trackingNumber}
           </bdi>
@@ -147,7 +147,7 @@ async function OrderStatus({
               {index < order.history.length - 1 ? (
                 <span
                   aria-hidden="true"
-                  className="absolute start-[3.5px] top-3.5 bottom-0 w-px bg-(--s-line)"
+                  className="absolute inset-s-[3.5px] top-3.5 bottom-0 w-px bg-(--s-line)"
                 />
               ) : null}
               <span
@@ -176,7 +176,7 @@ async function OrderStatus({
 
       <section
         aria-labelledby="order-summary"
-        className="flex flex-col rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 pt-1 pb-3 shadow-(--s-panel-ring) lg:px-6 lg:py-2"
+        className="flex flex-col rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 pt-1 shadow-(--s-panel-ring) lg:px-6 lg:py-2"
       >
         <h2 id="order-summary" className="sr-only">
           {t("orderStatus.summary")}
@@ -271,7 +271,7 @@ async function OrderStatus({
             {price(order.taxTotal)}
           </SummaryLine>
         ) : null}
-        <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) pt-3 text-sm/5 font-semibold text-(--s-foreground) lg:py-3 lg:text-base/6">
+        <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-3 text-sm/5 font-semibold text-(--s-foreground) lg:text-base/6">
           <span className="lg:font-medium">{t("orderStatus.total")}</span>
           <span className="text-[15px]/5 font-semibold tabular-nums lg:text-base/6">
             <bdi dir="ltr">{price(order.total)}</bdi>
