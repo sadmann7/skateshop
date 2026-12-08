@@ -63,6 +63,7 @@ test("signs in with a password, passes the new device check and shows Clerk erro
   await expect(
     page.getByRole("heading", { name: "Enter your password" }),
   ).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   await page.getByLabel("Password", { exact: true }).fill("wrong-password-1");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(

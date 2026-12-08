@@ -165,9 +165,11 @@ export function TextButton({
 export function EmailField({
   defaultValue,
   error,
+  isAutoFocused,
 }: {
   defaultValue?: string;
   error: AuthError | null;
+  isAutoFocused?: boolean;
 }) {
   const t = useAuthMessages();
   const errorMessage = useAuthErrorMessage();
@@ -184,6 +186,7 @@ export function EmailField({
         spellCheck={false}
         placeholder={t("emailPlaceholder")}
         defaultValue={defaultValue}
+        autoFocus={isAutoFocused}
         required
         className="h-10"
         aria-invalid={fieldError ? true : undefined}
@@ -201,12 +204,16 @@ export function EmailField({
 export function PasswordField({
   label,
   isNew,
+  isAutoFocused,
+  username,
   error,
   description,
   action,
 }: {
   label: string;
   isNew?: boolean;
+  isAutoFocused?: boolean;
+  username?: string;
   error: AuthError | null;
   description?: string;
   action?: React.ReactNode;
@@ -216,6 +223,16 @@ export function PasswordField({
   const fieldError = error?.field === "password" ? error : null;
   return (
     <Field data-invalid={fieldError ? true : undefined}>
+      {username !== undefined && (
+        <input
+          type="email"
+          name="username"
+          autoComplete="username"
+          value={username}
+          readOnly
+          hidden
+        />
+      )}
       <div className="flex items-center justify-between gap-2">
         <FieldLabel htmlFor="auth-password">{label}</FieldLabel>
         {action}
@@ -228,6 +245,7 @@ export function PasswordField({
       >
         <PasswordInputControl
           id="auth-password"
+          autoFocus={isAutoFocused}
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={describedBy(
             description && "auth-password-description",
@@ -282,7 +300,7 @@ export function CodeField({
             <InputOTPSlot
               key={index}
               index={index}
-              className="h-11 flex-1 text-base"
+              className="h-11 flex-1 text-base group-data-[invalid=true]/field:border-destructive"
             />
           ))}
         </InputOTPGroup>

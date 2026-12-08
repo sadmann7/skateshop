@@ -351,7 +351,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
           onSubmit={onSubmit(submitIdentifier)}
           className="flex flex-col gap-4"
         >
-          <EmailField defaultValue={identifier} error={error} />
+          <EmailField defaultValue={identifier} error={error} isAutoFocused />
           <SubmitButton isPending={isPending}>{t("continue")}</SubmitButton>
         </form>
         <p className="text-center text-sm text-muted-foreground">
@@ -381,6 +381,8 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         >
           <PasswordField
             label={t("password")}
+            isAutoFocused
+            username={identifier}
             error={error}
             action={
               <TextButton
@@ -509,6 +511,8 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
           <PasswordField
             label={t("newPassword")}
             isNew
+            isAutoFocused
+            username={identifier}
             description={t("newPasswordHint")}
             error={error}
           />
@@ -562,8 +566,12 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
             sentLabel={t("codeSent")}
             onResend={async () => {
               const { error } = await sendSecondFactorCode(step.strategy);
-              if (error) fail(error);
-              return !error;
+              if (error) {
+                fail(error);
+                return false;
+              }
+              setError(null);
+              return true;
             }}
           />
         )}
@@ -575,6 +583,9 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
             {t("otherMethods")}
           </TextButton>
         )}
+        <TextButton isDisabled={isPending} onPress={() => run(startOver)}>
+          {t("changeEmail")}
+        </TextButton>
       </div>
     );
   }
