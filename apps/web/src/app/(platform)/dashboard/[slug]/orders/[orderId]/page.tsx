@@ -260,6 +260,8 @@ async function OrderDetail({
               orderNumber={formatOrderNumber(order.id)}
               currency={order.currency}
               refundableAmount={refundableAmount}
+              subtotal={order.subtotal}
+              discountTotal={order.discountTotal}
               hasShipping={order.shippingTotal > 0}
               items={order.items.map((item) => ({
                 id: item.id,
@@ -384,6 +386,23 @@ async function OrderDetail({
                   <dt className="text-muted-foreground">Subtotal</dt>
                   <dd className="font-mono text-foreground tabular-nums">
                     {money(order.subtotal)}
+                  </dd>
+                </div>
+              ) : null}
+              {order.discountTotal > 0 ? (
+                <div className="flex h-7.5 items-center justify-between gap-4">
+                  <dt className="min-w-0 truncate text-muted-foreground">
+                    {order.discountCode ? (
+                      <>
+                        Discount ·{" "}
+                        <span className="font-mono">{order.discountCode}</span>
+                      </>
+                    ) : (
+                      "Discount"
+                    )}
+                  </dt>
+                  <dd className="font-mono text-foreground tabular-nums">
+                    −{money(order.discountTotal)}
                   </dd>
                 </div>
               ) : null}

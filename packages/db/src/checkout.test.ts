@@ -91,6 +91,7 @@ const payment = (sessionId: string) => ({
   shippingAddress: null,
   shippingTotal: 0,
   shippingRateName: null,
+  discount: null,
 });
 
 before(async () => {

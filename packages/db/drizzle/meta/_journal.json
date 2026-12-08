@@ -127,6 +127,13 @@
       "when": 1796687487666,
       "tag": "0017_order_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796725510581,
+      "tag": "0018_discount_codes",
+      "breakpoints": true
     }
   ]
 }

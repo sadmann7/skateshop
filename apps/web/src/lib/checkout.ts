@@ -18,6 +18,7 @@ export function getCheckoutSessionParams(checkout: {
   notice?: string;
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
+  allowPromotionCodes: boolean;
   successUrl: string;
   cancelUrl: string;
   now: Date;
@@ -55,6 +56,7 @@ export function getCheckoutSessionParams(checkout: {
           })),
         }
       : {}),
+    ...(checkout.allowPromotionCodes ? { allow_promotion_codes: true } : {}),
     locale: checkoutLocales[checkout.locale] ?? "auto",
     ...(checkout.notice
       ? { custom_text: { submit: { message: checkout.notice } } }
@@ -109,6 +111,35 @@ export function getShippingCost(
   return {
     total: cost.amount_total,
     rateName: rate && typeof rate !== "string" ? rate.display_name : null,
+  };
+}
+
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function getDiscountCodeId(
+  promotionCode: string | Stripe.PromotionCode | null | undefined,
+) {
+  if (!promotionCode || typeof promotionCode === "string") return null;
+  const id = promotionCode.metadata?.discountCodeId;
+  return id && uuidPattern.test(id) ? id : null;
+}
+
+export function getSessionDiscount(
+  session: Pick<Stripe.Checkout.Session, "discounts" | "total_details">,
+) {
+  const amount = session.total_details?.amount_discount ?? 0;
+  if (amount === 0) return null;
+  const promotionCode = session.discounts?.find(
+    (discount) => discount.promotion_code,
+  )?.promotion_code;
+  return {
+    code:
+      promotionCode && typeof promotionCode !== "string"
+        ? promotionCode.code
+        : null,
+    discountCodeId: getDiscountCodeId(promotionCode),
+    amount,
   };
 }
 

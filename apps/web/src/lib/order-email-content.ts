@@ -137,8 +137,18 @@ export function getOrderEmailContent(
   ).toString();
 
   const totals: OrderEmailContent["totals"] = [];
-  if (order.shippingTotal > 0) {
+  if (order.shippingTotal > 0 || order.discountTotal > 0) {
     totals.push({ label: t("subtotal"), value: price(order.subtotal) });
+  }
+  if (order.discountTotal > 0) {
+    totals.push({
+      label: order.discountCode
+        ? `${t("discount")} · ${isolate(order.discountCode)}`
+        : t("discount"),
+      value: `−${price(order.discountTotal)}`,
+    });
+  }
+  if (order.shippingTotal > 0) {
     totals.push({
       label: order.shippingRateName
         ? `${t("shipping")} · ${isolate(order.shippingRateName)}`

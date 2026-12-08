@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Frame, Page } from "@playwright/test";
 
 import { createClerkClient } from "@clerk/backend";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
@@ -425,6 +425,100 @@ export async function signInAsOwner(page: Page, ownerId: string) {
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
 }
 
+async function findStripePaymentFrame(page: Page): Promise<Frame> {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames()) {
+      const email = frame.getByRole("textbox", { name: "Email" });
+      if (await email.isVisible().catch(() => false)) {
+        return frame;
+      }
+    }
+    await page.waitForTimeout(250);
+  }
+  throw new Error("Timed out waiting for Stripe Checkout payment form.");
+}
+
+export async function fillStripeCheckout(page: Page, email: string) {
+  await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, {
+    timeout: 30_000,
+  });
+
+  const frame = await findStripePaymentFrame(page);
+
+  await frame.getByRole("textbox", { name: "Email" }).fill(email);
+  await frame.getByRole("textbox", { name: "Full name" }).fill("Alex Rivera");
+
+  const addressInput = frame.getByRole("combobox", { name: "Address" });
+  await addressInput.fill("185 Berry St");
+
+  const manualButton = frame.getByRole("button", {
+    name: /enter address manually/i,
+  });
+  const city = frame.getByPlaceholder("City");
+  await Promise.race([
+    manualButton.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {}),
+    city.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {}),
+  ]);
+  if (await manualButton.isVisible().catch(() => false)) {
+    await manualButton.click();
+  }
+
+  await city.waitFor({ state: "visible", timeout: 5_000 });
+  await city.fill("San Francisco");
+
+  const stateSelect = frame
+    .locator("select")
+    .filter({ has: frame.locator('option[value="CA"]') })
+    .first();
+  await stateSelect.waitFor({ state: "visible", timeout: 5_000 });
+  await stateSelect.selectOption("CA");
+
+  const zip = frame.getByPlaceholder("ZIP code");
+  await zip.waitFor({ state: "visible", timeout: 5_000 });
+  await zip.fill("94107");
+
+  await frame
+    .getByRole("textbox", { name: "Card number" })
+    .fill("4242424242424242");
+  await frame.getByRole("textbox", { name: /Expiration/i }).fill("1234");
+  await frame.getByRole("textbox", { name: /Security code/i }).fill("424");
+}
+
+export async function payStripeCheckout(page: Page) {
+  const frame = await findStripePaymentFrame(page);
+  await frame.getByRole("button", { name: "Pay", exact: true }).click();
+}
+
+export async function completeStripeCheckout(page: Page, email: string) {
+  await fillStripeCheckout(page, email);
+  await payStripeCheckout(page);
+}
+
+export async function getOrderDiscount(storeId: string, sessionId: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      id: string;
+      status: string;
+      subtotal: number;
+      total: number;
+      shippingTotal: number;
+      discountCode: string | null;
+      discountTotal: number;
+      discountCodeId: string | null;
+    }>(
+      `select id, status, subtotal, total, shipping_total as "shippingTotal", discount_code as "discountCode", discount_total as "discountTotal", discount_code_id as "discountCodeId"
+       from skateshop.orders
+       where store_id = $1 and stripe_checkout_session_id = $2`,
+      [storeId, sessionId],
+    );
+    return result.rows[0] ?? null;
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function insertPaidOrders(
   storeId: string,
   stripeAccountId: string,
@@ -441,6 +535,52 @@ export async function insertPaidOrders(
       [storeId, stripeAccountId, paidAt],
     );
     return result.rows.map((row) => row.id);
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getDiscountCodeRow(storeId: string, code: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      id: string;
+      stripeAccountId: string;
+      stripeCouponId: string;
+      stripePromotionCodeId: string;
+      deletedAt: Date | null;
+    }>(
+      `select id, stripe_account_id as "stripeAccountId", stripe_coupon_id as "stripeCouponId", stripe_promotion_code_id as "stripePromotionCodeId", deleted_at as "deletedAt"
+       from skateshop.discount_codes
+       where store_id = $1 and code = $2
+       order by created_at desc
+       limit 1`,
+      [storeId, code],
+    );
+    return result.rows[0] ?? null;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function removeStripeDiscounts(storeId: string, prefix: string) {
+  const db = createE2eDb();
+  const stripe = createE2eStripe();
+  try {
+    const result = await db.$client.query<{
+      stripeAccountId: string;
+      stripeCouponId: string;
+    }>(
+      `select stripe_account_id as "stripeAccountId", stripe_coupon_id as "stripeCouponId"
+       from skateshop.discount_codes
+       where store_id = $1 and code like $2`,
+      [storeId, `${prefix}%`],
+    );
+    for (const row of result.rows) {
+      await stripe.coupons
+        .del(row.stripeCouponId, {}, { stripeAccount: row.stripeAccountId })
+        .catch(() => null);
+    }
   } finally {
     await db.$client.end();
   }

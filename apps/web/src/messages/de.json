@@ -37,6 +37,7 @@
     "failed": "Der Bezahlvorgang konnte nicht starten. Versuch es gleich noch einmal.",
     "summary": "Bestellübersicht",
     "total": "Gesamt",
+    "discount": "Rabatt",
     "backToStore": "Zurück zum Shop",
     "paid": {
       "title": "Danke für deine Bestellung",
@@ -106,6 +107,7 @@
     "quantity": "Menge {count}",
     "subtotal": "Zwischensumme",
     "shipping": "Versand",
+    "discount": "Rabatt",
     "total": "Gesamt",
     "refunded": "Erstattet",
     "shipTo": "Lieferadresse",

@@ -70,6 +70,8 @@ function claimed(
       total: 47500,
       shippingTotal: 2500,
       shippingRateName: "Standard",
+      discountCode: null,
+      discountTotal: 0,
       shippingAddress: {
         name: "Layla Haddad",
         line1: "12 Marina Walk",
@@ -132,6 +134,8 @@ describe("getOrderEmailContent", () => {
           email: "buyer-ar+test@example.com",
           shippingAddress: null,
           shippingRateName: "Express (1-2 days)",
+          discountCode: "SPRING-20",
+          discountTotal: 1000,
         },
       }),
       options,
@@ -139,7 +143,10 @@ describe("getOrderEmailContent", () => {
     const [buyer, total] = isolated(owner.intro);
     assert.equal(buyer, "buyer-ar+test@example.com");
     assert.match(total ?? "", /^AED\s475\.00$/);
-    assert.deepEqual(isolated(owner.totals[1]!.label), ["Express (1-2 days)"]);
+    assert.deepEqual(
+      owner.totals.slice(1, 3).map((row) => isolated(row.label)),
+      [["SPRING-20"], ["Express (1-2 days)"]],
+    );
     assert.equal(
       splitIsolates(owner.intro)
         .map((part) => part.value)
@@ -149,6 +156,26 @@ describe("getOrderEmailContent", () => {
 
     const english = getOrderEmailContent(claimed(), options);
     assert.deepEqual(isolated(english.intro), []);
+  });
+
+  test("lists the discount between the subtotal and the total", () => {
+    const content = getOrderEmailContent(
+      claimed({
+        order: {
+          subtotal: 45000,
+          discountCode: "SPRING20",
+          discountTotal: 9000,
+          shippingTotal: 0,
+          total: 36000,
+        },
+      }),
+      options,
+    );
+    assert.deepEqual(
+      content.totals.map((row) => row.label),
+      ["Subtotal", "Discount · SPRING20", "Total"],
+    );
+    assert.match(content.totals[1]?.value ?? "", /^−.*90\.00/);
   });
 
   test("writes the city line the way the destination country does", () => {
