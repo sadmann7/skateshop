@@ -20,6 +20,25 @@ describe("getClientIp", () => {
     );
     assert.equal(getClientIp(new Headers()), "unknown");
   });
+
+  test("counts an IPv6 client by its /64", () => {
+    const first = getClientIp(
+      new Headers({ "x-real-ip": "2001:db8:abcd:12:1111:2222:3333:4444" }),
+    );
+    const second = getClientIp(
+      new Headers({ "x-real-ip": "2001:0db8:abcd:0012::9" }),
+    );
+    assert.equal(first, "2001:db8:abcd:12::/64");
+    assert.equal(second, first);
+    assert.equal(
+      getClientIp(new Headers({ "x-real-ip": "::1" })),
+      "0:0:0:0::/64",
+    );
+    assert.equal(
+      getClientIp(new Headers({ "x-real-ip": "::ffff:203.0.113.7" })),
+      "::ffff:203.0.113.7",
+    );
+  });
 });
 
 describe("formatRetryAfter", () => {

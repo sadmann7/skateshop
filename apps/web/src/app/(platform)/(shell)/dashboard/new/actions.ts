@@ -2,7 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { createStore } from "@skateshop/db/dashboard";
-import { consumeRateLimit } from "@skateshop/db/rate-limits";
+import { consumeRateLimit, refundRateLimit } from "@skateshop/db/rate-limits";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -27,9 +27,10 @@ export async function createStoreAction(
   if (!store) return { errors };
 
   const db = await getDb();
+  const rateLimitKey = `store-create:${userId}`;
   const rateLimit = await consumeRateLimit(
     db,
-    `store-create:${userId}`,
+    rateLimitKey,
     storeCreationLimit,
   );
   if (!rateLimit.isAllowed) {
@@ -42,6 +43,7 @@ export async function createStoreAction(
     ...store,
     ownerId: userId,
   });
+  if (result.error) await refundRateLimit(db, rateLimitKey);
   if (result.error === "store-limit") redirect("/dashboard/new");
   if (result.error === "slug-taken") {
     return { errors: { slug: "Another store already has this subdomain." } };

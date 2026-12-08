@@ -1,4 +1,4 @@
-import { lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -42,4 +42,18 @@ export async function consumeRateLimit(
     isAllowed: row.count <= limit,
     retryAfterSeconds: Math.max(0, row.retryAfterSeconds),
   };
+}
+
+/** Gives back one attempt counted against a key, for an attempt that turned out not to do the limited thing. */
+export async function refundRateLimit(db: Database, key: string) {
+  await db
+    .update(rateLimits)
+    .set({ count: sql`${rateLimits.count} - 1` })
+    .where(
+      and(
+        eq(rateLimits.key, key),
+        gt(rateLimits.count, 0),
+        gt(rateLimits.resetAt, sql`now()`),
+      ),
+    );
 }

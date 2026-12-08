@@ -2,7 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
-import { consumeRateLimit } from "./rate-limits.ts";
+import { consumeRateLimit, refundRateLimit } from "./rate-limits.ts";
 import { rateLimits } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -67,5 +67,19 @@ describe("consumeRateLimit", () => {
       .from(rateLimits)
       .where(eq(rateLimits.key, "checkout:stale"));
     assert.equal(stale.length, 0);
+  });
+
+  test("gives back an attempt that didn't count", async () => {
+    await consumeRateLimit(db, "store-create:f", limit);
+    await consumeRateLimit(db, "store-create:f", limit);
+    await refundRateLimit(db, "store-create:f");
+    assert.equal(
+      (await consumeRateLimit(db, "store-create:f", limit)).isAllowed,
+      true,
+    );
+    assert.equal(
+      (await consumeRateLimit(db, "store-create:f", limit)).isAllowed,
+      false,
+    );
   });
 });
