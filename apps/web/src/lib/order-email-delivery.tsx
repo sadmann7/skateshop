@@ -1,0 +1,149 @@
+import { render, toPlainText } from "@react-email/render";
+import {
+  type ClaimedOrderEmail,
+  claimOrderEmail,
+  failExpiredOrderEmails,
+  listStaleOrderEmails,
+  listUnsentOrderEmails,
+  markOrderEmailFailed,
+  markOrderEmailSent,
+  type OrderEmailScope,
+  releaseOrderEmail,
+} from "@skateshop/db/order-emails";
+
+import { OrderEmail } from "@/emails/order-email";
+import { getDb } from "@/lib/db";
+import {
+  type EmailSender,
+  formatEmailFrom,
+  getEmailErrorKind,
+  getEmailFromAddress,
+  getEmailSender,
+} from "@/lib/email";
+import { messages } from "@/lib/i18n";
+import { getOrderEmailContent } from "@/lib/order-email-content";
+import { getSiteUrl } from "@/lib/site";
+import { getRootDomain } from "@/lib/tenancy";
+
+const staleAfterMs = 10 * 60 * 1000;
+const expireAfterMs = 3 * 24 * 60 * 60 * 1000;
+
+async function buildMessage(email: ClaimedOrderEmail) {
+  const content = getOrderEmailContent(email, {
+    messages,
+    siteUrl: getSiteUrl(),
+    rootDomain: getRootDomain(),
+  });
+  const html = await render(<OrderEmail content={content} />);
+  return {
+    from: formatEmailFrom(email.store.name, getEmailFromAddress()),
+    to: email.recipient.email,
+    subject: content.subject,
+    html,
+    text: toPlainText(html),
+    idempotencyKey: `order-email/${email.id}`,
+  };
+}
+
+async function sendOrderEmails(ids: string[], sender: EmailSender) {
+  const db = await getDb();
+  const result = {
+    sent: 0,
+    failed: 0,
+    transient: [] as unknown[],
+    waiting: new Set<string>(),
+  };
+
+  for (const id of ids) {
+    const email = await claimOrderEmail(db, id);
+    if (!email) continue;
+
+    let message: Awaited<ReturnType<typeof buildMessage>> | null = null;
+    try {
+      message = await buildMessage(email);
+      await sender.send(message);
+    } catch (error) {
+      const kind = getEmailErrorKind(error, message ? "transient" : "message");
+      if (kind === "message") {
+        console.error(`Order email ${email.id} can't be sent`, error);
+        await markOrderEmailFailed(db, email.id, String(error));
+        result.failed += 1;
+      } else {
+        await releaseOrderEmail(db, email.id, String(error));
+        if (kind === "transient") {
+          result.transient.push(error);
+        } else {
+          console.error(
+            `Order email ${email.id} waits for the email settings`,
+            error,
+          );
+          result.waiting.add(email.id);
+        }
+      }
+      continue;
+    }
+    await markOrderEmailSent(db, email.id);
+    result.sent += 1;
+  }
+  return result;
+}
+
+/** Sends an order's queued emails, each at most once, and throws while any is left to retry soon, so a webhook fails and Stripe retries it. */
+export async function deliverOrderEmails(
+  scope: OrderEmailScope,
+  sender: EmailSender = getEmailSender(),
+) {
+  const db = await getDb();
+  const { transient, waiting } = await sendOrderEmails(
+    await listUnsentOrderEmails(db, scope),
+    sender,
+  );
+  const open = (await listUnsentOrderEmails(db, scope)).filter(
+    (id) => !waiting.has(id),
+  );
+  if (open.length > 0) {
+    throw new AggregateError(
+      transient,
+      `${open.length} order emails are still waiting to be sent`,
+    );
+  }
+}
+
+/** Sends emails of any store that stayed open past the webhook retries, such as a shipped email whose first send failed, until the run's time budget is spent. */
+export async function deliverStaleOrderEmails(
+  sender: EmailSender = getEmailSender(),
+  budgetMs = 45_000,
+) {
+  const db = await getDb();
+  const startedAt = Date.now();
+  const tried: string[] = [];
+  const totals = {
+    expired: await failExpiredOrderEmails(
+      db,
+      new Date(startedAt - expireAfterMs),
+    ),
+    sent: 0,
+    failed: 0,
+    left: 0,
+  };
+
+  while (Date.now() - startedAt < budgetMs) {
+    const now = new Date();
+    const ids = await listStaleOrderEmails(
+      db,
+      new Date(now.getTime() - staleAfterMs),
+      { now, exclude: tried },
+    );
+    if (ids.length === 0) break;
+
+    tried.push(...ids);
+    const { sent, failed, transient, waiting } = await sendOrderEmails(
+      ids,
+      sender,
+    );
+    totals.sent += sent;
+    totals.failed += failed;
+    totals.left += transient.length + waiting.size;
+  }
+  return totals;
+}

@@ -8,6 +8,7 @@ import {
   syncChargeRefund,
   syncCheckoutSession,
 } from "@/lib/checkout-sync";
+import { deliverOrderEmails } from "@/lib/order-email-delivery";
 import { getStripe } from "@/lib/stripe";
 
 const syncedEvents = new Set<Stripe.Event.Type>([
@@ -74,6 +75,10 @@ export async function POST(request: NextRequest) {
       if (!isGoneStripeError(error)) throw error;
       console.error("Stripe no longer has this checkout session", error);
     }
+    await deliverOrderEmails({
+      stripeAccountId: event.account,
+      sessionId: session.id,
+    });
   }
 
   return new Response(null, { status: 204 });

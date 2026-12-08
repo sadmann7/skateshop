@@ -234,6 +234,7 @@ export async function getStoreOrder(
       paidAt: orders.paidAt,
       shippedAt: orders.shippedAt,
       refundedAt: orders.refundedAt,
+      canceledAt: orders.canceledAt,
       createdAt: orders.createdAt,
       updatedAt: orders.updatedAt,
     })
@@ -252,6 +253,8 @@ export async function getStoreOrder(
       variantName: orderItems.variantName,
       unitPrice: orderItems.unitPrice,
       quantity: orderItems.quantity,
+      refundedQuantity: orderItems.refundedQuantity,
+      restockedQuantity: orderItems.restockedQuantity,
     })
     .from(orderItems)
     .leftJoin(
@@ -312,6 +315,8 @@ export async function getStoreOrder(
       sku: item.sku ?? null,
       unitPrice: item.unitPrice,
       quantity: item.quantity,
+      refundedQuantity: item.refundedQuantity,
+      restockedQuantity: item.restockedQuantity,
       image: item.productId
         ? (leadImageByProduct.get(item.productId) ?? null)
         : null,
