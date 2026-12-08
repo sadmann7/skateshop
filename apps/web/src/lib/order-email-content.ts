@@ -6,7 +6,7 @@ import type en from "../messages/en.json";
 
 import { formatPrice } from "./format.ts";
 import { getDirection, isLocale, type Locale } from "./locales.ts";
-import { formatOrderNumber } from "./orders.ts";
+import { formatOrderNumber, getOrderStatusPath } from "./orders.ts";
 import {
   getStoreBrandInitial,
   resolveAccentContrast,
@@ -128,8 +128,8 @@ export function getOrderEmailContent(
   const accent = getAccent(store.accentColor);
   const isOwner = email.kind === "new_order";
 
-  const storeHref = new URL(
-    locale === store.defaultLocale ? "/" : `/${locale}`,
+  const statusHref = new URL(
+    getOrderStatusPath(order.statusToken),
     getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
   ).toString();
   const orderHref = new URL(
@@ -257,7 +257,7 @@ export function getOrderEmailContent(
         : null,
     action: isOwner
       ? { label: t("newOrder.action"), href: orderHref }
-      : { label: t("visitStore", { store: storeName }), href: storeHref },
+      : { label: t("viewOrder"), href: statusHref },
     footer: isOwner
       ? t("newOrder.footer", { store: storeName })
       : t("buyerFooter", { store: storeName }),

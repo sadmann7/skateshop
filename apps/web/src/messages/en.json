@@ -155,7 +155,7 @@
       "intro": "{store} refunded {amount} on your order. It can take 5 to 10 business days to show on your statement.",
       "introFull": "{store} refunded your order in full. It can take 5 to 10 business days to show on your statement."
     },
-    "visitStore": "Visit {store}",
+    "viewOrder": "View your order",
     "buyerFooter": "You're getting this because you ordered from {store}."
   },
   "packingSlip": {
@@ -170,5 +170,56 @@
     "total": "Total",
     "itemCount": "{count, plural, one {# item} other {# items}}",
     "thanks": "Thanks for shopping with {store}."
+  },
+  "orderStatus": {
+    "orderNumber": "Order {number}",
+    "placedOn": "Placed {date}",
+    "status": {
+      "pending": {
+        "title": "Your payment is processing",
+        "body": "The store will confirm your order as soon as the payment clears."
+      },
+      "paid": {
+        "title": "Your order is confirmed",
+        "body": "The store is getting your order ready. This page updates when it ships."
+      },
+      "shipped": {
+        "title": "Your order is on its way",
+        "body": "The store has shipped your order."
+      },
+      "expired": {
+        "title": "This checkout expired",
+        "body": "Nothing was charged for this order."
+      },
+      "canceled": {
+        "title": "This order was canceled",
+        "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement."
+      },
+      "refunded": {
+        "title": "This order was refunded",
+        "body": "The store refunded your payment. It can take a few days to show on your statement."
+      }
+    },
+    "tracking": "Tracking number",
+    "history": "Order history",
+    "event": {
+      "placed": "Order placed",
+      "paid": "Payment received",
+      "shipped": "Shipped",
+      "tracking_updated": "Tracking number updated",
+      "expired": "Checkout expired",
+      "canceled": "Canceled by the store",
+      "refunded": "{amount} refunded"
+    },
+    "summary": "Order summary",
+    "quantity": "Qty {count}",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "shipping": "Shipping",
+    "tax": "Tax",
+    "taxIncluded": "Tax included",
+    "total": "Total",
+    "refunded": "Refunded",
+    "backToStore": "Back to the store"
   }
 }
