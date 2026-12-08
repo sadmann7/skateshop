@@ -1,6 +1,7 @@
-import { expect, type Frame, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import {
+  completeStripeCheckout,
   connectDemoStore,
   createE2eStripe,
   deliverSignedConnectWebhook,
@@ -20,68 +21,6 @@ interface SeedState {
 }
 
 let state: SeedState;
-
-async function findStripePaymentFrame(page: Page): Promise<Frame> {
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    for (const frame of page.frames()) {
-      const email = frame.getByRole("textbox", { name: "Email" });
-      if (await email.isVisible().catch(() => false)) {
-        return frame;
-      }
-    }
-    await page.waitForTimeout(250);
-  }
-  throw new Error("Timed out waiting for Stripe Checkout payment form.");
-}
-
-async function completeStripeCheckout(page: Page, email: string) {
-  await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, {
-    timeout: 30_000,
-  });
-
-  const frame = await findStripePaymentFrame(page);
-
-  await frame.getByRole("textbox", { name: "Email" }).fill(email);
-  await frame.getByRole("textbox", { name: "Full name" }).fill("Alex Rivera");
-
-  const addressInput = frame.getByRole("combobox", { name: "Address" });
-  await addressInput.fill("185 Berry St");
-
-  const manualButton = frame.getByRole("button", {
-    name: /enter address manually/i,
-  });
-  const city = frame.getByPlaceholder("City");
-  await Promise.race([
-    manualButton.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {}),
-    city.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {}),
-  ]);
-  if (await manualButton.isVisible().catch(() => false)) {
-    await manualButton.click();
-  }
-
-  await city.waitFor({ state: "visible", timeout: 5_000 });
-  await city.fill("San Francisco");
-
-  const stateSelect = frame
-    .locator("select")
-    .filter({ has: frame.locator('option[value="CA"]') })
-    .first();
-  await stateSelect.waitFor({ state: "visible", timeout: 5_000 });
-  await stateSelect.selectOption("CA");
-
-  const zip = frame.getByPlaceholder("ZIP code");
-  await zip.waitFor({ state: "visible", timeout: 5_000 });
-  await zip.fill("94107");
-
-  await frame
-    .getByRole("textbox", { name: "Card number" })
-    .fill("4242424242424242");
-  await frame.getByRole("textbox", { name: /Expiration/i }).fill("1234");
-  await frame.getByRole("textbox", { name: /Security code/i }).fill("424");
-
-  await frame.getByRole("button", { name: "Pay", exact: true }).click();
-}
 
 test.describe("storefront and checkout end-to-end", () => {
   test.beforeAll(async () => {

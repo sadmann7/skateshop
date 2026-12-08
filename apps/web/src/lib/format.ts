@@ -15,3 +15,8 @@ export function formatPrice(amount: number, currency: string, locale: string) {
 export function getLanguageName(locale: string) {
   return new Intl.DisplayNames([locale], { type: "language" }).of(locale);
 }
+
+export function isolate(value: string) {
+  // First-strong isolate characters, for text that can't hold a <bdi>.
+  return `\u2068${value}\u2069`;
+}

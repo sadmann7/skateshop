@@ -3,6 +3,8 @@
     "language": "Idioma",
     "menu": "Menú",
     "allProducts": "Todos los productos",
+    "collections": "Colecciones",
+    "collectionEmpty": "Por ahora no hay nada en esta colección.",
     "skipToContent": "Saltar al contenido",
     "catalogTitle": "Todo en la tienda",
     "productCountOne": "{count} producto",
@@ -12,6 +14,7 @@
     "sortNewest": "Más recientes",
     "sortPriceAsc": "Precio: de menor a mayor",
     "sortPriceDesc": "Precio: de mayor a menor",
+    "sortRelevance": "Más relevantes",
     "from": "Desde {price}",
     "fromLabel": "Desde",
     "lowStock": "Quedan {count}",
@@ -29,7 +32,18 @@
     "notFound": "Página no encontrada",
     "notFoundText": "Esta página no está en la tienda o ha cambiado de dirección.",
     "backToStore": "Volver a la tienda",
-    "runsOn": "Funciona con skateshop"
+    "runsOn": "Funciona con skateshop",
+    "search": "Buscar",
+    "searchLabel": "Buscar en la tienda",
+    "searchPlaceholder": "Buscar productos",
+    "searchTitle": "Buscar",
+    "searchResultsOne": "{count} resultado",
+    "searchResultsMany": "{count} resultados",
+    "searchResultsFor": "Resultados para «{query}»",
+    "searchNoResults": "Nada coincide con «{query}».",
+    "searchNoResultsHint": "Revisa la ortografía o prueba con menos palabras.",
+    "searchPrompt": "Escribe lo que buscas.",
+    "browseCollections": "O explora una colección"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",
@@ -37,11 +51,14 @@
     "failed": "No se pudo iniciar el pago. Inténtalo de nuevo en un momento.",
     "summary": "Resumen del pedido",
     "total": "Total",
+    "discount": "Descuento",
+    "tax": "Impuestos",
+    "taxIncluded": "Impuestos incluidos",
     "backToStore": "Volver a la tienda",
     "paid": {
       "title": "Gracias por tu pedido",
       "body": "El pago se completó y tu pedido está confirmado.",
-      "bodyWithEmail": "El pago se completó y tu pedido está confirmado. La tienda usará {email} para informarte sobre él."
+      "bodyWithEmail": "El pago se completó y tu pedido está confirmado. La tienda usará <ltr>{email}</ltr> para informarte sobre él."
     },
     "pending": {
       "title": "Tu pago se está procesando",
@@ -51,11 +68,15 @@
       "title": "Este pago caducó",
       "body": "No se hizo ningún cargo. Los productos vuelven a estar disponibles si quieres intentarlo de nuevo."
     },
+    "storeCanceled": {
+      "title": "Este pedido fue cancelado",
+      "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
+    },
     "shipping": "Envío",
     "shipped": {
       "title": "Tu pedido está en camino",
       "body": "La tienda ha enviado tu pedido.",
-      "bodyWithTracking": "La tienda ha enviado tu pedido. Número de seguimiento: {tracking}."
+      "bodyWithTracking": "La tienda ha enviado tu pedido. Número de seguimiento: <ltr>{tracking}</ltr>."
     },
     "refunded": {
       "title": "Este pedido se reembolsó",
@@ -95,5 +116,45 @@
     "live": "El pago está desactivado, así que aquí no se puede comprar nada.",
     "checkoutBlocked": "Es una tienda de demostración, así que no puede aceptar pagos reales.",
     "stripeNotice": "Es una tienda de demostración y no se hace ningún pedido real. Paga con la tarjeta de prueba 4242 4242 4242 4242, cualquier fecha futura y cualquier CVC."
+  },
+  "orderEmails": {
+    "orderNumber": "Pedido {number}",
+    "items": "Artículos",
+    "quantity": "Cant. {count}",
+    "subtotal": "Subtotal",
+    "shipping": "Envío",
+    "discount": "Descuento",
+    "tax": "Impuestos",
+    "taxIncluded": "Impuestos incluidos",
+    "total": "Total",
+    "refunded": "Reembolsado",
+    "shipTo": "Enviar a",
+    "tracking": "Número de seguimiento",
+    "newOrder": {
+      "subject": "Nuevo pedido {number} · {total}",
+      "heading": "Tienes un pedido nuevo",
+      "intro": "{buyer} pagó {total} por {count, plural, one {# artículo} other {# artículos}}. Envíalo desde tu panel cuando esté listo.",
+      "unknownBuyer": "Un cliente",
+      "action": "Ver pedido",
+      "footer": "Recibes esto porque eres dueño de {store} en skateshop."
+    },
+    "confirmation": {
+      "subject": "Tu pedido {number} de {store}",
+      "heading": "Gracias por tu pedido",
+      "intro": "Tu pago se completó y {store} ya tiene tu pedido. Te escribiremos de nuevo cuando se envíe."
+    },
+    "shipped": {
+      "subject": "Tu pedido {number} de {store} va en camino",
+      "heading": "Tu pedido va en camino",
+      "intro": "{store} ha enviado tu pedido."
+    },
+    "refund": {
+      "subject": "{store} reembolsó {amount} del pedido {number}",
+      "heading": "{amount} reembolsados",
+      "intro": "{store} reembolsó {amount} de tu pedido. Puede tardar de 5 a 10 días hábiles en aparecer en tu estado de cuenta.",
+      "introFull": "{store} reembolsó tu pedido por completo. Puede tardar de 5 a 10 días hábiles en aparecer en tu estado de cuenta."
+    },
+    "visitStore": "Visitar {store}",
+    "buyerFooter": "Recibes esto porque hiciste un pedido en {store}."
   }
 }

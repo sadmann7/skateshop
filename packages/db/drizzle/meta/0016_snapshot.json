@@ -1,11 +1,11 @@
 {
-  "id": "7cc66b17-b664-4788-9579-62a36da11c46",
+  "id": "fb1c63a3-30ca-431d-aa3e-dc3e0198c55f",
   "prevId": "d48fc3e0-1821-43ea-b472-f892d39a3243",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "skateshop.store_domains": {
-      "name": "store_domains",
+    "skateshop.order_emails": {
+      "name": "order_emails",
       "schema": "skateshop",
       "columns": {
         "id": {
@@ -15,33 +15,70 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
+        "order_id": {
+          "name": "order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "store_id": {
           "name": "store_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "hostname": {
-          "name": "hostname",
+        "kind": {
+          "name": "kind",
+          "type": "order_email_kind",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "verified_at": {
-          "name": "verified_at",
+        "amount": {
+          "name": "amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refunded_total": {
+          "name": "refunded_total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "claimed_at": {
+          "name": "claimed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "verify_requested_at": {
-          "name": "verify_requested_at",
+        "sent_at": {
+          "name": "sent_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "removed_at": {
-          "name": "removed_at",
+        "skipped_at": {
+          "name": "skipped_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -60,80 +97,32 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "store_domains_store_id_created_at_index": {
-          "name": "store_domains_store_id_created_at_index",
-          "columns": [
-            {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "store_domains_hostname_active": {
-          "name": "store_domains_hostname_active",
-          "columns": [
-            {
-              "expression": "hostname",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"skateshop\".\"store_domains\".\"removed_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "store_domains_store_active": {
-          "name": "store_domains_store_active",
-          "columns": [
-            {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"skateshop\".\"store_domains\".\"removed_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
-        "store_domains_store_id_stores_id_fk": {
-          "name": "store_domains_store_id_stores_id_fk",
-          "tableFrom": "store_domains",
-          "tableTo": "stores",
+        "order_emails_order_fk": {
+          "name": "order_emails_order_fk",
+          "tableFrom": "order_emails",
+          "tableTo": "orders",
           "schemaTo": "skateshop",
-          "columnsFrom": ["store_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": ["order_id", "store_id"],
+          "columnsTo": ["id", "store_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "order_emails_orderId_key_unique": {
+          "name": "order_emails_orderId_key_unique",
+          "nullsNotDistinct": false,
+          "columns": ["order_id", "key"]
+        }
+      },
       "policies": {},
       "checkConstraints": {
-        "store_domains_hostname_format": {
-          "name": "store_domains_hostname_format",
-          "value": "length(\"skateshop\".\"store_domains\".\"hostname\") <= 253 and \"skateshop\".\"store_domains\".\"hostname\" ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$'"
+        "order_emails_amount_non_negative": {
+          "name": "order_emails_amount_non_negative",
+          "value": "coalesce(\"skateshop\".\"order_emails\".\"amount\", 0) >= 0 and coalesce(\"skateshop\".\"order_emails\".\"refunded_total\", 0) >= 0"
         }
       },
       "isRLSEnabled": false
@@ -1389,6 +1378,16 @@
     }
   },
   "enums": {
+    "skateshop.order_email_kind": {
+      "name": "order_email_kind",
+      "schema": "skateshop",
+      "values": [
+        "new_order",
+        "order_confirmation",
+        "order_shipped",
+        "order_refunded"
+      ]
+    },
     "skateshop.order_status": {
       "name": "order_status",
       "schema": "skateshop",

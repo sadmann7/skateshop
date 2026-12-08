@@ -3,6 +3,9 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index.ts";
 
 import {
+  collections,
+  collectionTranslations,
+  productCollections,
   productImages,
   products,
   productTranslations,
@@ -104,15 +107,21 @@ export function pickVariantName(
   );
 }
 
-/** Lists a store's active products in a locale, falling back to the store's default locale or any saved translation. */
-export async function listStoreProducts(
+async function loadProductTiles(
   db: Database,
   store: StorefrontStore,
   locale: string,
+  productIds?: string[],
 ) {
+  if (productIds?.length === 0) return [];
+
   const rows = await db.query.products.findMany({
     columns: { id: true, createdAt: true },
-    where: and(eq(products.storeId, store.id), eq(products.status, "active")),
+    where: and(
+      eq(products.storeId, store.id),
+      eq(products.status, "active"),
+      productIds ? inArray(products.id, productIds) : undefined,
+    ),
     with: {
       translations: {
         columns: { locale: true, name: true, slug: true },
@@ -123,39 +132,278 @@ export async function listStoreProducts(
     },
   });
 
+  return rows.flatMap((row) => {
+    const translation = pickTranslation(
+      row.translations,
+      locale,
+      store.defaultLocale,
+    );
+    if (!translation || row.variants.length === 0) return [];
+
+    const prices = row.variants.map((variant) => variant.price);
+    const stock = row.variants.reduce(
+      (sum, variant) => sum + variant.inventory,
+      0,
+    );
+
+    return [
+      {
+        id: row.id,
+        name: translation.name,
+        locale: translation.locale,
+        slug: translation.slug,
+        price: Math.min(...prices),
+        hasMultiplePrices: new Set(prices).size > 1,
+        stock,
+        isSoldOut: stock === 0,
+        image: row.images[0] ?? null,
+        createdAt: row.createdAt,
+      },
+    ];
+  });
+}
+
+function inIdOrder<T extends { id: string }>(rows: T[], ids: string[]) {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+/** Lists a store's active products in a locale, falling back to the store's default locale or any saved translation. */
+export async function listStoreProducts(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+) {
   const collator = new Intl.Collator(locale);
+  const tiles = await loadProductTiles(db, store, locale);
+  return tiles.sort((a, b) => collator.compare(a.name, b.name));
+}
 
-  return rows
-    .flatMap((row) => {
-      const translation = pickTranslation(
-        row.translations,
-        locale,
-        store.defaultLocale,
-      );
-      if (!translation || row.variants.length === 0) return [];
+/** Lists a store's collections that hold an active product, in the store's order, named in a locale or the store's default locale. */
+export async function listStoreCollections(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+) {
+  const filled = await db
+    .selectDistinct({ id: productCollections.collectionId })
+    .from(productCollections)
+    .innerJoin(
+      products,
+      and(
+        eq(products.id, productCollections.productId),
+        eq(products.storeId, productCollections.storeId),
+      ),
+    )
+    .innerJoin(
+      variants,
+      and(
+        eq(variants.productId, products.id),
+        eq(variants.storeId, products.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(productCollections.storeId, store.id),
+        eq(products.status, "active"),
+      ),
+    );
+  if (filled.length === 0) return [];
 
-      const prices = row.variants.map((variant) => variant.price);
-      const stock = row.variants.reduce(
-        (sum, variant) => sum + variant.inventory,
-        0,
-      );
+  const rows = await db.query.collections.findMany({
+    columns: { id: true },
+    where: and(
+      eq(collections.storeId, store.id),
+      inArray(
+        collections.id,
+        filled.map((row) => row.id),
+      ),
+    ),
+    orderBy: [asc(collections.position), asc(collections.createdAt)],
+    with: {
+      translations: {
+        columns: { locale: true, name: true, slug: true },
+        orderBy: [asc(collectionTranslations.locale)],
+      },
+    },
+  });
 
-      return [
-        {
-          id: row.id,
-          name: translation.name,
-          locale: translation.locale,
-          slug: translation.slug,
-          price: Math.min(...prices),
-          hasMultiplePrices: new Set(prices).size > 1,
-          stock,
-          isSoldOut: stock === 0,
-          image: row.images[0] ?? null,
-          createdAt: row.createdAt,
-        },
-      ];
+  return rows.flatMap((row) => {
+    const translation = pickTranslation(
+      row.translations,
+      locale,
+      store.defaultLocale,
+    );
+    if (!translation) return [];
+    return [
+      {
+        id: row.id,
+        name: translation.name,
+        locale: translation.locale,
+        slug: translation.slug,
+      },
+    ];
+  });
+}
+
+/** Finds a collection by its slug in a locale or the store's default locale, with its active products in the collection's order and its slug in each of the store's locales. */
+export async function getStoreCollection(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+  slug: string,
+) {
+  const matches = await db
+    .select({
+      collectionId: collectionTranslations.collectionId,
+      locale: collectionTranslations.locale,
     })
-    .sort((a, b) => collator.compare(a.name, b.name));
+    .from(collectionTranslations)
+    .where(
+      and(
+        eq(collectionTranslations.storeId, store.id),
+        eq(collectionTranslations.slug, slug),
+      ),
+    )
+    .orderBy(asc(collectionTranslations.locale));
+  const match = pickTranslation(matches, locale, store.defaultLocale);
+  if (!match) return undefined;
+
+  const collection = await db.query.collections.findFirst({
+    columns: { id: true },
+    where: and(
+      eq(collections.id, match.collectionId),
+      eq(collections.storeId, store.id),
+    ),
+    with: {
+      translations: {
+        columns: { locale: true, name: true, description: true, slug: true },
+        orderBy: [asc(collectionTranslations.locale)],
+      },
+      products: {
+        columns: { productId: true },
+        orderBy: [asc(productCollections.position)],
+      },
+    },
+  });
+  if (!collection) return undefined;
+
+  const translation = pickTranslation(
+    collection.translations,
+    locale,
+    store.defaultLocale,
+  );
+  if (!translation) return undefined;
+  const fallback = pickTranslation(
+    collection.translations,
+    store.defaultLocale,
+    store.defaultLocale,
+  );
+
+  const slugs: Record<string, string> = {};
+  for (const storeLocale of store.locales) {
+    const localized = pickTranslation(
+      collection.translations,
+      storeLocale,
+      store.defaultLocale,
+    );
+    if (localized) slugs[storeLocale] = localized.slug;
+  }
+
+  const productIds = collection.products.map((item) => item.productId);
+  const tiles = await loadProductTiles(db, store, locale, productIds);
+
+  return {
+    id: collection.id,
+    name: translation.name,
+    locale: translation.locale,
+    description: translation.description ?? fallback?.description ?? null,
+    descriptionLocale:
+      translation.description === null && fallback
+        ? fallback.locale
+        : translation.locale,
+    slug: translation.slug,
+    slugs,
+    products: inIdOrder(tiles, productIds),
+  };
+}
+
+const searchConfigs: Record<string, string> = {
+  en: "english",
+  es: "spanish",
+  de: "german",
+  ar: "arabic",
+};
+
+const maxSearchTerms = 8;
+const maxSearchResults = 60;
+
+/** Splits a shopper's search into at most eight words of letters, marks and digits. */
+export function getSearchTerms(query: string) {
+  return query
+    .normalize("NFC")
+    .toLocaleLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter(Boolean)
+    .slice(0, maxSearchTerms);
+}
+
+function searchConfig(locale: typeof productTranslations.locale) {
+  const cases = Object.entries(searchConfigs).map(
+    ([code, config]) =>
+      sql`when ${code} then ${sql.raw(`'${config}'`)}::regconfig`,
+  );
+  return sql`(case ${locale} ${sql.join(cases, sql` `)} else 'simple'::regconfig end)`;
+}
+
+/** Searches the names and descriptions of a store's active products in a locale and the store's default locale, matching each word as a prefix, best matches first. */
+export async function searchStoreProducts(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+  query: string,
+) {
+  const terms = getSearchTerms(query);
+  if (terms.length === 0) return [];
+
+  const config = searchConfig(productTranslations.locale);
+  const document = sql`setweight(to_tsvector(${config}, ${productTranslations.name}), 'A') || setweight(to_tsvector(${config}, coalesce(${productTranslations.description}, '')), 'B')`;
+  const prefixes = terms.map((term) => `${term}:*`).join(" & ");
+  const tsquery = sql`to_tsquery(${config}, ${prefixes})`;
+  const plainDocument = sql`setweight(to_tsvector('simple', ${productTranslations.name}), 'A') || setweight(to_tsvector('simple', coalesce(${productTranslations.description}, '')), 'B')`;
+  const plainQuery = sql`to_tsquery('simple', ${prefixes})`;
+  const rank = sql<number>`max(ts_rank(${document}, ${tsquery}))`;
+  const plainRank = sql<number>`max(ts_rank(${plainDocument}, ${plainQuery}))`;
+
+  const matches = await db
+    .select({ id: productTranslations.productId, rank })
+    .from(productTranslations)
+    .innerJoin(
+      products,
+      and(
+        eq(products.id, productTranslations.productId),
+        eq(products.storeId, productTranslations.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(productTranslations.storeId, store.id),
+        eq(products.status, "active"),
+        inArray(productTranslations.locale, [locale, store.defaultLocale]),
+        sql`numnode(${tsquery}) > 0`,
+        sql`(${document} @@ ${tsquery} or ${plainDocument} @@ ${plainQuery})`,
+      ),
+    )
+    .groupBy(productTranslations.productId)
+    .orderBy(
+      sql`${rank} desc`,
+      sql`${plainRank} desc`,
+      asc(productTranslations.productId),
+    )
+    .limit(maxSearchResults);
+
+  const ids = matches.map((match) => match.id);
+  return inIdOrder(await loadProductTiles(db, store, locale, ids), ids);
 }
 
 /** Finds an active product by its slug in a locale or the store's default locale, with its slug in each of the store's locales. */

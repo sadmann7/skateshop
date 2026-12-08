@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
 import { getOwnerProduct, maxProductImages } from "@skateshop/db/catalog";
+import {
+  getProductCollectionIds,
+  listOwnerCollections,
+} from "@skateshop/db/collections";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
@@ -14,6 +18,7 @@ import { isProductId } from "@/lib/product-id";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { setProductArchivedAction } from "../actions";
+import { ProductCollectionsField } from "../product-collections-field";
 import { ProductEditorSkeleton } from "../product-editor-skeleton";
 import { ProductForm } from "../product-form";
 import { ProductImages } from "../product-images";
@@ -27,14 +32,14 @@ const getProduct = cache(async (slug: string, productId: string) => {
   const store = await requireOwnerStore(slug);
   if (!isProductId(productId)) notFound();
 
-  const product = await getOwnerProduct(
-    await getDb(),
-    store.id,
-    productId,
-    store.defaultLocale,
-  );
+  const db = await getDb();
+  const [product, collections, collectionIds] = await Promise.all([
+    getOwnerProduct(db, store.id, productId, store.defaultLocale),
+    listOwnerCollections(db, store.id, store.defaultLocale),
+    getProductCollectionIds(db, store.id, productId),
+  ]);
   if (!product) notFound();
-  return { store, product };
+  return { store, product, collections, collectionIds };
 });
 
 type ProductSearchParams =
@@ -62,22 +67,23 @@ async function ProductEditor({
 }) {
   const { slug, productId } = await params;
   const { language } = await searchParams;
-  const { store, product } = await getProduct(slug, productId);
+  const { store, product, collections, collectionIds } = await getProduct(
+    slug,
+    productId,
+  );
   const host = (await headers()).get("host") ?? "";
+  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
 
   return (
     <ProductForm
-      key={product.status}
       storeSlug={store.slug}
       languages={getStoreLanguages(store)}
       initialLanguage={typeof language === "string" ? language : undefined}
       productId={product.id}
       currency={store.currency}
       maxImages={maxProductImages}
-      storeUrlPreview={getStoreUrlPreview(
-        getStoreUrl(store.slug, host, getRootDomain()),
-        host,
-      )}
+      storeUrlPreview={getStoreUrlPreview(storeUrl, host)}
+      storeProductUrl={`${storeUrl}/${product.slug}`}
       archiveAction={setProductArchivedAction.bind(
         null,
         store.slug,
@@ -90,6 +96,14 @@ async function ProductEditor({
         product.id,
         false,
       )}
+      collections={
+        <ProductCollectionsField
+          storeSlug={store.slug}
+          productId={product.id}
+          collections={collections}
+          selectedIds={collectionIds}
+        />
+      }
       images={
         <ProductImages
           storeSlug={store.slug}
