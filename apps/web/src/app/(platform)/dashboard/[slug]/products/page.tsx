@@ -78,12 +78,21 @@ async function AddProductAction(props: ProductsPageProps) {
   if (productCount === 0) return null;
 
   return (
-    <Button
-      size="sm"
-      render={<Link href={`/dashboard/${store.slug}/products/new`} />}
-    >
-      Add product
-    </Button>
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        render={<Link href={`/dashboard/${store.slug}/products/import`} />}
+      >
+        Import
+      </Button>
+      <Button
+        size="sm"
+        render={<Link href={`/dashboard/${store.slug}/products/new`} />}
+      >
+        Add product
+      </Button>
+    </>
   );
 }
 
@@ -113,11 +122,19 @@ async function ProductsList(props: ProductsPageProps) {
             can save it as a draft until it's ready.
           </p>
         </div>
-        <Button
-          render={<Link href={`/dashboard/${store.slug}/products/new`} />}
-        >
-          Add product
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button
+            render={<Link href={`/dashboard/${store.slug}/products/new`} />}
+          >
+            Add product
+          </Button>
+          <Button
+            variant="outline"
+            render={<Link href={`/dashboard/${store.slug}/products/import`} />}
+          >
+            Import from CSV
+          </Button>
+        </div>
       </div>
     );
   }

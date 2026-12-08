@@ -1,0 +1,350 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+  type ExistingProduct,
+  htmlToText,
+  planProductImport,
+  readProductImport,
+} from "./product-import.ts";
+
+const shopifyHeader = [
+  "Handle",
+  "Title",
+  "Body (HTML)",
+  "Vendor",
+  "Published",
+  "Option1 Name",
+  "Option1 Value",
+  "Option2 Name",
+  "Option2 Value",
+  "Option3 Name",
+  "Option3 Value",
+  "Variant SKU",
+  "Variant Inventory Qty",
+  "Variant Price",
+  "Variant Compare At Price",
+  "Image Src",
+  "Image Position",
+  "Variant Image",
+  "Status",
+];
+
+function shopifyRow(values: Partial<Record<string, string>>) {
+  return shopifyHeader.map((name) => values[name] ?? "");
+}
+
+function toCsv(header: string[], rows: string[][]) {
+  return [header, ...rows]
+    .map((row) =>
+      row
+        .map((cell) =>
+          /[",\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell,
+        )
+        .join(","),
+    )
+    .join("\r\n");
+}
+
+const shopifyCsv = toCsv(shopifyHeader, [
+  shopifyRow({
+    Handle: "street-wheels",
+    Title: "Street Wheels",
+    "Body (HTML)": "<p>Fast &amp; smooth.</p><p>Set of 4</p>",
+    Vendor: "Kickflip",
+    Published: "TRUE",
+    "Option1 Name": "Size",
+    "Option1 Value": "52mm",
+    "Option2 Name": "Hardness",
+    "Option2 Value": "99A",
+    "Variant SKU": "WHL-52-99",
+    "Variant Inventory Qty": "12",
+    "Variant Price": "34.00",
+    "Image Src": "https://cdn.shopify.com/wheels-1.jpg",
+    "Image Position": "1",
+    Status: "active",
+  }),
+  shopifyRow({
+    Handle: "street-wheels",
+    "Option1 Value": "54mm",
+    "Option2 Value": "99A",
+    "Variant SKU": "WHL-54-99",
+    "Variant Inventory Qty": "0",
+    "Variant Price": "36.00",
+    "Image Src": "https://cdn.shopify.com/wheels-2.jpg",
+    "Image Position": "2",
+  }),
+  shopifyRow({
+    Handle: "street-wheels",
+    "Image Src": "https://cdn.shopify.com/wheels-3.jpg",
+    "Image Position": "3",
+  }),
+  shopifyRow({
+    Handle: "grip-tape",
+    Title: "Grip Tape",
+    Published: "FALSE",
+    "Option1 Name": "Title",
+    "Option1 Value": "Default Title",
+    "Variant SKU": "GRIP",
+    "Variant Inventory Qty": "40",
+    "Variant Price": "9.5",
+    Status: "draft",
+  }),
+]);
+
+describe("htmlToText", () => {
+  test("keeps paragraphs and line breaks and decodes entities", () => {
+    assert.equal(
+      htmlToText(
+        "<p>Fast &amp; smooth.</p><p>Set of 4<br>Made&nbsp;in &#x50;ortugal</p>",
+      ),
+      "Fast & smooth.\nSet of 4\nMade in Portugal",
+    );
+  });
+});
+
+describe("readProductImport", () => {
+  test("reads Shopify's export, grouping variant and image rows by handle", () => {
+    const { products, errors } = readProductImport(shopifyCsv, "usd");
+    assert.deepEqual(errors, []);
+    assert.equal(products.length, 2);
+
+    const [wheels, grip] = products;
+    assert.deepEqual(wheels, {
+      handle: "street-wheels",
+      name: "Street Wheels",
+      description: "Fast & smooth.\nSet of 4",
+      status: "active",
+      options: [
+        { name: "Size", values: ["52mm", "54mm"] },
+        { name: "Hardness", values: ["99A"] },
+      ],
+      variants: [
+        {
+          row: 2,
+          sku: "WHL-52-99",
+          price: 3400,
+          inventory: 12,
+          values: ["52mm", "99A"],
+        },
+        {
+          row: 3,
+          sku: "WHL-54-99",
+          price: 3600,
+          inventory: 0,
+          values: ["54mm", "99A"],
+        },
+      ],
+      images: [
+        "https://cdn.shopify.com/wheels-1.jpg",
+        "https://cdn.shopify.com/wheels-2.jpg",
+        "https://cdn.shopify.com/wheels-3.jpg",
+      ],
+      rows: [2, 3, 4],
+      errors: [],
+      warnings: [],
+    });
+    assert.equal(grip?.status, "draft");
+    assert.deepEqual(grip?.options, []);
+    assert.deepEqual(
+      grip?.variants.map((variant) => variant.price),
+      [950],
+    );
+  });
+
+  test("reads a simple file without handles or options", () => {
+    const { products, errors } = readProductImport(
+      "Name,Price,SKU\nClassic Deck,49.99,DECK-1\n",
+      "eur",
+    );
+    assert.deepEqual(errors, []);
+    assert.equal(products[0]?.handle, "classic-deck");
+    assert.equal(products[0]?.status, null);
+    assert.equal(products[0]?.description, undefined);
+    assert.deepEqual(products[0]?.variants[0], {
+      row: 2,
+      sku: "DECK-1",
+      price: 4999,
+      inventory: null,
+      values: [],
+    });
+  });
+
+  test("reports each problem with its row", () => {
+    const { products } = readProductImport(
+      toCsv(
+        [
+          "Handle",
+          "Title",
+          "Option1 Name",
+          "Option1 Value",
+          "Variant SKU",
+          "Variant Price",
+          "Variant Inventory Qty",
+          "Image Src",
+          "Status",
+        ],
+        [
+          ["Bad Handle!", "Bad", "", "", "", "5", "", "", ""],
+          [
+            "tees",
+            "Tee",
+            "Size",
+            "M",
+            "TEE",
+            "free",
+            "-1",
+            "ftp://x/y.png",
+            "live",
+          ],
+          ["tees", "", "", "", "TEE", "20", "3", "", ""],
+          ["caps", "Cap", "Size", "", "", "10", "", "", ""],
+        ],
+      ),
+      "usd",
+    );
+    assert.deepEqual(
+      products.map((product) => product.errors),
+      [
+        [
+          {
+            row: 2,
+            message: "Use lowercase letters, numbers and single hyphens.",
+          },
+        ],
+        [
+          { row: 3, message: "Enter stock as a whole number, 0 or more." },
+          { row: 3, message: "Use active, draft or archived for the status." },
+          { row: 3, message: "Use an image link that starts with https://." },
+          { row: 3, message: "Enter a price, such as 24.99." },
+          { row: 4, message: "Fill in Size." },
+          { row: 4, message: "Another row already uses SKU TEE." },
+        ],
+        [{ row: 5, message: "Fill in Size." }],
+      ],
+    );
+  });
+
+  test("asks for the columns it can't do without", () => {
+    assert.deepEqual(readProductImport("SKU,Stock\nA,1\n", "usd").errors, [
+      { row: 1, message: "Add a Handle or Title column." },
+      { row: 1, message: "Add a Variant Price or Price column." },
+    ]);
+  });
+});
+
+describe("planProductImport", () => {
+  const existing: ExistingProduct = {
+    id: "11111111-1111-4111-8111-111111111111",
+    status: "active",
+    name: "Street Wheels",
+    description: "Old description",
+    slug: "street-wheels",
+    variants: [
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        name: "52mm / 99A",
+        sku: "WHL-52-99",
+        inventory: 5,
+        isOrdered: true,
+      },
+      {
+        id: "33333333-3333-4333-8333-333333333333",
+        name: "56mm / 99A",
+        sku: null,
+        inventory: 2,
+        isOrdered: false,
+      },
+    ],
+    options: [
+      {
+        id: "44444444-4444-4444-8444-444444444444",
+        name: "size",
+        values: [{ id: "55555555-5555-4555-8555-555555555555", value: "52MM" }],
+      },
+    ],
+    images: [{}],
+  };
+
+  test("updates the product a handle matches, keeping its IDs, URL and loaded stock", () => {
+    const { products } = readProductImport(shopifyCsv, "usd");
+    const [wheels, grip] = planProductImport(
+      products,
+      {
+        bySlug: new Map([["street-wheels", existing.id]]),
+        bySku: new Map([["WHL-52-99", existing.id]]),
+      },
+      new Map([[existing.id, existing]]),
+      "en",
+    );
+
+    assert.equal(wheels?.action, "update");
+    assert.equal(wheels?.productId, existing.id);
+    assert.deepEqual(wheels?.errors, []);
+    assert.deepEqual(wheels?.removedVariants, ["56mm / 99A"]);
+    assert.deepEqual(wheels?.images, []);
+    assert.deepEqual(wheels?.warnings, [
+      "Images aren't copied since the product already has some.",
+    ]);
+    assert.equal(wheels?.input.slug, "street-wheels");
+    assert.equal(wheels?.input.options?.[0]?.id, existing.options[0]?.id);
+    assert.equal(
+      wheels?.input.options?.[0]?.values[0]?.id,
+      existing.options[0]?.values[0]?.id,
+    );
+    assert.deepEqual(wheels?.input.variants[0], {
+      id: existing.variants[0]?.id,
+      name: "52mm / 99A",
+      sku: "WHL-52-99",
+      price: 3400,
+      inventory: 12,
+      loadedInventory: 5,
+      optionValues: [0, 0],
+    });
+    assert.equal(wheels?.input.variants[1]?.id, undefined);
+
+    assert.equal(grip?.action, "create");
+    assert.equal(grip?.input.variants[0]?.name, "Default");
+    assert.equal(grip?.input.status, "draft");
+    assert.deepEqual(grip?.images, []);
+  });
+
+  test("matches by SKU when the handle is new, and won't drop ordered variants", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Variant SKU,Variant Price\nnew-wheels,Wheels,WHL-52-99,30\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map(), bySku: new Map([["WHL-52-99", existing.id]]) },
+      new Map([[existing.id, existing]]),
+      "en",
+    );
+    assert.equal(plan?.action, "update");
+    assert.equal(plan?.input.slug, "street-wheels");
+    assert.equal(plan?.input.status, "active");
+    assert.equal(plan?.input.description, "Old description");
+    assert.deepEqual(plan?.input.variants[0]?.inventory, 5);
+    assert.deepEqual(plan?.errors, []);
+    assert.deepEqual(plan?.removedVariants, ["56mm / 99A"]);
+  });
+
+  test("flags a SKU that belongs to another product", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Variant SKU,Variant Price\ncaps,Cap,WHL-52-99,30\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      {
+        bySlug: new Map([["caps", "66666666-6666-4666-8666-666666666666"]]),
+        bySku: new Map([["WHL-52-99", existing.id]]),
+      },
+      new Map(),
+      "en",
+    );
+    assert.deepEqual(plan?.errors, [
+      { row: 2, message: "SKU WHL-52-99 belongs to another product." },
+    ]);
+  });
+});
