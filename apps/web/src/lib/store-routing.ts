@@ -7,7 +7,6 @@ import {
   getStorePathFromPathname,
   getStoreSegment,
   getStoreSlugFromHost,
-  getPreviewStoreOrigin,
   getStoreSubdomainOrigin,
   isRootHostname,
 } from "./tenancy.ts";
@@ -38,12 +37,10 @@ function storeHostRoute(segment: string, pathname: string): StoreRoute {
   return { type: "store", pathname: getStorefrontPath(segment, pathname) };
 }
 
-function getStorePathOrigin(
+function getSubdomainRedirectOrigin(
   host: string,
   slug: string,
   rootDomain: string,
-  deploymentHostnames: string[],
-  isStorePathRedirected: boolean,
 ) {
   let url: URL;
   try {
@@ -51,17 +48,16 @@ function getStorePathOrigin(
   } catch {
     return null;
   }
-  if (!storeSlugPattern.test(slug) || reservedSlugs.has(slug)) return null;
+  if (
+    !isRootHostname(url.hostname, rootDomain) ||
+    !storeSlugPattern.test(slug) ||
+    reservedSlugs.has(slug)
+  ) {
+    return null;
+  }
 
-  if (isRootHostname(url.hostname, rootDomain)) {
-    if (!isStorePathRedirected) return null;
-    const port = url.port ? `:${url.port}` : "";
-    return getStoreSubdomainOrigin(slug, rootDomain, port);
-  }
-  if (url.hostname.endsWith(".vercel.app")) {
-    return getPreviewStoreOrigin(slug, [url.hostname, ...deploymentHostnames]);
-  }
-  return null;
+  const port = url.port ? `:${url.port}` : "";
+  return getStoreSubdomainOrigin(slug, rootDomain, port);
 }
 
 export async function resolveStoreRoute({
@@ -71,6 +67,7 @@ export async function resolveStoreRoute({
   rootDomain,
   deploymentHostnames,
   isStorePathRedirected = false,
+  isFromPlatform = false,
   getStoreSlugForDomain,
 }: {
   host: string;
@@ -79,6 +76,7 @@ export async function resolveStoreRoute({
   rootDomain: string;
   deploymentHostnames: string[];
   isStorePathRedirected?: boolean;
+  isFromPlatform?: boolean;
   getStoreSlugForDomain: (hostname: string) => Promise<string | null>;
 }): Promise<StoreRoute> {
   const slug = getStoreSlugFromHost(host, rootDomain);
@@ -101,13 +99,10 @@ export async function resolveStoreRoute({
 
   const storePath = getStorePathFromPathname(pathname);
   if (storePath) {
-    const origin = getStorePathOrigin(
-      host,
-      storePath.slug,
-      rootDomain,
-      deploymentHostnames,
-      isStorePathRedirected,
-    );
+    const origin =
+      isStorePathRedirected && !isFromPlatform
+        ? getSubdomainRedirectOrigin(host, storePath.slug, rootDomain)
+        : null;
     if (origin) {
       return {
         type: "redirect",

@@ -8,7 +8,11 @@ const domainRoutes = new Map([["shop.kickflip.test", "kickflip"]]);
 function route(
   host: string,
   pathname: string,
-  options: { search?: string; isStorePathRedirected?: boolean } = {},
+  options: {
+    search?: string;
+    isStorePathRedirected?: boolean;
+    isFromPlatform?: boolean;
+  } = {},
 ) {
   const lookups: string[] = [];
   const result = resolveStoreRoute({
@@ -148,6 +152,16 @@ describe("resolveStoreRoute with store path redirects", () => {
     });
   });
 
+  test("keeps requests the platform makes to itself on the platform", async () => {
+    assert.deepEqual(
+      await route("skateshop.dev", "/s/kickflip", {
+        ...redirected,
+        isFromPlatform: true,
+      }),
+      { type: "store", pathname: "/s/kickflip--root/default", lookups: [] },
+    );
+  });
+
   test("never redirects to a reserved or malformed subdomain", async () => {
     for (const slug of [
       "www",
@@ -204,47 +218,16 @@ describe("resolveStoreRoute on previews", () => {
     });
   }
 
-  test("serves the store named before `---` from the deployment", async () => {
-    assert.deepEqual(
-      await previewRoute(
-        "kickflip---skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app",
-        "/es/classic-deck",
-      ),
-      { type: "store", pathname: "/s/kickflip--preview/es/classic-deck" },
-    );
-    assert.deepEqual(
-      await previewRoute(
-        "kickflip---skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app",
-        "/favicon.ico",
-      ),
-      { type: "store", pathname: "/s/kickflip--preview/default/meta/icon" },
-    );
-  });
-
-  test("redirects the store path to the store's preview host, without the flag", async () => {
-    assert.deepEqual(
-      await previewRoute(
-        "skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app",
-        "/s/kickflip/cart",
-        "?checkout=canceled",
-      ),
-      {
-        type: "redirect",
-        url: "https://kickflip---skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app/cart?checkout=canceled",
-      },
-    );
-    assert.deepEqual(await previewRoute(branchHost, "/s/kickflip"), {
-      type: "redirect",
-      url: "https://kickflip---skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app/",
-    });
-  });
-
-  test("keeps the store path when no preview host leaves room for the slug", async () => {
-    const slug = "a".repeat(40);
-    assert.deepEqual(await previewRoute(branchHost, `/s/${slug}`), {
-      type: "store",
-      pathname: `/s/${slug}--path/default`,
-    });
+  test("keeps the store path on previews, where no store host resolves", async () => {
+    for (const host of [
+      "skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app",
+      branchHost,
+    ]) {
+      assert.deepEqual(await previewRoute(host, "/s/kickflip/cart"), {
+        type: "store",
+        pathname: "/s/kickflip--path/default/cart",
+      });
+    }
   });
 
   test("leaves the platform's pages on a preview to the platform", async () => {

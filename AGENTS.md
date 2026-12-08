@@ -37,8 +37,8 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 
 ## Stores and languages
 
-- `apps/web/src/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, a preview's `<slug>---<deployment>.vercel.app` host, or the `/s/<slug>` path fallback, to `src/app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
-- With `REDIRECT_STORE_PATHS=true`, `/s/<slug>/…` on the platform domain answers 308 to the same page on the store's subdomain. Previews always redirect to their `---` host when it fits in a DNS label.
+- `apps/web/src/proxy.ts` maps a store's subdomain of `ROOT_DOMAIN`, or the `/s/<slug>` path fallback, to `src/app/s/[slug]/[locale]`. Every other host is the platform. Store routes live only there, with their own root layout.
+- With `REDIRECT_STORE_PATHS=true`, `/s/<slug>/…` on the platform domain answers 308 to the same page on the store's subdomain. Previews have no wildcard domain, so they keep serving `/s/<slug>`.
 - `reservedStoreSlugs` in `packages/db/src/schema/reserved-store-slugs.ts` lists the subdomains the platform keeps, and the slug check rejects them. Add a subdomain there before using it for anything else, with a migration.
 - On a store host, every path except `/_next` and `/_vercel` goes to the store, and `/favicon.ico` serves the store's icon. A file in `public/` or a root metadata file a store page needs has to be let through in `proxy.ts` too.
 - Sellers create stores on `/dashboard/new`. A store's currency follows its country from `storeCountries` in `apps/web/src/lib/new-store.ts`, since Stripe needs a currency the country supports. Add a country there with its currency.

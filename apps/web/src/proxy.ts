@@ -29,12 +29,17 @@ export default async function proxy(
     rootDomain: getRootDomain(),
     deploymentHostnames: getDeploymentHostnames(),
     isStorePathRedirected: isStorePathRedirectEnabled(),
+    // The dashboard's style editor frames `/s/<store>` and reads its document,
+    // so requests the platform makes to itself stay on its origin.
+    isFromPlatform: request.headers.get("sec-fetch-site") === "same-origin",
     getStoreSlugForDomain,
   });
 
   if (route.type === "platform") return clerk(request, event);
   if (route.type === "redirect") {
-    return NextResponse.redirect(route.url, 308);
+    const response = NextResponse.redirect(route.url, 308);
+    response.headers.set("cache-control", "no-store");
+    return response;
   }
   if (route.type === "not-found") {
     return new NextResponse("Not found", { status: 404 });

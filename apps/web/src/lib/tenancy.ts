@@ -14,44 +14,8 @@ export function getHostname(host: string) {
   }
 }
 
-const previewHostSuffix = ".vercel.app";
-const previewStoreSeparator = "---";
-const maxLabelLength = 63;
-
-function getPreviewStoreSlug(hostname: string) {
-  if (!hostname.endsWith(previewHostSuffix)) return null;
-  const index = hostname.indexOf(previewStoreSeparator);
-  return index > 0 ? hostname.slice(0, index) : null;
-}
-
-function isPreviewStoreHost(host: string) {
-  return getPreviewStoreSlug(getHostname(host)) !== null;
-}
-
-// Vercel serves `<anything>---<deployment host>` from that deployment, which
-// gives previews store hosts without a wildcard domain. The first DNS label
-// can't pass 63 characters, so long branch hosts are skipped.
-export function getPreviewStoreOrigin(slug: string, hostnames: string[]) {
-  for (const hostname of hostnames) {
-    if (
-      !hostname.endsWith(previewHostSuffix) ||
-      hostname.includes(previewStoreSeparator)
-    ) {
-      continue;
-    }
-    const [label = ""] = hostname.split(".");
-    if (`${slug}${previewStoreSeparator}${label}`.length <= maxLabelLength) {
-      return `https://${slug}${previewStoreSeparator}${hostname}`;
-    }
-  }
-  return null;
-}
-
 export function getStoreSlugFromHost(host: string, rootDomain: string) {
   const hostname = getHostname(host);
-  const previewSlug = getPreviewStoreSlug(hostname);
-  if (previewSlug) return previewSlug;
-
   const suffix = `.${rootDomain}`;
   if (!hostname.endsWith(suffix) || hostname === `www${suffix}`) return null;
 
@@ -156,7 +120,6 @@ export function getStoreUrl(
   store: StoreAddress,
   host: string,
   rootDomain: string,
-  deploymentHostnames = getDeploymentHostnames(),
 ) {
   let url: URL;
   try {
@@ -164,13 +127,7 @@ export function getStoreUrl(
   } catch {
     return `/s/${store.slug}`;
   }
-  if (!isRootHostname(url.hostname, rootDomain)) {
-    const previewOrigin = getPreviewStoreOrigin(store.slug, [
-      url.hostname,
-      ...deploymentHostnames,
-    ]);
-    return previewOrigin ?? `/s/${store.slug}`;
-  }
+  if (!isRootHostname(url.hostname, rootDomain)) return `/s/${store.slug}`;
 
   const port = url.port ? `:${url.port}` : "";
   if (store.verifiedDomain) {
@@ -195,9 +152,7 @@ export function getStoreSegment(
   }
   const port = url.port ? `-${url.port}` : "";
   if (getStoreSlugFromHost(url.host, rootDomain) === slug) {
-    return isPreviewStoreHost(url.host)
-      ? `${slug}--preview`
-      : `${slug}--sub${port}`;
+    return `${slug}--sub${port}`;
   }
   if (isRootHostname(url.hostname, rootDomain)) {
     return `${slug}--root${port}`;
@@ -215,7 +170,7 @@ export function getDomainStoreSegment(slug: string, host: string) {
 }
 
 const storeSegmentPattern =
-  /^([a-z0-9]+(?:-[a-z0-9]+)*)--(sub|root|path|domain|preview)(?:-(\d+))?$/;
+  /^([a-z0-9]+(?:-[a-z0-9]+)*)--(sub|root|path|domain)(?:-(\d+))?$/;
 
 export function parseStoreSegment(
   segment: string,
@@ -248,17 +203,6 @@ export function parseStoreSegment(
     } satisfies StoreLinks;
   }
 
-  if (form === "preview") {
-    return {
-      slug,
-      form,
-      port,
-      basePath: "",
-      canonicalBase: storeOrigin,
-      origin: undefined,
-    } satisfies StoreLinks;
-  }
-
   const basePath = `/s/${slug}`;
   if (form === "root") {
     return {
@@ -282,7 +226,7 @@ export function parseStoreSegment(
 
 export interface StoreLinks {
   slug: string;
-  form: "sub" | "root" | "path" | "domain" | "preview";
+  form: "sub" | "root" | "path" | "domain";
   port: string;
   basePath: string;
   canonicalBase: string;

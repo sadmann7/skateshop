@@ -45,27 +45,6 @@ describe("getStoreSlugFromHost", () => {
     assert.equal(getStoreSlugFromHost("localhost:3000", "localhost"), null);
   });
 
-  test("reads the store before `---` on a Vercel preview host", () => {
-    assert.equal(
-      getStoreSlugFromHost(
-        "kickflip---skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app",
-        "skateshop.dev",
-      ),
-      "kickflip",
-    );
-    assert.equal(
-      getStoreSlugFromHost("Rayo---Skateshop-git-main.vercel.app", "localhost"),
-      "rayo",
-    );
-    for (const host of [
-      "---skateshop-git-main.vercel.app",
-      "kickflip---evil.example",
-      "kickflip---skateshop.dev",
-    ]) {
-      assert.equal(getStoreSlugFromHost(host, "skateshop.dev"), null, host);
-    }
-  });
-
   test("keeps nested subdomains whole so they match no store", () => {
     assert.equal(
       getStoreSlugFromHost("a.kickflip.skateshop.dev", "skateshop.dev"),
@@ -156,11 +135,6 @@ describe("getStoreOrigin", () => {
       getStoreOrigin("localhost:3402", "kickflip", "localhost", []),
       "http://localhost:3402",
     );
-    assert.equal(
-      origin("kickflip---skateshop-git-main.vercel.app"),
-      "https://kickflip---skateshop-git-main.vercel.app",
-    );
-    assert.equal(origin("rayo---skateshop-git-main.vercel.app"), null);
   });
 
   test("refuses hosts the app doesn't serve, and other stores' hosts", () => {
@@ -203,34 +177,17 @@ describe("getStoreUrl", () => {
     );
   });
 
-  test("links to the store's host on a preview deployment", () => {
-    const deployment = "skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app";
-    const branch =
-      "skateshop-git-sadman-base-580-store-subdomains-sadmann7s-projects.vercel.app";
+  test("keeps previews and unknown hosts on the store path", () => {
     for (const store of [kickflip, withDomain]) {
-      assert.equal(
-        getStoreUrl(store, deployment, "skateshop.dev", [deployment, branch]),
-        `https://kickflip---${deployment}`,
-      );
-      assert.equal(
-        getStoreUrl(store, branch, "skateshop.dev", [deployment, branch]),
-        `https://kickflip---${deployment}`,
-      );
+      for (const host of [
+        "skateshop-a1b2c3d4e-sadmann7s-projects.vercel.app",
+        "skateshop-git-main.vercel.app",
+        "preview.example",
+        "",
+      ]) {
+        assert.equal(getStoreUrl(store, host, "skateshop.dev"), "/s/kickflip");
+      }
     }
-  });
-
-  test("keeps the store path where no store host fits", () => {
-    const branch =
-      "skateshop-git-sadman-base-580-store-subdomains-sadmann7s-projects.vercel.app";
-    assert.equal(
-      getStoreUrl(kickflip, branch, "skateshop.dev", [branch]),
-      "/s/kickflip",
-    );
-    assert.equal(
-      getStoreUrl(kickflip, "preview.example", "skateshop.dev", []),
-      "/s/kickflip",
-    );
-    assert.equal(getStoreUrl(kickflip, "", "skateshop.dev", []), "/s/kickflip");
   });
 });
 
@@ -282,25 +239,6 @@ describe("parseStoreSegment", () => {
       basePath: "",
       canonicalBase: "",
       origin: "http://kickflip.localhost:3000",
-    });
-  });
-
-  test("links from the root on a preview host with the subdomain as canonical", () => {
-    assert.equal(
-      getStoreSegment(
-        "kickflip",
-        "kickflip---skateshop-git-main.vercel.app",
-        "skateshop.dev",
-      ),
-      "kickflip--preview",
-    );
-    assert.deepEqual(parseStoreSegment("kickflip--preview", "skateshop.dev"), {
-      slug: "kickflip",
-      form: "preview",
-      port: "",
-      basePath: "",
-      canonicalBase: "https://kickflip.skateshop.dev",
-      origin: undefined,
     });
   });
 
