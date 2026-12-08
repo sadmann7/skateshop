@@ -519,6 +519,7 @@ export async function getOrderBySession(
       shippingTotal: true,
       shippingRateName: true,
       trackingNumber: true,
+      paidAt: true,
     },
     where: and(
       eq(orders.storeId, storeId),

@@ -3,8 +3,8 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index.ts";
 
 import {
-  type OrderRefundItem,
   orderItems,
+  type OrderRefundItem,
   orderRefunds,
   orders,
   variants,
@@ -33,9 +33,12 @@ export type CreateOrderRefundResult =
         stripeAccountId: string;
         stripePaymentIntentId: string;
         total: number;
+        refundedAmount: number;
       };
     }
-  | { status: "missing" | "not-refundable" | "shipped" | "nothing" | "too-many" };
+  | {
+      status: "missing" | "not-refundable" | "shipped" | "nothing" | "too-many";
+    };
 
 /** Records a refund an owner asked for on their store's order, once per request ID, with the amount worked out from the order's own prices. */
 export async function createOrderRefund(
@@ -214,6 +217,25 @@ export async function markOrderRefundFailed(
     );
 }
 
+/** Records the Stripe refund a dashboard refund created, so a retry doesn't create it again. */
+export async function setOrderRefundStripeId(
+  db: Database,
+  storeId: string,
+  refundId: string,
+  stripeRefundId: string,
+) {
+  await db
+    .update(orderRefunds)
+    .set({ stripeRefundId })
+    .where(
+      and(
+        eq(orderRefunds.id, refundId),
+        eq(orderRefunds.storeId, storeId),
+        isNull(orderRefunds.stripeRefundId),
+      ),
+    );
+}
+
 /** Lists an order's refunds that went through, oldest first. */
 export async function listOrderRefunds(
   db: Database,
@@ -279,7 +301,9 @@ export async function restockOrderItems(
     if (count <= 0) continue;
     await tx
       .update(orderItems)
-      .set({ restockedQuantity: sql`${orderItems.restockedQuantity} + ${count}` })
+      .set({
+        restockedQuantity: sql`${orderItems.restockedQuantity} + ${count}`,
+      })
       .where(eq(orderItems.id, item.id));
     if (!item.variantId) continue;
     await tx
@@ -335,7 +359,9 @@ export async function applyStripeRefunds(
             charge.amount > 0
               ? Math.min(
                   order.total,
-                  Math.round((order.total * stripeRefund.amount) / charge.amount),
+                  Math.round(
+                    (order.total * stripeRefund.amount) / charge.amount,
+                  ),
                 )
               : 0,
         })
@@ -352,7 +378,10 @@ export async function applyStripeRefunds(
       if (row.cancel) isCancel = true;
       continue;
     }
-    if (stripeRefund.status === "succeeded" || stripeRefund.status === "pending") {
+    if (
+      stripeRefund.status === "succeeded" ||
+      stripeRefund.status === "pending"
+    ) {
       for (const item of row.items) {
         await tx
           .update(orderItems)

@@ -37,6 +37,10 @@
       "title": "Este pago caducó",
       "body": "No se hizo ningún cargo. Los productos vuelven a estar disponibles si quieres intentarlo de nuevo."
     },
+    "storeCanceled": {
+      "title": "Este pedido fue cancelado",
+      "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
+    },
     "shipping": "Envío",
     "shipped": {
       "title": "Tu pedido está en camino",

@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+  getRefundItems,
+  getStripeRefundAmount,
+  isDeclinedStripeError,
+} from "./refunds.ts";
+
+function stripeError(type: string) {
+  return Object.assign(new Error(type), { type });
+}
+
+describe("getStripeRefundAmount", () => {
+  const order = { orderTotal: 15000, orderRefundedAmount: 0 };
+
+  test("refunds the rest of the charge when the refund covers the rest of the order", () => {
+    assert.equal(
+      getStripeRefundAmount({
+        ...order,
+        orderRefundedAmount: 6000,
+        refundAmount: 9000,
+        chargeAmount: 15000,
+        chargeAmountRefunded: 6000,
+      }),
+      undefined,
+    );
+  });
+
+  test("asks for the refund's share of a charge in another currency", () => {
+    assert.equal(
+      getStripeRefundAmount({
+        ...order,
+        refundAmount: 6000,
+        chargeAmount: 1_450_000,
+        chargeAmountRefunded: 0,
+      }),
+      580_000,
+    );
+  });
+
+  test("never asks for more than is left on the charge", () => {
+    assert.equal(
+      getStripeRefundAmount({
+        ...order,
+        refundAmount: 6001,
+        chargeAmount: 15000,
+        chargeAmountRefunded: 9000,
+      }),
+      6000,
+    );
+  });
+});
+
+describe("isDeclinedStripeError", () => {
+  test("treats Stripe's answers as declined and network errors as unknown", () => {
+    assert.equal(
+      isDeclinedStripeError(stripeError("StripeInvalidRequestError")),
+      true,
+    );
+    assert.equal(isDeclinedStripeError(stripeError("StripeCardError")), true);
+    assert.equal(
+      isDeclinedStripeError(stripeError("StripeConnectionError")),
+      false,
+    );
+    assert.equal(isDeclinedStripeError(stripeError("StripeAPIError")), false);
+    assert.equal(isDeclinedStripeError(new Error("network")), false);
+  });
+});
+
+describe("getRefundItems", () => {
+  test("reads the quantities to refund, skipping empty and zero ones", () => {
+    const formData = new FormData();
+    formData.set("requestId", "x");
+    formData.set("quantity:a", "2");
+    formData.set("quantity:b", "0");
+    formData.set("quantity:c", "");
+    formData.set("quantity:d", "1.5");
+    assert.deepEqual(getRefundItems(formData), [
+      { orderItemId: "a", quantity: 2 },
+      { orderItemId: "d", quantity: 1.5 },
+    ]);
+  });
+});
