@@ -7,6 +7,8 @@ import {
   collectionTranslations,
   productCollections,
   productImages,
+  productOptions,
+  productOptionTranslations,
   products,
   productTranslations,
   storeDomains,
@@ -450,6 +452,16 @@ export async function getStoreProduct(
         },
       },
       images: { columns: imageColumns, orderBy: imageOrder },
+      options: {
+        columns: { name: true },
+        orderBy: [asc(productOptions.position)],
+        with: {
+          translations: {
+            columns: { name: true },
+            where: eq(productOptionTranslations.locale, locale),
+          },
+        },
+      },
     },
   });
   if (!product) return undefined;
@@ -491,6 +503,9 @@ export async function getStoreProduct(
       ...variant,
       name: pickVariantName({ name: variant.name, translations }, locale),
     })),
+    optionNames: product.options.map(
+      (option) => option.translations[0]?.name ?? option.name,
+    ),
     images: product.images,
   };
 }

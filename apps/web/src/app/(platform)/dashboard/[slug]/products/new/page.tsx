@@ -73,8 +73,10 @@ async function NewProductForm({
             inventory: "0",
             isOrdered: false,
             names: {},
+            optionValues: {},
           },
         ],
+        options: [],
         translations: {},
       }}
     />

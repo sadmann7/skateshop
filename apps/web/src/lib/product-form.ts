@@ -17,6 +17,9 @@ const reservedProductSlugs = new Set<string>([
 const productStatuses = new Set(["draft", "active", "archived"]);
 const maxPrice = 100_000_000;
 const maxInventory = 1_000_000;
+export const maxVariants = 100;
+export const maxOptions = 3;
+export const maxOptionTextLength = 40;
 
 export function getCurrencyDigits(currency: string) {
   return (
@@ -78,15 +81,83 @@ function getTexts(formData: FormData, name: string) {
 
 export function translationField(
   locale: string,
-  field: "name" | "description" | "slug" | "variantName",
+  field:
+    | "name"
+    | "description"
+    | "slug"
+    | "variantName"
+    | "optionName"
+    | "optionValue",
 ) {
   return `translations.${locale}.${field}`;
+}
+
+function parseOptionText(
+  value: string,
+  key: string,
+  errors: ProductFormErrors,
+) {
+  if (value.length > maxOptionTextLength) {
+    errors[key] = `Keep it to ${maxOptionTextLength} characters.`;
+  }
+  return value || null;
+}
+
+function parseOptions(formData: FormData, errors: ProductFormErrors) {
+  const ids = getTexts(formData, "optionId");
+  const names = getTexts(formData, "optionName");
+  if (names.length > maxOptions) {
+    errors.options = `Keep it to ${maxOptions} options.`;
+  }
+
+  const seenNames = new Set<string>();
+  return names.map((name, index) => {
+    const key = `options.${index}`;
+    if (!name) errors[`${key}.name`] = "Name the option, such as Size.";
+    else if (name.length > maxOptionTextLength) {
+      errors[`${key}.name`] =
+        `Keep the name to ${maxOptionTextLength} characters.`;
+    } else if (seenNames.has(name.toLowerCase())) {
+      errors[`${key}.name`] = "Another option already has this name.";
+    }
+    seenNames.add(name.toLowerCase());
+
+    const id = ids[index] ?? "";
+    if (id && !isProductId(id)) errors.form = "Reload the page and try again.";
+    const valueIds = getTexts(formData, `optionValueId.${index}`);
+    const values = getTexts(formData, `optionValue.${index}`);
+    if (values.length === 0)
+      errors[`${key}.values`] = "Add at least one value.";
+
+    const seenValues = new Set<string>();
+    return {
+      id: id || undefined,
+      name,
+      values: values.map((value, valueIndex) => {
+        const valueKey = `${key}.values.${valueIndex}`;
+        if (!value) errors[valueKey] = "Enter a value, or remove it.";
+        else if (value.length > maxOptionTextLength) {
+          errors[valueKey] =
+            `Keep the value to ${maxOptionTextLength} characters.`;
+        } else if (seenValues.has(value.toLowerCase())) {
+          errors[valueKey] = "This option already has this value.";
+        }
+        seenValues.add(value.toLowerCase());
+        const valueId = valueIds[valueIndex] ?? "";
+        if (valueId && !isProductId(valueId)) {
+          errors.form = "Reload the page and try again.";
+        }
+        return { id: valueId || undefined, value };
+      }),
+    };
+  });
 }
 
 function parseTranslation(
   formData: FormData,
   locale: string,
   defaultSlug: string,
+  options: NonNullable<ProductInput["options"]>,
   errors: ProductFormErrors,
 ): NonNullable<ProductInput["translations"]>[number] {
   const field = (name: Parameters<typeof translationField>[1]) =>
@@ -121,12 +192,32 @@ function parseTranslation(
     },
   );
 
+  const optionNames = options.map((_, index) =>
+    parseOptionText(
+      getTexts(formData, field("optionName"))[index] ?? "",
+      `${field("optionName")}.${index}`,
+      errors,
+    ),
+  );
+  const optionValues = options.map((option, index) => {
+    const values = getTexts(formData, `${field("optionValue")}.${index}`);
+    return option.values.map((_, valueIndex) =>
+      parseOptionText(
+        values[valueIndex] ?? "",
+        `${field("optionValue")}.${index}.${valueIndex}`,
+        errors,
+      ),
+    );
+  });
+
   return {
     locale,
     name,
     description: description || null,
     slug: getProductSlugError(slug) ? defaultSlug : slug,
     variantNames,
+    optionNames,
+    optionValues,
   };
 }
 
@@ -158,8 +249,10 @@ export function parseProductForm(
   const status = getText(formData, "status");
   if (!productStatuses.has(status)) errors.status = "Choose a status.";
 
+  const options = parseOptions(formData, errors);
   const ids = getTexts(formData, "variantId");
   const names = getTexts(formData, "variantName");
+  const valueIndexes = getTexts(formData, "variantValues");
   const skus = getTexts(formData, "variantSku");
   const prices = getTexts(formData, "variantPrice");
   const inventories = getTexts(formData, "variantInventory");
@@ -167,10 +260,28 @@ export function parseProductForm(
 
   const variants: ProductInput["variants"] = [];
   const seenSkus = new Set<string>();
-  for (const [index, variantName] of names.entries()) {
+  const seenCombinations = new Set<string>();
+  for (const index of ids.keys()) {
     const key = `variants.${index}`;
-    if (!variantName) errors[`${key}.name`] = "Name the variant.";
-    else if (variantName.length > 80) {
+    const variantName = names[index] ?? "";
+    let optionValues: number[] | undefined;
+    if (options.length > 0) {
+      optionValues = (valueIndexes[index] ?? "").split(",").map(Number);
+      const combination = optionValues.join(",");
+      if (
+        optionValues.length !== options.length ||
+        optionValues.some((value, optionIndex) => {
+          const values = options[optionIndex]?.values ?? [];
+          return !Number.isInteger(value) || !values[value];
+        }) ||
+        seenCombinations.has(combination)
+      ) {
+        errors.variants = "The variants are out of date. Reload the page.";
+      }
+      seenCombinations.add(combination);
+    } else if (!variantName) {
+      errors[`${key}.name`] = "Name the variant.";
+    } else if (variantName.length > 80) {
       errors[`${key}.name`] = "Keep the name to 80 characters.";
     }
 
@@ -204,10 +315,13 @@ export function parseProductForm(
       sku: sku || null,
       price: price ?? 0,
       inventory: Number.isNaN(inventory) ? 0 : inventory,
+      ...(optionValues ? { optionValues } : {}),
     });
   }
   if (variants.length === 0) errors.variants = "Add at least one variant.";
-  else if (variants.length > 100) errors.variants = "Keep it to 100 variants.";
+  else if (variants.length > maxVariants) {
+    errors.variants = `Keep it to ${maxVariants} variants.`;
+  }
 
   const translations = translationLocales
     .filter(
@@ -216,7 +330,7 @@ export function parseProductForm(
         formData.has(translationField(translationLocale, "name")),
     )
     .map((translationLocale) =>
-      parseTranslation(formData, translationLocale, slug, errors),
+      parseTranslation(formData, translationLocale, slug, options, errors),
     );
 
   if (Object.keys(errors).length > 0) return { errors };
@@ -228,6 +342,7 @@ export function parseProductForm(
       description: description || null,
       slug,
       variants,
+      options,
       translations,
     },
   };

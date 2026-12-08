@@ -122,6 +122,7 @@ describe("parseProductForm", () => {
             inventory: 0,
           },
         ],
+        options: [],
         translations: [],
       },
     });
@@ -195,6 +196,8 @@ describe("parseProductForm translations", () => {
         description: null,
         slug: "eje-de-calle",
         variantNames: ["Ancho 139", null],
+        optionNames: [],
+        optionValues: [],
       },
     ]);
   });
@@ -237,5 +240,114 @@ describe("parseProductForm translations", () => {
       [translationField("es", "name")]:
         "Add a name, or clear this language's fields.",
     });
+  });
+});
+
+const row = (values: string, price = "40") =>
+  [
+    ["variantId", ""],
+    ["variantValues", values],
+    ["variantSku", ""],
+    ["variantPrice", price],
+    ["variantInventory", "2"],
+  ] as [string, string][];
+
+describe("parseProductForm options", () => {
+  const settings = {
+    currency: "usd",
+    locale: "en",
+    translationLocales: ["en", "es"],
+  };
+  const base: [string, string][] = [
+    ["name", "Street Wheels"],
+    ["slug", "street-wheels"],
+    ["status", "draft"],
+    ["optionId", ""],
+    ["optionName", "Size"],
+    ["optionValueId.0", ""],
+    ["optionValue.0", "52mm"],
+    ["optionValueId.0", ""],
+    ["optionValue.0", "54mm"],
+  ];
+
+  test("reads options and each variant's values", () => {
+    const result = parseProductForm(
+      formData([
+        ...base,
+        ...row("0"),
+        ...row("1", "42"),
+        [translationField("es", "name"), "Ruedas"],
+        [translationField("es", "optionName"), "Tamaño"],
+        [`${translationField("es", "optionValue")}.0`, ""],
+        [`${translationField("es", "optionValue")}.0`, "54 mm"],
+      ]),
+      settings,
+    );
+    assert.deepEqual(result.product?.options, [
+      {
+        id: undefined,
+        name: "Size",
+        values: [
+          { id: undefined, value: "52mm" },
+          { id: undefined, value: "54mm" },
+        ],
+      },
+    ]);
+    assert.deepEqual(
+      result.product?.variants.map((variant) => variant.optionValues),
+      [[0], [1]],
+    );
+    assert.deepEqual(result.product?.translations?.[0]?.optionNames, [
+      "Tamaño",
+    ]);
+    assert.deepEqual(result.product?.translations?.[0]?.optionValues, [
+      [null, "54 mm"],
+    ]);
+  });
+
+  test("flags empty and repeated option names and values", () => {
+    const result = parseProductForm(
+      formData([
+        ["name", "Street Wheels"],
+        ["slug", "street-wheels"],
+        ["status", "draft"],
+        ["optionId", ""],
+        ["optionName", "Size"],
+        ["optionValueId.0", ""],
+        ["optionValue.0", "52mm"],
+        ["optionValueId.0", ""],
+        ["optionValue.0", "52MM"],
+        ["optionId", ""],
+        ["optionName", "size"],
+        ["optionId", ""],
+        ["optionName", ""],
+        ["optionValueId.2", ""],
+        ["optionValue.2", ""],
+        ...row("0,0,0"),
+      ]),
+      settings,
+    );
+    assert.deepEqual(result.errors, {
+      "options.0.values.1": "This option already has this value.",
+      "options.1.name": "Another option already has this name.",
+      "options.1.values": "Add at least one value.",
+      "options.2.name": "Name the option, such as Size.",
+      "options.2.values.0": "Enter a value, or remove it.",
+      variants: "The variants are out of date. Reload the page.",
+    });
+  });
+
+  test("refuses variants that repeat a combination or point past the values", () => {
+    for (const rows of [
+      [...row("0"), ...row("0")],
+      [...row("2")],
+      [...row("0,1")],
+    ]) {
+      const result = parseProductForm(formData([...base, ...rows]), settings);
+      assert.equal(
+        result.errors?.variants,
+        "The variants are out of date. Reload the page.",
+      );
+    }
   });
 });

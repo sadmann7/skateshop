@@ -29,6 +29,7 @@ export interface ProductFormState {
   savedAt?: number;
   createdId?: string;
   variants?: { id: string; inventory: number }[];
+  options?: { id: string; valueIds: string[] }[];
 }
 
 const saveErrors = {
@@ -91,7 +92,11 @@ export async function saveProductAction(
   revalidatePath(`/dashboard/${slug}`, "layout");
   updateTag(cacheTags.store(store.id));
   if (!productId) return { createdId: result.productId };
-  return { savedAt: Date.now(), variants: result.variants };
+  return {
+    savedAt: Date.now(),
+    variants: result.variants,
+    options: result.options,
+  };
 }
 
 export async function setProductArchivedAction(

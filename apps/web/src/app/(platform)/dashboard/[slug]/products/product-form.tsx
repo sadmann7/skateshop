@@ -87,6 +87,7 @@ import { formatPrice } from "@/lib/format";
 import {
   formatPriceInput,
   getProductSlugError,
+  maxOptionTextLength,
   parsePrice,
   translationField,
 } from "@/lib/product-form";
@@ -96,9 +97,17 @@ import {
   renameProductHandle,
 } from "@/lib/product-handle";
 import { maxProductImageBytes, productImageTypes } from "@/lib/product-images";
+import {
+  getVariantLabel,
+  type OptionDraft,
+  type OptionVariant,
+  syncOptionVariants,
+  toFirstOption,
+} from "@/lib/product-options";
 
 import { type ProductFormState, saveProductAction } from "./actions";
 import { describeRejectedImages, uploadProductImages } from "./product-images";
+import { ProductOptions } from "./product-options";
 
 export interface ProductFormVariant {
   key: string;
@@ -110,6 +119,7 @@ export interface ProductFormVariant {
   loadedInventory?: string;
   isOrdered: boolean;
   names: Partial<Record<string, string>>;
+  optionValues: Partial<Record<string, string>>;
 }
 
 export interface ProductFormTranslation {
@@ -124,6 +134,7 @@ export interface ProductFormValues {
   slug: string;
   description: string;
   variants: ProductFormVariant[];
+  options: OptionDraft[];
   translations: Partial<Record<string, ProductFormTranslation>>;
 }
 
@@ -198,6 +209,17 @@ function getValuesKey(values: ProductFormValues) {
       variant.price,
       variant.inventory,
       Object.entries(variant.names).filter(([, name]) => name),
+      variant.optionValues,
+    ]),
+    values.options.map((option) => [
+      option.key,
+      option.name,
+      Object.entries(option.names).filter(([, name]) => name),
+      option.values.map((value) => [
+        value.key,
+        value.value,
+        Object.entries(value.names).filter(([, name]) => name),
+      ]),
     ]),
     Object.entries(values.translations)
       .filter(
@@ -290,6 +312,7 @@ export function ProductForm({
   const isSavingRef = useRef(false);
   const [savedValues, setSavedValues] = useState(initialValues);
   const [variants, setVariants] = useState(initialValues.variants);
+  const [options, setOptions] = useState(initialValues.options);
   const [newImages, setNewImages] = useState<File[]>([]);
   const [imageError, setImageError] = useState("");
   const [name, setName] = useState(initialValues.name);
@@ -352,6 +375,19 @@ export function ProductForm({
               : variant.inventory,
         };
       }
+      const savedOptions = options.map((option, index) => {
+        const ids = result.options?.[index];
+        if (!ids) return option;
+        return {
+          ...option,
+          id: ids.id,
+          values: option.values.map((value, valueIndex) => ({
+            ...value,
+            id: ids.valueIds[valueIndex] ?? value.id,
+          })),
+        };
+      });
+      setOptions(savedOptions);
       setVariants((current) => current.map(applySaved));
       setSavedValues({
         name,
@@ -359,6 +395,7 @@ export function ProductForm({
         description,
         status,
         variants: variants.map(applySaved),
+        options: savedOptions,
         translations: fromTranslationStates(translations),
       });
       return result;
@@ -384,8 +421,10 @@ export function ProductForm({
       description,
       status,
       variants,
+      options,
       translations: fromTranslationStates(translations),
     }) !== getValuesKey(savedValues);
+  const hasOptions = options.some((option) => option.values.length > 0);
   const handleError =
     (isHandleTouched ? getProductSlugError(handle.value) : null) ?? errors.slug;
   const title = isNew ? "New product" : savedValues.name || "Untitled product";
@@ -447,7 +486,7 @@ export function ProductForm({
     if (!invalid) return;
     const [field, index, part] = invalid.split(".");
     const id =
-      field === "translations"
+      field === "translations" || field === "options"
         ? `${formId}-${invalid}`
         : field === "variants" && index && part
           ? `${formId}-variant-${index}-${part}`
@@ -479,6 +518,7 @@ export function ProductForm({
           inventory: "0",
           isOrdered: false,
           names: {},
+          optionValues: {},
         },
       ]),
     );
@@ -532,10 +572,76 @@ export function ProductForm({
     setDescription(savedValues.description);
     setStatus(savedValues.status);
     setVariants(savedValues.variants);
+    setOptions(savedValues.options);
     setTranslations(toTranslationStates(savedValues.translations));
     setNewImages([]);
     setImageError("");
     setDismissedState(state);
+  }
+
+  function makeKey() {
+    nextKey.current += 1;
+    return `new-${nextKey.current}`;
+  }
+
+  function syncVariants(nextOptions: OptionDraft[], current = variants) {
+    const synced = syncOptionVariants(nextOptions, current, (optionValues) => ({
+      key: makeKey(),
+      name: "",
+      sku: "",
+      price: current.at(-1)?.price ?? "",
+      inventory: "0",
+      isOrdered: false,
+      names: {},
+      optionValues,
+    }));
+    if (!nextOptions.some((option) => option.values.length > 0)) {
+      return synced;
+    }
+    return synced.map((variant) => ({
+      ...variant,
+      name: getVariantLabel(nextOptions, variant.optionValues),
+    }));
+  }
+
+  function changeOptions(nextOptions: OptionDraft[]) {
+    setOptions(nextOptions);
+    setVariants(syncVariants(nextOptions));
+  }
+
+  function addOption() {
+    const index = options.length;
+    flushSync(() => {
+      if (index === 0 && variants.length > 1) {
+        const first = toFirstOption(variants, makeKey);
+        setOptions([first.option]);
+        setVariants(syncVariants([first.option], first.variants));
+        return;
+      }
+      changeOptions([
+        ...options,
+        { key: makeKey(), name: "", names: {}, values: [] },
+      ]);
+    });
+    document.getElementById(fieldId(`options.${index}.name`))?.focus();
+  }
+
+  function isOrderedWithout(nextOptions: OptionDraft[]) {
+    const kept = new Set(
+      syncOptionVariants<OptionVariant>(
+        nextOptions,
+        variants,
+        (optionValues) => ({
+          key: "",
+          name: "",
+          isOrdered: false,
+          optionValues,
+        }),
+      ).map((variant) => variant.key),
+    );
+    return variants.some(
+      (variant) => variant.isOrdered && !kept.has(variant.key),
+    );
   }
 
   const fieldId = (field: string) => `${formId}-${field}`;
@@ -782,56 +888,171 @@ export function ProductForm({
           </FieldError>
         </Field>
 
-        <FieldSet>
-          <FieldLegend variant="label">
-            Variant names in {item.label}
-          </FieldLegend>
-          <FieldDescription>
-            Empty ones show the {defaultLanguage?.label} name.
-          </FieldDescription>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {variants.map((variant, index) => {
-              const key = `${field("variantName")}.${index}`;
-              const variantError = errors[key];
-              return (
-                <Field
-                  key={variant.key}
-                  data-invalid={variantError ? true : undefined}
-                >
-                  <FieldLabel htmlFor={fieldId(key)}>
-                    {variant.name || `Variant ${index + 1}`}
-                    <span className="sr-only"> in {item.label}</span>
-                  </FieldLabel>
-                  <Input
-                    id={fieldId(key)}
-                    name={field("variantName")}
-                    maxLength={80}
-                    autoComplete="off"
-                    lang={item.locale}
-                    dir={item.direction}
-                    placeholder={showsDefaultText ? variant.name : undefined}
-                    value={variant.names[item.locale] ?? ""}
-                    aria-invalid={variantError ? true : undefined}
-                    aria-describedby={describedBy(
-                      variantError && fieldId(`${key}-error`),
-                    )}
-                    onChange={(event) =>
-                      updateVariant(variant.key, {
-                        names: {
-                          ...variant.names,
-                          [item.locale]: event.target.value,
-                        },
-                      })
-                    }
-                  />
-                  <FieldError id={fieldId(`${key}-error`)}>
-                    {variantError}
-                  </FieldError>
-                </Field>
-              );
-            })}
-          </div>
-        </FieldSet>
+        {hasOptions ? (
+          <FieldSet>
+            <FieldLegend variant="label">Options in {item.label}</FieldLegend>
+            <FieldDescription>
+              Empty ones show the {defaultLanguage?.label} text. Variant names
+              follow the values.
+            </FieldDescription>
+            <div className="flex flex-col gap-5">
+              {options.map((option, index) => {
+                const optionLabel = option.name || `Option ${index + 1}`;
+                const nameKey = `${field("optionName")}.${index}`;
+                return (
+                  <div
+                    key={option.key}
+                    role="group"
+                    aria-label={`${optionLabel} in ${item.label}`}
+                    className="grid gap-3 sm:grid-cols-2"
+                  >
+                    <Field
+                      className="sm:col-span-2"
+                      data-invalid={errors[nameKey] ? true : undefined}
+                    >
+                      <FieldLabel htmlFor={fieldId(nameKey)}>
+                        {optionLabel}
+                        <span className="sr-only"> name in {item.label}</span>
+                      </FieldLabel>
+                      <Input
+                        id={fieldId(nameKey)}
+                        name={field("optionName")}
+                        maxLength={maxOptionTextLength}
+                        autoComplete="off"
+                        lang={item.locale}
+                        dir={item.direction}
+                        placeholder={showsDefaultText ? option.name : undefined}
+                        value={option.names[item.locale] ?? ""}
+                        aria-invalid={errors[nameKey] ? true : undefined}
+                        onChange={(event) =>
+                          setOptions((current) =>
+                            current.map((entry) =>
+                              entry.key === option.key
+                                ? {
+                                    ...entry,
+                                    names: {
+                                      ...entry.names,
+                                      [item.locale]: event.target.value,
+                                    },
+                                  }
+                                : entry,
+                            ),
+                          )
+                        }
+                      />
+                      <FieldError>{errors[nameKey]}</FieldError>
+                    </Field>
+                    {option.values.map((value, valueIndex) => {
+                      const valueKey = `${field("optionValue")}.${index}.${valueIndex}`;
+                      return (
+                        <Field
+                          key={value.key}
+                          data-invalid={errors[valueKey] ? true : undefined}
+                        >
+                          <FieldLabel
+                            htmlFor={fieldId(valueKey)}
+                            className="font-normal text-muted-foreground"
+                          >
+                            {value.value || `Value ${valueIndex + 1}`}
+                            <span className="sr-only"> in {item.label}</span>
+                          </FieldLabel>
+                          <Input
+                            id={fieldId(valueKey)}
+                            name={`${field("optionValue")}.${index}`}
+                            maxLength={maxOptionTextLength}
+                            autoComplete="off"
+                            lang={item.locale}
+                            dir={item.direction}
+                            placeholder={
+                              showsDefaultText ? value.value : undefined
+                            }
+                            value={value.names[item.locale] ?? ""}
+                            aria-invalid={errors[valueKey] ? true : undefined}
+                            onChange={(event) =>
+                              setOptions((current) =>
+                                current.map((entry) =>
+                                  entry.key === option.key
+                                    ? {
+                                        ...entry,
+                                        values: entry.values.map((other) =>
+                                          other.key === value.key
+                                            ? {
+                                                ...other,
+                                                names: {
+                                                  ...other.names,
+                                                  [item.locale]:
+                                                    event.target.value,
+                                                },
+                                              }
+                                            : other,
+                                        ),
+                                      }
+                                    : entry,
+                                ),
+                              )
+                            }
+                          />
+                          <FieldError>{errors[valueKey]}</FieldError>
+                        </Field>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          </FieldSet>
+        ) : (
+          <FieldSet>
+            <FieldLegend variant="label">
+              Variant names in {item.label}
+            </FieldLegend>
+            <FieldDescription>
+              Empty ones show the {defaultLanguage?.label} name.
+            </FieldDescription>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {variants.map((variant, index) => {
+                const key = `${field("variantName")}.${index}`;
+                const variantError = errors[key];
+                return (
+                  <Field
+                    key={variant.key}
+                    data-invalid={variantError ? true : undefined}
+                  >
+                    <FieldLabel htmlFor={fieldId(key)}>
+                      {variant.name || `Variant ${index + 1}`}
+                      <span className="sr-only"> in {item.label}</span>
+                    </FieldLabel>
+                    <Input
+                      id={fieldId(key)}
+                      name={field("variantName")}
+                      maxLength={80}
+                      autoComplete="off"
+                      lang={item.locale}
+                      dir={item.direction}
+                      placeholder={showsDefaultText ? variant.name : undefined}
+                      value={variant.names[item.locale] ?? ""}
+                      aria-invalid={variantError ? true : undefined}
+                      aria-describedby={describedBy(
+                        variantError && fieldId(`${key}-error`),
+                      )}
+                      onChange={(event) =>
+                        updateVariant(variant.key, {
+                          names: {
+                            ...variant.names,
+                            [item.locale]: event.target.value,
+                          },
+                        })
+                      }
+                    />
+                    <FieldError id={fieldId(`${key}-error`)}>
+                      {variantError}
+                    </FieldError>
+                  </Field>
+                );
+              })}
+            </div>
+          </FieldSet>
+        )}
       </FieldGroup>
     );
   }
@@ -1101,6 +1322,17 @@ export function ProductForm({
                   Prices in {currency.toUpperCase()}
                 </p>
               </div>
+              <ProductOptions
+                options={options}
+                errors={errors}
+                fieldId={fieldId}
+                lang={defaultLocale}
+                dir={defaultLanguage?.direction}
+                onChange={changeOptions}
+                onAddOption={addOption}
+                isOrderedWithout={isOrderedWithout}
+                makeKey={makeKey}
+              />
               {errors.variants && (
                 <p
                   id={fieldId("variants")}
@@ -1183,73 +1415,104 @@ export function ProductForm({
                             placeholder: "0",
                           },
                         ] as const
-                      ).map(({ part, label, short, input, placeholder }) => (
-                        <label
-                          key={part}
-                          className={cn(
-                            "flex min-w-0 flex-col gap-0.5",
-                            part === "name" && "max-sm:col-span-3",
-                            part === "sku" && "max-sm:order-1",
-                            part === "price" && "max-sm:order-2",
-                            part === "inventory" && "max-sm:order-3",
-                          )}
-                        >
-                          <span
-                            aria-hidden="true"
+                      ).map(({ part, label, short, input, placeholder }) =>
+                        part === "name" && hasOptions ? (
+                          <div
+                            key={part}
+                            className="flex min-w-0 flex-col gap-0.5 max-sm:col-span-3"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="px-2 text-xs text-muted-foreground sm:hidden"
+                            >
+                              {short}
+                            </span>
+                            <input
+                              type="hidden"
+                              name="variantValues"
+                              value={options
+                                .map((option) =>
+                                  option.values.findIndex(
+                                    (value) =>
+                                      value.key ===
+                                      variant.optionValues[option.key],
+                                  ),
+                                )
+                                .join(",")}
+                            />
+                            <span className="flex h-7.5 min-w-0 items-center px-2 text-[0.8125rem]">
+                              <span className="truncate">{variant.name}</span>
+                            </span>
+                          </div>
+                        ) : (
+                          <label
+                            key={part}
                             className={cn(
-                              "px-2 text-xs text-muted-foreground sm:hidden",
-                              (part === "price" || part === "inventory") &&
-                                "text-end",
+                              "flex min-w-0 flex-col gap-0.5",
+                              part === "name" && "max-sm:col-span-3",
+                              part === "sku" && "max-sm:order-1",
+                              part === "price" && "max-sm:order-2",
+                              part === "inventory" && "max-sm:order-3",
                             )}
                           >
-                            {short}
-                          </span>
-                          <span className="sr-only">{label}</span>
-                          <Input
-                            id={variantFieldId(index, part)}
-                            name={input}
-                            required={part !== "sku"}
-                            inputMode={
-                              part === "price"
-                                ? "decimal"
-                                : part === "inventory"
-                                  ? "numeric"
-                                  : undefined
-                            }
-                            placeholder={placeholder}
-                            autoComplete="off"
-                            autoCapitalize={
-                              part === "sku" ? "characters" : undefined
-                            }
-                            spellCheck={part === "name" ? undefined : false}
-                            lang={part === "name" ? defaultLocale : undefined}
-                            dir={
-                              part === "name"
-                                ? defaultLanguage?.direction
-                                : part === "sku"
-                                  ? "ltr"
-                                  : undefined
-                            }
-                            value={variant[part]}
-                            className={cn(
-                              cellInput,
-                              part === "sku" && "font-mono text-xs md:text-xs",
-                              (part === "price" || part === "inventory") &&
-                                "text-end tabular-nums",
-                            )}
-                            aria-invalid={error(part) ? true : undefined}
-                            aria-describedby={describedBy(
-                              error(part) &&
-                                `${variantFieldId(index, part)}-error`,
-                            )}
-                            onChange={(event) =>
-                              updateVariant(variant.key, {
-                                [part]: event.target.value,
-                              })
-                            }
-                          />
-                        </label>
-                      ))}
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "px-2 text-xs text-muted-foreground sm:hidden",
+                                (part === "price" || part === "inventory") &&
+                                  "text-end",
+                              )}
+                            >
+                              {short}
+                            </span>
+                            <span className="sr-only">{label}</span>
+                            <Input
+                              id={variantFieldId(index, part)}
+                              name={input}
+                              required={part !== "sku"}
+                              inputMode={
+                                part === "price"
+                                  ? "decimal"
+                                  : part === "inventory"
+                                    ? "numeric"
+                                    : undefined
+                              }
+                              placeholder={placeholder}
+                              autoComplete="off"
+                              autoCapitalize={
+                                part === "sku" ? "characters" : undefined
+                              }
+                              spellCheck={part === "name" ? undefined : false}
+                              lang={part === "name" ? defaultLocale : undefined}
+                              dir={
+                                part === "name"
+                                  ? defaultLanguage?.direction
+                                  : part === "sku"
+                                    ? "ltr"
+                                    : undefined
+                              }
+                              value={variant[part]}
+                              className={cn(
+                                cellInput,
+                                part === "sku" &&
+                                  "font-mono text-xs md:text-xs",
+                                (part === "price" || part === "inventory") &&
+                                  "text-end tabular-nums",
+                              )}
+                              aria-invalid={error(part) ? true : undefined}
+                              aria-describedby={describedBy(
+                                error(part) &&
+                                  `${variantFieldId(index, part)}-error`,
+                              )}
+                              onChange={(event) =>
+                                updateVariant(variant.key, {
+                                  [part]: event.target.value,
+                                })
+                              }
+                            />
+                          </label>
+                        ),
+                      )}
                       <div className="flex justify-end max-sm:col-start-4 max-sm:row-start-1 max-sm:self-end sm:self-center">
                         {variant.isOrdered ? (
                           <TooltipButton
@@ -1259,7 +1522,7 @@ export function ProductForm({
                           >
                             <LockIcon aria-hidden="true" className="size-3.5" />
                           </TooltipButton>
-                        ) : variants.length === 1 ? (
+                        ) : hasOptions ? null : variants.length === 1 ? (
                           <TooltipButton
                             label="A product needs at least one variant"
                             aria-disabled="true"
@@ -1308,19 +1571,21 @@ export function ProductForm({
                   );
                 })}
               </ol>
-              <div className="pt-1.5">
-                <Button
-                  id={fieldId("add-variant")}
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-foreground"
-                  onClick={addVariant}
-                >
-                  <PlusIcon aria-hidden="true" />
-                  Add variant
-                </Button>
-              </div>
+              {hasOptions ? null : (
+                <div className="pt-1.5">
+                  <Button
+                    id={fieldId("add-variant")}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground hover:text-foreground"
+                    onClick={addVariant}
+                  >
+                    <PlusIcon aria-hidden="true" />
+                    Add variant
+                  </Button>
+                </div>
+              )}
             </section>
           </div>
 

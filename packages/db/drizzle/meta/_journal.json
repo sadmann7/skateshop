@@ -162,6 +162,13 @@
       "when": 1796735833141,
       "tag": "0022_store_domain_verifications",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796739150388,
+      "tag": "0023_product_options",
+      "breakpoints": true
     }
   ]
 }

@@ -658,3 +658,141 @@ describe("product translations", () => {
     );
   });
 });
+
+describe("product options", () => {
+  const wheels: ProductInput = {
+    status: "draft",
+    locale: "en",
+    name: "Street Wheels",
+    description: null,
+    slug: "option-wheels",
+    options: [
+      { name: "Size", values: [{ value: "52mm" }, { value: "54mm" }] },
+      { name: "Hardness", values: [{ value: "99A" }] },
+    ],
+    variants: [
+      { name: "", sku: null, price: 3999, inventory: 5, optionValues: [0, 0] },
+      { name: "", sku: null, price: 4199, inventory: 3, optionValues: [1, 0] },
+    ],
+    translations: [
+      {
+        locale: "es",
+        name: "Ruedas",
+        description: null,
+        slug: "ruedas-opciones",
+        variantNames: [],
+        optionNames: ["Tamaño", null],
+        optionValues: [[null, null], ["Dureza 99A"]],
+      },
+    ],
+  };
+
+  test("names variants after their values and translates them", async () => {
+    const result = await saveProduct(db, kickflipId, null, wheels);
+    assert.ok(result.productId);
+
+    const saved = await getOwnerProduct(db, kickflipId, result.productId, "en");
+    assert.deepEqual(
+      saved?.variants.map((variant) => variant.name),
+      ["52mm / 99A", "54mm / 99A"],
+    );
+    assert.deepEqual(
+      saved?.variants.map((variant) => variant.translations),
+      [
+        [{ locale: "es", name: "52mm / Dureza 99A" }],
+        [{ locale: "es", name: "54mm / Dureza 99A" }],
+      ],
+    );
+    assert.deepEqual(
+      saved?.options.map((option) => [
+        option.name,
+        option.translations,
+        option.values.map((value) => [value.value, value.translations]),
+      ]),
+      [
+        [
+          "Size",
+          [{ locale: "es", name: "Tamaño" }],
+          [
+            ["52mm", []],
+            ["54mm", []],
+          ],
+        ],
+        ["Hardness", [], [["99A", [{ locale: "es", value: "Dureza 99A" }]]]],
+      ],
+    );
+    const [size, hardness] = saved?.options ?? [];
+    assert.deepEqual(saved?.variants[1]?.optionValueIds, [
+      size?.values[1]?.id,
+      hardness?.values[0]?.id,
+    ]);
+  });
+
+  test("renames values in place and removes the options a save leaves out", async () => {
+    const result = await saveProduct(db, kickflipId, null, {
+      ...wheels,
+      slug: "renamed-wheels",
+      translations: [],
+    });
+    assert.ok(result.productId);
+    const saved = await getOwnerProduct(db, kickflipId, result.productId, "en");
+    assert.ok(saved);
+    const [size] = saved.options;
+    assert.ok(size);
+
+    await saveProduct(db, kickflipId, result.productId, {
+      ...wheels,
+      slug: "renamed-wheels",
+      translations: [],
+      options: [
+        {
+          id: size.id,
+          name: "Diameter",
+          values: size.values.map((value) => ({
+            id: value.id,
+            value: value.value.replace("mm", " mm"),
+          })),
+        },
+      ],
+      variants: saved.variants.map((variant, index) => ({
+        ...variant,
+        loadedInventory: variant.inventory,
+        optionValues: [index],
+      })),
+    });
+
+    const renamed = await getOwnerProduct(
+      db,
+      kickflipId,
+      result.productId,
+      "en",
+    );
+    assert.deepEqual(
+      renamed?.options.map((option) => [option.id, option.name]),
+      [[size.id, "Diameter"]],
+    );
+    assert.deepEqual(
+      renamed?.variants.map((variant) => [variant.id, variant.name]),
+      saved.variants.map((variant, index) => [
+        variant.id,
+        ["52 mm", "54 mm"][index],
+      ]),
+    );
+    assert.deepEqual(
+      renamed?.variants.map((variant) => variant.optionValueIds),
+      size.values.map((value) => [value.id]),
+    );
+  });
+
+  test("rejects a variant that points at a value the product doesn't have", async () => {
+    const result = await saveProduct(db, kickflipId, null, {
+      ...wheels,
+      slug: "broken-wheels",
+      translations: [],
+      variants: [
+        { name: "", sku: null, price: 100, inventory: 1, optionValues: [5, 0] },
+      ],
+    });
+    assert.deepEqual(result, { error: "not-found" });
+  });
+});

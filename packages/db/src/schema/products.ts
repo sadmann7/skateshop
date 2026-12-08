@@ -111,6 +111,109 @@ export const variantTranslations = skateshop.table(
   ],
 );
 
+export const productOptions = skateshop.table(
+  "product_options",
+  {
+    id: id(),
+    productId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    name: text().notNull(),
+    position: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.productId),
+    unique().on(table.id, table.storeId),
+    foreignKey({
+      name: "product_options_product_fk",
+      columns: [table.productId, table.storeId],
+      foreignColumns: [products.id, products.storeId],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const productOptionTranslations = skateshop.table(
+  "product_option_translations",
+  {
+    optionId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    locale: text().notNull(),
+    name: text().notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.optionId, table.locale] }),
+    foreignKey({
+      name: "product_option_translations_option_fk",
+      columns: [table.optionId, table.storeId],
+      foreignColumns: [productOptions.id, productOptions.storeId],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const productOptionValues = skateshop.table(
+  "product_option_values",
+  {
+    id: id(),
+    optionId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    value: text().notNull(),
+    position: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.optionId),
+    unique().on(table.id, table.storeId),
+    foreignKey({
+      name: "product_option_values_option_fk",
+      columns: [table.optionId, table.storeId],
+      foreignColumns: [productOptions.id, productOptions.storeId],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const productOptionValueTranslations = skateshop.table(
+  "product_option_value_translations",
+  {
+    valueId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    locale: text().notNull(),
+    value: text().notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    primaryKey({ columns: [table.valueId, table.locale] }),
+    foreignKey({
+      name: "product_option_value_translations_value_fk",
+      columns: [table.valueId, table.storeId],
+      foreignColumns: [productOptionValues.id, productOptionValues.storeId],
+    }).onDelete("cascade"),
+  ],
+);
+
+export const variantOptionValues = skateshop.table(
+  "variant_option_values",
+  {
+    variantId: uuid().notNull(),
+    valueId: uuid().notNull(),
+    storeId: uuid().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.variantId, table.valueId] }),
+    index().on(table.valueId),
+    foreignKey({
+      name: "variant_option_values_variant_fk",
+      columns: [table.variantId, table.storeId],
+      foreignColumns: [variants.id, variants.storeId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "variant_option_values_value_fk",
+      columns: [table.valueId, table.storeId],
+      foreignColumns: [productOptionValues.id, productOptionValues.storeId],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const productImages = skateshop.table(
   "product_images",
   {
@@ -143,4 +246,6 @@ export type Product = typeof products.$inferSelect;
 export type ProductTranslation = typeof productTranslations.$inferSelect;
 export type Variant = typeof variants.$inferSelect;
 export type VariantTranslation = typeof variantTranslations.$inferSelect;
+export type ProductOption = typeof productOptions.$inferSelect;
+export type ProductOptionValue = typeof productOptionValues.$inferSelect;
 export type ProductImage = typeof productImages.$inferSelect;
