@@ -602,16 +602,9 @@ export function NavigationEditor({
               }}
               className="flex flex-col"
             >
-              <TabsList
-                aria-label="Navigation language"
-                className="h-9 w-full justify-start gap-4 rounded-none border-b border-border bg-transparent p-0"
-              >
+              <TabsList variant="line" aria-label="Navigation language">
                 {languages.map((item) => (
-                  <TabsTab
-                    key={item.locale}
-                    value={item.locale}
-                    className="-mb-px h-9 flex-none rounded-none border-b-2 border-transparent bg-transparent px-0 pb-2 text-[13px]/5 font-normal text-soft-foreground shadow-none hover:text-foreground data-selected:border-foreground data-selected:bg-transparent data-selected:font-medium data-selected:text-foreground data-selected:shadow-none dark:data-selected:bg-transparent"
-                  >
+                  <TabsTab key={item.locale} variant="line" value={item.locale}>
                     {item.label}
                   </TabsTab>
                 ))}
