@@ -34,6 +34,7 @@ import {
   PlusIcon,
   ReceiptIcon,
   RepeatIcon,
+  RotateCwIcon,
   SearchIcon,
   SunMoonIcon,
 } from "lucide-react";
@@ -203,9 +204,9 @@ export function CommandMenu(props: CommandMenuProps) {
           <CommandMenuContent {...props} onAnnounce={announce} />
         </DialogContent>
       </Dialog>
-      <output aria-live="polite" className="sr-only">
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
-      </output>
+      </div>
     </>
   );
 }
@@ -235,10 +236,12 @@ function CommandMenuContent({
     counts,
   );
   const page = pages.at(-1);
-  const products = search.items.flatMap((result) =>
+  const hasSearchError = search.status === "error";
+  const results = hasSearchError ? [] : search.items;
+  const products = results.flatMap((result) =>
     result.kind === "product" ? [result.product] : [],
   );
-  const orders = search.items.flatMap((result) =>
+  const orders = results.flatMap((result) =>
     result.kind === "order" ? [result.order] : [],
   );
 
@@ -294,9 +297,7 @@ function CommandMenuContent({
           state.empty
             ? state.loading
               ? "Searching…"
-              : search.status === "error"
-                ? "Couldn't search this store. Try again."
-                : `No results for “${state.query}”`
+              : `No results for “${state.query}”`
             : null
         }
       </CommandEmpty>
@@ -464,6 +465,24 @@ function CommandMenuContent({
                 </CommandItem>
               ))}
             </CommandGroup>
+          ) : null}
+          {hasSearchError ? (
+            <CommandItem
+              value={`${resultPrefix}retry`}
+              label="Retry search"
+              onSelect={(event) => {
+                event.preventDefault();
+                search.reload();
+              }}
+            >
+              <CommandItemIcon>
+                <RotateCwIcon />
+              </CommandItemIcon>
+              <span className="flex-1">Retry search</span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                Couldn&apos;t search this store
+              </span>
+            </CommandItem>
           ) : null}
           {/* TODO: Add a Customers group once https://linear.app/gamepad/issue/BASE-570 lands. */}
         </CommandPage>

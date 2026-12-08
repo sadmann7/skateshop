@@ -96,7 +96,7 @@ test("the command menu opens from the keyboard and jumps to pages, products and 
   await expect(page.getByRole("button", { name: "Search" })).toBeFocused();
 
   await page.goto(getPlatformUrl(`/dashboard/${store}/settings`));
-  await page.getByRole("switch").first().click();
+  await page.getByRole("switch", { name: "English" }).click();
   let leavePrompt = "";
   page.once("dialog", async (dialog) => {
     leavePrompt = dialog.message();
@@ -105,4 +105,18 @@ test("the command menu opens from the keyboard and jumps to pages, products and 
   await page.keyboard.press("p");
   await expect.poll(() => leavePrompt).toMatch(/^Leave this page\?/);
   await expect(page).toHaveURL(getPlatformUrl(`/dashboard/${store}/settings`));
+
+  await page.goto(getPlatformUrl(`/dashboard/${store}/products/${productId}`));
+  await page.getByLabel("Name", { exact: true }).fill("Unsaved name");
+  await page.getByRole("heading", { level: 2 }).first().click();
+  leavePrompt = "";
+  page.once("dialog", async (dialog) => {
+    leavePrompt = dialog.message();
+    await dialog.dismiss();
+  });
+  await page.keyboard.press("o");
+  await expect.poll(() => leavePrompt).toMatch(/^Leave this page\?/);
+  await expect(page).toHaveURL(
+    getPlatformUrl(`/dashboard/${store}/products/${productId}`),
+  );
 });
