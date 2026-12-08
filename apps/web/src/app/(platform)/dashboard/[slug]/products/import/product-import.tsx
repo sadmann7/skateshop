@@ -234,7 +234,9 @@ export function ProductImport({ slug }: { slug: string }) {
               disabled={ready.length === 0}
               onClick={() => void onImport(fileHash, ready, failed)}
             >
-              Import {plural(ready.length, "product", "products")}
+              {ready.length === 0
+                ? "Nothing to import"
+                : `Import ${plural(ready.length, "product", "products")}`}
             </Button>
           </div>
         </div>
