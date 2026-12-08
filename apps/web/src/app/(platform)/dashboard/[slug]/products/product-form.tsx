@@ -1428,7 +1428,9 @@ export function ProductForm({
             {isCreatedNoticeShown && !state.savedAt ? (
               <CreatedNotice
                 isActive={savedValues.status === "active"}
-                hasStock={totalStock > 0}
+                hasStock={savedValues.variants.some(
+                  (variant) => Number.parseInt(variant.inventory, 10) > 0,
+                )}
                 canAcceptPayments={canAcceptPayments}
                 storeSlug={storeSlug}
                 storeProductUrl={storeProductUrl}
@@ -1438,7 +1440,10 @@ export function ProductForm({
                   trigger?.focus({ preventScroll: true });
                 }}
                 onDismiss={() => {
-                  setIsCreatedNoticeShown(false);
+                  flushSync(() => {
+                    setIsCreatedNoticeShown(false);
+                    if (language !== defaultLocale) showLanguage(defaultLocale);
+                  });
                   document.getElementById(fieldId("name"))?.focus();
                 }}
               />

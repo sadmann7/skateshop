@@ -238,3 +238,29 @@ test("a new product says it starts as a draft, how to publish it, and that shipp
   await expect(name).toHaveValue(/ v2$/);
   await expect(page.getByText("Product created")).toHaveCount(0);
 });
+
+test("an active product created before payments are set up says buyers can't order it yet", async ({
+  page,
+}) => {
+  await createStoreWithProduct(noticeStore, await getOwnerId(), ["en"]);
+  await page.goto(getPlatformUrl(`/dashboard/${noticeStore}/products/new`));
+  await page
+    .getByLabel("Name", { exact: true })
+    .filter({ visible: true })
+    .fill(`Hardware ${Date.now()}`);
+  await page.getByLabel("Price").fill("3.00");
+  await page.getByLabel("Stock").fill("5");
+  await page.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: "Active" }).click();
+  await page.getByRole("button", { name: "Create" }).click();
+
+  const notice = page
+    .getByRole("status")
+    .filter({ hasText: "Product created" });
+  await expect(notice).toContainText(
+    "It's in your store now. Buyers can't order it until you set up payments.",
+  );
+  await expect(
+    notice.getByRole("link", { name: "set up payments" }),
+  ).toHaveAttribute("href", `/dashboard/${noticeStore}/payments`);
+});
