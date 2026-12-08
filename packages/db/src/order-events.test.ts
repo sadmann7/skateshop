@@ -175,6 +175,21 @@ describe("order timeline", () => {
     );
   });
 
+  test("fills in a checkout that closed without payment and has no event for it", async () => {
+    const { orderId, storeId } = await placeOrder(
+      "cs_timeline_expired_backfill",
+    );
+    assert.ok(
+      await cancelOrder(db, "acct_rayo", "cs_timeline_expired_backfill"),
+    );
+    await db.delete(orderEvents).where(eq(orderEvents.orderId, orderId));
+
+    assert.deepEqual(
+      describeEntries(await listOrderTimeline(db, storeId, orderId)),
+      ["placed:buyer", "expired:stripe"],
+    );
+  });
+
   test("keeps notes on the store's own orders", async () => {
     const { orderId, storeId } = await placeOrder("cs_timeline_note");
     const kickflip = await getStoreBySlug(db, "kickflip");
