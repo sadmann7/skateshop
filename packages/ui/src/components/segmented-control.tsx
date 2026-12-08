@@ -1,6 +1,10 @@
 "use client";
 
-import * as SegmentedControlPrimitive from "@ui-sdk/react/segmented-control";
+import {
+  SegmentedControlIndicator,
+  SegmentedControlItem as SegmentedControlItemPrimitive,
+  SegmentedControl as SegmentedControlPrimitive,
+} from "@ui-sdk/react/segmented-control";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -8,34 +12,31 @@ function SegmentedControl({
   className,
   children,
   ...props
-}: Omit<
-  React.ComponentProps<typeof SegmentedControlPrimitive.SegmentedControl>,
-  "children"
-> & { children?: React.ReactNode }) {
+}: Omit<React.ComponentProps<typeof SegmentedControlPrimitive>, "children"> & {
+  children?: React.ReactNode;
+}) {
   return (
-    <SegmentedControlPrimitive.SegmentedControl
+    <SegmentedControlPrimitive
       className={cn(
-        "relative isolate inline-flex max-w-full items-center gap-0.5 rounded-lg bg-muted p-0.75",
+        "relative isolate inline-flex gap-0.5 rounded-lg bg-secondary p-0.5",
         className,
       )}
       {...props}
     >
-      <SegmentedControlPrimitive.SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-md bg-background shadow-edge transition-[left,width] duration-200 ease-out not-data-visible:hidden data-[activation-direction=none]:transition-none motion-reduce:transition-none dark:bg-accent" />
+      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) -z-10 h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-md bg-card shadow-edge transition-[left,width] duration-150 ease-out not-data-visible:hidden data-[activation-direction=none]:transition-none motion-reduce:transition-none" />
       {children}
-    </SegmentedControlPrimitive.SegmentedControl>
+    </SegmentedControlPrimitive>
   );
 }
 
 function SegmentedControlItem({
   className,
   ...props
-}: React.ComponentProps<
-  typeof SegmentedControlPrimitive.SegmentedControlItem
->) {
+}: React.ComponentProps<typeof SegmentedControlItemPrimitive>) {
   return (
-    <SegmentedControlPrimitive.SegmentedControlItem
+    <SegmentedControlItemPrimitive
       className={cn(
-        "inline-flex h-6.5 shrink-0 items-center justify-center rounded-md px-2.5 text-[0.8125rem] leading-4 whitespace-nowrap text-muted-foreground transition-colors outline-none select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:font-medium data-checked:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        "inline-flex h-7 min-w-0 cursor-pointer items-center justify-center rounded-md px-2.5 text-[13px]/7 whitespace-nowrap text-soft-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-checked:font-medium data-checked:text-foreground",
         className,
       )}
       {...props}

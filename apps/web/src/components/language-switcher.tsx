@@ -45,23 +45,23 @@ function LanguageMenu({
 }: LanguageSwitcherProps & { search: string }) {
   return (
     <Menu>
-      <MenuTrigger className="-ms-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-(--s-radius-button) px-2 text-xs/5 text-(--s-body) transition-colors hover:bg-(--s-tile) hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) focus-visible:outline-none rtl:text-[13px]/5 data-open:bg-(--s-tile) data-open:text-(--s-foreground)">
+      <MenuTrigger className="s-ui -ms-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-(--s-radius-button) px-2 text-xs/5 text-(--s-header-muted) transition-colors hover:bg-(--s-header-hover) hover:text-(--s-header-fg) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none rtl:text-[13px]/5 data-open:bg-(--s-header-hover) data-open:text-(--s-header-fg)">
         <GlobeIcon
           aria-hidden="true"
-          className="size-3.5 shrink-0 text-(--s-soft)"
+          className="size-3.5 shrink-0 text-(--s-header-soft)"
         />
         <span className="sr-only">{label}: </span>
         <span lang={locale}>{getLanguageName(locale)}</span>
         <ChevronDownIcon
           aria-hidden="true"
-          className="size-3 shrink-0 text-(--s-soft)"
+          className="size-3 shrink-0 text-(--s-header-soft)"
         />
       </MenuTrigger>
       <MenuContent
         keepMounted
         align="start"
         sideOffset={4}
-        className="min-w-44 rounded-(--s-radius-button) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
+        className="min-w-44 rounded-(--s-radius-menu) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
       >
         <MenuRadioGroup value={locale}>
           {links.map((link) => (
@@ -76,7 +76,7 @@ function LanguageMenu({
                   hrefLang={link.locale}
                 />
               }
-              className="h-8 rounded-(--s-radius-button) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
+              className="h-8 rounded-(--s-radius-badge) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
             >
               <span
                 lang={link.locale}

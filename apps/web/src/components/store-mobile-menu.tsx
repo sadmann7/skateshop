@@ -63,7 +63,7 @@ function StoreMobileMenuInner({
     <Menu>
       <MenuTrigger
         aria-label={menuLabel}
-        className="-ms-2.5 inline-flex size-11 items-center justify-center rounded-(--s-radius-button) text-(--s-foreground) transition-colors hover:bg-(--s-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none md:hidden"
+        className="-ms-2.5 inline-flex size-11 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none md:hidden"
       >
         <svg
           aria-hidden="true"
@@ -80,12 +80,12 @@ function StoreMobileMenuInner({
       <MenuContent
         align="start"
         sideOffset={4}
-        className="min-w-48 rounded-(--s-radius-button) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
+        className="min-w-48 rounded-(--s-radius-menu) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
       >
         <MenuGroup>
           <MenuItem
             render={<Link href={homeHref} />}
-            className="h-8 rounded-(--s-radius-button) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
+            className="h-8 rounded-(--s-radius-badge) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
           >
             {allProductsLabel}
           </MenuItem>
@@ -101,7 +101,7 @@ function StoreMobileMenuInner({
                 <MenuItem
                   key={collection.id}
                   render={<Link href={collection.href} />}
-                  className="h-8 rounded-(--s-radius-button) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
+                  className="h-8 rounded-(--s-radius-badge) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
                 >
                   <span {...collection.textLanguage}>{collection.name}</span>
                 </MenuItem>
@@ -130,7 +130,7 @@ function StoreMobileMenuInner({
                         aria-current={isCurrent ? "page" : undefined}
                       />
                     }
-                    className="h-8 justify-between rounded-(--s-radius-button) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
+                    className="h-8 justify-between rounded-(--s-radius-badge) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
                   >
                     <span className={isCurrent ? "font-medium" : undefined}>
                       {getLanguageName(item.locale)}

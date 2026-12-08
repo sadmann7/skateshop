@@ -9,6 +9,7 @@ const DialogTrigger = DialogPrimitive.DialogTrigger;
 const DialogClose = DialogPrimitive.DialogClose;
 const DialogTitle = DialogPrimitive.DialogTitle;
 const DialogDescription = DialogPrimitive.DialogDescription;
+const createDialogController = DialogPrimitive.createDialogController;
 
 function DialogBackdrop({
   className,
@@ -41,6 +42,7 @@ function DialogContent({
 }
 
 export {
+  createDialogController,
   Dialog,
   DialogBackdrop,
   DialogClose,
