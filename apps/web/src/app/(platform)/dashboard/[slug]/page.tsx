@@ -59,7 +59,7 @@ async function StoreOverview({
   ]);
 
   const host = requestHeaders.get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
   const storeHost = storeUrl.replace(/^https?:\/\//, "");
 
   const isSettingUp =

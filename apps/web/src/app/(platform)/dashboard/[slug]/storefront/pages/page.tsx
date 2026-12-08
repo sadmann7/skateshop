@@ -51,7 +51,7 @@ async function PagesIndexLoader({ params }: { params: PagesParams }) {
     ? await getOwnerPage(db, store.id, firstPageSummary.id, store.defaultLocale)
     : undefined;
   const host = requestHeaders.get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
   const storeUrlPreview = getStoreUrlPreview(storeUrl, host);
   const languages = getStoreLanguages(store);
 

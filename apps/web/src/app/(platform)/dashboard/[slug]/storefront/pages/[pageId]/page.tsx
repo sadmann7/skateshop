@@ -53,7 +53,7 @@ async function EditPageLoader({ params }: { params: EditPageParams }) {
   if (!page) notFound();
 
   const host = requestHeaders.get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
   const storeUrlPreview = getStoreUrlPreview(storeUrl, host);
   const languages = getStoreLanguages(store);
 

@@ -43,7 +43,7 @@ async function NavigationLoader({ params }: { params: NavigationPageParams }) {
     headers(),
   ]);
   const host = requestHeaders.get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
 
   return (
     <NavigationEditor slug={slug} storeUrl={storeUrl} initial={navigation} />

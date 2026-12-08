@@ -12,6 +12,7 @@ import {
 
 import type { Database } from "./index.ts";
 
+import { storeVerifiedDomain } from "./domains.ts";
 import { getStoreOrder } from "./orders.ts";
 import {
   type OrderEmailKind,
@@ -182,6 +183,7 @@ export async function claimOrderEmail(
       logo: stores.logo,
       accentColor: stores.accentColor,
       defaultLocale: stores.defaultLocale,
+      verifiedDomain: storeVerifiedDomain,
       ownerEmail: users.email,
     })
     .from(stores)
