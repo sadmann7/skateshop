@@ -22,6 +22,7 @@ import {
   productTranslations,
   storeDomains,
   stores,
+  storeSections,
   users,
   variants,
   variantTranslations,
@@ -275,8 +276,24 @@ export async function createStore(
       .insert(stores)
       .values(store)
       .onConflictDoNothing({ target: stores.slug })
-      .returning({ slug: stores.slug });
-    return created ? { slug: created.slug } : { error: "slug-taken" };
+      .returning({ id: stores.id, slug: stores.slug });
+    if (!created) return { error: "slug-taken" };
+
+    await tx.insert(storeSections).values([
+      {
+        storeId: created.id,
+        kind: "cover",
+        position: 0,
+        settings: { background: "accent", imageUrl: null, imageKey: null },
+      },
+      {
+        storeId: created.id,
+        kind: "product_grid",
+        position: 1,
+        settings: {},
+      },
+    ]);
+    return { slug: created.slug };
   });
 }
 

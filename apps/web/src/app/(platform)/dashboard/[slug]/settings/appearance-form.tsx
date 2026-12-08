@@ -3,38 +3,23 @@
 import { Button } from "@skateshop/ui/components/button";
 import {
   FileInput,
-  FileInputDropzone,
   FileInputList,
   FileInputTrigger,
   type FileRejection,
 } from "@skateshop/ui/components/file-input";
-import { Input } from "@skateshop/ui/components/input";
-import { Label } from "@skateshop/ui/components/label";
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@skateshop/ui/components/radio-group";
-import { cn } from "@skateshop/ui/lib/utils";
-import { ArrowUpRightIcon, ImageUpIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { FileUploadRow } from "@/components/file-upload-status";
-import { useLeaveGuard } from "@/hooks/use-leave-guard";
-import { getLanguageName } from "@/lib/format";
-import { getDirection, type Locale } from "@/lib/locales";
 import {
   defaultStoreAccent,
   defaultStoreAccentForeground,
   getStoreBrandInitial,
-  maxCoverHeadlineLength,
-  maxCoverTaglineLength,
-  maxStoreCoverBytes,
   maxStoreLogoBytes,
   resolveAccentContrast,
-  storeCoverTypes,
   storeLogoTypes,
 } from "@/lib/store-branding";
 import { uploadFiles } from "@/lib/uploadthing";
@@ -45,23 +30,13 @@ import {
   useFileUploads,
 } from "@/lib/use-file-uploads";
 
-import {
-  removeStoreCoverAction,
-  removeStoreLogoAction,
-  saveStoreAppearanceAction,
-} from "./appearance-actions";
+import { removeStoreLogoAction } from "./appearance-actions";
 
 export interface StoreAppearanceData {
   slug: string;
   name: string;
-  description: string | null;
-  defaultLocale: Locale;
-  locales: Locale[];
   logo: string | null;
   accentColor: string | null;
-  coverImage: string | null;
-  coverHeadline: Record<string, string> | null;
-  coverTagline: Record<string, string> | null;
 }
 
 interface StoreAppearanceFormProps {
@@ -74,12 +49,6 @@ const logoRejectionMessages: Record<string, string> = {
   "file-type": "isn't a PNG or JPEG image",
   "file-too-large": "is larger than 2 MB",
   "too-many-files": "only one logo can be uploaded at a time",
-};
-
-const coverRejectionMessages: Record<string, string> = {
-  "file-type": "isn't a JPEG, PNG, WebP or AVIF image",
-  "file-too-large": "is larger than 4 MB",
-  "too-many-files": "only one cover photo can be uploaded at a time",
 };
 
 async function attempt<T>(action: () => Promise<T>) {
@@ -102,44 +71,20 @@ function describeRejected(
     .join(" ");
 }
 
-function getLocaleTitle(locale: Locale) {
-  const name = getLanguageName(locale) ?? locale;
-  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
-}
-
 export function StoreAppearanceForm({
   store,
   displayHost,
   storeUrl,
 }: StoreAppearanceFormProps) {
   const router = useRouter();
-  const id = useId();
   const [isPending, startTransition] = useTransition();
 
   const [logo, setLogo] = useState<string | null>(store.logo);
-  const [coverImage, setCoverImage] = useState<string | null>(store.coverImage);
-  const [coverMode, setCoverMode] = useState<"accent" | "photo">(
-    store.coverImage ? "photo" : "accent",
-  );
-  const [chosenLocale, setChosenLocale] = useState<Locale>(store.defaultLocale);
-  const activeLocale = store.locales.includes(chosenLocale)
-    ? chosenLocale
-    : store.defaultLocale;
-  const [headlines, setHeadlines] = useState<Record<string, string>>(
-    store.coverHeadline ?? {},
-  );
-  const [taglines, setTaglines] = useState<Record<string, string>>(
-    store.coverTagline ?? {},
-  );
-
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const logoScope = `${store.slug}:logo`;
-  const coverScope = `${store.slug}:cover`;
   const { uploads: logoUploads, isUploading: isUploadingLogo } =
     useFileUploads(logoScope);
-  const { uploads: coverUploads, isUploading: isUploadingCover } =
-    useFileUploads(coverScope);
 
   const savedContrast = store.accentColor
     ? resolveAccentContrast(store.accentColor)
@@ -151,22 +96,6 @@ export function StoreAppearanceForm({
     ? savedContrast.foreground
     : defaultStoreAccentForeground;
   const initial = getStoreBrandInitial(store);
-
-  const hasHeadlineDiff = store.locales.some(
-    (locale) =>
-      (headlines[locale]?.trim() ?? "") !==
-      (store.coverHeadline?.[locale]?.trim() ?? ""),
-  );
-  const hasTaglineDiff = store.locales.some(
-    (locale) =>
-      (taglines[locale]?.trim() ?? "") !==
-      (store.coverTagline?.[locale]?.trim() ?? ""),
-  );
-  const hasCoverModeDiff = coverMode === "accent" && Boolean(coverImage);
-  const hasUnsavedChanges =
-    hasHeadlineDiff || hasTaglineDiff || hasCoverModeDiff;
-
-  useLeaveGuard(hasUnsavedChanges && !isPending);
 
   async function uploadLogo(file: File) {
     setError("");
@@ -199,39 +128,7 @@ export function StoreAppearanceForm({
     router.refresh();
   }
 
-  async function uploadCover(file: File) {
-    setError("");
-    setStatus("");
-    const url = await startFileUpload(
-      coverScope,
-      file,
-      async ({ signal, onProgress }) => {
-        const [uploaded] = await uploadFiles("storeCover", {
-          files: [file],
-          input: { storeSlug: store.slug },
-          signal,
-          onUploadProgress: ({ progress }) => onProgress(progress),
-        });
-        const saved = uploaded?.serverData;
-        if (saved?.url) return { value: saved.url };
-        return {
-          error:
-            saved?.error === "not-found"
-              ? "This store changed or was removed. Reload the page."
-              : "The cover photo didn't finish saving. Try again.",
-        };
-      },
-      "The cover upload failed. Check your connection and try again.",
-    );
-    if (url) {
-      setCoverImage(url);
-      setCoverMode("photo");
-      setStatus("Cover photo uploaded.");
-    }
-    router.refresh();
-  }
-
-  function handleRemoveLogo() {
+  function onRemoveLogo() {
     setError("");
     setStatus("");
     startTransition(async () => {
@@ -248,59 +145,8 @@ export function StoreAppearanceForm({
     });
   }
 
-  function handleRemoveCover() {
-    setError("");
-    setStatus("");
-    startTransition(async () => {
-      const removed = await attempt(() => removeStoreCoverAction(store.slug));
-      if (!removed) {
-        setError(
-          "The cover photo couldn't be removed. Reload the page and try again.",
-        );
-        return;
-      }
-      setCoverImage(null);
-      setCoverMode("accent");
-      setStatus("Cover photo removed.");
-      router.refresh();
-    });
-  }
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setStatus("");
-
-    startTransition(async () => {
-      const result = await attempt(() =>
-        saveStoreAppearanceAction(store.slug, {
-          coverMode,
-          coverHeadline: headlines,
-          coverTagline: taglines,
-        }),
-      );
-      if (!result) {
-        setError("Changes couldn't be saved. Reload the page and try again.");
-        return;
-      }
-      if (result.error) {
-        setError(result.error);
-        return;
-      }
-      if (coverMode === "accent") setCoverImage(null);
-      setStatus("Appearance saved.");
-      router.refresh();
-    });
-  }
-
-  const activeDir = getDirection(activeLocale);
-  const activeLanguageLabel = getLocaleTitle(activeLocale);
-
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="divide-y divide-border overflow-clip rounded-xl border border-border bg-card"
-    >
+    <section className="divide-y divide-border overflow-clip rounded-xl border border-border bg-card">
       <div className="px-5 py-4">
         <h2 className="text-sm leading-4.5 font-medium text-foreground">
           Appearance
@@ -384,7 +230,7 @@ export function StoreAppearanceForm({
                   variant="ghost"
                   size="sm"
                   disabled={isPending || isUploadingLogo}
-                  onClick={handleRemoveLogo}
+                  onClick={onRemoveLogo}
                   className="h-8 rounded-lg px-2.5 text-[13px]"
                 >
                   Remove<span className="sr-only"> logo</span>
@@ -418,233 +264,21 @@ export function StoreAppearanceForm({
         </p>
       </div>
 
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex flex-col gap-0.5">
-          <span id={`${id}-cover-label`} className="text-sm font-medium">
-            Cover
-          </span>
-          <p className="text-[13px] text-muted-foreground">
-            Use the accent, or upload a photo. Headline and tagline per
-            language.
-          </p>
-        </div>
-
-        <RadioGroup
-          aria-labelledby={`${id}-cover-label`}
-          value={coverMode}
-          onValueChange={(value) => {
-            if (value === "accent" || value === "photo") {
-              setCoverMode(value);
-              setError("");
-              setStatus("");
-            }
-          }}
-          className="flex w-auto items-center gap-2"
-        >
-          {(
-            [
-              { value: "accent", label: "Accent" },
-              { value: "photo", label: "Photo" },
-            ] as const
-          ).map((option) => (
-            <label
-              key={option.value}
-              className="relative inline-flex h-8 cursor-pointer items-center rounded-lg border px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:border-2 has-data-checked:border-foreground has-data-checked:bg-muted/60 has-data-checked:text-foreground"
-            >
-              <RadioGroupItem
-                value={option.value}
-                className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
-              />
-              {option.label}
-            </label>
-          ))}
-        </RadioGroup>
-
-        {coverMode === "photo" ? (
-          <FileInput
-            value={[...coverUploads.keys()]}
-            accept={[...storeCoverTypes]}
-            maxSize={maxStoreCoverBytes}
-            maxFiles={1}
-            disabled={isPending}
-            announcement={() => null}
-            onValueChange={(_, details) => {
-              if (
-                details.removed.some((file) =>
-                  isFileUploadSettling(coverUploads.get(file)),
-                )
-              ) {
-                details.cancel();
-                return;
-              }
-              for (const file of details.removed) {
-                cancelFileUpload(coverScope, file);
-              }
-              const [file] = details.added;
-              if (file) void uploadCover(file);
-            }}
-            onReject={(rejected) =>
-              setError(describeRejected(rejected, coverRejectionMessages))
-            }
-            className="flex flex-col gap-3"
+      <div className="flex flex-col gap-0.5 p-5">
+        <span className="text-sm font-medium">Cover</span>
+        <p className="text-[13px] text-muted-foreground">
+          Set on the cover section in{" "}
+          <Link
+            href={`/dashboard/${store.slug}/storefront/home`}
+            className="rounded-sm text-foreground underline underline-offset-3 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            {coverImage ? (
-              <div className="relative flex h-36 items-end overflow-hidden rounded-xl border bg-muted p-4">
-                <Image
-                  src={coverImage}
-                  alt={`${store.name} cover`}
-                  fill
-                  sizes="(min-width: 640px) 600px, 100vw"
-                  className="object-cover"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-linear-to-t from-black/75 via-black/35 to-black/15"
-                />
-                <div className="relative flex w-full items-end justify-between gap-3">
-                  <span
-                    dir={activeDir}
-                    className="truncate text-lg font-extrabold tracking-tight text-white"
-                  >
-                    {headlines[activeLocale]?.trim() || store.name}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <FileInputTrigger
-                      disabled={isUploadingCover}
-                      className="h-7 rounded-md border-white/25 bg-black/55 px-2.5 text-xs text-white hover:bg-black/70 hover:text-white"
-                    >
-                      Replace<span className="sr-only"> cover photo</span>
-                    </FileInputTrigger>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={isPending || isUploadingCover}
-                      onClick={handleRemoveCover}
-                      className="h-7 rounded-md bg-black/55 px-2.5 text-xs text-white hover:bg-black/75 hover:text-white"
-                    >
-                      Remove<span className="sr-only"> cover photo</span>
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <FileInputDropzone className="py-5">
-                <ImageUpIcon
-                  aria-hidden="true"
-                  className="size-5 text-muted-foreground"
-                />
-                <p className="text-sm">Drop a cover photo here.</p>
-                <FileInputTrigger
-                  disabled={isUploadingCover}
-                  className="h-8 rounded-lg px-3 text-[13px]"
-                >
-                  Choose photo
-                </FileInputTrigger>
-                <p className="text-xs text-muted-foreground">
-                  JPEG, PNG, WebP or AVIF, up to 4 MB. A dark scrim keeps white
-                  text readable.
-                </p>
-              </FileInputDropzone>
-            )}
-            <FileInputList
-              aria-label="Cover photo upload"
-              className="empty:hidden"
-            >
-              <FileUploadRow
-                uploads={coverUploads}
-                onRetry={(file) => void uploadCover(file)}
-              />
-            </FileInputList>
-          </FileInput>
-        ) : null}
-
-        {store.locales.length > 1 ? (
-          <RadioGroup
-            aria-label="Cover copy language"
-            value={activeLocale}
-            onValueChange={(value) => {
-              if (value && store.locales.includes(value as Locale)) {
-                setChosenLocale(value as Locale);
-              }
-            }}
-            className="flex w-auto flex-wrap items-center gap-1.5"
-          >
-            {store.locales.map((locale) => (
-              <label
-                key={locale}
-                lang={locale}
-                className={cn(
-                  "relative inline-flex h-7 cursor-pointer items-center rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:bg-muted has-data-checked:text-foreground",
-                )}
-              >
-                <RadioGroupItem
-                  value={locale}
-                  className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
-                />
-                {getLocaleTitle(locale)}
-              </label>
-            ))}
-          </RadioGroup>
-        ) : null}
-
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-headline`} className="text-[13px]">
-              Headline · {activeLanguageLabel}
-            </Label>
-            <Input
-              id={`${id}-headline`}
-              lang={activeLocale}
-              dir={activeDir}
-              value={headlines[activeLocale] ?? ""}
-              maxLength={maxCoverHeadlineLength}
-              placeholder={store.name}
-              onChange={(event) => {
-                const value = event.target.value;
-                setHeadlines((current) => ({
-                  ...current,
-                  [activeLocale]: value,
-                }));
-                setStatus("");
-              }}
-              className="h-9 rounded-lg text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={`${id}-tagline`} className="text-[13px]">
-              Tagline · {activeLanguageLabel}
-            </Label>
-            <Input
-              id={`${id}-tagline`}
-              lang={activeLocale}
-              dir={activeDir}
-              value={taglines[activeLocale] ?? ""}
-              maxLength={maxCoverTaglineLength}
-              placeholder={
-                store.description ??
-                "Short line shown under the cover headline."
-              }
-              onChange={(event) => {
-                const value = event.target.value;
-                setTaglines((current) => ({
-                  ...current,
-                  [activeLocale]: value,
-                }));
-                setStatus("");
-              }}
-              className="h-9 rounded-lg text-sm"
-            />
-          </div>
-        </div>
+            Home page
+          </Link>
+          .
+        </p>
       </div>
 
-      <div
-        className={cn(
-          "flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-4",
-          hasUnsavedChanges && "sticky bottom-0 z-10",
-        )}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl bg-card px-5 py-4">
         <div className="min-w-0 text-[13px]">
           {error ? (
             <p role="alert" className="text-destructive">
@@ -653,10 +287,6 @@ export function StoreAppearanceForm({
           ) : status ? (
             <p role="status" className="text-success">
               {status}
-            </p>
-          ) : hasUnsavedChanges ? (
-            <p className="text-muted-foreground">
-              Unsaved changes in Appearance
             </p>
           ) : null}
         </div>
@@ -670,16 +300,8 @@ export function StoreAppearanceForm({
             View store
             <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
           </Button>
-          <Button
-            type="submit"
-            size="sm"
-            disabled={isPending || isUploadingLogo || isUploadingCover}
-            className="h-8 rounded-lg px-4 text-[13px]"
-          >
-            {isPending ? "Saving…" : "Save"}
-          </Button>
         </div>
       </div>
-    </form>
+    </section>
   );
 }
