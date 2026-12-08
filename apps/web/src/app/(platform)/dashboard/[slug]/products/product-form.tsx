@@ -910,7 +910,7 @@ export function ProductForm({
                     >
                       <FieldLabel htmlFor={fieldId(nameKey)}>
                         {optionLabel}
-                        <span className="sr-only"> in {item.label}</span>
+                        <span className="sr-only"> name in {item.label}</span>
                       </FieldLabel>
                       <Input
                         id={fieldId(nameKey)}
