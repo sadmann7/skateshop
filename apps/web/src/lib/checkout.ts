@@ -4,6 +4,11 @@ import type Stripe from "stripe";
 
 import type { Locale } from "@/lib/locales";
 
+import {
+  getAccentEdges,
+  hasStoreAccent,
+  normalizeHexColor,
+} from "./store-branding.ts";
 import { getTaxBehavior, shippingTaxCode } from "./tax.ts";
 
 const checkoutLocales: Partial<
@@ -12,12 +17,47 @@ const checkoutLocales: Partial<
 
 export const checkoutExpiresInSeconds = 31 * 60;
 
+export interface CheckoutBranding {
+  name: string;
+  logoFile: string | null;
+  accentColor: string | null;
+  colorMode: "system" | "light" | "dark";
+}
+
+const checkoutBackgrounds = { light: "#FAFAFA", dark: "#0A0A0A" };
+// Checkout draws the pay button with no edge, so an accent this close to the background hides it.
+const minCheckoutButtonContrast = 1.3;
+
+export function getCheckoutBranding(
+  store: CheckoutBranding,
+): Stripe.Checkout.SessionCreateParams.BrandingSettings {
+  const name = store.name.trim();
+  const ground = store.colorMode === "dark" ? "dark" : "light";
+  const accent =
+    store.accentColor && hasStoreAccent(store.accentColor)
+      ? normalizeHexColor(store.accentColor)
+      : null;
+  const edges = accent ? getAccentEdges(accent) : null;
+  const edge = ground === "dark" ? edges?.onDark : edges?.onLight;
+  const button =
+    accent && (edge ?? Infinity) >= minCheckoutButtonContrast ? accent : null;
+  return {
+    ...(name ? { display_name: name } : {}),
+    ...(store.logoFile ? { logo: { type: "file", file: store.logoFile } } : {}),
+    ...(button ? { button_color: button } : {}),
+    ...(store.logoFile || accent
+      ? { background_color: checkoutBackgrounds[ground] }
+      : {}),
+  };
+}
+
 export function getCheckoutSessionParams(checkout: {
   orderId: string;
   currency: string;
   country: string;
   locale: Locale;
   notice?: string;
+  branding?: CheckoutBranding;
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
   allowPromotionCodes: boolean;
@@ -29,6 +69,9 @@ export function getCheckoutSessionParams(checkout: {
 }): Stripe.Checkout.SessionCreateParams {
   const { tax } = checkout;
   const taxBehavior = tax ? getTaxBehavior(checkout.currency) : undefined;
+  const branding = checkout.branding
+    ? getCheckoutBranding(checkout.branding)
+    : {};
   return {
     mode: "payment",
     client_reference_id: checkout.orderId,
@@ -75,6 +118,9 @@ export function getCheckoutSessionParams(checkout: {
     locale: checkoutLocales[checkout.locale] ?? "auto",
     ...(checkout.notice
       ? { custom_text: { submit: { message: checkout.notice } } }
+      : {}),
+    ...(Object.keys(branding).length > 0
+      ? { branding_settings: branding }
       : {}),
     expires_at:
       Math.floor(checkout.now.getTime() / 1000) + checkoutExpiresInSeconds,

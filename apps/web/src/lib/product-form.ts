@@ -16,7 +16,7 @@ const reservedProductSlugs = new Set<string>([
 ]);
 const productStatuses = new Set(["draft", "active", "archived"]);
 const maxPrice = 100_000_000;
-const maxInventory = 1_000_000;
+export const maxInventory = 1_000_000;
 export const maxVariants = 100;
 export const maxOptions = 3;
 export const maxOptionTextLength = 40;

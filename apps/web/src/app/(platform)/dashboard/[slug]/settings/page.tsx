@@ -11,7 +11,9 @@ import { getDb } from "@/lib/db";
 import { isLocale, locales } from "@/lib/locales";
 import { storeCountries } from "@/lib/new-store";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { getStripeDashboardUrl } from "@/lib/payments";
 import { checkStoreDomain } from "@/lib/store-domain";
+import { loadReceiptBrandingStatus } from "@/lib/stripe-branding";
 import {
   getStripeTaxDashboardUrl,
   loadStripeTaxStatus,
@@ -24,6 +26,7 @@ import { Skeleton } from "../skeleton";
 import { StoreAppearanceForm } from "./appearance-form";
 import { DomainSettings } from "./domain-settings";
 import { EmailAlerts } from "./email-alerts";
+import { ReceiptBranding } from "./receipt-branding";
 import { SettingsForm } from "./settings-form";
 import { TaxForm } from "./tax-form";
 
@@ -147,6 +150,11 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
           storeUrl={storeUrl}
         />
       }
+      receipts={
+        <Suspense fallback={<Skeleton className="h-32 rounded-xl" />}>
+          <ReceiptSettings store={store} />
+        </Suspense>
+      }
       tax={
         <Suspense fallback={<Skeleton className="h-60 rounded-xl" />}>
           <TaxSettings store={store} />
@@ -176,6 +184,24 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
 async function StoreDomain({ store }: { store: { id: string; slug: string } }) {
   const { status } = await checkStoreDomain(store, {});
   return <DomainSettings storeSlug={store.slug} initialStatus={status} />;
+}
+
+async function ReceiptSettings({
+  store,
+}: {
+  store: Awaited<ReturnType<typeof requireOwnerStore>>;
+}) {
+  return (
+    <ReceiptBranding
+      slug={store.slug}
+      branding={await loadReceiptBrandingStatus(store)}
+      stripeDashboardUrl={
+        store.stripeAccountId
+          ? getStripeDashboardUrl(store.stripeAccountId)
+          : null
+      }
+    />
+  );
 }
 
 async function TaxSettings({
