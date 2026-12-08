@@ -37,6 +37,7 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -1662,21 +1663,23 @@ export function ProductForm({
                             </SelectValue>
                           </SelectTrigger>
                           <SelectContent>
-                            {statusOptions.map((option) => (
-                              <SelectItem
-                                key={option.value}
-                                value={option.value}
-                                label={option.label}
-                                className={cn(
-                                  "before:size-1.5 before:shrink-0 before:rounded-full",
-                                  option.value === "active"
-                                    ? "before:bg-success"
-                                    : "before:bg-muted-foreground",
-                                )}
-                              >
-                                {option.label}
-                              </SelectItem>
-                            ))}
+                            <SelectGroup>
+                              {statusOptions.map((option) => (
+                                <SelectItem
+                                  key={option.value}
+                                  value={option.value}
+                                  label={option.label}
+                                  className={cn(
+                                    "before:size-1.5 before:shrink-0 before:rounded-full",
+                                    option.value === "active"
+                                      ? "before:bg-success"
+                                      : "before:bg-muted-foreground",
+                                  )}
+                                >
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
                           </SelectContent>
                         </Select>
                         <p
