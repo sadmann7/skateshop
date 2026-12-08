@@ -15,6 +15,7 @@
     "./domains": "./src/domains.ts",
     "./exports": "./src/exports.ts",
     "./inventory": "./src/inventory.ts",
+    "./navigation": "./src/navigation.ts",
     "./order-emails": "./src/order-emails.ts",
     "./order-events": "./src/order-events.ts",
     "./order-status": "./src/order-status.ts",

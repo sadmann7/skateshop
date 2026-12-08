@@ -218,6 +218,13 @@
       "when": 1796761143730,
       "tag": "0030_store_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796766193235,
+      "tag": "0031_store_navigation",
+      "breakpoints": true
     }
   ]
 }

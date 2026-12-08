@@ -1,8 +1,9 @@
-import { Show, UserButton } from "@clerk/nextjs";
+import { Show } from "@clerk/nextjs";
 import { Button } from "@skateshop/ui/components/button";
 import Link from "next/link";
 
 import { LogoMark } from "@/components/logo-mark";
+import { PlatformAccountMenu } from "@/components/platform-account-menu";
 
 export function PlatformHeader() {
   return (
@@ -24,7 +25,7 @@ export function PlatformHeader() {
               Dashboard
             </Link>
             <div className="flex size-7 items-center justify-center">
-              <UserButton />
+              <PlatformAccountMenu />
             </div>
           </Show>
           <Show when="signed-out">
