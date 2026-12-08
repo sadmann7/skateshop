@@ -20,7 +20,9 @@ import { timeZoneCookie } from "@/lib/time-zone";
 
 import { denseTableClassName } from "../dense-table";
 import { OrderDate } from "./order-date";
+import { SelectPageCheckbox, SelectRowCheckbox } from "./order-select";
 import { OrderStatusPill } from "./order-status-pill";
+import { OrdersActionBar } from "./orders-action-bar";
 import { ordersTableConfig, orderStatuses } from "./orders-table-config";
 
 type OrdersResult = Awaited<ReturnType<typeof listStoreOrders>>;
@@ -61,10 +63,30 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
     }
   }, [router, timeZone]);
   const { counts } = result;
+  const [notice, setNotice] = React.useState("");
 
   const columns = React.useMemo(
     () =>
       columnHelper.columns([
+        columnHelper.display({
+          id: "select",
+          header: ({ table }) => (
+            <SelectPageCheckbox
+              table={table}
+              label="Select all paid orders on this page"
+            />
+          ),
+          cell: ({ row }) =>
+            row.getCanSelect() ? (
+              <SelectRowCheckbox
+                row={row}
+                label={`Select order ${formatOrderNumber(row.original.id)}`}
+              />
+            ) : null,
+          size: 36,
+          enableSorting: false,
+          enableHiding: false,
+        }),
         columnHelper.accessor("id", {
           id: "number",
           header: ColumnHeader,
@@ -154,7 +176,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
     columns,
     pageCount: result.pageCount,
     getRowId: (row) => row.id,
-    enableRowSelection: false,
+    enableRowSelection: (row) => row.original.status === "paid",
     shallow: false,
   });
 
@@ -163,11 +185,30 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
       aria-label="Orders"
       table={table}
       className={denseTableClassName}
+      actionBar={
+        <OrdersActionBar
+          slug={slug}
+          table={table}
+          onShipped={(count) =>
+            setNotice(
+              count === 1
+                ? "1 order marked shipped."
+                : `${count} orders marked shipped.`,
+            )
+          }
+        />
+      }
     >
       <DataTableToolbar
         table={table}
         globalFilterPlaceholder="Search order or email..."
       />
+      <p
+        role="status"
+        className="text-[0.8125rem] text-muted-foreground empty:hidden"
+      >
+        {notice}
+      </p>
     </DataTable>
   );
 }
