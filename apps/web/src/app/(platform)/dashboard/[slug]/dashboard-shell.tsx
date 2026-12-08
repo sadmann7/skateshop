@@ -10,9 +10,8 @@ import {
   DialogTrigger,
 } from "@skateshop/ui/components/dialog";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
-import { useShortcut } from "@skateshop/ui/hooks/use-shortcut";
 import { ArrowUpRightIcon, XIcon } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AccountMenu } from "./account-menu";
@@ -29,6 +28,7 @@ interface DashboardShellProps {
   sidebar: React.ReactNode;
   account: React.ReactNode;
   mobileHeader: React.ReactNode;
+  commandMenu: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -146,18 +146,9 @@ export function DashboardShell({
   sidebar,
   account,
   mobileHeader,
+  commandMenu,
   children,
 }: DashboardShellProps) {
-  const router = useRouter();
-
-  useShortcut(
-    "mod+k",
-    () => {
-      router.push("/dashboard");
-    },
-    { allowInInput: false, description: "All stores" },
-  );
-
   return (
     <div className="flex min-h-svh flex-col bg-background md:flex-row">
       <aside className="hidden w-60 shrink-0 flex-col justify-between border-e border-border bg-card p-3 md:sticky md:top-0 md:flex md:h-svh">
@@ -175,6 +166,7 @@ export function DashboardShell({
       >
         {children}
       </div>
+      {commandMenu}
     </div>
   );
 }
