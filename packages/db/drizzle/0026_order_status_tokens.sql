@@ -1,0 +1,2 @@
+ALTER TABLE "skateshop"."orders" ADD COLUMN "status_token" text DEFAULT replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') NOT NULL;--> statement-breakpoint
+ALTER TABLE "skateshop"."orders" ADD CONSTRAINT "orders_statusToken_unique" UNIQUE("status_token");

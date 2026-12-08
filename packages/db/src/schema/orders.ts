@@ -67,6 +67,12 @@ export const orders = skateshop.table(
     shippedAt: timestamp({ withTimezone: true }),
     refundedAt: timestamp({ withTimezone: true }),
     canceledAt: timestamp({ withTimezone: true }),
+    statusToken: text()
+      .notNull()
+      .unique()
+      .default(
+        sql`replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')`,
+      ),
     ...timestamps,
   },
   (table) => [

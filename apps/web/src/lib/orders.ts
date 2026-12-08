@@ -2,6 +2,10 @@ import type { OrderStatus } from "@skateshop/db/orders";
 
 import { getStripeDashboardUrl } from "./payments.ts";
 
+export function getOrderStatusPath(statusToken: string) {
+  return `/orders/${statusToken}`;
+}
+
 export function formatOrderNumber(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }

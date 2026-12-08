@@ -182,6 +182,12 @@ export async function claimOrderEmail(
     .leftJoin(users, and(eq(users.id, stores.ownerId), isNull(users.deletedAt)))
     .where(eq(stores.id, email.storeId));
   const order = await getStoreOrder(db, email.storeId, email.orderId);
+  const [link] = await db
+    .select({ statusToken: orders.statusToken })
+    .from(orders)
+    .where(
+      and(eq(orders.id, email.orderId), eq(orders.storeId, email.storeId)),
+    );
 
   const recipient =
     email.kind === "new_order"
@@ -192,7 +198,7 @@ export async function claimOrderEmail(
         ? { email: order.email, locale: order.locale }
         : null;
 
-  if (!store || !order || !recipient) {
+  if (!store || !order || !link || !recipient) {
     await db
       .update(orderEmails)
       .set({ skippedAt: now })
@@ -208,7 +214,7 @@ export async function claimOrderEmail(
     refundedTotal: email.refundedTotal,
     recipient,
     store: brand,
-    order,
+    order: { ...order, statusToken: link.statusToken },
   };
 }
 
