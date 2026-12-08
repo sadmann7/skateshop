@@ -195,7 +195,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </Link>
               <h1
                 {...getTextLanguage(product.locale, storefront.locale)}
-                className="text-2xl/7.5 font-semibold tracking-[-0.02em] text-balance wrap-anywhere text-(--s-foreground) lg:text-[30px]/9 lg:tracking-normal rtl:tracking-normal rtl:lg:leading-11"
+                className="s-heading text-2xl/7.5 text-balance wrap-anywhere text-(--s-foreground) lg:text-[30px]/9 rtl:lg:leading-11"
               >
                 {product.name}
               </h1>
@@ -266,7 +266,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           >
             <h2
               id="more-products-heading"
-              className="text-lg/6 font-semibold tracking-[-0.02em] text-(--s-foreground) rtl:tracking-normal"
+              className="s-heading text-lg/6 text-(--s-foreground)"
             >
               {t("store.moreFrom", { store: isolate(store.name) })}
             </h2>
@@ -303,7 +303,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
                           <MoreProductBadge
                             storeId={store.id}
                             productId={item.id}
-                            hasAccent={hasAccent}
                             lowStock={t("store.lowStock", { count: "{count}" })}
                             soldOut={t("store.soldOut")}
                           />
@@ -493,13 +492,11 @@ async function LiveMoreProductPrice({
 async function MoreProductBadge({
   storeId,
   productId,
-  hasAccent,
   lowStock,
   soldOut,
 }: {
   storeId: string;
   productId: string;
-  hasAccent: boolean;
   lowStock: string;
   soldOut: string;
 }) {
@@ -507,22 +504,7 @@ async function MoreProductBadge({
   if (stock > lowStockThreshold) return null;
   if (stock > 0) {
     return (
-      <span
-        style={
-          hasAccent
-            ? {
-                backgroundColor: "var(--store-accent)",
-                color: "var(--store-accent-foreground)",
-                boxShadow: "var(--s-accent-edge)",
-              }
-            : undefined
-        }
-        className={
-          hasAccent
-            ? "absolute inset-s-2.5 top-2.5 z-10 inline-flex h-5.5 items-center rounded-(--s-radius-button) px-2 text-xs/5.5 font-medium"
-            : "absolute inset-s-2.5 top-2.5 z-10 inline-flex h-5.5 items-center rounded-(--s-radius-button) bg-(--s-background) px-2 text-xs/5.5 font-medium text-(--s-foreground) shadow-(--s-badge-ring)"
-        }
-      >
+      <span className="absolute inset-s-2.5 top-2.5 z-10 inline-flex h-5.5 items-center rounded-(--s-radius-button) bg-(--s-badge-bg) px-2 text-xs/5.5 font-medium text-(--s-badge-fg) shadow-(--s-badge-shadow)">
         {lowStock.replace("{count}", String(stock))}
       </span>
     );

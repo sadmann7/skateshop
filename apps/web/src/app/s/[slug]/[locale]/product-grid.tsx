@@ -8,7 +8,6 @@ import type { Translator } from "@/lib/i18n";
 
 import { formatPrice } from "@/lib/format";
 import { getTextLanguage } from "@/lib/locales";
-import { hasStoreAccent } from "@/lib/store-branding";
 import {
   type CatalogProduct,
   getLiveProductStocks,
@@ -42,7 +41,6 @@ export function getCatalogItems(
   t: Translator,
 ): StoreCatalogItem[] {
   const { store } = storefront;
-  const hasAccent = hasStoreAccent(store.accentColor);
 
   return products.map((product) => {
     const formattedPrice = formatPrice(
@@ -81,7 +79,6 @@ export function getCatalogItems(
                 <ProductTileOverlay
                   storeId={store.id}
                   productId={product.id}
-                  hasAccent={hasAccent}
                   labels={{
                     lowStock: t("store.lowStock", {
                       count: "{count}",
@@ -168,36 +165,19 @@ async function LiveProductPrice({
 interface ProductTileOverlayProps {
   storeId: string;
   productId: string;
-  hasAccent: boolean;
   labels: { lowStock: string; soldOut: string };
 }
 
 async function ProductTileOverlay({
   storeId,
   productId,
-  hasAccent,
   labels,
 }: ProductTileOverlayProps) {
   const stock = (await getLiveProductStocks(storeId)).get(productId) ?? 0;
   if (stock > lowStockThreshold) return null;
   if (stock > 0) {
     return (
-      <TileBadge
-        style={
-          hasAccent
-            ? {
-                backgroundColor: "var(--store-accent)",
-                color: "var(--store-accent-foreground)",
-                boxShadow: "var(--s-accent-edge)",
-              }
-            : undefined
-        }
-        className={
-          hasAccent
-            ? undefined
-            : "bg-(--s-background) text-(--s-foreground) shadow-(--s-badge-ring)"
-        }
-      >
+      <TileBadge className="bg-(--s-badge-bg) text-(--s-badge-fg) shadow-(--s-badge-shadow)">
         {labels.lowStock.replace("{count}", String(stock))}
       </TileBadge>
     );
@@ -219,7 +199,7 @@ function TileBadge({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "absolute inset-s-2.5 top-2.5 z-10 inline-flex h-5.5 items-center rounded-(--s-radius-button) px-2 text-xs/5.5 font-medium md:inset-s-3 md:top-3 md:rounded-(--s-radius-badge)",
+        "absolute inset-s-2.5 top-2.5 z-10 inline-flex h-5.5 items-center rounded-(--s-radius-button) px-2 text-xs/5.5 font-medium md:inset-s-3 md:top-3",
         className,
       )}
       {...props}

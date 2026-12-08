@@ -12,11 +12,16 @@ import { DemoStoreBanner } from "@/components/demo-store-banner";
 import { StoreFooter } from "@/components/store-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getCurrentStorefront } from "@/lib/current-storefront";
-import { fontArabic, fontMono, fontStore } from "@/lib/fonts";
+import { fontArabic, fontMono, fontStore, storeStyleFonts } from "@/lib/fonts";
 import { getTranslator } from "@/lib/i18n";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
-import { getStoreThemeStyle } from "@/lib/store-branding";
+import { getStoreThemeStyle, hasStoreAccent } from "@/lib/store-branding";
+import {
+  getStoreForcedTheme,
+  getStoreStyleAttributes,
+  resolveStoreStyle,
+} from "@/lib/store-styles";
 import { placeholderStoreSlug } from "@/lib/storefront";
 import { defaultLocaleSegment } from "@/lib/tenancy";
 
@@ -54,24 +59,29 @@ export default async function StoreLayout({
   if (!storefront) notFound();
 
   const t = getTranslator(storefront.locale);
-  const themeStyle = getStoreThemeStyle(storefront.store.accentColor);
+  const { store } = storefront;
+  const themeStyle = getStoreThemeStyle(store.accentColor);
+  const style = resolveStoreStyle(store);
 
   return (
     <html
       lang={storefront.locale}
       dir={getDirection(storefront.locale)}
       data-surface="store"
+      {...getStoreStyleAttributes(style, hasStoreAccent(store.accentColor))}
+      style={themeStyle}
       suppressHydrationWarning
       className={cn(
         "font-sans antialiased",
         fontStore.variable,
         storefront.locale === "ar" && fontArabic.variable,
         fontMono.variable,
+        storeStyleFonts.map((font) => font.variable),
       )}
     >
-      <body style={themeStyle}>
+      <body>
         <SkipNav>{t("store.skipToContent")}</SkipNav>
-        <ThemeProvider>
+        <ThemeProvider forcedTheme={getStoreForcedTheme(style.colorMode)}>
           <CartProvider>
             <div className="flex min-h-dvh flex-col">
               <DemoStoreBanner storefront={storefront} />

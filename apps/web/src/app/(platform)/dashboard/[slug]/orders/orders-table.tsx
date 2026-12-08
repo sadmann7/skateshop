@@ -22,7 +22,11 @@ import { denseTableClassName } from "../dense-table";
 import { OrderDate } from "./order-date";
 import { SelectPageCheckbox, SelectRowCheckbox } from "./order-select";
 import { OrderStatusPill } from "./order-status-pill";
-import { OrdersActionBar } from "./orders-action-bar";
+import {
+  BulkShipDialog,
+  deselectOrders,
+  OrdersActionBar,
+} from "./orders-action-bar";
 import { ordersTableConfig, orderStatuses } from "./orders-table-config";
 
 type OrdersResult = Awaited<ReturnType<typeof listStoreOrders>>;
@@ -64,6 +68,9 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
   }, [router, timeZone]);
   const { counts } = result;
   const [notice, setNotice] = React.useState("");
+  const [shipping, setShipping] = React.useState<OrderRow[]>([]);
+  const [isShipOpen, setIsShipOpen] = React.useState(false);
+  const noticeRef = React.useRef<HTMLParagraphElement>(null);
 
   const columns = React.useMemo(
     () =>
@@ -73,7 +80,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
           header: ({ table }) => (
             <SelectPageCheckbox
               table={table}
-              label="Select all orders on this page"
+              label="Select all paid and shipped orders on this page"
             />
           ),
           cell: ({ row }) =>
@@ -182,34 +189,54 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
   });
 
   return (
-    <DataTable
-      aria-label="Orders"
-      table={table}
-      className={denseTableClassName}
-      actionBar={
-        <OrdersActionBar
-          slug={slug}
-          table={table}
-          onShipped={(count) =>
-            setNotice(
-              count === 1
-                ? "1 order marked shipped."
-                : `${count} orders marked shipped.`,
-            )
-          }
-        />
-      }
-    >
-      <DataTableToolbar
+    <>
+      <DataTable
+        aria-label="Orders"
         table={table}
-        globalFilterPlaceholder="Search order or email..."
-      />
-      <p
-        role="status"
-        className="text-[0.8125rem] text-muted-foreground empty:hidden"
+        className={denseTableClassName}
+        actionBar={
+          <OrdersActionBar
+            slug={slug}
+            table={table}
+            onShip={(orders) => {
+              setShipping(orders);
+              setIsShipOpen(true);
+            }}
+          />
+        }
       >
-        {notice}
-      </p>
-    </DataTable>
+        <DataTableToolbar
+          table={table}
+          globalFilterPlaceholder="Search order or email..."
+        />
+        <p
+          ref={noticeRef}
+          role="status"
+          tabIndex={-1}
+          className="text-[0.8125rem] text-muted-foreground outline-none empty:hidden"
+        >
+          {notice}
+        </p>
+      </DataTable>
+      <BulkShipDialog
+        slug={slug}
+        orders={shipping}
+        open={isShipOpen}
+        onOpenChange={setIsShipOpen}
+        getFinalFocus={() =>
+          document.querySelector<HTMLElement>(
+            "[data-slot=action-bar] [data-slot=action-bar-item]",
+          ) ?? noticeRef.current
+        }
+        onShipped={(shippedIds) => {
+          deselectOrders(table, shippedIds);
+          setNotice(
+            shippedIds.length === 1
+              ? "1 order marked shipped."
+              : `${shippedIds.length} orders marked shipped.`,
+          );
+        }}
+      />
+    </>
   );
 }

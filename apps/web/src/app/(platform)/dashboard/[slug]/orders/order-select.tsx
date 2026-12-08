@@ -26,6 +26,7 @@ export function SelectPageCheckbox<TData extends RowData>({
         const selectedCount = rows.filter((row) => row.getIsSelected()).length;
         return (
           <Checkbox
+            data-select-page=""
             aria-label={label}
             disabled={rows.length === 0}
             checked={

@@ -41,7 +41,9 @@ export async function listOrderTimeline(
   const [order, events, emails] = await Promise.all([
     db
       .select({
+        status: orders.status,
         createdAt: orders.createdAt,
+        updatedAt: orders.updatedAt,
         paidAt: orders.paidAt,
         shippedAt: orders.shippedAt,
         trackingNumber: orders.trackingNumber,
@@ -97,6 +99,13 @@ export async function listOrderTimeline(
       actor: "owner",
       time: order.shippedAt,
       body: order.trackingNumber,
+    },
+    {
+      kind: "expired",
+      actor: "stripe",
+      time:
+        order.status === "canceled" && !order.paidAt ? order.updatedAt : null,
+      body: null,
     },
   ] as const;
   for (const entry of missing) {

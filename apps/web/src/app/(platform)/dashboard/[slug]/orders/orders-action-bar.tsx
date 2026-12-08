@@ -32,10 +32,38 @@ import { bulkMarkShippedAction } from "./shipping-actions";
 
 type OrderRow = Awaited<ReturnType<typeof listStoreOrders>>["orders"][number];
 
+type OrdersTable = Table<DataTableFeatures, OrderRow>;
+
+function getTableFocusTarget() {
+  return (
+    document.querySelector<HTMLElement>("[data-select-page]:not(:disabled)") ??
+    document.querySelector<HTMLElement>("[data-slot=data-table] tbody a")
+  );
+}
+
+export function deselectOrders(table: OrdersTable, ids: string[]) {
+  const isClosing = getVisibleSelectedRows(table).every((row) =>
+    ids.includes(row.id),
+  );
+  table.setRowSelection((previous) => {
+    const next = { ...previous };
+    for (const id of ids) delete next[id];
+    return next;
+  });
+  // The bar unmounts with the last selection, so focus moves back into the table instead of falling to the body.
+  if (isClosing) {
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        getTableFocusTarget()?.focus();
+      }
+    });
+  }
+}
+
 interface OrdersActionBarProps {
   slug: string;
-  table: Table<DataTableFeatures, OrderRow>;
-  onShipped: (count: number) => void;
+  table: OrdersTable;
+  onShip: (orders: OrderRow[]) => void;
 }
 
 export function OrdersActionBar(props: OrdersActionBarProps) {
@@ -49,63 +77,38 @@ export function OrdersActionBar(props: OrdersActionBarProps) {
   );
 }
 
-function OrdersActionBarContent({
-  slug,
-  table,
-  onShipped,
-}: OrdersActionBarProps) {
+function OrdersActionBarContent({ slug, table, onShip }: OrdersActionBarProps) {
   const selected = getVisibleSelectedRows(table).map((row) => row.original);
   const unshipped = selected.filter((order) => order.status === "paid");
-  const [isShipOpen, setIsShipOpen] = React.useState(false);
-
-  function deselect(ids: string[]) {
-    table.setRowSelection((previous) => {
-      const next = { ...previous };
-      for (const id of ids) delete next[id];
-      return next;
-    });
-  }
+  const clear = () =>
+    deselectOrders(
+      table,
+      selected.map((order) => order.id),
+    );
 
   return (
-    <>
-      <ActionBar
-        aria-label="Selected orders"
-        onEscapeKeyDown={() => deselect(selected.map((order) => order.id))}
+    <ActionBar aria-label="Selected orders" onEscapeKeyDown={clear}>
+      <ActionBarSelection>
+        {selected.length === 1 ? "1 order" : `${selected.length} orders`}{" "}
+        <span className="font-normal text-muted-foreground">selected</span>
+      </ActionBarSelection>
+      <ActionBarSeparator />
+      <ActionBarItem
+        disabled={unshipped.length === 0}
+        onClick={() => onShip(unshipped)}
       >
-        <ActionBarSelection>
-          {selected.length === 1 ? "1 order" : `${selected.length} orders`}{" "}
-          <span className="font-normal text-muted-foreground">selected</span>
-        </ActionBarSelection>
-        <ActionBarSeparator />
-        <ActionBarItem
-          disabled={unshipped.length === 0}
-          onClick={() => setIsShipOpen(true)}
-        >
-          <TruckIcon aria-hidden="true" />
-          Mark shipped
-        </ActionBarItem>
-        <ActionBarLink
-          href={`/packing-slips/${slug}?orders=${selected.map((order) => order.id).join(",")}`}
-        >
-          <PrinterIcon aria-hidden="true" />
-          Packing slips
-        </ActionBarLink>
-        <ActionBarSeparator />
-        <ActionBarClose
-          onClick={() => deselect(selected.map((order) => order.id))}
-        />
-      </ActionBar>
-      <BulkShipDialog
-        slug={slug}
-        orders={unshipped}
-        open={isShipOpen}
-        onOpenChange={setIsShipOpen}
-        onShipped={(shippedIds) => {
-          deselect(shippedIds);
-          onShipped(shippedIds.length);
-        }}
-      />
-    </>
+        <TruckIcon aria-hidden="true" />
+        Mark shipped
+      </ActionBarItem>
+      <ActionBarLink
+        href={`/packing-slips/${slug}?orders=${selected.map((order) => order.id).join(",")}`}
+      >
+        <PrinterIcon aria-hidden="true" />
+        Packing slips
+      </ActionBarLink>
+      <ActionBarSeparator />
+      <ActionBarClose onClick={clear} />
+    </ActionBar>
   );
 }
 
@@ -115,14 +118,16 @@ interface BulkShipDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onShipped: (shippedIds: string[]) => void;
+  getFinalFocus: () => HTMLElement | null;
 }
 
-function BulkShipDialog({
+export function BulkShipDialog({
   slug,
   orders,
   open,
   onOpenChange,
   onShipped,
+  getFinalFocus,
 }: BulkShipDialogProps) {
   const [tracking, setTracking] = React.useState<Record<string, string>>({});
   const [error, setError] = React.useState<string | null>(null);
@@ -154,11 +159,12 @@ function BulkShipDialog({
             ? "1 order wasn't paid and unshipped anymore, so it was left as it is."
             : `${skipped} orders weren't paid and unshipped anymore, so they were left as they are.`,
         );
-      } else {
+      }
+      onShipped(shippedIds);
+      if (skipped === 0) {
         onOpenChange(false);
         setTracking({});
       }
-      onShipped(shippedIds);
     });
   }
 
@@ -175,6 +181,7 @@ function BulkShipDialog({
       <DialogBackdrop />
       <DialogContent
         initialFocus="content"
+        finalFocus={getFinalFocus}
         className="fixed inset-0 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col rounded-xl bg-popover text-foreground shadow-edge-popover"
       >
         <form onSubmit={onSubmit} className="flex min-h-0 flex-col">
