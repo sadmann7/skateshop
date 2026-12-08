@@ -10,7 +10,7 @@ import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getTranslator } from "@/lib/i18n";
-import { getStoreCoverText, hasStoreAccent } from "@/lib/store-branding";
+import { getStoreCoverText } from "@/lib/store-branding";
 import {
   getStoreCollections,
   getStoreProducts,
@@ -57,8 +57,6 @@ export default async function StorePage() {
   const alternates = mapLocalePaths(getHomePaths(storefront), storefront.href);
   const { headline, tagline } = getStoreCoverText(store, storefront.locale);
   const hasPhotoCover = Boolean(store.coverImage);
-  const hasAccent = hasStoreAccent(store.accentColor);
-  const hasAccentCover = !hasPhotoCover && hasAccent;
   const productCountLabel = getProductCountLabel(t, products.length);
   const sortLabels = getSortLabels(t);
   const catalogItems = getCatalogItems(storefront, products, t);
@@ -71,21 +69,11 @@ export default async function StorePage() {
         className="flex flex-1 flex-col bg-(--s-background)"
       >
         <section
-          style={
-            hasAccentCover
-              ? {
-                  backgroundColor: "var(--store-accent)",
-                  color: "var(--store-accent-foreground)",
-                }
-              : undefined
-          }
           className={cn(
             "relative overflow-hidden",
             hasPhotoCover
               ? "bg-(--s-tile) text-white"
-              : hasAccentCover
-                ? undefined
-                : "border-b border-(--s-line) bg-(--s-background)",
+              : "border-b border-(--s-cover-line) bg-(--s-cover-bg) text-(--s-cover-fg)",
           )}
         >
           {store.coverImage ? (
@@ -107,24 +95,14 @@ export default async function StorePage() {
 
           <div className="relative mx-auto flex min-h-50 max-w-360 items-center px-5 py-8 md:min-h-0 md:px-6 md:pt-18 md:pb-14 lg:px-12 lg:pt-24 lg:pb-18">
             <div className="relative z-10 flex max-w-180 min-w-0 flex-col gap-2.5 md:gap-4 rtl:md:gap-3">
-              <h1
-                className={cn(
-                  "text-[34px]/9.5 font-semibold tracking-[-0.03em] text-balance wrap-anywhere md:text-5xl/13 md:tracking-normal rtl:tracking-normal rtl:md:text-[44px]/15",
-                  hasAccentCover && "font-bold md:font-semibold",
-                  !hasPhotoCover && !hasAccentCover && "text-(--s-foreground)",
-                )}
-              >
+              <h1 className="s-heading text-[34px]/9.5 text-balance wrap-anywhere md:text-5xl/13 rtl:md:text-[44px]/15">
                 {headline}
               </h1>
               {tagline ? (
                 <p
                   className={cn(
                     "text-[15px]/5.5 text-pretty wrap-anywhere md:text-base/6 rtl:md:leading-7",
-                    hasPhotoCover
-                      ? "text-white/90"
-                      : hasAccentCover
-                        ? "opacity-90"
-                        : "text-(--s-body)",
+                    hasPhotoCover ? "text-white/90" : "text-(--s-cover-body)",
                   )}
                 >
                   {tagline}
@@ -167,7 +145,7 @@ export default async function StorePage() {
             <div className="flex flex-col gap-5 md:gap-8">
               <h2
                 id="catalog-heading"
-                className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
+                className="s-heading text-[22px]/7 text-(--s-foreground) md:text-[32px]/10 rtl:md:text-[30px]/11"
               >
                 {t("store.catalogTitle")}
               </h2>

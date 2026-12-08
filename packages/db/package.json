@@ -8,6 +8,7 @@
     "./catalog": "./src/catalog.ts",
     "./checkout": "./src/checkout.ts",
     "./collections": "./src/collections.ts",
+    "./customers": "./src/customers.ts",
     "./dashboard": "./src/dashboard.ts",
     "./discounts": "./src/discounts.ts",
     "./domains": "./src/domains.ts",
