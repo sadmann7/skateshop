@@ -4,6 +4,8 @@ import type Stripe from "stripe";
 
 import type { Locale } from "@/lib/locales";
 
+import { getTaxBehavior, shippingTaxCode } from "./tax.ts";
+
 const checkoutLocales: Partial<
   Record<Locale, Stripe.Checkout.SessionCreateParams.Locale>
 > = { de: "de", en: "en", es: "es" };
@@ -18,10 +20,14 @@ export function getCheckoutSessionParams(checkout: {
   notice?: string;
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
+  allowPromotionCodes: boolean;
+  tax: { taxCode: string } | null;
   successUrl: string;
   cancelUrl: string;
   now: Date;
 }): Stripe.Checkout.SessionCreateParams {
+  const { tax } = checkout;
+  const taxBehavior = tax ? getTaxBehavior(checkout.currency) : undefined;
   return {
     mode: "payment",
     client_reference_id: checkout.orderId,
@@ -31,10 +37,12 @@ export function getCheckoutSessionParams(checkout: {
       price_data: {
         currency: checkout.currency,
         unit_amount: item.unitPrice,
+        ...(taxBehavior ? { tax_behavior: taxBehavior } : {}),
         product_data: {
           name: item.productName,
           description: item.variantName,
           metadata: { variantId: item.variantId },
+          ...(tax ? { tax_code: tax.taxCode } : {}),
         },
       },
     })),
@@ -51,10 +59,15 @@ export function getCheckoutSessionParams(checkout: {
                 amount: rate.amount,
                 currency: checkout.currency,
               },
+              ...(taxBehavior
+                ? { tax_behavior: taxBehavior, tax_code: shippingTaxCode }
+                : {}),
             },
           })),
         }
       : {}),
+    ...(checkout.allowPromotionCodes ? { allow_promotion_codes: true } : {}),
+    ...(tax ? { automatic_tax: { enabled: true } } : {}),
     locale: checkoutLocales[checkout.locale] ?? "auto",
     ...(checkout.notice
       ? { custom_text: { submit: { message: checkout.notice } } }
@@ -101,14 +114,47 @@ export function getShippingAddress(
 }
 
 export function getShippingCost(
-  session: Pick<Stripe.Checkout.Session, "shipping_cost">,
+  session: Pick<Stripe.Checkout.Session, "currency" | "shipping_cost">,
 ) {
   const cost = session.shipping_cost;
   if (!cost) return { total: 0, rateName: null };
   const rate = cost.shipping_rate;
+  const isTaxAdded =
+    session.currency !== null &&
+    getTaxBehavior(session.currency) === "exclusive";
   return {
-    total: cost.amount_total,
+    // The order's tax total already counts tax added to shipping.
+    total: isTaxAdded ? cost.amount_total - cost.amount_tax : cost.amount_total,
     rateName: rate && typeof rate !== "string" ? rate.display_name : null,
+  };
+}
+
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function getDiscountCodeId(
+  promotionCode: string | Stripe.PromotionCode | null | undefined,
+) {
+  if (!promotionCode || typeof promotionCode === "string") return null;
+  const id = promotionCode.metadata?.discountCodeId;
+  return id && uuidPattern.test(id) ? id : null;
+}
+
+export function getSessionDiscount(
+  session: Pick<Stripe.Checkout.Session, "discounts" | "total_details">,
+) {
+  const amount = session.total_details?.amount_discount ?? 0;
+  if (amount === 0) return null;
+  const promotionCode = session.discounts?.find(
+    (discount) => discount.promotion_code,
+  )?.promotion_code;
+  return {
+    code:
+      promotionCode && typeof promotionCode !== "string"
+        ? promotionCode.code
+        : null,
+    discountCodeId: getDiscountCodeId(promotionCode),
+    amount,
   };
 }
 

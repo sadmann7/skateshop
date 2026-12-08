@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
 import { getOwnerProduct } from "./catalog.ts";
+import { getCheckoutStore } from "./checkout.ts";
 import {
   archiveStore,
   claimStripeAccount,
@@ -20,6 +21,7 @@ import {
   setStoreLogo,
   updateStoreAppearance,
   updateStoreSettings,
+  updateStoreTax,
 } from "./dashboard.ts";
 import {
   orders,
@@ -233,6 +235,50 @@ describe("createStore", () => {
     });
     assert.deepEqual(result, { error: "store-limit" });
     assert.equal(await countOwnerStores(db, ownerId), maxStoresPerOwner);
+  });
+});
+
+describe("store tax", () => {
+  test("turns tax on for the owner's store and checkout sees it", async () => {
+    const store = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(store);
+    assert.equal(store.isTaxEnabled, false);
+
+    assert.equal(
+      await updateStoreTax(db, store.id, "user_other", {
+        isTaxEnabled: true,
+        taxCode: "txcd_30071000",
+      }),
+      false,
+    );
+    assert.equal(
+      await updateStoreTax(db, store.id, "user_test", {
+        isTaxEnabled: true,
+        taxCode: "txcd_30071000",
+      }),
+      true,
+    );
+
+    const checkoutStore = await getCheckoutStore(db, store.id);
+    assert.equal(checkoutStore?.isTaxEnabled, true);
+    assert.equal(checkoutStore?.taxCode, "txcd_30071000");
+
+    await updateStoreTax(db, store.id, "user_test", {
+      isTaxEnabled: false,
+      taxCode: "txcd_30071000",
+    });
+    assert.equal((await getCheckoutStore(db, store.id))?.isTaxEnabled, false);
+  });
+
+  test("refuses a tax code Stripe wouldn't recognize", async () => {
+    const store = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(store);
+    await assert.rejects(
+      updateStoreTax(db, store.id, "user_test", {
+        isTaxEnabled: false,
+        taxCode: "sports",
+      }),
+    );
   });
 });
 

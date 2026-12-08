@@ -8,6 +8,7 @@ import {
   PackageIcon,
   ReceiptIcon,
   SettingsIcon,
+  TicketPercentIcon,
   TruckIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -63,6 +64,14 @@ function getStoreNavItems(
       icon: ReceiptIcon,
       isExact: false,
       count: counts.orderCount,
+      hasSetupBadge: false,
+    },
+    {
+      href: `/dashboard/${slug}/discounts`,
+      label: "Discounts",
+      icon: TicketPercentIcon,
+      isExact: false,
+      count: 0,
       hasSetupBadge: false,
     },
     {

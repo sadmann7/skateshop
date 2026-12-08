@@ -17,6 +17,7 @@
   "dependencies": {
     "@clerk/backend": "^3.36.0",
     "@clerk/nextjs": "^7.11.0",
+    "@react-email/render": "^2.3.1",
     "@skateshop/db": "workspace:*",
     "@skateshop/ui": "workspace:*",
     "@stripe/connect-js": "3.5.1",
@@ -33,6 +34,8 @@
     "nuqs": "^2.10.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-email": "^6.11.19",
+    "resend": "^6.42.0",
     "stripe": "23.2.0",
     "uploadthing": "7.7.4",
     "use-intl": "^4.15.1",
