@@ -15,7 +15,7 @@ import { getPeriodName, getSalesRangeDescription } from "@/lib/sales-range";
 
 import { OrderStatusDot } from "./orders/order-status-pill";
 import { PageHeader } from "./page-header";
-import { SalesRangePicker } from "./sales-range-picker";
+import { SalesRangeLegend, SalesRangePicker } from "./sales-range-picker";
 import {
   StripeBalanceStat,
   StripeBalanceStatFallback,
@@ -155,19 +155,7 @@ export function OverviewDashboard({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SalesRangePicker />
-        <div
-          aria-hidden="true"
-          className="flex items-center gap-4 text-xs leading-4 text-muted-foreground"
-        >
-          <span className="flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded-full bg-cobalt" />
-            <bdi>Last {period}</bdi>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-3 border-t border-dashed border-muted-foreground/70" />
-            <bdi>{period} before</bdi>
-          </span>
-        </div>
+        <SalesRangeLegend range={overview.range} />
       </div>
 
       <div className="flex flex-col gap-6 transition-opacity group-has-aria-busy/overview:opacity-60 md:gap-8">
