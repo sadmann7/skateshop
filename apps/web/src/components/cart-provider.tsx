@@ -43,7 +43,7 @@ export function CartLink({ href, label, count }: CartLinkProps) {
   return (
     <Link
       href={href}
-      aria-label={`${label} (${total})`}
+      aria-label={total > 0 ? `${label} ${total}` : label}
       className="inline-flex h-11 min-w-11 items-center justify-end gap-1 rounded-(--s-radius-button) text-(--s-foreground) transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) focus-visible:outline-none md:h-auto md:min-w-0 md:text-xs/5 md:text-(--s-body) md:tabular-nums rtl:md:text-[13px]/5"
     >
       <span className="hidden md:inline">

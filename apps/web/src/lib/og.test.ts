@@ -7,21 +7,24 @@ import {
   getStoreOgPalette,
   hasArabicScript,
   isAllowedOgImageUrl,
-  ogColors,
   splitRtlTokens,
+  storeOgColors,
 } from "./og-helpers.ts";
 
 describe("getStoreOgPalette", () => {
-  test("uses neutral platform palette when accent is unset or inaccessible", () => {
-    assert.equal(getStoreOgPalette(null).background, ogColors.background);
-    assert.equal(getStoreOgPalette("#787878").background, ogColors.background);
+  test("uses neutral store palette when accent is unset or inaccessible", () => {
+    assert.equal(getStoreOgPalette(null).background, storeOgColors.background);
+    assert.equal(
+      getStoreOgPalette("#787878").background,
+      storeOgColors.background,
+    );
   });
 
   test("uses dark text and dark tile on yellow accent", () => {
     const palette = getStoreOgPalette("#FFC800");
     assert.equal(palette.background, "#FFC800");
-    assert.equal(palette.foreground, ogColors.foreground);
-    assert.equal(palette.tileBackground, ogColors.foreground);
+    assert.equal(palette.foreground, "#0a0a0a");
+    assert.equal(palette.tileBackground, "#0a0a0a");
     assert.equal(palette.tileForeground, "#FFC800");
   });
 
@@ -42,7 +45,7 @@ describe("Arabic OG helpers", () => {
       getStoreOgFontFamily("ألواح صُنعت لدبي."),
       /^IBM Plex Sans Arabic,/,
     );
-    assert.equal(getStoreOgFontFamily("Classic Deck"), "Archivo");
+    assert.equal(getStoreOgFontFamily("Classic Deck"), "Geist");
   });
 
   test("splits trailing punctuation from Arabic words for Satori RTL rendering", () => {

@@ -9,6 +9,7 @@ import {
   NumberInputIncrement,
 } from "@skateshop/ui/components/number-input";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
+import { cn } from "@skateshop/ui/lib/utils";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -38,10 +39,12 @@ interface CartViewProps {
   displayLocale: string;
   currency: string;
   storeHref: string;
+  hasAccent: boolean;
   canAcceptPayments: boolean;
   lines: CartViewLine[];
   labels: Record<
     | "title"
+    | "summary"
     | "empty"
     | "keepShopping"
     | "quantity"
@@ -79,6 +82,7 @@ export function CartView({
   displayLocale,
   currency,
   storeHref,
+  hasAccent,
   canAcceptPayments,
   lines: savedLines,
   labels,
@@ -114,15 +118,17 @@ export function CartView({
     return (
       <main
         id={MAIN_CONTENT_ID}
-        className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-12 sm:px-6 sm:py-16"
+        className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-3 bg-(--s-background) px-4 pt-6 pb-12 md:px-6 lg:px-12 lg:pt-14 lg:pb-24"
       >
-        <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
+        <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-(--s-foreground) lg:text-[32px]/10 lg:tracking-normal rtl:tracking-normal">
           {labels.title}
         </h1>
-        <p className="text-lg text-muted-foreground">{labels.empty}</p>
+        <p className="text-base/6 text-(--s-body) rtl:leading-7">
+          {labels.empty}
+        </p>
         <Link
           href={storeHref}
-          className="self-start text-sm font-medium underline underline-offset-4"
+          className="self-start text-sm/5 text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
         >
           {labels.keepShopping}
         </Link>
@@ -130,115 +136,167 @@ export function CartView({
     );
   }
 
+  const checkoutDisabled = isCheckingOut || isOverStock;
+
   return (
     <main
       id={MAIN_CONTENT_ID}
-      className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-x-16"
+      className="mx-auto grid w-full max-w-360 flex-1 content-start items-start gap-4 bg-(--s-background) px-4 pt-6 pb-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-16 lg:px-12 lg:pt-14 lg:pb-24"
     >
-      <div className="flex flex-col gap-6">
-        <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
+      <div className="flex flex-col gap-2 lg:gap-6">
+        <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-(--s-foreground) lg:text-[32px]/10 lg:tracking-normal rtl:tracking-normal">
           {labels.title}
         </h1>
-        <ul className="flex flex-col divide-y border-y">
-          {lines.map((line) => (
-            <li key={line.variantId} className="flex gap-4 py-5">
-              <Link
-                href={line.href}
-                tabIndex={-1}
-                aria-hidden="true"
-                className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted sm:size-24"
+        <ul className="flex flex-col divide-y divide-(--s-line) border-y border-(--s-line)">
+          {lines.map((line) => {
+            const isLineOverStock = line.quantity > line.available;
+            return (
+              <li
+                key={line.variantId}
+                className="flex items-start gap-3 py-4 lg:gap-5 lg:py-6"
               >
-                {line.image ? (
-                  <Image
-                    src={line.image.url}
-                    alt=""
-                    fill
-                    sizes="96px"
-                    className="object-cover"
+                <Link
+                  href={line.href}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  className="relative flex h-22 w-18 shrink-0 items-center justify-center overflow-hidden rounded-(--s-radius-button) bg-(--s-tile) shadow-(--s-tile-shadow-phone) lg:h-30 lg:w-24 lg:rounded-(--s-radius-tile)"
+                >
+                  {line.image ? (
+                    <Image
+                      src={line.image.url}
+                      alt=""
+                      fill
+                      sizes="96px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <ImageIcon className="size-6 text-(--s-soft)/40" />
+                  )}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-(--s-tile-ring-overlay)"
                   />
-                ) : (
-                  <ImageIcon className="size-6 text-muted-foreground/40" />
-                )}
-              </Link>
-              <div className="flex min-w-0 flex-1 flex-col gap-3">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex min-w-0 flex-col">
-                    <Link
-                      href={line.href}
-                      className="rounded-sm font-semibold hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                    >
-                      <bdi>{line.productName}</bdi>
-                    </Link>
-                    <bdi className="text-sm text-muted-foreground">
-                      {line.variantName}
-                    </bdi>
-                    {line.stockNote ? (
-                      <span
-                        className={
-                          line.quantity > line.available
-                            ? "text-sm font-medium text-destructive"
-                            : "text-sm text-muted-foreground"
-                        }
+                </Link>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-start lg:gap-5">
+                  <div className="flex min-w-0 flex-1 items-start justify-between gap-2 lg:block">
+                    <div className="flex min-w-0 flex-col gap-0.5 lg:gap-1">
+                      <Link
+                        href={line.href}
+                        className="rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-base/6 lg:font-normal"
                       >
-                        {line.stockNote}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="font-medium tabular-nums">
-                    {price(line.unitPrice * line.quantity)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <LineQuantity
-                    line={line}
-                    labels={labels}
-                    onCommit={(quantity) => changeQuantity(line, quantity)}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => changeQuantity(line, 0)}
-                    className="-me-3 text-muted-foreground"
-                  >
-                    {labels.remove}
-                    <span className="sr-only">
-                      {" "}
-                      {line.productName}, {line.variantName}
+                        <bdi>{line.productName}</bdi>
+                      </Link>
+                      {isLineOverStock && line.stockNote ? (
+                        <>
+                          <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
+                            <bdi dir="ltr">{line.variantName}</bdi>
+                          </span>
+                          <span className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5">
+                            {line.stockNote}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
+                          <bdi dir="ltr">{line.variantName}</bdi>
+                          {line.stockNote ? ` · ${line.stockNote}` : null}
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="shrink-0 text-sm/5 font-medium text-(--s-foreground) tabular-nums lg:hidden">
+                      <bdi dir="ltr">
+                        {price(line.unitPrice * line.quantity)}
+                      </bdi>
                     </span>
-                  </Button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:items-center lg:gap-5">
+                    <LineQuantity
+                      line={line}
+                      isOverStock={isLineOverStock}
+                      labels={labels}
+                      onCommit={(quantity) => changeQuantity(line, quantity)}
+                    />
+                    <span className="hidden w-24 shrink-0 text-end text-base/9 text-(--s-foreground) tabular-nums lg:inline-block rtl:w-27.5">
+                      <bdi dir="ltr">
+                        {price(line.unitPrice * line.quantity)}
+                      </bdi>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => changeQuantity(line, 0)}
+                      className="cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-sm/9"
+                    >
+                      {labels.remove}
+                      <span className="sr-only">
+                        {" "}
+                        {line.productName}, {line.variantName}
+                      </span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       </div>
+
       <section
         aria-labelledby="cart-summary"
-        className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:p-6 lg:sticky lg:top-24"
+        className="flex flex-col gap-3 rounded-(--s-radius-tile) bg-(--s-subtle) p-4 shadow-(--s-panel-ring) lg:sticky lg:top-24 lg:gap-4 lg:p-6"
       >
-        <div className="flex items-baseline justify-between gap-4 text-lg font-bold">
-          <h2 id="cart-summary">{labels.subtotal}</h2>
-          <span className="tabular-nums">{price(subtotal)}</span>
+        <h2
+          id="cart-summary"
+          className="text-[15px]/5 font-semibold text-(--s-foreground) lg:text-xl/7"
+        >
+          {labels.summary}
+        </h2>
+        <div className="flex items-baseline justify-between gap-4 text-sm/5 lg:text-base/6">
+          <span className="text-(--s-body)">{labels.subtotal}</span>
+          <span className="font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+            <bdi dir="ltr">{price(subtotal)}</bdi>
+          </span>
         </div>
-        <p className="text-sm text-muted-foreground">{labels.shipping}</p>
+        <p className="text-[13px]/4.5 text-(--s-soft) lg:border-b lg:border-(--s-line) lg:pb-2 lg:text-sm/5">
+          {labels.shipping}
+        </p>
         {canAcceptPayments ? (
           <form action={checkoutAction} className="flex flex-col gap-3">
             <Button
               type="submit"
-              size="lg"
-              disabled={isCheckingOut || isOverStock}
+              disabled={checkoutDisabled}
+              style={
+                !checkoutDisabled && hasAccent
+                  ? {
+                      backgroundColor: "var(--store-accent)",
+                      color: "var(--store-accent-foreground)",
+                      boxShadow: "var(--s-accent-edge)",
+                    }
+                  : undefined
+              }
+              className={cn(
+                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-subtle) lg:h-10 lg:text-base/6",
+                checkoutDisabled
+                  ? "bg-(--s-tile) text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)]"
+                  : hasAccent
+                    ? "hover:brightness-95"
+                    : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
+              )}
             >
               {labels.checkout}
             </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              {labels.secure}
-            </p>
+            <p className="text-xs/4 text-(--s-soft)">{labels.secure}</p>
           </form>
         ) : (
-          <p className="text-sm text-muted-foreground">{errors.unavailable}</p>
+          <p className="text-sm/5 text-(--s-body)">{errors.unavailable}</p>
         )}
-        {state ? (
-          <p role="alert" className="text-sm text-destructive">
+        {isOverStock ? (
+          <p role="alert" className="text-sm/5 text-(--s-error)">
+            {errors.soldOut}
+          </p>
+        ) : state ? (
+          <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors[state.error]}
           </p>
         ) : null}
@@ -249,30 +307,69 @@ export function CartView({
 
 interface LineQuantityProps {
   line: CartViewLine;
+  isOverStock: boolean;
   labels: CartViewProps["labels"];
   onCommit: (quantity: number) => void;
 }
 
-function LineQuantity({ line, labels, onCommit }: LineQuantityProps) {
+function LineQuantity({
+  line,
+  isOverStock,
+  labels,
+  onCommit,
+}: LineQuantityProps) {
   const [draft, setDraft] = React.useState<number | null>(null);
+  const committedEventRef = React.useRef<Event | null>(null);
 
   return (
     <NumberInput
       value={draft ?? line.quantity}
       min={1}
       max={Math.max(Math.min(line.available, maxLineQuantity), 1)}
-      onValueChange={(value) => setDraft(value)}
-      onValueCommit={(value) => {
+      onValueChange={(value, details) => {
+        if (
+          value !== null &&
+          (details.reason === "increment-press" ||
+            details.reason === "decrement-press") &&
+          details.event?.type === "click"
+        ) {
+          // Controlled NumberInput skips onValueCommit on non-pointer step clicks.
+          committedEventRef.current = details.event;
+          setDraft(null);
+          if (value !== line.quantity) onCommit(value);
+          return;
+        }
+        setDraft(value);
+      }}
+      onValueCommit={(value, details) => {
         setDraft(null);
+        if (details.event && details.event === committedEventRef.current) {
+          committedEventRef.current = null;
+          return;
+        }
         if (value !== null && value !== line.quantity) onCommit(value);
       }}
     >
-      <NumberInputGroup>
-        <NumberInputDecrement aria-label={labels.decrease} />
+      <NumberInputGroup
+        className={cn(
+          "h-8 rounded-(--s-radius-button) border-0 bg-(--s-background) focus-within:ring-2 focus-within:ring-(--s-ring) lg:h-9 dark:bg-(--s-background)",
+          isOverStock
+            ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
+            : "shadow-[inset_0_0_0_1px_var(--s-control-line)] lg:shadow-[inset_0_0_0_1px_var(--s-line)]",
+        )}
+      >
+        <NumberInputDecrement
+          aria-label={labels.decrease}
+          className="h-8 w-7.5 rounded-s-(--s-radius-button) text-(--s-body) hover:text-(--s-foreground) lg:size-9 data-disabled:text-(--s-control-line) data-disabled:opacity-100 [&_svg]:size-3.5"
+        />
         <NumberInputControl
           aria-label={`${labels.quantity}, ${line.productName} ${line.variantName}`}
+          className="w-6 text-[13px] font-medium text-(--s-foreground) lg:w-7 lg:text-sm lg:font-normal"
         />
-        <NumberInputIncrement aria-label={labels.increase} />
+        <NumberInputIncrement
+          aria-label={labels.increase}
+          className="h-8 w-7.5 rounded-e-(--s-radius-button) text-(--s-body) hover:text-(--s-foreground) lg:size-9 data-disabled:text-(--s-control-line) data-disabled:opacity-100 [&_svg]:size-3.5"
+        />
       </NumberInputGroup>
     </NumberInput>
   );

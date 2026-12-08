@@ -77,6 +77,7 @@
     "remove": "Entfernen",
     "onlyLeft": "Nur noch {count} da",
     "soldOut": "Ausverkauft",
+    "summary": "Übersicht",
     "subtotal": "Zwischensumme",
     "checkout": "Zur Kasse",
     "secure": "Sicher bezahlen mit Stripe. Kein Konto nötig.",
