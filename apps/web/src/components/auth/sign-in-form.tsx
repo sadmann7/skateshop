@@ -410,6 +410,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
       <div className="flex flex-col gap-6">
         <AuthHeading
           title={t("methodsTitle")}
+          isFocused
           description={t("methodsDescription", { email: identifier })}
         />
         <FormAlert error={error} />
@@ -482,6 +483,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
       <div className="flex flex-col gap-6">
         <AuthHeading
           title={t("linkTitle")}
+          isFocused
           description={t("linkDescription", { email: identifier })}
         />
         <FormAlert error={error} />
@@ -599,7 +601,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
     };
     return (
       <div className="flex flex-col gap-6">
-        <AuthHeading title={t("methodsTitle")} />
+        <AuthHeading title={t("methodsTitle")} isFocused />
         <FormAlert error={error} />
         <MethodList
           isDisabled={isPending}
@@ -618,6 +620,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
       <AuthHeading
         title={t("signInTitle")}
         description={t("unsupportedStep")}
+        isFocused
       />
       <FormAlert error={error} />
       <TextButton isDisabled={isPending} onPress={() => run(startOver)}>

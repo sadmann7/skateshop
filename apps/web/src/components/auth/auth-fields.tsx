@@ -19,7 +19,7 @@ import {
   PasswordInputControl,
   PasswordInputToggle,
 } from "@skateshop/ui/components/password-input";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { AuthError } from "@/lib/auth-errors";
 
@@ -40,13 +40,25 @@ export function readField(form: HTMLFormElement, name: string) {
 export function AuthHeading({
   title,
   description,
+  isFocused,
 }: {
   title: string;
   description?: React.ReactNode;
+  isFocused?: boolean;
 }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (isFocused) headingRef.current?.focus();
+  }, [isFocused]);
+
   return (
     <div className="flex flex-col gap-1.5">
-      <h1 className="text-xl leading-7 font-semibold tracking-tight text-foreground">
+      <h1
+        ref={headingRef}
+        tabIndex={isFocused ? -1 : undefined}
+        className="text-xl leading-7 font-semibold tracking-tight text-foreground outline-none"
+      >
         {title}
       </h1>
       {description && (
@@ -300,7 +312,7 @@ export function CodeField({
             <InputOTPSlot
               key={index}
               index={index}
-              className="h-11 flex-1 text-base group-data-[invalid=true]/field:border-destructive"
+              className="h-11 flex-1 text-base"
             />
           ))}
         </InputOTPGroup>

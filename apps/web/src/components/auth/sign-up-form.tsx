@@ -183,6 +183,7 @@ export function SignUpForm({ isResuming }: { isResuming: boolean }) {
         <AuthHeading
           title={t("signUpTitle")}
           description={t("unsupportedStep")}
+          isFocused
         />
         <FormAlert error={error} />
         <TextButton isDisabled={isPending} onPress={() => void startOver()}>
@@ -211,7 +212,7 @@ export function SignUpForm({ isResuming }: { isResuming: boolean }) {
         }}
         className="flex flex-col gap-4"
       >
-        <EmailField defaultValue={emailAddress} error={error} />
+        <EmailField defaultValue={emailAddress} error={error} isAutoFocused />
         <PasswordField
           label={t("password")}
           isNew

@@ -99,8 +99,13 @@ test("signs in with an email code and rejects a wrong one", async ({
 
   await enterCode(page, "111111");
   await expect(page.getByText("That code is incorrect.")).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("wrong-code.png") });
 
-  await page.getByLabel("Verification code").clear();
+  await page.getByRole("button", { name: "Use another method" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Choose another method" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Email me a code" }).click();
   await enterCode(page, testCode);
   await page.waitForURL(getPlatformUrl("/dashboard"));
 });
