@@ -18,10 +18,6 @@ export const clerkAppearance = {
     borderRadius: "var(--radius)",
     fontWeight: { normal: 400, medium: 500, semibold: 500, bold: 500 },
   },
-  layout: {
-    socialButtonsPlacement: "top" as const,
-    socialButtonsVariant: "blockButton" as const,
-  },
   elements: {
     cardBox: "shadow-edge! rounded-xl max-sm:shadow-none! max-sm:w-full",
     card: "shadow-none! bg-card!",
