@@ -6,6 +6,8 @@ import { Switch } from "@skateshop/ui/components/switch";
 import { cn } from "@skateshop/ui/lib/utils";
 import { useActionState, useId, useState } from "react";
 
+import { describeLowStockAlert } from "@/lib/low-stock";
+
 import {
   type EmailAlertsState,
   updateEmailAlertsAction,
@@ -124,7 +126,7 @@ export function EmailAlerts({
                 id={`${id}-low-stock-description`}
                 className="text-[0.8125rem] leading-4.5 text-muted-foreground"
               >
-                Email you when a sale takes a product under the level you set.
+                Email you when a sale takes a product below the level you set.
               </p>
             </div>
             <input
@@ -145,7 +147,7 @@ export function EmailAlerts({
                 htmlFor={`${id}-threshold`}
                 className="text-[0.8125rem] leading-4.5 text-muted-foreground"
               >
-                Email me when fewer than this are left
+                Email me when stock drops below
               </label>
               <Input
                 id={`${id}-threshold`}
@@ -158,8 +160,16 @@ export function EmailAlerts({
                 required
                 value={threshold}
                 onChange={(event) => setThreshold(event.target.value)}
+                aria-describedby={`${id}-threshold-description`}
                 className="w-full tabular-nums sm:w-28"
               />
+              <p
+                id={`${id}-threshold-description`}
+                aria-live="polite"
+                className="basis-full text-[0.8125rem] leading-4.5 text-muted-foreground"
+              >
+                {describeLowStockAlert(threshold)}
+              </p>
             </div>
           ) : null}
         </div>

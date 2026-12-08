@@ -5,6 +5,7 @@ import {
   getOwnerId,
   getPlatformUrl,
   setDemoStoreOwner,
+  setShippingRates,
   signInAsOwner,
 } from "./helpers";
 
@@ -160,7 +161,7 @@ test("New product opens empty again after creating one", async ({ page }) => {
   await name.fill(`Wax block ${Date.now()}`);
   await page.getByLabel("Price").fill("6.50");
   await page.getByRole("button", { name: "Create" }).click();
-  await page.waitForURL(/\/products\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/products\/[0-9a-f-]{36}(\?created=1)?$/);
 
   await page
     .getByRole("link", { name: "Products", exact: true })
@@ -194,4 +195,34 @@ test("leaving through a link with unsaved changes asks first", async ({
   page.once("dialog", (dialog) => dialog.accept());
   await back.first().click();
   await expect(page).toHaveURL(/\/products$/);
+});
+
+test("a new product says it starts as a draft, how to publish it, and that shipping is free", async ({
+  page,
+}) => {
+  await setShippingRates(store, []);
+  await page.reload();
+  await expect(
+    page.getByText("Shipping is free for buyers until you add a rate in"),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Hidden from buyers until you set it to Active."),
+  ).toBeVisible();
+
+  await page
+    .getByLabel("Name", { exact: true })
+    .filter({ visible: true })
+    .fill(`Riser pads ${Date.now()}`);
+  await page.getByLabel("Price").fill("4.00");
+  await page.getByRole("button", { name: "Create" }).click();
+
+  const notice = page
+    .getByRole("status")
+    .filter({ hasText: "Product created" });
+  await expect(notice).toContainText(
+    "It's saved as a draft, so buyers can't see it yet. When it's ready, set Status to Active and save.",
+  );
+  await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
+  await notice.getByRole("button", { name: "Dismiss" }).click();
+  await expect(notice).toHaveCount(0);
 });

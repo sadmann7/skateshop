@@ -60,6 +60,7 @@ import {
   ArchiveIcon,
   ArchiveRestoreIcon,
   ArrowUpRightIcon,
+  CircleCheckIcon,
   EllipsisIcon,
   ImageUpIcon,
   LockIcon,
@@ -166,6 +167,8 @@ interface ProductFormProps {
   images?: ReactNode;
   storeProductUrl?: string;
   collections?: ReactNode;
+  hasShippingRates?: boolean;
+  isJustCreated?: boolean;
   archiveAction?: () => Promise<void>;
   restoreAction?: () => Promise<void>;
 }
@@ -304,6 +307,60 @@ function getErrorLocale(key: string, defaultLocale: string) {
   return undefined;
 }
 
+function CreatedNotice({
+  isActive,
+  storeProductUrl,
+  onDismiss,
+}: {
+  isActive: boolean;
+  storeProductUrl?: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3"
+    >
+      <CircleCheckIcon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0 text-success"
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[0.8125rem] leading-5">
+        <p className="font-medium text-foreground">Product created</p>
+        <p className="text-muted-foreground">
+          {isActive ? (
+            <>
+              It&apos;s live in your store.{" "}
+              {storeProductUrl ? (
+                <a
+                  href={storeProductUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-sm font-medium text-foreground underline decoration-1 underline-offset-2 transition-colors hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  View in store
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : null}
+            </>
+          ) : (
+            "It's saved as a draft, so buyers can't see it yet. When it's ready, set Status to Active and save."
+          )}
+        </p>
+      </div>
+      <TooltipButton
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        label="Dismiss"
+        onClick={onDismiss}
+      >
+        <XIcon aria-hidden="true" />
+      </TooltipButton>
+    </div>
+  );
+}
+
 export function ProductForm({
   storeSlug,
   storeName,
@@ -317,6 +374,8 @@ export function ProductForm({
   images,
   storeProductUrl,
   collections,
+  hasShippingRates = true,
+  isJustCreated = false,
   archiveAction,
   restoreAction,
 }: ProductFormProps) {
@@ -358,6 +417,15 @@ export function ProductForm({
     initialValues.seoDescription,
   );
   const [status, setStatus] = useState(initialValues.status);
+  const [isCreatedNoticeDismissed, setIsCreatedNoticeDismissed] =
+    useState(false);
+
+  useEffect(() => {
+    if (!isJustCreated) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("created");
+    window.history.replaceState(window.history.state, "", url);
+  }, [isJustCreated]);
   const [state, formAction, isPending] = useActionState(
     async (previous: ProductFormState, formData: FormData) => {
       const result = await saveProductAction(
@@ -381,7 +449,9 @@ export function ProductForm({
             newImages,
           ).then(() => router.refresh());
         }
-        router.replace(`/dashboard/${storeSlug}/products/${result.createdId}`);
+        router.replace(
+          `/dashboard/${storeSlug}/products/${result.createdId}?created=1`,
+        );
         discardChanges();
         return result;
       }
@@ -1319,6 +1389,13 @@ export function ProductForm({
 
         <div className="mx-auto grid w-full max-w-5xl gap-8 pt-6 md:pt-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
           <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
+            {isJustCreated && !isCreatedNoticeDismissed && !state.savedAt ? (
+              <CreatedNotice
+                isActive={savedValues.status === "active"}
+                storeProductUrl={storeProductUrl}
+                onDismiss={() => setIsCreatedNoticeDismissed(true)}
+              />
+            ) : null}
             {errors.form && (
               <p
                 role="alert"
@@ -1407,6 +1484,25 @@ export function ProductForm({
                 <p className="text-xs text-muted-foreground">
                   Prices in {currency.toUpperCase()}
                 </p>
+              </div>
+              <div className="flex flex-col gap-1 pt-2 text-xs leading-4 text-muted-foreground">
+                <p>
+                  Variants are the versions you sell, such as sizes, each with
+                  its own price and stock. A SKU is an optional stock code for
+                  your own records.
+                </p>
+                {hasShippingRates ? null : (
+                  <p>
+                    Shipping is free for buyers until you add a rate in{" "}
+                    <Link
+                      href={`/dashboard/${storeSlug}/shipping`}
+                      className="rounded-sm font-medium text-foreground underline decoration-1 underline-offset-2 transition-colors hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      Shipping
+                    </Link>
+                    .
+                  </p>
+                )}
               </div>
               <ProductOptions
                 options={options}
@@ -1773,7 +1869,7 @@ export function ProductForm({
                         >
                           {status === "active"
                             ? "Shows in the store."
-                            : "Hidden while you work on it."}
+                            : "Hidden from buyers until you set it to Active."}
                         </p>
                         <FieldError id={fieldId("status-error")}>
                           {errors.status}
@@ -1828,6 +1924,7 @@ export function ProductForm({
                       className="h-8 font-mono text-xs md:text-xs"
                       aria-invalid={handleError ? true : undefined}
                       aria-describedby={describedBy(
+                        fieldId("slug-hint"),
                         fieldId("slug-preview"),
                         handleError && fieldId("slug-error"),
                       )}
@@ -1847,6 +1944,12 @@ export function ProductForm({
                       <span className="text-foreground">
                         {handle.value || "classic-popsicle-deck"}
                       </span>
+                    </p>
+                    <p
+                      id={fieldId("slug-hint")}
+                      className="text-xs leading-4 text-muted-foreground"
+                    >
+                      The last part of this product&apos;s web address.
                     </p>
                     <FieldError id={fieldId("slug-error")}>
                       {handleError}

@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 
 import {
   cleanLocalizedTextMap,
+  describeAccent,
   getAccentEdges,
   getStoreCoverText,
   getStoreThemeStyle,
@@ -154,5 +155,27 @@ describe("getAccentEdges", () => {
       onLight: null,
       onDark: null,
     });
+  });
+});
+
+function describeHex(hex: string) {
+  const contrast = resolveAccentContrast(hex);
+  assert.ok(contrast);
+  return describeAccent(contrast);
+}
+
+describe("describeAccent", () => {
+  test("tells sellers in plain words, without contrast ratios", () => {
+    assert.equal(
+      describeHex("#FF6B35"),
+      "Black text is easy to read on it. On white pages, buttons get a thin outline so they stand out.",
+    );
+    assert.equal(
+      describeHex("#18181B"),
+      "White text is easy to read on it. On dark pages, buttons get a thin outline so they stand out.",
+    );
+    for (const hex of ["#FF6B35", "#18181B", "#15803D", "#1D4ED8"]) {
+      assert.doesNotMatch(describeHex(hex), /\d:1|\d\.\d/);
+    }
   });
 });

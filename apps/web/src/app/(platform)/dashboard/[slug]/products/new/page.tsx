@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { maxProductImages } from "@skateshop/db/catalog";
 import { listOwnerCollections } from "@skateshop/db/collections";
+import { listShippingRates } from "@skateshop/db/shipping";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -35,9 +36,10 @@ async function NewProductForm({
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
   const db = await getDb();
-  const [host, collections] = await Promise.all([
+  const [host, collections, shippingRates] = await Promise.all([
     headers().then((list) => list.get("host") ?? ""),
     listOwnerCollections(db, store.id, store.defaultLocale),
+    listShippingRates(db, store.id),
   ]);
 
   return (
@@ -48,6 +50,7 @@ async function NewProductForm({
       languages={getStoreLanguages(store)}
       currency={store.currency}
       maxImages={maxProductImages}
+      hasShippingRates={shippingRates.length > 0}
       collections={
         <ProductCollectionsField
           storeSlug={store.slug}
