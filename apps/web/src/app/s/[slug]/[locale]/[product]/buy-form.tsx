@@ -132,7 +132,7 @@ export function BuyForm({
     : undefined;
 
   const primaryButtonClassName = cn(
-    "rounded-(--s-radius-button) border-0 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background)",
+    "rounded-(--s-radius-button) border-0 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) aria-disabled:opacity-50",
     hasAccent
       ? "hover:brightness-95"
       : isPending

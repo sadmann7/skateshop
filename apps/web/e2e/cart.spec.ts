@@ -148,6 +148,26 @@ test("a sold-out product shows no add button on the product list", async ({
   }
 });
 
+test("a buyer retries a quick view that failed to load", async ({ page }) => {
+  let failures = 0;
+  await page.route("**/quick-view", (route) => {
+    if (failures > 0) return route.continue();
+    failures += 1;
+    return route.fulfill({ status: 500 });
+  });
+  await page.goto(store);
+  await page
+    .getByRole("button", { name: "Choose options Classic Deck" })
+    .click();
+  const quickView = page.getByRole("dialog", { name: "Classic Deck" });
+  await expect(quickView.getByRole("alert")).toHaveText(
+    "This product couldn't load.",
+  );
+  await quickView.getByRole("button", { name: "Try again" }).click();
+  await expect(quickView.getByRole("radio", { name: '8.0"' })).toBeVisible();
+  await expect(quickView).toBeFocused();
+});
+
 test.describe("on a phone", () => {
   test.use({
     viewport: { width: 390, height: 844 },

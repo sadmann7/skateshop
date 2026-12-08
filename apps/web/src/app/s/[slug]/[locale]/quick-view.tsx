@@ -51,6 +51,7 @@ export function QuickView({
     status: "loading",
   });
   const request = React.useRef<AbortController | null>(null);
+  const content = React.useRef<HTMLDivElement>(null);
 
   function onOpenChange(open: boolean) {
     if (open) {
@@ -58,6 +59,11 @@ export function QuickView({
     } else {
       request.current?.abort();
     }
+  }
+
+  function onRetry() {
+    content.current?.focus();
+    load();
   }
 
   function load() {
@@ -86,6 +92,7 @@ export function QuickView({
       </DialogTrigger>
       <DialogBackdrop className="bg-black/30 dark:bg-black/60" />
       <DialogContent
+        ref={content}
         className={cn(
           "s-ui flex flex-col overflow-y-auto bg-(--s-background) text-(--s-foreground)",
           "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-(--s-radius-tile) data-[presentation=sheet]:pb-[env(safe-area-inset-bottom)]",
@@ -173,7 +180,7 @@ export function QuickView({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={load}
+                    onClick={onRetry}
                     className="h-10 rounded-(--s-radius-button) border-0 bg-transparent px-4 text-sm/5 font-medium text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] transition-shadow hover:shadow-[inset_0_0_0_1px_var(--s-foreground)] focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
                   >
                     {labels.retry}
