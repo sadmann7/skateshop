@@ -16,6 +16,9 @@ describe("toCsvField", () => {
     assert.equal(toCsvField("=HYPERLINK(1)"), "'=HYPERLINK(1)");
     assert.equal(toCsvField("+1 555"), "'+1 555");
     assert.equal(toCsvField("@sum"), "'@sum");
+    assert.equal(toCsvField("'-) Grip"), "''-) Grip");
+    assert.equal(toCsvField("''=x"), "'''=x");
+    assert.equal(toCsvField("'90s Deck"), "'90s Deck");
     assert.equal(toCsvField(-5), "-5");
   });
 });
