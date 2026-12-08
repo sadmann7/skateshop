@@ -92,7 +92,7 @@ function OrdersActionBarContent({ table, onShip }: OrdersActionBarProps) {
       <ActionBarSeparator />
       <ActionBarItem onClick={() => onShip(selected)}>
         <TruckIcon aria-hidden="true" />
-        Mark shipped
+        <span className="max-sm:sr-only">Mark shipped</span>
       </ActionBarItem>
       <ActionBarSeparator />
       <ActionBarClose onClick={clear} />
@@ -221,7 +221,7 @@ export function BulkShipDialog({
                       [order.id]: value,
                     }));
                   }}
-                  className="h-8 font-mono text-[0.8125rem] sm:w-56 md:text-[0.8125rem]"
+                  className="h-8 font-mono text-base sm:w-56 md:text-[0.8125rem]"
                 />
               </li>
             ))}
