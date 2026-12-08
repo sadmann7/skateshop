@@ -30,6 +30,7 @@ import {
   CheckIcon,
   FileTextIcon,
   LayoutListIcon,
+  LayoutTemplateIcon,
   LinkIcon,
   MenuIcon,
   MonitorIcon,
@@ -336,6 +337,23 @@ function CommandMenuContent({
                 </CommandItem>
               );
             })}
+            <CommandItem
+              value={`/dashboard/${slug}/storefront/home`}
+              label="Home page"
+              keywords={["sections", "storefront", "cover", "layout"]}
+              render={
+                <Link
+                  href={`/dashboard/${slug}/storefront/home`}
+                  tabIndex={-1}
+                />
+              }
+              onSelect={close}
+            >
+              <CommandItemIcon>
+                <LayoutTemplateIcon />
+              </CommandItemIcon>
+              <span className="flex-1 truncate">Home page</span>
+            </CommandItem>
             <CommandItem
               value={`/dashboard/${slug}/storefront/navigation`}
               label="Navigation"

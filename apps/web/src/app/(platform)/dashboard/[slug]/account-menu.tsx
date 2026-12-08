@@ -4,24 +4,15 @@ import { useClerk } from "@clerk/nextjs";
 import {
   Menu,
   MenuContent,
-  MenuGroupLabel,
   MenuItem,
-  MenuItemIndicator,
-  MenuRadioGroup,
-  MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
 } from "@skateshop/ui/components/menu";
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react";
-import { useTheme } from "next-themes";
+import { ChevronsUpDownIcon } from "lucide-react";
 
 import type { DashboardAccount } from "./dashboard-shell";
 
-const themes = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "System" },
-];
+import { ThemeToggle } from "./theme-toggle";
 
 interface AccountMenuProps {
   account: DashboardAccount;
@@ -29,7 +20,6 @@ interface AccountMenuProps {
 }
 
 export function AccountMenu({ account, onManageAccount }: AccountMenuProps) {
-  const { theme, setTheme } = useTheme();
   const clerk = useClerk();
 
   return (
@@ -57,21 +47,7 @@ export function AccountMenu({ account, onManageAccount }: AccountMenuProps) {
         />
       </MenuTrigger>
       <MenuContent side="top" className="w-(--anchor-width)">
-        <MenuRadioGroup
-          name="theme"
-          value={theme ?? "system"}
-          onValueChange={(value) => setTheme(value)}
-        >
-          <MenuGroupLabel>Theme</MenuGroupLabel>
-          {themes.map((option) => (
-            <MenuRadioItem key={option.value} value={option.value}>
-              {option.label}
-              <MenuItemIndicator>
-                <CheckIcon aria-hidden="true" />
-              </MenuItemIndicator>
-            </MenuRadioItem>
-          ))}
-        </MenuRadioGroup>
+        <ThemeToggle />
         <MenuSeparator />
         <MenuItem
           onSelect={() => {

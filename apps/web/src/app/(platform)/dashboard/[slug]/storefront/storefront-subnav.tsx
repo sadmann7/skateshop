@@ -4,36 +4,40 @@ import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-interface StorefrontNavProps {
+interface StorefrontSubnavProps {
   slug: string;
   storeUrl: string;
   storeHost: string;
 }
 
-function getStorefrontSections(slug: string) {
-  const base = `/dashboard/${slug}/storefront`;
+function getItems(slug: string) {
   return [
-    { href: base, label: "Style", isExact: true },
-    { href: `${base}/navigation`, label: "Navigation", isExact: false },
-    { href: `${base}/pages`, label: "Pages", isExact: false },
+    { href: `/dashboard/${slug}/storefront`, label: "Style", isExact: true },
+    {
+      href: `/dashboard/${slug}/storefront/home`,
+      label: "Home page",
+      isExact: false,
+    },
+    {
+      href: `/dashboard/${slug}/storefront/navigation`,
+      label: "Navigation",
+      isExact: false,
+    },
+    {
+      href: `/dashboard/${slug}/storefront/pages`,
+      label: "Pages",
+      isExact: false,
+    },
   ];
 }
 
-function isSectionCurrent(
-  pathname: string,
-  item: { href: string; isExact: boolean },
-) {
-  if (item.isExact) return pathname === item.href;
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
-}
-
-export function StorefrontSidebarNav({
+export function StorefrontSubnavDesktop({
   slug,
   storeUrl,
   storeHost,
-}: StorefrontNavProps) {
+}: StorefrontSubnavProps) {
   const pathname = usePathname();
-  const sections = getStorefrontSections(slug);
+  const items = getItems(slug);
 
   return (
     <nav
@@ -46,8 +50,10 @@ export function StorefrontSidebarNav({
       >
         Storefront
       </p>
-      {sections.map((item) => {
-        const isCurrent = isSectionCurrent(pathname, item);
+      {items.map((item) => {
+        const isCurrent = item.isExact
+          ? pathname === item.href
+          : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}
@@ -76,26 +82,29 @@ export function StorefrontSidebarNav({
   );
 }
 
-export function StorefrontMobileTabs({ slug }: { slug: string }) {
+export function StorefrontSubnavMobile({
+  slug,
+  className,
+}: {
+  slug: string;
+  className?: string;
+}) {
   const pathname = usePathname();
-  const sections = getStorefrontSections(slug);
-  const pagesPrefix = `/dashboard/${slug}/storefront/pages/`;
-  const isPageDetailOnMobile = pathname.startsWith(pagesPrefix);
+  const items = getItems(slug);
 
   return (
     <div
-      className={cn(
-        "flex flex-col gap-3 px-4 pt-5 pb-1 xl:hidden",
-        isPageDetailOnMobile && "hidden lg:flex",
-      )}
+      className={cn("flex flex-col gap-3 px-4 pt-5 pb-1 xl:hidden", className)}
     >
-      <p className="text-xl/7 font-medium tracking-[-0.012em]">Storefront</p>
+      <h1 className="text-xl/7 font-medium tracking-[-0.012em]">Storefront</h1>
       <nav
-        aria-label="Storefront sections"
-        className="flex gap-1.5 overflow-x-auto pb-0.5"
+        aria-label="Storefront"
+        className="flex gap-1.5 overflow-x-auto py-0.5"
       >
-        {sections.map((item) => {
-          const isCurrent = isSectionCurrent(pathname, item);
+        {items.map((item) => {
+          const isCurrent = item.isExact
+            ? pathname === item.href
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
@@ -105,7 +114,7 @@ export function StorefrontMobileTabs({ slug }: { slug: string }) {
                 "flex h-7 shrink-0 items-center rounded-full px-2.5 text-xs/7 font-medium whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/8%)] transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]",
                 isCurrent
                   ? "bg-secondary text-foreground"
-                  : "text-soft-foreground hover:bg-secondary/60 hover:text-foreground",
+                  : "text-soft-foreground hover:text-foreground",
               )}
             >
               {item.label}

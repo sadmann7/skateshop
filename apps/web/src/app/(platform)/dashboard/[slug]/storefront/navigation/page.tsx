@@ -10,6 +10,10 @@ import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { Skeleton } from "../../skeleton";
+import {
+  StorefrontSubnavDesktop,
+  StorefrontSubnavMobile,
+} from "../storefront-subnav";
 import { NavigationEditor } from "./navigation-editor";
 
 export const metadata: Metadata = { title: "Navigation" };
@@ -21,17 +25,19 @@ export default function StorefrontNavigationPage({
   params,
 }: PageProps<"/dashboard/[slug]/storefront/navigation">) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex max-w-190 flex-col gap-3 p-6">
-          <Skeleton className="h-56 w-full rounded-lg" />
-          <Skeleton className="h-56 w-full rounded-lg" />
-          <Skeleton className="h-44 w-full rounded-lg" />
-        </div>
-      }
-    >
-      <NavigationLoader params={params} />
-    </Suspense>
+    <main className="-mx-4 -my-5 flex min-h-[calc(100svh-3.5rem)] sm:-mx-6 md:-mx-10 md:-my-7 md:min-h-svh">
+      <Suspense
+        fallback={
+          <div className="flex max-w-190 flex-1 flex-col gap-3 p-6">
+            <Skeleton className="h-56 w-full rounded-lg" />
+            <Skeleton className="h-56 w-full rounded-lg" />
+            <Skeleton className="h-44 w-full rounded-lg" />
+          </div>
+        }
+      >
+        <NavigationLoader params={params} />
+      </Suspense>
+    </main>
   );
 }
 
@@ -45,14 +51,25 @@ async function NavigationLoader({ params }: { params: NavigationPageParams }) {
   ]);
   const host = requestHeaders.get("host") ?? "";
   const storeUrl = getStoreUrl(store, host, getRootDomain());
+  const storeHost = storeUrl.replace(/^https?:\/\//, "");
   const languages = getStoreLanguages(store);
 
   return (
-    <NavigationEditor
-      slug={slug}
-      storeUrl={storeUrl}
-      languages={languages}
-      initial={navigation}
-    />
+    <>
+      <StorefrontSubnavDesktop
+        slug={slug}
+        storeUrl={storeUrl}
+        storeHost={storeHost}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <StorefrontSubnavMobile slug={slug} />
+        <NavigationEditor
+          slug={slug}
+          storeUrl={storeUrl}
+          languages={languages}
+          initial={navigation}
+        />
+      </div>
+    </>
   );
 }

@@ -7,6 +7,7 @@ export * from "./pg-schema.ts";
 export * from "./products.ts";
 export * from "./rate-limits.ts";
 export * from "./relations.ts";
+export * from "./sections.ts";
 export * from "./shipping.ts";
 export * from "./stores.ts";
 export * from "./users.ts";

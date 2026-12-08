@@ -7,6 +7,8 @@
     "collectionEmpty": "Por ahora no hay nada en esta colección.",
     "skipToContent": "Saltar al contenido",
     "catalogTitle": "Todo en la tienda",
+    "featuredTitle": "Destacados",
+    "announcementLabel": "Anuncio",
     "productCountOne": "{count} producto",
     "productCountMany": "{count} productos",
     "sortLabel": "Ordenar",

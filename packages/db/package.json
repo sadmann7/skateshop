@@ -29,6 +29,7 @@
     "./overview": "./src/overview.ts",
     "./sales-window": "./src/sales-window.ts",
     "./schema": "./src/schema/index.ts",
+    "./sections": "./src/sections.ts",
     "./seed": "./src/seed.ts",
     "./shipping": "./src/shipping.ts",
     "./store-alerts": "./src/store-alerts.ts",

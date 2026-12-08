@@ -20,6 +20,7 @@ import {
   variants,
   variantTranslations,
 } from "./products.ts";
+import { storeSections, storeSectionTranslations } from "./sections.ts";
 import { stores } from "./stores.ts";
 import { users } from "./users.ts";
 
@@ -35,6 +36,7 @@ export const storesRelations = relations(stores, ({ one, many }) => ({
   domains: many(storeDomains),
   pages: many(storePages),
   links: many(storeLinks),
+  sections: many(storeSections),
 }));
 
 export const storeDomainsRelations = relations(storeDomains, ({ one }) => ({
@@ -230,3 +232,24 @@ export const storeLinksRelations = relations(storeLinks, ({ one }) => ({
     references: [collections.id],
   }),
 }));
+
+export const storeSectionsRelations = relations(
+  storeSections,
+  ({ one, many }) => ({
+    store: one(stores, {
+      fields: [storeSections.storeId],
+      references: [stores.id],
+    }),
+    translations: many(storeSectionTranslations),
+  }),
+);
+
+export const storeSectionTranslationsRelations = relations(
+  storeSectionTranslations,
+  ({ one }) => ({
+    section: one(storeSections, {
+      fields: [storeSectionTranslations.sectionId],
+      references: [storeSections.id],
+    }),
+  }),
+);
