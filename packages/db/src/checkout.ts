@@ -411,13 +411,14 @@ export async function listPendingCheckouts(db: Database, storeId: string) {
     .where(and(eq(orders.storeId, storeId), eq(orders.status, "pending")));
 }
 
-/** Marks a store's paid order shipped, queueing the buyer's email the first time, or updates the tracking number of one already shipped, recording who did it on the order's timeline. */
+/** Marks a store's paid order shipped, queueing the buyer's email the first time, or updates the tracking number of one already shipped unless `onlyUnshipped` is set, recording who did it on the order's timeline. */
 export async function markOrderShipped(
   db: Database,
   storeId: string,
   orderId: string,
   trackingNumber: string | null,
   userId: string,
+  { onlyUnshipped = false }: { onlyUnshipped?: boolean } = {},
 ) {
   return db.transaction(async (tx) => {
     const [order] = await tx
@@ -430,7 +431,11 @@ export async function markOrderShipped(
         and(
           eq(orders.id, orderId),
           eq(orders.storeId, storeId),
-          inArray(orders.status, ["paid", "fulfilled"]),
+          inArray(
+            orders.status,
+            onlyUnshipped ? ["paid"] : ["paid", "fulfilled"],
+          ),
+          onlyUnshipped ? isNull(orders.shippedAt) : undefined,
         ),
       )
       .for("update");
