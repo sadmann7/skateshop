@@ -223,4 +223,39 @@ describe("exportStoreCustomers", () => {
       ],
     ]);
   });
+
+  test("writes each customer once when one pays during the export", async () => {
+    for (const [email, day] of [
+      ["a@moving.export.test", "2026-10-01"],
+      ["b@moving.export.test", "2026-10-02"],
+      ["c@moving.export.test", "2026-10-03"],
+    ] as const) {
+      await insertOrder(kickflip.id, {
+        email,
+        paidAt: new Date(`${day}T10:00:00Z`),
+      });
+    }
+
+    const emails: string[] = [];
+    for await (const batch of exportStoreCustomers(
+      db,
+      kickflip.id,
+      { query: "moving.export.test" },
+      1,
+    )) {
+      emails.push(...batch.map((customer) => customer.email));
+      if (emails.length === 1) {
+        await insertOrder(kickflip.id, {
+          email: "a@moving.export.test",
+          paidAt: new Date("2026-10-04T10:00:00Z"),
+        });
+      }
+    }
+
+    assert.deepEqual(emails, [
+      "c@moving.export.test",
+      "b@moving.export.test",
+      "a@moving.export.test",
+    ]);
+  });
 });

@@ -3,6 +3,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "./index.ts";
 
 import {
+  getStoreCustomersByKey,
   getStoreCustomersQuery,
   type ListStoreCustomersOptions,
 } from "./customers.ts";
@@ -112,39 +113,32 @@ export async function* exportStoreCustomers(
   storeId: string,
   options: ExportStoreCustomersOptions = {},
   batchSize = 1000,
-): AsyncGenerator<StoreCustomerExport[]> {
+) {
   const { customers, where, orderBy } = getStoreCustomersQuery(
     db,
     storeId,
     options,
   );
-  for (let offset = 0; ; offset += batchSize) {
-    const rows = await db
-      .select({
-        email: customers.email,
-        name: customers.name,
-        country: customers.country,
-        orderCount: customers.orderCount,
-        totalSpent: customers.totalSpent,
-        firstOrderAt: customers.firstOrderAt,
-        lastOrderAt: customers.lastOrderAt,
-      })
-      .from(customers)
-      .where(where)
-      .orderBy(...orderBy)
-      .limit(batchSize)
-      .offset(offset);
-    if (rows.length > 0) yield rows;
-    if (rows.length < batchSize) return;
+  const keys = await db
+    .select({ key: customers.key })
+    .from(customers)
+    .where(where)
+    .orderBy(...orderBy);
+
+  for (let start = 0; start < keys.length; start += batchSize) {
+    const batchKeys = keys
+      .slice(start, start + batchSize)
+      .map((row) => row.key);
+    const rows = await getStoreCustomersByKey(db, storeId, batchKeys);
+    const customerByKey = new Map(rows.map(({ key, ...row }) => [key, row]));
+    yield batchKeys.flatMap((key) => {
+      const customer = customerByKey.get(key);
+      return customer ? [customer] : [];
+    });
   }
 }
 
-export interface StoreCustomerExport {
-  email: string;
-  name: string | null;
-  country: string | null;
-  orderCount: number;
-  totalSpent: number;
-  firstOrderAt: Date;
-  lastOrderAt: Date;
-}
+export type StoreCustomerExport = Omit<
+  Awaited<ReturnType<typeof getStoreCustomersByKey>>[number],
+  "key"
+>;

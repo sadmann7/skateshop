@@ -53,7 +53,7 @@ function paidOrdersOf(storeId: string, ...filters: (SQL | undefined)[]) {
   );
 }
 
-function getCustomersQuery(db: Database, storeId: string) {
+function getCustomersQuery(db: Database, storeId: string, filter?: SQL) {
   return db
     .select({
       key: sql<string>`${customerKey}`.as("key"),
@@ -87,7 +87,7 @@ function getCustomersQuery(db: Database, storeId: string) {
         .as("last_order_at"),
     })
     .from(orders)
-    .where(paidOrdersOf(storeId))
+    .where(paidOrdersOf(storeId, filter))
     .groupBy(customerKey)
     .as("customers");
 }
@@ -135,6 +135,27 @@ export function getStoreCustomersQuery(
       asc(customers.id),
     ],
   };
+}
+
+/** Loads the given customers of a store by key, their lowercased email, aggregating only their own orders. */
+export function getStoreCustomersByKey(
+  db: Database,
+  storeId: string,
+  keys: string[],
+) {
+  const customers = getCustomersQuery(db, storeId, inArray(customerKey, keys));
+  return db
+    .select({
+      key: customers.key,
+      email: customers.email,
+      name: customers.name,
+      country: customers.country,
+      orderCount: customers.orderCount,
+      totalSpent: customers.totalSpent,
+      firstOrderAt: customers.firstOrderAt,
+      lastOrderAt: customers.lastOrderAt,
+    })
+    .from(customers);
 }
 
 /** Lists one page of a store's customers, who are the emails behind its paid orders, with search, filters and sorting done in the database. */
