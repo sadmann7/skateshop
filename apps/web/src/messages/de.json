@@ -340,6 +340,7 @@
       "passwordTooShort": "Dieses Passwort ist zu kurz.",
       "passwordWeak": "Wähle ein sichereres Passwort.",
       "required": "Fülle dieses Feld aus.",
+      "signUpsUnavailable": "Neue Konten können gerade nicht erstellt werden. Versuche es später noch einmal.",
       "tooManyRequests": "Zu viele Versuche. Warte kurz und versuche es noch einmal.",
       "unknown": "Etwas ist schiefgelaufen. Versuche es noch einmal."
     }
