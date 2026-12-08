@@ -75,16 +75,9 @@ function getSecondFactors(signIn: {
   return secondFactorOrder.filter((strategy) => strategies.has(strategy));
 }
 
-function onSubmit(handler: (form: HTMLFormElement) => Promise<void>) {
-  return (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void handler(event.currentTarget);
-  };
-}
-
 export function SignInForm({ isResuming }: { isResuming: boolean }) {
   const t = useAuthMessages();
-  const { signIn, fetchStatus } = useSignIn();
+  const { signIn } = useSignIn();
   const { isLoaded, isSignedIn } = useAuth();
   const navigation = useAuthNavigation(signInDestination);
   const ticket = useSearchParams().get("__clerk_ticket");
@@ -92,10 +85,25 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
   const [error, setError] = useState<AuthError | null>(null);
   const hasStarted = useRef(false);
 
-  const isPending = !isLoaded || fetchStatus === "fetching";
+  const [isWorking, setIsWorking] = useState(false);
+  const isPending = !isLoaded || isWorking;
   const identifier = signIn.identifier ?? "";
   const firstFactors = getFirstFactors(signIn);
   const secondFactors = getSecondFactors(signIn);
+
+  function run(task: () => Promise<unknown>) {
+    if (isWorking) return;
+    setIsWorking(true);
+    void task().finally(() => setIsWorking(false));
+  }
+
+  function onSubmit(handler: (form: HTMLFormElement) => Promise<unknown>) {
+    return (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      run(() => handler(form));
+    };
+  }
 
   function goTo(next: Step) {
     setError(null);
@@ -230,7 +238,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
   }
 
   async function verifyCode(code: string) {
-    if (!code || fetchStatus === "fetching") return;
+    if (!code) return;
     let result: { error: unknown };
     if (step.name === "email-code") {
       result = await signIn.emailCode.verifyCode({ code });
@@ -311,7 +319,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
       <span className="font-medium break-all text-foreground">
         {identifier}
       </span>
-      <TextButton isDisabled={isPending} onPress={() => void startOver()}>
+      <TextButton isDisabled={isPending} onPress={() => run(startOver)}>
         {t("changeEmail")}
       </TextButton>
     </>
@@ -336,7 +344,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         <FormAlert error={error} />
         <GoogleButton
           isDisabled={isPending}
-          onPress={() => void signInWithGoogle()}
+          onPress={() => run(signInWithGoogle)}
         />
         <OrSeparator />
         <form
@@ -377,7 +385,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
             action={
               <TextButton
                 isDisabled={isPending}
-                onPress={() => void sendResetCode()}
+                onPress={() => run(sendResetCode)}
               >
                 {t("forgotPassword")}
               </TextButton>
@@ -404,13 +412,14 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         />
         <FormAlert error={error} />
         <MethodList
+          isDisabled={isPending}
           methods={firstFactors.map((strategy) => ({
             key: strategy,
             label: labels[strategy],
-            onPress: () => void startFirstFactor(strategy),
+            onPress: () => run(() => startFirstFactor(strategy)),
           }))}
         />
-        <TextButton isDisabled={isPending} onPress={() => void startOver()}>
+        <TextButton isDisabled={isPending} onPress={() => run(startOver)}>
           {t("changeEmail")}
         </TextButton>
       </div>
@@ -441,7 +450,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
             label={t("code")}
             error={error}
             isPending={isPending}
-            onComplete={(code) => void verifyCode(code)}
+            onComplete={(code) => run(() => verifyCode(code))}
           />
           <SubmitButton isPending={isPending}>{t("continue")}</SubmitButton>
         </form>
@@ -540,7 +549,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
               label={t("code")}
               error={error}
               isPending={isPending}
-              onComplete={(code) => void verifyCode(code)}
+              onComplete={(code) => run(() => verifyCode(code))}
             />
           )}
           <SubmitButton isPending={isPending}>{t("continue")}</SubmitButton>
@@ -582,10 +591,11 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         <AuthHeading title={t("methodsTitle")} />
         <FormAlert error={error} />
         <MethodList
+          isDisabled={isPending}
           methods={secondFactors.map((strategy) => ({
             key: strategy,
             label: labels[strategy],
-            onPress: () => void startSecondFactor(strategy),
+            onPress: () => run(() => startSecondFactor(strategy)),
           }))}
         />
       </div>
@@ -599,7 +609,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         description={t("unsupportedStep")}
       />
       <FormAlert error={error} />
-      <TextButton isDisabled={isPending} onPress={() => void startOver()}>
+      <TextButton isDisabled={isPending} onPress={() => run(startOver)}>
         {t("linkStartOver")}
       </TextButton>
     </div>

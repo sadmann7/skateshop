@@ -370,8 +370,10 @@ export function ResendButton({
 
 export function MethodList({
   methods,
+  isDisabled,
 }: {
   methods: { key: string; label: string; onPress: () => void }[];
+  isDisabled: boolean;
 }) {
   return (
     <ul className="flex flex-col gap-2">
@@ -382,6 +384,7 @@ export function MethodList({
             variant="outline"
             size="lg"
             className="w-full"
+            disabled={isDisabled}
             onClick={method.onPress}
           >
             {method.label}
