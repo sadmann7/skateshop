@@ -13,8 +13,6 @@ const testCode = "424242";
 const ownerEmail = "skateshop-auth-e2e+clerk_test@example.com";
 const ownerPassword = "Kickflip-Ollie-2026!";
 
-const signUpEmail = getRunUserEmail("sign-up");
-
 const clerk = createDevClerk();
 
 test.beforeAll(async () => {
@@ -33,7 +31,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await deleteUserByEmail(clerk, signUpEmail);
+  await deleteUserByEmail(clerk, getRunUserEmail("sign-up"));
 });
 
 test.beforeEach(async ({ page }) => {
@@ -156,7 +154,7 @@ test("signs up, verifies the email and lands on the new store page", async ({
     page.getByText("An account already uses this email."),
   ).toBeVisible();
 
-  await page.getByLabel("Email address").fill(signUpEmail);
+  await page.getByLabel("Email address").fill(getRunUserEmail("sign-up"));
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Verify your email" }),
