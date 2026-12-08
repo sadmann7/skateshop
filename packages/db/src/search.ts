@@ -11,7 +11,7 @@ import {
 } from "./schema/index.ts";
 import { escapeLike } from "./table-query.ts";
 
-export interface SearchStoreOptions {
+export interface SearchOwnerStoreOptions {
   query: string;
   locale: string;
   limit?: number;
@@ -20,10 +20,10 @@ export interface SearchStoreOptions {
 const orderNumberPattern = /^[0-9a-f-]+$/i;
 
 /** Finds a store's products by name in any of its languages, and its orders by number or buyer email, for the dashboard's command menu. */
-export async function searchStore(
+export async function searchOwnerStore(
   db: Database,
   storeId: string,
-  options: SearchStoreOptions,
+  options: SearchOwnerStoreOptions,
 ) {
   const search = options.query.trim();
   const limit = options.limit ?? 5;

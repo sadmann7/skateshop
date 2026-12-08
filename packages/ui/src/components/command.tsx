@@ -123,7 +123,7 @@ function CommandItem({
   return (
     <CommandPrimitive.CommandItem
       className={cn(
-        "group/command-item relative flex h-9 cursor-default scroll-my-2 items-center gap-2.5 rounded-md px-2 text-[0.8125rem] leading-4.5 text-foreground outline-hidden transition-colors duration-100 select-none data-highlighted:bg-muted data-pending:opacity-70 motion-reduce:transition-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "group/command-item relative flex h-9 cursor-default scroll-my-2 items-center gap-2.5 rounded-md px-2 text-[0.8125rem] leading-4.5 text-foreground outline-hidden transition-colors duration-100 select-none data-highlighted:bg-accent data-pending:opacity-70 motion-reduce:transition-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { searchStore } from "@skateshop/db/search";
+import type { searchOwnerStore } from "@skateshop/db/search";
 
 import {
   Command,
@@ -13,7 +13,6 @@ import {
   CommandList,
   CommandPage,
   CommandShortcut,
-  CommandStatus,
 } from "@skateshop/ui/components/command";
 import {
   createDialogController,
@@ -53,7 +52,7 @@ import { OrderStatusDot } from "./orders/order-status-pill";
 import { getStoreNavItems, type StoreNavCounts } from "./store-nav";
 import { StoreTile } from "./store-tile";
 
-type SearchResults = Awaited<ReturnType<typeof searchStore>>;
+type SearchResults = Awaited<ReturnType<typeof searchOwnerStore>>;
 type SearchResult =
   | { kind: "product"; product: SearchResults["products"][number] }
   | { kind: "order"; order: SearchResults["orders"][number] };
@@ -273,12 +272,13 @@ function CommandMenuContent({
               : "Search pages, products and orders…"
         }
       />
-      <CommandStatus>
-        {(state) => (state.loading ? "Searching…" : null)}
-      </CommandStatus>
       <CommandEmpty>
         {(state) =>
-          state.loading ? "Searching…" : `No results for “${state.query}”`
+          state.empty
+            ? state.loading
+              ? "Searching…"
+              : `No results for “${state.query}”`
+            : null
         }
       </CommandEmpty>
       <CommandList>

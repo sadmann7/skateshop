@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { getOwnerStore } from "@skateshop/db/dashboard";
-import { searchStore } from "@skateshop/db/search";
+import { searchOwnerStore } from "@skateshop/db/search";
 
 import { getDb } from "@/lib/db";
 
@@ -22,7 +22,7 @@ export async function GET(
     0,
     maxQueryLength,
   );
-  const results = await searchStore(db, store.id, {
+  const results = await searchOwnerStore(db, store.id, {
     query,
     locale: store.defaultLocale,
   });

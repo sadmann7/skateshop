@@ -4,7 +4,7 @@ import { after, describe, test } from "node:test";
 
 import { saveProduct } from "./catalog.ts";
 import { orders, productImages, stores } from "./schema/index.ts";
-import { searchStore } from "./search.ts";
+import { searchOwnerStore } from "./search.ts";
 import { createTestDb } from "./testing.ts";
 
 const { client, db } = await createTestDb();
@@ -69,9 +69,9 @@ async function insertOrder(storeId: string, email: string, session: string) {
   return order.id;
 }
 
-describe("searchStore", () => {
+describe("searchOwnerStore", () => {
   test("finds products by a name in any language, only in the given store", async () => {
-    const result = await searchStore(db, kickflipId, {
+    const result = await searchOwnerStore(db, kickflipId, {
       query: "deck",
       locale: "en",
     });
@@ -79,7 +79,7 @@ describe("searchStore", () => {
     assert.ok(names.includes("Night Deck"));
     assert.ok(!names.includes("Rayo Deck"));
 
-    const spanish = await searchStore(db, kickflipId, {
+    const spanish = await searchOwnerStore(db, kickflipId, {
       query: "mesa de",
       locale: "en",
     });
@@ -90,7 +90,7 @@ describe("searchStore", () => {
   });
 
   test("ranks names that start with the query first and archived products last", async () => {
-    const result = await searchStore(db, kickflipId, {
+    const result = await searchOwnerStore(db, kickflipId, {
       query: "deck ",
       locale: "en",
       limit: 50,
@@ -118,7 +118,7 @@ describe("searchStore", () => {
       },
     ]);
 
-    const result = await searchStore(db, kickflipId, {
+    const result = await searchOwnerStore(db, kickflipId, {
       query: "night",
       locale: "en",
     });
@@ -140,7 +140,7 @@ describe("searchStore", () => {
       "cs_search_2",
     );
 
-    const byNumber = await searchStore(db, kickflipId, {
+    const byNumber = await searchOwnerStore(db, kickflipId, {
       query: `#${kickflipOrder.slice(0, 6).toUpperCase()}`,
       locale: "en",
     });
@@ -149,7 +149,7 @@ describe("searchStore", () => {
       [kickflipOrder],
     );
 
-    const byEmail = await searchStore(db, kickflipId, {
+    const byEmail = await searchOwnerStore(db, kickflipId, {
       query: "sam@",
       locale: "en",
     });
@@ -158,7 +158,7 @@ describe("searchStore", () => {
       [kickflipOrder],
     );
 
-    const otherStore = await searchStore(db, kickflipId, {
+    const otherStore = await searchOwnerStore(db, kickflipId, {
       query: rayoOrder.slice(0, 8),
       locale: "en",
     });
@@ -170,10 +170,10 @@ describe("searchStore", () => {
 
   test("returns nothing for an empty query or one that only holds wildcards", async () => {
     assert.deepEqual(
-      await searchStore(db, kickflipId, { query: "  ", locale: "en" }),
+      await searchOwnerStore(db, kickflipId, { query: "  ", locale: "en" }),
       { products: [], orders: [] },
     );
-    const wildcard = await searchStore(db, kickflipId, {
+    const wildcard = await searchOwnerStore(db, kickflipId, {
       query: "%",
       locale: "en",
     });
