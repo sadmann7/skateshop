@@ -104,7 +104,7 @@ function OrdersActionBarContent({ slug, table, onShip }: OrdersActionBarProps) {
         href={`/packing-slips/${slug}?orders=${selected.map((order) => order.id).join(",")}`}
       >
         <PrinterIcon aria-hidden="true" />
-        Packing slips
+        <span className="max-sm:sr-only">Packing slips</span>
       </ActionBarLink>
       <ActionBarSeparator />
       <ActionBarClose onClick={clear} />

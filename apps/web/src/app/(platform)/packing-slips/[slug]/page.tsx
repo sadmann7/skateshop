@@ -62,7 +62,9 @@ export default async function PackingSlipsPage({
   return (
     <div className="min-h-dvh bg-muted/40 print:min-h-0 print:bg-white">
       <style>
-        {"@page { margin: 14mm; } @media print { body { background: white; } }"}
+        {
+          "@page { margin: 14mm; } @media print { html { color-scheme: light !important; } html, body { background: white; } }"
+        }
       </style>
       <PackingSlipToolbar
         slug={store.slug}
@@ -252,92 +254,99 @@ function PackingSlip({
         </div>
       </dl>
 
-      <table className="w-full border-collapse">
-        <caption className="sr-only">
-          {t("packingSlip.itemCount", { count: itemCount })}
-        </caption>
-        <thead>
-          <tr className="border-b border-neutral-200 text-xs text-neutral-500">
-            <th scope="col" className="pb-2 text-start font-normal">
-              {t("packingSlip.item")}
-            </th>
-            <th scope="col" className="w-16 pb-2 text-end font-normal">
-              {t("packingSlip.quantity")}
-            </th>
-            {showPrices ? (
-              <>
-                <th scope="col" className="w-28 pb-2 text-end font-normal">
-                  {t("packingSlip.price")}
-                </th>
-                <th scope="col" className="w-28 pb-2 text-end font-normal">
-                  {t("packingSlip.total")}
-                </th>
-              </>
-            ) : null}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr
-              key={item.id}
-              className="break-inside-avoid border-b border-neutral-200 align-top"
-            >
-              <td className="py-3 pe-4">
-                <bdi className="font-medium">{item.productName}</bdi>
-                {item.variantName ? (
-                  <span className="block text-neutral-600">
-                    <bdi>{item.variantName}</bdi>
-                  </span>
-                ) : null}
-                {item.sku ? (
-                  <span className="block font-mono text-xs text-neutral-500">
-                    <bdi dir="ltr">{item.sku}</bdi>
-                  </span>
-                ) : null}
-              </td>
-              <td className="py-3 text-end font-mono font-medium tabular-nums">
-                {item.quantity}
-              </td>
+      <div
+        role="region"
+        aria-label={t("packingSlip.itemCount", { count: itemCount })}
+        tabIndex={0}
+        className="-mx-1 overflow-x-auto rounded-sm px-1 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none print:mx-0 print:overflow-visible print:px-0"
+      >
+        <table className="w-full min-w-120 border-collapse print:min-w-0">
+          <caption className="sr-only">
+            {t("packingSlip.itemCount", { count: itemCount })}
+          </caption>
+          <thead>
+            <tr className="border-b border-neutral-200 text-xs text-neutral-500">
+              <th scope="col" className="pb-2 text-start font-normal">
+                {t("packingSlip.item")}
+              </th>
+              <th scope="col" className="w-16 pb-2 text-end font-normal">
+                {t("packingSlip.quantity")}
+              </th>
               {showPrices ? (
                 <>
-                  <td className="py-3 text-end font-mono tabular-nums">
-                    <bdi>{price(item.unitPrice)}</bdi>
-                  </td>
-                  <td className="py-3 text-end font-mono tabular-nums">
-                    <bdi>{price(item.unitPrice * item.quantity)}</bdi>
-                  </td>
+                  <th scope="col" className="w-28 pb-2 text-end font-normal">
+                    {t("packingSlip.price")}
+                  </th>
+                  <th scope="col" className="w-28 pb-2 text-end font-normal">
+                    {t("packingSlip.total")}
+                  </th>
                 </>
               ) : null}
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="font-medium">
-            <td className="pt-3">
-              {t("packingSlip.itemCount", { count: itemCount })}
-            </td>
-            <td className="pt-3 text-end font-mono tabular-nums">
-              {itemCount}
-            </td>
-            {showPrices ? <td colSpan={2} /> : null}
-          </tr>
-          {showPrices
-            ? totals.map((row) => (
-                <tr
-                  key={row.label}
-                  className={row.isTotal ? "font-medium" : "text-neutral-600"}
-                >
-                  <td colSpan={3} className="pt-1.5 text-end">
-                    {row.label}
-                  </td>
-                  <td className="pt-1.5 text-end font-mono tabular-nums">
-                    <bdi>{row.value}</bdi>
-                  </td>
-                </tr>
-              ))
-            : null}
-        </tfoot>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr
+                key={item.id}
+                className="break-inside-avoid border-b border-neutral-200 align-top"
+              >
+                <td className="py-3 pe-4">
+                  <bdi className="font-medium">{item.productName}</bdi>
+                  {item.variantName ? (
+                    <span className="block text-neutral-600">
+                      <bdi>{item.variantName}</bdi>
+                    </span>
+                  ) : null}
+                  {item.sku ? (
+                    <span className="block font-mono text-xs text-neutral-500">
+                      <bdi dir="ltr">{item.sku}</bdi>
+                    </span>
+                  ) : null}
+                </td>
+                <td className="py-3 text-end font-mono font-medium tabular-nums">
+                  {item.quantity}
+                </td>
+                {showPrices ? (
+                  <>
+                    <td className="py-3 text-end font-mono tabular-nums">
+                      <bdi>{price(item.unitPrice)}</bdi>
+                    </td>
+                    <td className="py-3 text-end font-mono tabular-nums">
+                      <bdi>{price(item.unitPrice * item.quantity)}</bdi>
+                    </td>
+                  </>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="font-medium">
+              <td className="pt-3">
+                {t("packingSlip.itemCount", { count: itemCount })}
+              </td>
+              <td className="pt-3 text-end font-mono tabular-nums">
+                {itemCount}
+              </td>
+              {showPrices ? <td colSpan={2} /> : null}
+            </tr>
+            {showPrices
+              ? totals.map((row) => (
+                  <tr
+                    key={row.label}
+                    className={row.isTotal ? "font-medium" : "text-neutral-600"}
+                  >
+                    <td colSpan={3} className="pt-1.5 text-end">
+                      {row.label}
+                    </td>
+                    <td className="pt-1.5 text-end font-mono tabular-nums">
+                      <bdi>{row.value}</bdi>
+                    </td>
+                  </tr>
+                ))
+              : null}
+          </tfoot>
+        </table>
+      </div>
 
       <footer className="mt-auto text-center text-xs text-neutral-500">
         {t("packingSlip.thanks", { store: store.name })}

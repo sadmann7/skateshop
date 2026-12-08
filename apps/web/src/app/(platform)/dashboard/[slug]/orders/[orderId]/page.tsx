@@ -358,7 +358,7 @@ async function OrderDetail({
                 }
               >
                 <PrinterIcon aria-hidden="true" className="size-3.5" />
-                Packing slip
+                <span className="max-sm:sr-only">Packing slip</span>
               </Button>
             ) : null}
             <Button

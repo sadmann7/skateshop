@@ -5,7 +5,7 @@ import { Switch } from "@skateshop/ui/components/switch";
 import { ArrowLeftIcon, PrinterIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useTransition } from "react";
+import { useId, useOptimistic, useTransition } from "react";
 
 import { hidePricesCookie } from "./packing-slips";
 
@@ -23,7 +23,8 @@ export function PackingSlipToolbar({
   backHref,
 }: PackingSlipToolbarProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
+  const [isShowingPrices, setIsShowingPrices] = useOptimistic(showPrices);
   const id = useId();
 
   return (
@@ -44,11 +45,13 @@ export function PackingSlipToolbar({
           <Switch
             id={`${id}-prices`}
             size="sm"
-            checked={showPrices}
-            disabled={isPending}
+            checked={isShowingPrices}
             onCheckedChange={(checked) => {
               document.cookie = `${hidePricesCookie}=${checked ? "0" : "1"}; path=/packing-slips/${slug}; max-age=31536000; samesite=lax`;
-              startTransition(() => router.refresh());
+              startTransition(() => {
+                setIsShowingPrices(checked);
+                router.refresh();
+              });
             }}
           />
           <label
