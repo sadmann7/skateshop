@@ -82,6 +82,8 @@ function claimed(
       },
       trackingNumber: null,
       refundedAmount: 0,
+      statusToken:
+        "5f2c000000000000000000000000000000000000000000000000000000000000",
       items: [
         {
           id: "item_1",
@@ -110,7 +112,11 @@ describe("getOrderEmailContent", () => {
     assert.equal(english.locale, "en");
     assert.equal(english.direction, "ltr");
     assert.equal(english.subject, "Your Rayo order #0C912054");
-    assert.equal(english.action.href, "https://rayo.skateshop.dev/en");
+    assert.equal(
+      english.action.href,
+      "https://rayo.skateshop.dev/orders/5f2c000000000000000000000000000000000000000000000000000000000000",
+    );
+    assert.equal(english.action.label, "View your order");
 
     const arabic = getOrderEmailContent(
       claimed({ recipient: { email: "buyer@example.com", locale: "ar" } }),
@@ -122,7 +128,10 @@ describe("getOrderEmailContent", () => {
       arabic.subject,
       "طلبك \u2068#0C912054\u2069 من \u2068Rayo\u2069",
     );
-    assert.equal(arabic.action.href, "https://rayo.skateshop.dev/");
+    assert.equal(
+      arabic.action.href,
+      "https://rayo.skateshop.dev/orders/5f2c000000000000000000000000000000000000000000000000000000000000",
+    );
     assert.match(arabic.totals.at(-1)?.value ?? "", /475\.00/);
   });
 

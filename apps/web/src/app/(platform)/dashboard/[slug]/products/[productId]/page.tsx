@@ -77,6 +77,7 @@ async function ProductEditor({
   return (
     <ProductForm
       storeSlug={store.slug}
+      storeName={store.name}
       languages={getStoreLanguages(store)}
       initialLanguage={typeof language === "string" ? language : undefined}
       productId={product.id}
@@ -118,6 +119,8 @@ async function ProductEditor({
         name: product.name,
         slug: product.slug,
         description: product.description ?? "",
+        seoTitle: product.seoTitle ?? "",
+        seoDescription: product.seoDescription ?? "",
         variants: product.variants.map((variant) => ({
           key: variant.id,
           id: variant.id,
@@ -162,6 +165,8 @@ async function ProductEditor({
               name: item.name,
               slug: item.slug,
               description: item.description ?? "",
+              seoTitle: item.seoTitle ?? "",
+              seoDescription: item.seoDescription ?? "",
             },
           ]),
         ),

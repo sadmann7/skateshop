@@ -44,6 +44,8 @@ export const productTranslations = skateshop.table(
     name: text().notNull(),
     description: text(),
     slug: text().notNull(),
+    seoTitle: text(),
+    seoDescription: text(),
     ...timestamps,
   },
   (table) => [

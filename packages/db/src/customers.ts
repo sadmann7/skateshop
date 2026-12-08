@@ -53,7 +53,7 @@ function paidOrdersOf(storeId: string, ...filters: (SQL | undefined)[]) {
   );
 }
 
-function getCustomersQuery(db: Database, storeId: string) {
+function getCustomersQuery(db: Database, storeId: string, filter?: SQL) {
   return db
     .select({
       key: sql<string>`${customerKey}`.as("key"),
@@ -87,18 +87,17 @@ function getCustomersQuery(db: Database, storeId: string) {
         .as("last_order_at"),
     })
     .from(orders)
-    .where(paidOrdersOf(storeId))
+    .where(paidOrdersOf(storeId, filter))
     .groupBy(customerKey)
     .as("customers");
 }
 
-/** Lists one page of a store's customers, who are the emails behind its paid orders, with search, filters and sorting done in the database. */
-export async function listStoreCustomers(
+/** Builds the customers subquery with the filter and sort order shared by the customers list and its export. */
+export function getStoreCustomersQuery(
   db: Database,
   storeId: string,
-  options: ListStoreCustomersOptions = {},
+  options: Omit<ListStoreCustomersOptions, "page" | "perPage">,
 ) {
-  const paging = getTablePaging(options, 20);
   const search = options.query?.trim() ?? "";
   const customers = getCustomersQuery(db, storeId);
 
@@ -114,7 +113,6 @@ export async function listStoreCustomers(
   }
   if (options.from) filters.push(gte(customers.lastOrderAt, options.from));
   if (options.to) filters.push(lt(customers.lastOrderAt, options.to));
-  const where = filters.length > 0 ? and(...filters) : undefined;
 
   const sortColumns = {
     customer: sql`lower(coalesce(${customers.name}, ${customers.email}))`,
@@ -124,15 +122,54 @@ export async function listStoreCustomers(
     lastOrder: customers.lastOrderAt,
   } satisfies Record<StoreCustomerSortId, unknown>;
   const sorting = getKnownSorting(options.sorting, storeCustomerSortIds);
-  const orderBy = [
-    ...sorting.map((item) =>
-      item.desc
-        ? sql`${sortColumns[item.id]} desc nulls last`
-        : sql`${sortColumns[item.id]} asc nulls last`,
-    ),
-    desc(customers.lastOrderAt),
-    asc(customers.id),
-  ];
+  return {
+    customers,
+    where: filters.length > 0 ? and(...filters) : undefined,
+    orderBy: [
+      ...sorting.map((item) =>
+        item.desc
+          ? sql`${sortColumns[item.id]} desc nulls last`
+          : sql`${sortColumns[item.id]} asc nulls last`,
+      ),
+      desc(customers.lastOrderAt),
+      asc(customers.id),
+    ],
+  };
+}
+
+/** Loads the given customers of a store by key, their lowercased email, aggregating only their own orders. */
+export function getStoreCustomersByKey(
+  db: Database,
+  storeId: string,
+  keys: string[],
+) {
+  const customers = getCustomersQuery(db, storeId, inArray(customerKey, keys));
+  return db
+    .select({
+      key: customers.key,
+      email: customers.email,
+      name: customers.name,
+      country: customers.country,
+      orderCount: customers.orderCount,
+      totalSpent: customers.totalSpent,
+      firstOrderAt: customers.firstOrderAt,
+      lastOrderAt: customers.lastOrderAt,
+    })
+    .from(customers);
+}
+
+/** Lists one page of a store's customers, who are the emails behind its paid orders, with search, filters and sorting done in the database. */
+export async function listStoreCustomers(
+  db: Database,
+  storeId: string,
+  options: ListStoreCustomersOptions = {},
+) {
+  const paging = getTablePaging(options, 20);
+  const { customers, where, orderBy } = getStoreCustomersQuery(
+    db,
+    storeId,
+    options,
+  );
 
   const [countryRows, [filteredRow]] = await Promise.all([
     db

@@ -20,6 +20,8 @@ export const maxInventory = 1_000_000;
 export const maxVariants = 100;
 export const maxOptions = 3;
 export const maxOptionTextLength = 40;
+export const searchTitleLength = { recommended: 60, max: 120 };
+export const searchDescriptionLength = { recommended: 160, max: 320 };
 
 export function getCurrencyDigits(currency: string) {
   return (
@@ -85,11 +87,31 @@ export function translationField(
     | "name"
     | "description"
     | "slug"
+    | "seoTitle"
+    | "seoDescription"
     | "variantName"
     | "optionName"
     | "optionValue",
 ) {
   return `translations.${locale}.${field}`;
+}
+
+function parseSearchFields(
+  formData: FormData,
+  names: { seoTitle: string; seoDescription: string },
+  errors: ProductFormErrors,
+) {
+  const seoTitle = getText(formData, names.seoTitle);
+  const seoDescription = getText(formData, names.seoDescription);
+  if (seoTitle.length > searchTitleLength.max) {
+    errors[names.seoTitle] =
+      `Keep the search title to ${searchTitleLength.max} characters.`;
+  }
+  if (seoDescription.length > searchDescriptionLength.max) {
+    errors[names.seoDescription] =
+      `Keep the search description to ${searchDescriptionLength.max} characters.`;
+  }
+  return { seoTitle: seoTitle || null, seoDescription: seoDescription || null };
 }
 
 function parseOptionText(
@@ -166,10 +188,18 @@ function parseTranslation(
   const name = getText(formData, field("name"));
   const description = getText(formData, field("description"));
   const typedSlug = getText(formData, field("slug")).toLowerCase();
+  const search = parseSearchFields(
+    formData,
+    { seoTitle: field("seoTitle"), seoDescription: field("seoDescription") },
+    errors,
+  );
 
   if (name.length > 120) {
     errors[field("name")] = "Keep the name to 120 characters.";
-  } else if (!name && description) {
+  } else if (
+    !name &&
+    (description || search.seoTitle || search.seoDescription)
+  ) {
     errors[field("name")] = "Add a name, or clear this language's fields.";
   }
   if (description.length > 5000) {
@@ -215,6 +245,7 @@ function parseTranslation(
     name,
     description: description || null,
     slug: getProductSlugError(slug) ? defaultSlug : slug,
+    ...search,
     variantNames,
     optionNames,
     optionValues,
@@ -245,6 +276,12 @@ export function parseProductForm(
   if (description.length > 5000) {
     errors.description = "Keep the description to 5,000 characters.";
   }
+
+  const search = parseSearchFields(
+    formData,
+    { seoTitle: "seoTitle", seoDescription: "seoDescription" },
+    errors,
+  );
 
   const status = getText(formData, "status");
   if (!productStatuses.has(status)) errors.status = "Choose a status.";
@@ -341,6 +378,7 @@ export function parseProductForm(
       name,
       description: description || null,
       slug,
+      ...search,
       variants,
       options,
       translations,
