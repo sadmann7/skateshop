@@ -126,6 +126,7 @@ export function SettingsForm({
   );
 
   const errors = state.errors ?? {};
+  const hasLanguagesError = Boolean(errors.locales || errors.defaultLocale);
 
   const isGeneralDirty =
     name.trim() !== initialValues.name.trim() ||
@@ -167,14 +168,14 @@ export function SettingsForm({
       name: "settings-name",
       description: "settings-description",
       country: "settings-country",
-      locales: "settings-languages",
-      defaultLocale: "settings-languages",
+      locales: `settings-locale-${languages[0]?.value}`,
+      defaultLocale: `settings-locale-${languages[0]?.value}`,
     };
     const invalid = (Object.keys(fieldIds) as (keyof typeof fieldIds)[]).find(
       (field) => state.errors?.[field],
     );
     if (invalid) document.getElementById(fieldIds[invalid])?.focus();
-  }, [state]);
+  }, [state, languages]);
 
   useLeaveGuard(isDirty);
 
@@ -308,10 +309,7 @@ export function SettingsForm({
             </div>
           </section>
 
-          <section
-            aria-labelledby="settings-languages-heading"
-            className="overflow-hidden rounded-xl border border-border bg-card"
-          >
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="border-b border-border px-5 py-4">
               <h2
                 id="settings-languages-heading"
@@ -332,18 +330,13 @@ export function SettingsForm({
 
             <ul
               id="settings-languages"
-              tabIndex={-1}
               aria-labelledby="settings-languages-heading"
-              aria-describedby={describedBy(
-                errors.locales && "settings-locales-error",
-                errors.defaultLocale && "settings-default-locale-error",
-              )}
-              className="divide-y divide-border outline-none"
+              className="divide-y divide-border"
             >
               {languages.map((language) => {
                 const isEnabled = chosenLocales.includes(language.value);
                 const isDefault = defaultLocale === language.value;
-                const nameId = `settings-locale-${language.value}-name`;
+                const switchId = `settings-locale-${language.value}`;
                 const hasEnglishName = language.label !== language.nativeLabel;
 
                 return (
@@ -352,8 +345,8 @@ export function SettingsForm({
                     className="flex items-center gap-3 px-5 py-3"
                   >
                     <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-                      <span
-                        id={nameId}
+                      <label
+                        htmlFor={switchId}
                         lang={language.value}
                         dir="auto"
                         className={cn(
@@ -364,7 +357,7 @@ export function SettingsForm({
                         )}
                       >
                         {language.nativeLabel}
-                      </span>
+                      </label>
                       <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
                         {hasEnglishName ? (
                           <span className="truncate">{language.label}</span>
@@ -392,25 +385,31 @@ export function SettingsForm({
                         variant="ghost"
                         size="xs"
                         className="shrink-0 text-muted-foreground hover:text-foreground"
-                        aria-describedby={nameId}
-                        onClick={(event) => {
+                        onClick={() => {
                           setDefaultLocale(language.value);
-                          event.currentTarget.closest("ul")?.focus();
+                          document.getElementById(switchId)?.focus();
                         }}
                       >
                         Make default
+                        <span className="sr-only">
+                          :{" "}
+                          <span lang={language.value}>
+                            {language.nativeLabel}
+                          </span>
+                        </span>
                       </Button>
                     ) : null}
                     <Switch
-                      id={`settings-locale-${language.value}`}
-                      aria-labelledby={nameId}
-                      aria-describedby={
-                        isDefault
-                          ? "settings-languages-default-hint"
-                          : undefined
-                      }
+                      id={switchId}
+                      aria-invalid={hasLanguagesError || undefined}
+                      aria-describedby={describedBy(
+                        isDefault && "settings-languages-default-hint",
+                        errors.locales && "settings-locales-error",
+                        errors.defaultLocale && "settings-default-locale-error",
+                      )}
                       checked={isEnabled}
-                      disabled={isDefault}
+                      readOnly={isDefault}
+                      className="data-readonly:cursor-not-allowed"
                       onCheckedChange={() => toggleLocale(language.value)}
                     />
                   </li>
@@ -418,7 +417,7 @@ export function SettingsForm({
               })}
             </ul>
 
-            {errors.locales || errors.defaultLocale ? (
+            {hasLanguagesError ? (
               <div className="flex flex-col gap-1 border-t border-border px-5 py-3">
                 <FieldError id="settings-locales-error">
                   {errors.locales}
