@@ -22,6 +22,7 @@ import {
   setStoreLogo,
   updateStoreAppearance,
   updateStoreSettings,
+  updateStoreStyle,
   updateStoreTax,
 } from "./dashboard.ts";
 import {
@@ -406,13 +407,12 @@ describe("store tax", () => {
 });
 
 describe("store appearance", () => {
-  test("updates accent color and cover text", async () => {
+  test("updates cover text", async () => {
     const store = await getOwnerStore(db, "user_test", "kickflip");
     assert.ok(store);
 
     assert.equal(
       await updateStoreAppearance(db, store.id, {
-        accentColor: "#E11D48",
         coverHeadline: { en: "Wax, rails, repeat." },
         coverTagline: { en: "Pressed in Ohio." },
       }),
@@ -420,9 +420,53 @@ describe("store appearance", () => {
     );
 
     const updated = await getOwnerStore(db, "user_test", "kickflip");
-    assert.equal(updated?.accentColor, "#E11D48");
     assert.deepEqual(updated?.coverHeadline, { en: "Wax, rails, repeat." });
     assert.deepEqual(updated?.coverTagline, { en: "Pressed in Ohio." });
+  });
+
+  test("new stores start on the plain style that follows the buyer's color mode", async () => {
+    const store = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(store);
+    assert.equal(store.style, "plain");
+    assert.equal(store.colorMode, "system");
+    assert.equal(store.accentStrength, null);
+    assert.equal(store.headingFont, null);
+    assert.equal(store.bodyFont, null);
+  });
+
+  test("saves a style with its overrides and clears them again", async () => {
+    const store = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(store);
+
+    assert.equal(
+      await updateStoreStyle(db, store.id, {
+        accentColor: "#FFC800",
+        style: "workshop",
+        colorMode: "dark",
+        accentStrength: "standard",
+        headingFont: "instrument_serif",
+        bodyFont: "newsreader",
+      }),
+      true,
+    );
+    const styled = await getOwnerStore(db, "user_test", "kickflip");
+    assert.equal(styled?.style, "workshop");
+    assert.equal(styled?.colorMode, "dark");
+    assert.equal(styled?.accentStrength, "standard");
+    assert.equal(styled?.headingFont, "instrument_serif");
+    assert.equal(styled?.bodyFont, "newsreader");
+
+    await updateStoreStyle(db, store.id, {
+      accentColor: store.accentColor,
+      style: "plain",
+      colorMode: "system",
+      accentStrength: null,
+      headingFont: null,
+      bodyFont: null,
+    });
+    const reset = await getOwnerStore(db, "user_test", "kickflip");
+    assert.equal(reset?.style, "plain");
+    assert.equal(reset?.headingFont, null);
   });
 
   test("replaces and removes logo and cover images while returning previous keys", async () => {
@@ -483,7 +527,6 @@ describe("store appearance", () => {
 
     assert.equal(
       await updateStoreAppearance(db, store.id, {
-        accentColor: "#E11D48",
         coverHeadline: null,
         coverTagline: null,
       }),

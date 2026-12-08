@@ -6,10 +6,9 @@ export interface AccentPreset {
 export const storeAccentPresets: readonly AccentPreset[] = [
   { hex: "#FFC800", label: "Yellow" },
   { hex: "#1D4ED8", label: "Blue" },
-  { hex: "#E11D48", label: "Red" },
-  { hex: "#059669", label: "Green" },
-  { hex: "#F97316", label: "Orange" },
-  { hex: "#0A0A0A", label: "Black" },
+  { hex: "#DC4A3D", label: "Red" },
+  { hex: "#15803D", label: "Green" },
+  { hex: "#18181B", label: "Black" },
 ];
 
 export const defaultStoreAccent = "var(--primary)";
@@ -184,6 +183,25 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
     "--store-accent-edge-light": lightEdge,
     "--store-accent-edge-dark": darkEdge,
   } as Record<string, string>;
+}
+
+export interface AccentEdges {
+  onLight: number | null;
+  onDark: number | null;
+}
+
+export function getAccentEdges(hex: string): AccentEdges | null {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return null;
+  const luminance = toRelativeLuminance(rgb);
+  const onLight = contrastBetween(luminance, lightInkLuminance);
+  const onDark = contrastBetween(luminance, darkGroundLuminance);
+  return {
+    onLight:
+      onLight < minAccentEdgeContrast ? Math.floor(onLight * 10) / 10 : null,
+    onDark:
+      onDark < minAccentEdgeContrast ? Math.floor(onDark * 10) / 10 : null,
+  };
 }
 
 export function getStoreCoverText(

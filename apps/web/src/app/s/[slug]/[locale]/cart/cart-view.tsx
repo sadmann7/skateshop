@@ -120,7 +120,7 @@ export function CartView({
         id={MAIN_CONTENT_ID}
         className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-3 bg-(--s-background) px-4 pt-6 pb-12 md:px-6 lg:px-12 lg:pt-14 lg:pb-24"
       >
-        <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-(--s-foreground) lg:text-[32px]/10 lg:tracking-normal rtl:tracking-normal">
+        <h1 className="s-heading text-[28px]/8.5 text-(--s-foreground) lg:text-[32px]/10">
           {labels.title}
         </h1>
         <p className="text-base/6 text-(--s-body) rtl:leading-7">
@@ -144,7 +144,7 @@ export function CartView({
       className="mx-auto grid w-full max-w-360 flex-1 content-start items-start gap-4 bg-(--s-background) px-4 pt-6 pb-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-16 lg:px-12 lg:pt-14 lg:pb-24"
     >
       <div className="flex flex-col gap-2 lg:gap-6">
-        <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-(--s-foreground) lg:text-[32px]/10 lg:tracking-normal rtl:tracking-normal">
+        <h1 className="s-heading text-[28px]/8.5 text-(--s-foreground) lg:text-[32px]/10">
           {labels.title}
         </h1>
         <ul className="flex flex-col divide-y divide-(--s-line) border-y border-(--s-line)">

@@ -17,7 +17,6 @@ import {
   cleanLocalizedTextMap,
   maxCoverHeadlineLength,
   maxCoverTaglineLength,
-  resolveAccentContrast,
 } from "@/lib/store-branding";
 
 export interface AppearanceSaveResult {
@@ -44,31 +43,12 @@ function scheduleFileDelete(key: string | null) {
 export async function saveStoreAppearanceAction(
   slug: string,
   input: {
-    accentColor: string | null;
     coverMode: "accent" | "photo";
     coverHeadline: Record<string, string>;
     coverTagline: Record<string, string>;
   },
 ): Promise<AppearanceSaveResult> {
   const store = await requireOwnerStore(slug);
-  const rawColor = input.accentColor?.trim() ?? "";
-
-  let normalizedColor: string | null = null;
-  if (rawColor) {
-    const contrast = resolveAccentContrast(rawColor);
-    if (!contrast) {
-      return { error: "Enter a 6-digit hex color such as #FFC800." };
-    }
-    if (!contrast.isAccessible) {
-      return {
-        error: contrast.suggestion
-          ? `That color needs at least 4.5:1 contrast. Try ${contrast.suggestion}.`
-          : "That color needs at least 4.5:1 contrast with black or white text.",
-      };
-    }
-    normalizedColor = contrast.hex;
-  }
-
   const allowedLocales = store.locales.filter(isLocale);
   const coverHeadline = cleanLocalizedTextMap(
     input.coverHeadline,
@@ -83,7 +63,6 @@ export async function saveStoreAppearanceAction(
 
   const db = await getDb();
   const isSaved = await updateStoreAppearance(db, store.id, {
-    accentColor: normalizedColor,
     coverHeadline,
     coverTagline,
   });

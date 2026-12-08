@@ -45,6 +45,11 @@ const ownerStoreColumns = {
   logo: stores.logo,
   logoKey: stores.logoKey,
   accentColor: stores.accentColor,
+  style: stores.style,
+  colorMode: stores.colorMode,
+  accentStrength: stores.accentStrength,
+  headingFont: stores.headingFont,
+  bodyFont: stores.bodyFont,
   coverImage: stores.coverImage,
   coverImageKey: stores.coverImageKey,
   coverHeadline: stores.coverHeadline,
@@ -274,12 +279,11 @@ export async function createStore(
 }
 
 export interface StoreAppearanceInput {
-  accentColor: string | null;
   coverHeadline: Record<string, string> | null;
   coverTagline: Record<string, string> | null;
 }
 
-/** Updates a store's accent color and localized cover text. */
+/** Updates a store's localized cover text. */
 export async function updateStoreAppearance(
   db: Database,
   storeId: string,
@@ -288,9 +292,39 @@ export async function updateStoreAppearance(
   const [updated] = await db
     .update(stores)
     .set({
-      accentColor: appearance.accentColor,
       coverHeadline: appearance.coverHeadline,
       coverTagline: appearance.coverTagline,
+    })
+    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
+    .returning({ id: stores.id });
+  return Boolean(updated);
+}
+
+export type StoreStyleInput = Pick<
+  NewStore,
+  | "accentColor"
+  | "style"
+  | "colorMode"
+  | "accentStrength"
+  | "headingFont"
+  | "bodyFont"
+>;
+
+/** Updates a store's style, accent and color mode; a null override follows the style. */
+export async function updateStoreStyle(
+  db: Database,
+  storeId: string,
+  input: Required<StoreStyleInput>,
+) {
+  const [updated] = await db
+    .update(stores)
+    .set({
+      accentColor: input.accentColor,
+      style: input.style,
+      colorMode: input.colorMode,
+      accentStrength: input.accentStrength,
+      headingFont: input.headingFont,
+      bodyFont: input.bodyFont,
     })
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
     .returning({ id: stores.id });
