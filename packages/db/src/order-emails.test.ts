@@ -108,6 +108,7 @@ function refund(amountRefunded: number) {
     amount: 22500,
     amountRefunded,
     isFullyRefunded: false,
+    refunds: [],
   };
 }
 
@@ -232,6 +233,7 @@ describe("order emails", () => {
       amount: 22500,
       amountRefunded: 5000,
       isFullyRefunded: false,
+      refunds: [],
     };
 
     await syncOrderRefund(db, "acct_rayo", partial);
@@ -240,11 +242,13 @@ describe("order emails", () => {
       ...partial,
       amountRefunded: 22500,
       isFullyRefunded: true,
+      refunds: [],
     });
     await syncOrderRefund(db, "acct_rayo", {
       ...partial,
       amountRefunded: 22500,
       isFullyRefunded: true,
+      refunds: [],
     });
 
     const refunds = (await emailsOf(order.orderId))

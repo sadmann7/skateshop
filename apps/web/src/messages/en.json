@@ -51,6 +51,10 @@
       "title": "This checkout expired",
       "body": "Nothing was charged. The items are back in stock if you'd like to try again."
     },
+    "storeCanceled": {
+      "title": "This order was canceled",
+      "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement."
+    },
     "shipping": "Shipping",
     "shipped": {
       "title": "Your order is on its way",
