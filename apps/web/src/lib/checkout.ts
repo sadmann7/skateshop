@@ -15,26 +15,31 @@ export const checkoutExpiresInSeconds = 31 * 60;
 
 export interface CheckoutBranding {
   name: string;
-  logo: string | null;
+  logoFile: string | null;
   accentColor: string | null;
+  colorMode: "system" | "light" | "dark";
 }
+
+const checkoutBackgrounds = { light: "#FAFAFA", dark: "#0A0A0A" };
 
 export function getCheckoutBranding(
   store: CheckoutBranding,
 ): Stripe.Checkout.SessionCreateParams.BrandingSettings {
   const name = store.name.trim();
-  const logo =
-    store.logo && URL.canParse(store.logo) ? new URL(store.logo) : null;
   const accent =
     store.accentColor && hasStoreAccent(store.accentColor)
       ? normalizeHexColor(store.accentColor)
       : null;
   return {
     ...(name ? { display_name: name } : {}),
-    ...(logo?.protocol === "https:"
-      ? { logo: { type: "url", url: logo.href } }
-      : {}),
+    ...(store.logoFile ? { logo: { type: "file", file: store.logoFile } } : {}),
     ...(accent ? { button_color: accent } : {}),
+    ...(store.logoFile || accent
+      ? {
+          background_color:
+            checkoutBackgrounds[store.colorMode === "dark" ? "dark" : "light"],
+        }
+      : {}),
   };
 }
 

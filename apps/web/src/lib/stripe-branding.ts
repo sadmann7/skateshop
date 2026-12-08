@@ -1,4 +1,5 @@
 import { sharesStripeAccount } from "@skateshop/db/discounts";
+import { cacheLife } from "next/cache";
 
 import { isGoneStripeError } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
@@ -79,31 +80,64 @@ export async function loadReceiptBrandingStatus(
   }
 }
 
-async function uploadLogo(stripeAccountId: string, logoUrl: string) {
+// Stripe only takes logo URLs whose path ends in an image extension, which Uploadthing URLs never do, so the logo goes up as a file named after its Uploadthing key.
+export async function getStripeLogoFile(
+  stripeAccountId: string,
+  logoUrl: string,
+) {
+  "use cache";
+  cacheLife("max");
+
+  const key = new URL(logoUrl).pathname.split("/").pop() || "logo";
+  const stripe = getStripe();
+  const options = { stripeAccount: stripeAccountId };
+  const files = await stripe.files.list(
+    { purpose: "business_logo", limit: 100 },
+    options,
+  );
+  const existing = files.data.find((file) => file.filename?.startsWith(key));
+  if (existing) return existing.id;
+
   const response = await fetch(logoUrl);
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (!response.ok || !logoTypes.has(type)) {
     throw new Error(`Could not download the store logo (${response.status})`);
   }
-  const file = await getStripe().files.create(
+  const file = await stripe.files.create(
     {
       purpose: "business_logo",
       file: {
         data: Buffer.from(await response.arrayBuffer()),
-        name: type === "image/png" ? "logo.png" : "logo.jpg",
+        name: `${key}.${type === "image/png" ? "png" : "jpg"}`,
         type,
       },
     },
-    { stripeAccount: stripeAccountId },
+    options,
   );
   return file.id;
+}
+
+export async function loadCheckoutLogoFile(
+  stripeAccountId: string,
+  logoUrl: string | null,
+) {
+  if (!logoUrl || !URL.canParse(logoUrl)) return null;
+  if (new URL(logoUrl).protocol !== "https:") return null;
+  try {
+    return await getStripeLogoFile(stripeAccountId, logoUrl);
+  } catch (error) {
+    console.error("Could not upload a store logo to Stripe", error);
+    return null;
+  }
 }
 
 export async function copyReceiptBranding(
   stripeAccountId: string,
   copy: ReceiptBrandingCopy,
 ) {
-  const logo = copy.logo ? await uploadLogo(stripeAccountId, copy.logo) : null;
+  const logo = copy.logo
+    ? await getStripeLogoFile(stripeAccountId, copy.logo)
+    : null;
   await getStripe().v2.core.accounts.update(stripeAccountId, {
     configuration: {
       merchant: {

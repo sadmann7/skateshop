@@ -352,8 +352,9 @@ describe("getCheckoutBranding", () => {
       locale: "en",
       branding: {
         name: "Rayo",
-        logo: "https://app.ufs.sh/f/logo.png",
+        logoFile: "file_logo",
         accentColor: "#1d4ed8",
+        colorMode: "system",
       },
       items: [],
       shippingRates: [],
@@ -365,38 +366,53 @@ describe("getCheckoutBranding", () => {
     });
     assert.deepEqual(session.branding_settings, {
       display_name: "Rayo",
-      logo: { type: "url", url: "https://app.ufs.sh/f/logo.png" },
+      logo: { type: "file", file: "file_logo" },
       button_color: "#1D4ED8",
+      background_color: "#FAFAFA",
     });
   });
 
   test("leaves Stripe's branding alone when the store sets none", () => {
     assert.equal(params("en").branding_settings, undefined);
     assert.deepEqual(
-      getCheckoutBranding({ name: "  ", logo: null, accentColor: null }),
+      getCheckoutBranding({
+        name: "  ",
+        logoFile: null,
+        accentColor: null,
+        colorMode: "dark",
+      }),
       {},
+    );
+  });
+
+  test("matches the background to a dark store", () => {
+    assert.equal(
+      getCheckoutBranding({
+        name: "Rayo",
+        logoFile: "file_logo",
+        accentColor: null,
+        colorMode: "dark",
+      }).background_color,
+      "#0A0A0A",
     );
   });
 
   test("skips an accent Stripe's button text can't be read on", () => {
     assert.equal(
-      getCheckoutBranding({ name: "Rayo", logo: null, accentColor: "#FFEE88" })
-        .button_color,
+      getCheckoutBranding({
+        name: "Rayo",
+        logoFile: null,
+        accentColor: "#FFEE88",
+      }).button_color,
       "#FFEE88",
     );
     assert.equal(
-      getCheckoutBranding({ name: "Rayo", logo: null, accentColor: "#777777" })
-        .button_color,
+      getCheckoutBranding({
+        name: "Rayo",
+        logoFile: null,
+        accentColor: "#777777",
+      }).button_color,
       undefined,
     );
-  });
-
-  test("skips a logo Stripe can't fetch", () => {
-    for (const logo of ["/logo.png", "http://app.ufs.sh/f/logo.png", "nope"]) {
-      assert.equal(
-        getCheckoutBranding({ name: "Rayo", logo, accentColor: null }).logo,
-        undefined,
-      );
-    }
   });
 });
