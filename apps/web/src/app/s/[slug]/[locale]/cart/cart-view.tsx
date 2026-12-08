@@ -371,7 +371,9 @@ export function CartView({
                   onCheckedChange={(checked) => {
                     const next = checked === true;
                     setWantsReminder(next);
-                    if (!next) setSettledState(state);
+                    if (!next && state?.error === "emailRequired") {
+                      setSettledState(state);
+                    }
                     saveContact({ email: email.trim(), wantsReminder: next });
                   }}
                   className="mt-0.5 rounded-[min(var(--s-radius-badge),4px)] border-(--s-control-line) bg-(--s-background) focus-visible:ring-(--s-ring) dark:bg-(--s-background) data-checked:border-(--s-action) data-checked:bg-(--s-action) data-checked:text-(--s-action-foreground)"
@@ -392,7 +394,7 @@ export function CartView({
                   : undefined
               }
               className={cn(
-                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid lg:h-10 lg:text-base/6",
+                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid lg:h-10 lg:text-base/6",
                 checkoutDisabled
                   ? "bg-(--s-tile) text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)]"
                   : hasAccent
