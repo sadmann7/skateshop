@@ -78,7 +78,7 @@ export function DomainSettings({
       <div className="border-b border-border px-5 py-4">
         <h2
           id="domain-title"
-          className="text-sm leading-4.5 font-semibold text-foreground"
+          className="text-sm leading-4.5 font-medium text-foreground"
         >
           Custom domain
         </h2>

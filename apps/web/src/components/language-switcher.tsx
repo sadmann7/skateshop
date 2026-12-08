@@ -45,19 +45,24 @@ function LanguageMenu({
 }: LanguageSwitcherProps & { search: string }) {
   return (
     <Menu>
-      <MenuTrigger className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-open:bg-muted">
+      <MenuTrigger className="-ms-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-(--s-radius-button) px-2 text-xs/5 text-(--s-body) transition-colors hover:bg-(--s-tile) hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) focus-visible:outline-none rtl:text-[13px]/5 data-open:bg-(--s-tile) data-open:text-(--s-foreground)">
         <GlobeIcon
           aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground"
+          className="size-3.5 shrink-0 text-(--s-soft)"
         />
         <span className="sr-only">{label}: </span>
         <span lang={locale}>{getLanguageName(locale)}</span>
         <ChevronDownIcon
           aria-hidden="true"
-          className="size-3.5 shrink-0 text-muted-foreground"
+          className="size-3 shrink-0 text-(--s-soft)"
         />
       </MenuTrigger>
-      <MenuContent keepMounted align="end" className="min-w-44">
+      <MenuContent
+        keepMounted
+        align="start"
+        sideOffset={4}
+        className="min-w-44 rounded-(--s-radius-button) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
+      >
         <MenuRadioGroup value={locale}>
           {links.map((link) => (
             <MenuRadioItem
@@ -71,10 +76,19 @@ function LanguageMenu({
                   hrefLang={link.locale}
                 />
               }
+              className="h-8 rounded-(--s-radius-button) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
             >
-              <span lang={link.locale}>{getLanguageName(link.locale)}</span>
+              <span
+                lang={link.locale}
+                className={link.locale === locale ? "font-medium" : undefined}
+              >
+                {getLanguageName(link.locale)}
+              </span>
               {link.locale === locale ? (
-                <CheckIcon aria-hidden="true" className="ms-auto size-4" />
+                <CheckIcon
+                  aria-hidden="true"
+                  className="ms-auto size-3.5 text-(--s-foreground)"
+                />
               ) : null}
             </MenuRadioItem>
           ))}

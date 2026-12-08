@@ -33,9 +33,9 @@ export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
     <form
       action={formAction}
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:p-6"
+      className="flex flex-col gap-4 rounded-xl border bg-card p-5"
     >
-      <h2 id={`${id}-title`} className="font-semibold">
+      <h2 id={`${id}-title`} className="text-sm leading-4.5 font-medium">
         Add a rate
       </h2>
       <RateFields

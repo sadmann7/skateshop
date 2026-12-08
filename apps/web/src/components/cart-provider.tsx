@@ -1,6 +1,5 @@
 "use client";
 
-import { ShoppingBagIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -44,15 +43,33 @@ export function CartLink({ href, label, count }: CartLinkProps) {
   return (
     <Link
       href={href}
-      className="relative inline-flex size-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      aria-label={total > 0 ? `${label} ${total}` : label}
+      className="inline-flex h-11 min-w-11 items-center justify-end gap-1 rounded-(--s-radius-button) text-(--s-foreground) transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) focus-visible:outline-none md:h-auto md:min-w-0 md:text-xs/5 md:text-(--s-body) md:tabular-nums rtl:md:text-[13px]/5"
     >
-      <ShoppingBagIcon aria-hidden="true" className="size-5" />
-      <span className="sr-only">{label}</span>
-      {total > 0 ? (
-        <span className="absolute -inset-e-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] leading-none font-bold text-primary-foreground tabular-nums">
-          {total}
-        </span>
-      ) : null}
+      <span className="hidden md:inline">
+        {label} ({total})
+      </span>
+      <span
+        aria-hidden="true"
+        className="inline-flex items-center gap-1 md:hidden"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          className="size-5 shrink-0"
+        >
+          <path
+            strokeLinejoin="round"
+            d="M4.5 6.5h11l-.8 9.2a1.5 1.5 0 0 1-1.5 1.3H6.8a1.5 1.5 0 0 1-1.5-1.3L4.5 6.5Z"
+          />
+          <path strokeLinecap="round" d="M7.5 8V5.5a2.5 2.5 0 0 1 5 0V8" />
+        </svg>
+        {total > 0 ? (
+          <span className="text-xs/4 font-medium tabular-nums">{total}</span>
+        ) : null}
+      </span>
     </Link>
   );
 }
