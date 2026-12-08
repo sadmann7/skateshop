@@ -119,7 +119,14 @@ export function ProductImport({ slug }: { slug: string }) {
     return (
       <div className="flex flex-col gap-3">
         <FileInput
-          accept={[".csv", "text/csv"]}
+          accept={[
+            ".csv",
+            ".tsv",
+            ".txt",
+            "text/csv",
+            "text/tab-separated-values",
+            "text/plain",
+          ]}
           maxSize={maxImportBytes}
           disabled={step.isChecking}
           onValueChange={(_, details) => {

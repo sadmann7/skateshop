@@ -199,7 +199,7 @@ export function decodeImportFile(
     } catch {
       text = new TextDecoder("windows-1252").decode(bytes);
       notices.push(
-        "This file isn't saved as UTF-8, so it was read as Windows-1252, as Excel on Windows saves CSVs. Check that accented letters look right.",
+        "This file was read as a CSV saved by Excel on Windows. Check that accented letters look right.",
       );
     }
   }
@@ -214,7 +214,7 @@ export function readProductImport(text: string, currency: string) {
   if (!header) {
     return {
       products: [],
-      errors: [{ row: 1, message: "The file is empty." }],
+      errors: [{ row: 1, message: "This file is empty." }],
     };
   }
 
