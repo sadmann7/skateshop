@@ -19,8 +19,13 @@ import {
   orderItems,
   type Product,
   productImages,
+  productOptions,
+  productOptionTranslations,
+  productOptionValues,
+  productOptionValueTranslations,
   products,
   productTranslations,
+  variantOptionValues,
   variants,
   variantTranslations,
 } from "./schema/index.ts";
@@ -40,6 +45,14 @@ export interface ProductVariantInput {
   inventory: number;
   /** The stock the editor loaded, so a save adds the change to the current stock instead of overwriting what checkout holds. */
   loadedInventory?: number;
+  /** The position of the variant's value in each of the product's options, in option order, when the product has options. */
+  optionValues?: number[];
+}
+
+export interface ProductOptionInput {
+  id?: string;
+  name: string;
+  values: { id?: string; value: string }[];
 }
 
 export interface ProductTranslationInput {
@@ -48,8 +61,12 @@ export interface ProductTranslationInput {
   name: string;
   description: string | null;
   slug: string;
-  /** The name of each variant in this locale, in the order of the product's variants, or null to show the default name. */
+  /** The name of each variant in this locale, in the order of the product's variants, or null to show the default name. Ignored when the product has options, since its variants are named after their values. */
   variantNames: (string | null)[];
+  /** The name of each option in this locale, in option order, or null to show the default name. */
+  optionNames?: (string | null)[];
+  /** Each option's values in this locale, in the same order as the option's values, or null to show the default value. */
+  optionValues?: (string | null)[][];
 }
 
 export interface ProductInput {
@@ -59,6 +76,8 @@ export interface ProductInput {
   description: string | null;
   slug: string;
   variants: ProductVariantInput[];
+  /** The product's options, such as size or color, whose values name its variants. */
+  options?: ProductOptionInput[];
   /** Translations into the store's other locales, saved with the product. */
   translations?: ProductTranslationInput[];
 }
@@ -81,6 +100,11 @@ export type SaveProductResult =
       /** The locale whose URL another product already uses, when the clash is in a translation. */
       locale?: string;
     };
+
+/** Names a variant after its option values, such as "52mm / 99A". */
+export function getVariantOptionName(values: string[]) {
+  return values.join(" / ");
+}
 
 type SaveProductErrorCode = Exclude<SaveProductResult["error"], undefined>;
 
@@ -303,6 +327,27 @@ export async function getOwnerProduct(
             columns: { locale: true, name: true },
             orderBy: [asc(variantTranslations.locale)],
           },
+          optionValues: { columns: { valueId: true } },
+        },
+      },
+      options: {
+        columns: { id: true, name: true },
+        orderBy: [asc(productOptions.position)],
+        with: {
+          translations: {
+            columns: { locale: true, name: true },
+            orderBy: [asc(productOptionTranslations.locale)],
+          },
+          values: {
+            columns: { id: true, value: true },
+            orderBy: [asc(productOptionValues.position)],
+            with: {
+              translations: {
+                columns: { locale: true, value: true },
+                orderBy: [asc(productOptionValueTranslations.locale)],
+              },
+            },
+          },
         },
       },
       images: {
@@ -342,12 +387,25 @@ export async function getOwnerProduct(
     description: translation?.description ?? null,
     slug: translation?.slug ?? "",
     translations: product.translations.filter((item) => item.locale !== locale),
-    variants: product.variants.map((variant) => ({
+    variants: product.variants.map(({ optionValues, ...variant }) => ({
       ...variant,
       translations: variant.translations.filter(
         (item) => item.locale !== locale,
       ),
+      optionValueIds: optionValues.map((item) => item.valueId),
       isOrdered: orderedIds.has(variant.id),
+    })),
+    options: product.options.map((option) => ({
+      ...option,
+      translations: option.translations.filter(
+        (item) => item.locale !== locale,
+      ),
+      values: option.values.map((value) => ({
+        ...value,
+        translations: value.translations.filter(
+          (item) => item.locale !== locale,
+        ),
+      })),
     })),
     images: product.images,
   };
@@ -401,6 +459,9 @@ export async function saveProduct(
           set: translation,
         });
 
+      const options = input.options ?? [];
+      const savedOptions = await saveOptions(tx, storeId, savedId, options);
+
       const keptIds = input.variants.flatMap((variant) =>
         variant.id ? [variant.id] : [],
       );
@@ -440,7 +501,14 @@ export async function saveProduct(
       const savedVariants: { id: string; inventory: number }[] = [];
       for (const [position, variant] of input.variants.entries()) {
         const values = {
-          name: variant.name,
+          name:
+            options.length > 0
+              ? getVariantOptionName(
+                  getVariantValues(options, variant).map(
+                    ({ option, index }) => option.values[index]?.value ?? "",
+                  ),
+                )
+              : variant.name,
           sku: variant.sku,
           price: variant.price,
           position,
@@ -498,9 +566,37 @@ export async function saveProduct(
         }
       }
 
+      if (savedVariants.length > 0) {
+        await tx.delete(variantOptionValues).where(
+          and(
+            eq(variantOptionValues.storeId, storeId),
+            inArray(
+              variantOptionValues.variantId,
+              savedVariants.map((variant) => variant.id),
+            ),
+          ),
+        );
+      }
+      const links = input.variants.flatMap((variant, position) => {
+        const savedVariant = savedVariants[position];
+        if (!savedVariant || options.length === 0) return [];
+        return getVariantValues(options, variant).map(
+          ({ index, optionIndex }) => ({
+            variantId: savedVariant.id,
+            valueId: savedOptions[optionIndex]?.valueIds[index] ?? "",
+            storeId,
+          }),
+        );
+      });
+      if (links.length > 0) await tx.insert(variantOptionValues).values(links);
+
       for (const translation of input.translations ?? []) {
         if (translation.locale === input.locale) continue;
-        await saveTranslation(tx, storeId, savedId, translation, savedVariants);
+        await saveTranslation(tx, storeId, savedId, translation, savedVariants, {
+          options,
+          savedOptions,
+          variants: input.variants,
+        });
       }
 
       return { productId: savedId, variants: savedVariants };
@@ -515,11 +611,16 @@ export async function saveProduct(
 }
 
 async function saveTranslation(
-  tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
+  tx: Transaction,
   storeId: string,
   productId: string,
   translation: ProductTranslationInput,
   savedVariants: { id: string }[],
+  product: {
+    options: ProductOptionInput[];
+    savedOptions: SavedOption[];
+    variants: ProductVariantInput[];
+  },
 ) {
   const { locale } = translation;
   if (translation.name) {
@@ -560,12 +661,20 @@ async function saveTranslation(
       );
   }
 
+  const variantNames =
+    product.options.length > 0
+      ? product.variants.map((variant) =>
+          getTranslatedVariantName(product.options, variant, translation),
+        )
+      : translation.variantNames;
+  await saveOptionTranslations(tx, storeId, translation, product.savedOptions);
+
   const named = savedVariants.flatMap((variant, index) => {
-    const name = translation.variantNames[index];
+    const name = variantNames[index];
     return name ? [{ variantId: variant.id, storeId, locale, name }] : [];
   });
   const unnamedIds = savedVariants
-    .filter((_, index) => !translation.variantNames[index])
+    .filter((_, index) => !variantNames[index])
     .map((variant) => variant.id);
   if (unnamedIds.length > 0) {
     await tx
@@ -585,6 +694,200 @@ async function saveTranslation(
       .onConflictDoUpdate({
         target: [variantTranslations.variantId, variantTranslations.locale],
         set: { name: sql`excluded.name` },
+      });
+  }
+}
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+interface SavedOption {
+  id: string;
+  valueIds: string[];
+}
+
+function getVariantValues(
+  options: ProductOptionInput[],
+  variant: ProductVariantInput,
+) {
+  return options.map((option, optionIndex) => {
+    const index = variant.optionValues?.[optionIndex] ?? -1;
+    if (!option.values[index]) throw saveProductError("not-found");
+    return { option, optionIndex, index };
+  });
+}
+
+function getTranslatedVariantName(
+  options: ProductOptionInput[],
+  variant: ProductVariantInput,
+  translation: ProductTranslationInput,
+) {
+  const values = getVariantValues(options, variant).map(
+    ({ option, optionIndex, index }) => ({
+      translated: translation.optionValues?.[optionIndex]?.[index] ?? null,
+      fallback: option.values[index]?.value ?? "",
+    }),
+  );
+  if (values.every((value) => !value.translated)) return null;
+  return getVariantOptionName(
+    values.map((value) => value.translated || value.fallback),
+  );
+}
+
+async function saveOptions(
+  tx: Transaction,
+  storeId: string,
+  productId: string,
+  options: ProductOptionInput[],
+) {
+  const keptIds = options.flatMap((option) => (option.id ? [option.id] : []));
+  await tx
+    .delete(productOptions)
+    .where(
+      and(
+        eq(productOptions.productId, productId),
+        eq(productOptions.storeId, storeId),
+        keptIds.length > 0 ? notInArray(productOptions.id, keptIds) : undefined,
+      ),
+    );
+
+  const saved: SavedOption[] = [];
+  for (const [position, option] of options.entries()) {
+    const values = { name: option.name, position };
+    const [row] = option.id
+      ? await tx
+          .update(productOptions)
+          .set(values)
+          .where(
+            and(
+              eq(productOptions.id, option.id),
+              eq(productOptions.productId, productId),
+              eq(productOptions.storeId, storeId),
+            ),
+          )
+          .returning({ id: productOptions.id })
+      : await tx
+          .insert(productOptions)
+          .values({ ...values, productId, storeId })
+          .returning({ id: productOptions.id });
+    if (!row) throw saveProductError("not-found");
+
+    const keptValueIds = option.values.flatMap((value) =>
+      value.id ? [value.id] : [],
+    );
+    await tx
+      .delete(productOptionValues)
+      .where(
+        and(
+          eq(productOptionValues.optionId, row.id),
+          eq(productOptionValues.storeId, storeId),
+          keptValueIds.length > 0
+            ? notInArray(productOptionValues.id, keptValueIds)
+            : undefined,
+        ),
+      );
+
+    const valueIds: string[] = [];
+    for (const [valuePosition, value] of option.values.entries()) {
+      const valueRow = { value: value.value, position: valuePosition };
+      const [savedValue] = value.id
+        ? await tx
+            .update(productOptionValues)
+            .set(valueRow)
+            .where(
+              and(
+                eq(productOptionValues.id, value.id),
+                eq(productOptionValues.optionId, row.id),
+                eq(productOptionValues.storeId, storeId),
+              ),
+            )
+            .returning({ id: productOptionValues.id })
+        : await tx
+            .insert(productOptionValues)
+            .values({ ...valueRow, optionId: row.id, storeId })
+            .returning({ id: productOptionValues.id });
+      if (!savedValue) throw saveProductError("not-found");
+      valueIds.push(savedValue.id);
+    }
+    saved.push({ id: row.id, valueIds });
+  }
+  return saved;
+}
+
+async function saveOptionTranslations(
+  tx: Transaction,
+  storeId: string,
+  translation: ProductTranslationInput,
+  savedOptions: SavedOption[],
+) {
+  const { locale } = translation;
+  const optionNames = savedOptions.map((option, index) => ({
+    optionId: option.id,
+    name: translation.optionNames?.[index] ?? null,
+  }));
+  const valueNames = savedOptions.flatMap((option, optionIndex) =>
+    option.valueIds.map((valueId, index) => ({
+      valueId,
+      value: translation.optionValues?.[optionIndex]?.[index] ?? null,
+    })),
+  );
+
+  const unnamedOptionIds = optionNames
+    .filter((item) => !item.name)
+    .map((item) => item.optionId);
+  if (unnamedOptionIds.length > 0) {
+    await tx
+      .delete(productOptionTranslations)
+      .where(
+        and(
+          eq(productOptionTranslations.storeId, storeId),
+          eq(productOptionTranslations.locale, locale),
+          inArray(productOptionTranslations.optionId, unnamedOptionIds),
+        ),
+      );
+  }
+  const namedOptions = optionNames.flatMap(({ optionId, name }) =>
+    name ? [{ optionId, storeId, locale, name }] : [],
+  );
+  if (namedOptions.length > 0) {
+    await tx
+      .insert(productOptionTranslations)
+      .values(namedOptions)
+      .onConflictDoUpdate({
+        target: [
+          productOptionTranslations.optionId,
+          productOptionTranslations.locale,
+        ],
+        set: { name: sql`excluded.name` },
+      });
+  }
+
+  const unnamedValueIds = valueNames
+    .filter((item) => !item.value)
+    .map((item) => item.valueId);
+  if (unnamedValueIds.length > 0) {
+    await tx
+      .delete(productOptionValueTranslations)
+      .where(
+        and(
+          eq(productOptionValueTranslations.storeId, storeId),
+          eq(productOptionValueTranslations.locale, locale),
+          inArray(productOptionValueTranslations.valueId, unnamedValueIds),
+        ),
+      );
+  }
+  const namedValues = valueNames.flatMap(({ valueId, value }) =>
+    value ? [{ valueId, storeId, locale, value }] : [],
+  );
+  if (namedValues.length > 0) {
+    await tx
+      .insert(productOptionValueTranslations)
+      .values(namedValues)
+      .onConflictDoUpdate({
+        target: [
+          productOptionValueTranslations.valueId,
+          productOptionValueTranslations.locale,
+        ],
+        set: { value: sql`excluded.value` },
       });
   }
 }

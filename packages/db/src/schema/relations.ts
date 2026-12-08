@@ -3,8 +3,13 @@ import { relations } from "drizzle-orm";
 import { orderItems, orders } from "./orders.ts";
 import {
   productImages,
+  productOptions,
+  productOptionTranslations,
+  productOptionValues,
+  productOptionValueTranslations,
   products,
   productTranslations,
+  variantOptionValues,
   variants,
   variantTranslations,
 } from "./products.ts";
@@ -26,6 +31,7 @@ export const productsRelations = relations(products, ({ one, many }) => ({
   translations: many(productTranslations),
   variants: many(variants),
   images: many(productImages),
+  options: many(productOptions),
 }));
 
 export const productTranslationsRelations = relations(
@@ -44,6 +50,7 @@ export const variantsRelations = relations(variants, ({ one, many }) => ({
     references: [products.id],
   }),
   translations: many(variantTranslations),
+  optionValues: many(variantOptionValues),
 }));
 
 export const variantTranslationsRelations = relations(
@@ -52,6 +59,64 @@ export const variantTranslationsRelations = relations(
     variant: one(variants, {
       fields: [variantTranslations.variantId],
       references: [variants.id],
+    }),
+  }),
+);
+
+export const productOptionsRelations = relations(
+  productOptions,
+  ({ one, many }) => ({
+    product: one(products, {
+      fields: [productOptions.productId],
+      references: [products.id],
+    }),
+    translations: many(productOptionTranslations),
+    values: many(productOptionValues),
+  }),
+);
+
+export const productOptionTranslationsRelations = relations(
+  productOptionTranslations,
+  ({ one }) => ({
+    option: one(productOptions, {
+      fields: [productOptionTranslations.optionId],
+      references: [productOptions.id],
+    }),
+  }),
+);
+
+export const productOptionValuesRelations = relations(
+  productOptionValues,
+  ({ one, many }) => ({
+    option: one(productOptions, {
+      fields: [productOptionValues.optionId],
+      references: [productOptions.id],
+    }),
+    translations: many(productOptionValueTranslations),
+    variants: many(variantOptionValues),
+  }),
+);
+
+export const productOptionValueTranslationsRelations = relations(
+  productOptionValueTranslations,
+  ({ one }) => ({
+    value: one(productOptionValues, {
+      fields: [productOptionValueTranslations.valueId],
+      references: [productOptionValues.id],
+    }),
+  }),
+);
+
+export const variantOptionValuesRelations = relations(
+  variantOptionValues,
+  ({ one }) => ({
+    variant: one(variants, {
+      fields: [variantOptionValues.variantId],
+      references: [variants.id],
+    }),
+    value: one(productOptionValues, {
+      fields: [variantOptionValues.valueId],
+      references: [productOptionValues.id],
     }),
   }),
 );
