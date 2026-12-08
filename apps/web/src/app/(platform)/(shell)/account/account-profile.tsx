@@ -474,6 +474,7 @@ function EmailsSection({
 }) {
   const t = useAuthMessages();
   const router = useRouter();
+  const addEmailButtonRef = useRef<HTMLButtonElement>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -603,6 +604,7 @@ function EmailsSection({
         </div>
         {!isAdding && !verifyingEmail ? (
           <Button
+            ref={addEmailButtonRef}
             type="button"
             variant="outline"
             size="sm"
@@ -715,6 +717,9 @@ function EmailsSection({
                 onClick={() => {
                   setError(null);
                   setIsAdding(false);
+                  requestAnimationFrame(() =>
+                    addEmailButtonRef.current?.focus(),
+                  );
                 }}
               >
                 Cancel

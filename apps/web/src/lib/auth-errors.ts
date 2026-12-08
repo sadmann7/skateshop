@@ -121,7 +121,11 @@ export function getAuthError(error: unknown): AuthError {
   if (code === "form_param_format_invalid" && field === "code") {
     return { code, field, message: "codeIncorrect" };
   }
-  if (code === "form_password_incorrect" && field === "currentPassword") {
+  if (
+    (code === "form_password_incorrect" ||
+      code === "form_password_validation_failed") &&
+    field === "currentPassword"
+  ) {
     return { code, field, message: "currentPasswordIncorrect" };
   }
   return { code, field, message: messagesByCode[code] ?? "unknown" };

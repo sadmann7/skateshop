@@ -69,6 +69,16 @@ describe("getAuthError", () => {
     );
     assert.deepEqual(
       getAuthError(
+        apiError("form_password_validation_failed", "current_password"),
+      ),
+      {
+        code: "form_password_validation_failed",
+        field: "currentPassword",
+        message: "currentPasswordIncorrect",
+      },
+    );
+    assert.deepEqual(
+      getAuthError(
         apiError("form_new_password_matches_current", "new_password"),
       ),
       {
