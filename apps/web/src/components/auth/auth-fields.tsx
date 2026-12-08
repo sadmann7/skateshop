@@ -114,7 +114,7 @@ export function GoogleButton({
 export function OrSeparator() {
   const t = useAuthMessages();
   return (
-    <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+    <FieldSeparator className="*:data-[slot=field-separator-content]:bg-background sm:*:data-[slot=field-separator-content]:bg-card">
       {t("or")}
     </FieldSeparator>
   );

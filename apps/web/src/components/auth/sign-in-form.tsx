@@ -316,7 +316,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
 
   const identifierLine = (
     <>
-      <span className="font-medium break-all text-foreground">
+      <span className="font-medium wrap-anywhere text-foreground">
         {identifier}
       </span>
       <TextButton isDisabled={isPending} onPress={() => run(startOver)}>
