@@ -56,9 +56,14 @@ export function ProductCollectionsField({
 
   if (collections.length === 0) {
     return (
-      <FieldSet>
-        <FieldLegend variant="label">Collections</FieldLegend>
-        <FieldDescription>
+      <FieldSet className="gap-1.5">
+        <FieldLegend
+          variant="label"
+          className="text-xs leading-4 font-normal text-muted-foreground"
+        >
+          Collections
+        </FieldLegend>
+        <FieldDescription className="text-[0.8125rem] leading-4.5">
           This store has no collections yet.{" "}
           <Link
             href={`/dashboard/${storeSlug}/collections/new`}
@@ -74,9 +79,14 @@ export function ProductCollectionsField({
 
   if (!productId) {
     return (
-      <FieldSet>
-        <FieldLegend variant="label">Collections</FieldLegend>
-        <FieldDescription>
+      <FieldSet className="gap-1.5">
+        <FieldLegend
+          variant="label"
+          className="text-xs leading-4 font-normal text-muted-foreground"
+        >
+          Collections
+        </FieldLegend>
+        <FieldDescription className="text-[0.8125rem] leading-4.5">
           Add the product to collections after you create it.
         </FieldDescription>
       </FieldSet>
@@ -110,8 +120,13 @@ export function ProductCollectionsField({
   }
 
   return (
-    <Field>
-      <FieldLabel htmlFor={`${id}-input`}>Collections</FieldLabel>
+    <Field className="gap-1.5">
+      <FieldLabel
+        htmlFor={`${id}-input`}
+        className="text-xs leading-4 font-normal text-muted-foreground"
+      >
+        Collections
+      </FieldLabel>
       <Combobox
         multiple
         value={optimistic}
@@ -156,14 +171,20 @@ export function ProductCollectionsField({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
-      <FieldDescription id={`${id}-description`}>
+      <FieldDescription
+        id={`${id}-description`}
+        className="text-[0.8125rem] leading-4.5"
+      >
         Changes here save right away.
       </FieldDescription>
       <p role="status" className="sr-only">
         {status}
       </p>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="text-[0.8125rem] leading-4.5 text-destructive"
+        >
           {error}
         </p>
       )}

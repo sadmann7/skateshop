@@ -72,20 +72,18 @@ async function ProductEditor({
     productId,
   );
   const host = (await headers()).get("host") ?? "";
+  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
 
   return (
     <ProductForm
-      key={product.status}
       storeSlug={store.slug}
       languages={getStoreLanguages(store)}
       initialLanguage={typeof language === "string" ? language : undefined}
       productId={product.id}
       currency={store.currency}
       maxImages={maxProductImages}
-      storeUrlPreview={getStoreUrlPreview(
-        getStoreUrl(store.slug, host, getRootDomain()),
-        host,
-      )}
+      storeUrlPreview={getStoreUrlPreview(storeUrl, host)}
+      storeProductUrl={`${storeUrl}/${product.slug}`}
       archiveAction={setProductArchivedAction.bind(
         null,
         store.slug,
