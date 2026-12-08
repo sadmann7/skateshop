@@ -147,6 +147,58 @@ export async function getDiscountCode(
   return { ...code, uses: used?.count ?? 0 };
 }
 
+/** Finds the code a buyer typed for a store, on the store's Stripe account and in its currency, with how many paid orders used it. */
+export async function findCartDiscountCode(
+  db: Database,
+  storeId: string,
+  code: string,
+) {
+  const [found] = await db
+    .select({
+      id: discountCodes.id,
+      code: discountCodes.code,
+      kind: discountCodes.kind,
+      percentOff: discountCodes.percentOff,
+      amountOff: discountCodes.amountOff,
+      minimumAmount: discountCodes.minimumAmount,
+      maxRedemptions: discountCodes.maxRedemptions,
+      expiresAt: discountCodes.expiresAt,
+      endedAt: discountCodes.endedAt,
+      stripePromotionCodeId: discountCodes.stripePromotionCodeId,
+      uses: count(orders.id),
+    })
+    .from(discountCodes)
+    .innerJoin(
+      stores,
+      and(
+        eq(stores.id, discountCodes.storeId),
+        eq(stores.stripeAccountId, discountCodes.stripeAccountId),
+        eq(stores.currency, discountCodes.currency),
+      ),
+    )
+    .leftJoin(
+      orders,
+      and(
+        eq(orders.discountCodeId, discountCodes.id),
+        eq(orders.storeId, discountCodes.storeId),
+        inArray(orders.status, usedOrderStatuses),
+      ),
+    )
+    .where(
+      and(
+        eq(discountCodes.storeId, storeId),
+        eq(discountCodes.code, code),
+        isNull(discountCodes.deletedAt),
+      ),
+    )
+    .groupBy(discountCodes.id);
+  return found;
+}
+
+export type CartDiscountCode = NonNullable<
+  Awaited<ReturnType<typeof findCartDiscountCode>>
+>;
+
 /** Tells whether a store already has a code with this text, other than the one being edited. */
 export async function isDiscountCodeTaken(
   db: Database,

@@ -122,7 +122,17 @@
     "emailHint": "Optional. Your receipt goes here, and Stripe won't let you change it at checkout.",
     "reminder": "Email me this cart once if I don't finish checking out.",
     "emailRequired": "Enter your email to get your cart by email.",
-    "emailInvalid": "Enter a valid email, like name@example.com."
+    "emailInvalid": "Enter a valid email, like name@example.com.",
+    "discountCode": "Discount code",
+    "applyCode": "Apply",
+    "discount": "Discount",
+    "total": "Total",
+    "discountApplied": "Code {code} applied.",
+    "discountUnknown": "This code doesn't exist in this store. Check the spelling.",
+    "discountExpired": "This code has expired.",
+    "discountUsedUp": "This code has reached its limit.",
+    "discountMinimum": "This code needs a subtotal of {amount} or more.",
+    "discountBusy": "Too many codes were tried from here. Try again in a few minutes."
   },
   "cartReminders": {
     "title": "Stop cart reminders",

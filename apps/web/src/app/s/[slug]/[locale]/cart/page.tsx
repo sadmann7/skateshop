@@ -9,13 +9,16 @@ import type { Storefront } from "@/lib/storefront";
 
 import { StoreHeader } from "@/components/store-header";
 import { loadCart, readCart, releaseCartCheckout } from "@/lib/cart-cookie";
+import { getDiscountCodeError } from "@/lib/cart-discount";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { hasStoreAccent } from "@/lib/store-branding";
 import {
   getLiveCanAcceptPayments,
+  getLiveCartDiscountCode,
   getLiveHasCartReminders,
+  getLiveHasDiscountCodes,
   getStorefront,
   mapLocalePaths,
   productPath,
@@ -110,14 +113,28 @@ async function CartContent({
   }
   const t = getTranslator(storefront.locale);
   const db = await getDb();
-  const [{ cart, lines }, shippingRates, canAcceptPayments, hasReminders] =
-    await Promise.all([
-      loadCart(storefront),
-      listShippingRates(db, store.id),
-      getLiveCanAcceptPayments(store.id),
-      getLiveHasCartReminders(store.id),
-    ]);
+  const [
+    { cart, lines },
+    shippingRates,
+    canAcceptPayments,
+    hasReminders,
+    hasDiscountCodes,
+  ] = await Promise.all([
+    loadCart(storefront),
+    listShippingRates(db, store.id),
+    getLiveCanAcceptPayments(store.id),
+    getLiveHasCartReminders(store.id),
+    getLiveHasDiscountCodes(store.id),
+  ]);
   const [cheapestRate] = shippingRates;
+  const discountCode = cart.discountCode
+    ? await getLiveCartDiscountCode(store.id, cart.discountCode)
+    : undefined;
+  const discountCodeError = cart.discountCode
+    ? getDiscountCodeError(discountCode, new Date())
+    : null;
+  const price = (amount: number) =>
+    formatPrice(amount, store.currency, storefront.locale);
 
   return (
     <CartView
@@ -130,6 +147,23 @@ async function CartContent({
       canAcceptPayments={canAcceptPayments}
       hasReminders={hasReminders}
       contact={{ email: cart.email ?? "", wantsReminder: cart.wantsReminder }}
+      hasDiscountCodes={hasDiscountCodes || Boolean(cart.discountCode)}
+      discount={
+        !cart.discountCode
+          ? null
+          : discountCodeError || !discountCode
+            ? { code: cart.discountCode, error: discountCodeError ?? "unknown" }
+            : {
+                code: discountCode.code,
+                terms: {
+                  code: discountCode.code,
+                  kind: discountCode.kind,
+                  percentOff: discountCode.percentOff,
+                  amountOff: discountCode.amountOff,
+                  minimumAmount: discountCode.minimumAmount,
+                },
+              }
+      }
       lines={lines.map(({ variant, quantity }) => ({
         variantId: variant.id,
         productName: variant.productName,
@@ -161,17 +195,20 @@ async function CartContent({
           : cheapestRate.amount === 0
             ? t("cart.shippingFreeOption")
             : t("cart.shippingFrom", {
-                price: formatPrice(
-                  cheapestRate.amount,
-                  store.currency,
-                  storefront.locale,
-                ),
+                price: price(cheapestRate.amount),
               }),
         checkout: t("cart.checkout"),
         secure: t("cart.secure"),
         email: t("cart.email"),
         emailHint: t("cart.emailHint"),
         reminder: t("cart.reminder"),
+        discountCode: t("cart.discountCode"),
+        applyCode: t("cart.applyCode"),
+        discount: t("cart.discount"),
+        total: t("cart.total"),
+        discountApplied: t("cart.discountApplied", {
+          code: discountCode?.code ?? "",
+        }),
       }}
       errors={{
         soldOut: t("cart.changed"),
@@ -182,6 +219,13 @@ async function CartContent({
         failed: t("checkout.failed"),
         emailRequired: t("cart.emailRequired"),
         emailInvalid: t("cart.emailInvalid"),
+        discountUnknown: t("cart.discountUnknown"),
+        discountExpired: t("cart.discountExpired"),
+        discountUsedUp: t("cart.discountUsedUp"),
+        discountMinimum: t("cart.discountMinimum", {
+          amount: price(discountCode?.minimumAmount ?? 0),
+        }),
+        discountBusy: t("cart.discountBusy"),
       }}
     />
   );

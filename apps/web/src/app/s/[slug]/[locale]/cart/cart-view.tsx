@@ -18,11 +18,19 @@ import * as React from "react";
 
 import { useCartCount } from "@/components/cart-provider";
 import { maxCartEmailLength, maxLineQuantity } from "@/lib/cart";
+import {
+  type CartDiscountTerms,
+  type DiscountCodeError,
+  getCartDiscount,
+} from "@/lib/cart-discount";
 import { formatPrice } from "@/lib/format";
 
 import {
+  applyDiscountCode,
   checkoutCart,
   type CheckoutState,
+  type DiscountCodeState,
+  removeDiscountCode,
   saveCartContact,
   updateCartLine,
 } from "./actions";
@@ -49,6 +57,11 @@ interface CartViewProps {
   canAcceptPayments: boolean;
   hasReminders: boolean;
   contact: { email: string; wantsReminder: boolean };
+  hasDiscountCodes: boolean;
+  discount:
+    | { code: string; terms: CartDiscountTerms }
+    | { code: string; error: DiscountCodeError }
+    | null;
   lines: CartViewLine[];
   labels: Record<
     | "title"
@@ -65,11 +78,27 @@ interface CartViewProps {
     | "secure"
     | "email"
     | "emailHint"
-    | "reminder",
+    | "reminder"
+    | "discountCode"
+    | "applyCode"
+    | "discount"
+    | "total"
+    | "discountApplied",
     string
   >;
-  errors: Record<CheckoutState["error"], string>;
+  errors: Record<CheckoutState["error"] | "discountBusy", string>;
 }
+
+const discountCodeErrors = {
+  unknown: "discountUnknown",
+  expired: "discountExpired",
+  usedUp: "discountUsedUp",
+  minimum: "discountMinimum",
+  busy: "discountBusy",
+} as const satisfies Record<
+  NonNullable<DiscountCodeState>["error"],
+  keyof CartViewProps["errors"]
+>;
 
 interface QuantityChange {
   variantId: string;
@@ -97,6 +126,8 @@ export function CartView({
   canAcceptPayments,
   hasReminders,
   contact,
+  hasDiscountCodes,
+  discount,
   lines: savedLines,
   labels,
   errors,
@@ -124,8 +155,34 @@ export function CartView({
       emailRef.current?.focus();
     }
   }, [state]);
+  const [discountState, applyCodeAction, isApplyingCode] = React.useActionState(
+    applyDiscountCode.bind(null, slug, locale),
+    null,
+  );
+  const [isRemovingCode, startRemovingCode] = React.useTransition();
+  const codeRef = React.useRef<HTMLInputElement>(null);
+  const appliedCode = discount && "terms" in discount ? discount.code : null;
+  const [codeDraft, setCodeDraft] = React.useState(
+    discount && "error" in discount ? discount.code : "",
+  );
+  const [lastAppliedCode, setLastAppliedCode] = React.useState(appliedCode);
+  if (appliedCode !== lastAppliedCode) {
+    setLastAppliedCode(appliedCode);
+    if (appliedCode) setCodeDraft("");
+  }
+  const codeErrorSource =
+    discountState ?? (discount && "error" in discount ? discount : null);
+  const [settledCodeError, setSettledCodeError] =
+    React.useState<typeof codeErrorSource>(null);
   const price = (amount: number) =>
     formatPrice(amount, currency, displayLocale);
+
+  function removeCode() {
+    startRemovingCode(async () => {
+      await removeDiscountCode(slug, locale);
+      codeRef.current?.focus();
+    });
+  }
 
   function saveContact(next: { email: string; wantsReminder: boolean }) {
     if (
@@ -155,6 +212,16 @@ export function CartView({
     0,
   );
   const isOverStock = lines.some((line) => line.quantity > line.available);
+  const cartDiscount =
+    discount && "terms" in discount
+      ? getCartDiscount(discount.terms, lines)
+      : null;
+  const discountAmount =
+    cartDiscount && "amount" in cartDiscount ? cartDiscount.amount : null;
+  const codeError =
+    codeErrorSource && codeErrorSource !== settledCodeError
+      ? errors[discountCodeErrors[codeErrorSource.error]]
+      : null;
 
   if (lines.length === 0) {
     return (
@@ -306,15 +373,120 @@ export function CartView({
             <bdi dir="ltr">{price(subtotal)}</bdi>
           </span>
         </div>
+        {appliedCode ? (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-4 text-sm/5 lg:text-base/6">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-(--s-body)">
+                <span>
+                  {labels.discount}{" "}
+                  <bdi dir="ltr" className="font-medium text-(--s-foreground)">
+                    {appliedCode}
+                  </bdi>
+                </span>
+                <button
+                  type="button"
+                  onClick={removeCode}
+                  disabled={isRemovingCode}
+                  className="cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none disabled:cursor-default disabled:opacity-60 lg:text-sm/5"
+                >
+                  {labels.remove}
+                  <span className="sr-only"> {appliedCode}</span>
+                </button>
+              </span>
+              {discountAmount !== null ? (
+                <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                  <bdi dir="ltr">{price(-discountAmount)}</bdi>
+                </span>
+              ) : null}
+            </div>
+            {discountAmount === null ? (
+              <p className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
+                {errors.discountMinimum}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {discountAmount !== null ? (
+          <div className="flex items-baseline justify-between gap-4 border-t border-(--s-line) pt-3 text-sm/5 font-medium text-(--s-foreground) lg:text-base/6">
+            <span>{labels.total}</span>
+            <span className="tabular-nums">
+              <bdi dir="ltr">{price(subtotal - discountAmount)}</bdi>
+            </span>
+          </div>
+        ) : null}
+        <p role="status" className="sr-only">
+          {appliedCode ? labels.discountApplied : ""}
+        </p>
         <p className="text-[13px]/4.5 text-(--s-soft) lg:border-b lg:border-(--s-line) lg:pb-2 lg:text-sm/5">
           {labels.shipping}
         </p>
+        {canAcceptPayments && hasDiscountCodes ? (
+          <form
+            action={applyCodeAction}
+            noValidate
+            className="flex flex-col gap-1.5"
+          >
+            <label
+              htmlFor={`${id}-code`}
+              className="text-[13px]/5 font-medium text-(--s-foreground) lg:text-sm/5"
+            >
+              {labels.discountCode}
+            </label>
+            <div className="flex gap-2">
+              <input
+                id={`${id}-code`}
+                name="discountCode"
+                type="text"
+                dir="ltr"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={32}
+                value={codeDraft}
+                aria-invalid={codeError ? true : undefined}
+                aria-describedby={codeError ? `${id}-code-error` : undefined}
+                ref={codeRef}
+                onChange={(event) => {
+                  setCodeDraft(event.target.value);
+                  setSettledCodeError(codeErrorSource);
+                }}
+                className={cn(
+                  "h-11 min-w-0 flex-1 rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) uppercase transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6 rtl:text-right",
+                  codeError
+                    ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
+                    : "shadow-[inset_0_0_0_1px_var(--s-control-line)] focus-visible:shadow-[inset_0_0_0_1px_var(--s-foreground)]",
+                )}
+              />
+              <Button
+                type="submit"
+                disabled={isApplyingCode || !codeDraft.trim()}
+                className="h-11 shrink-0 rounded-(--s-radius-button) border-0 bg-(--s-background) px-4 text-[15px]/5 font-medium text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] transition-colors hover:bg-(--s-tile) focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid disabled:bg-(--s-background) disabled:text-(--s-disabled-foreground) disabled:opacity-100 lg:h-10 lg:text-base/6"
+              >
+                {labels.applyCode}
+              </Button>
+            </div>
+            {codeError ? (
+              <p
+                id={`${id}-code-error`}
+                role="alert"
+                className="text-[13px]/4.5 text-(--s-error)"
+              >
+                {codeError}
+              </p>
+            ) : null}
+          </form>
+        ) : null}
         {canAcceptPayments ? (
           <form
             action={checkoutAction}
             noValidate
             className="flex flex-col gap-3"
           >
+            <input
+              type="hidden"
+              name="discountCode"
+              value={discountAmount !== null && appliedCode ? appliedCode : ""}
+            />
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor={`${id}-email`}

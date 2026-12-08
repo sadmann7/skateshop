@@ -107,7 +107,7 @@ export function DiscountList({
             No discount codes yet
           </h2>
           <p className="text-sm leading-5 text-muted-foreground">
-            Make a code for a sale or a regular. Buyers enter it at checkout,
+            Make a code for a sale or a regular. Buyers enter it in their cart,
             and it shows on their order.
           </p>
         </div>

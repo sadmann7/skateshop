@@ -1,6 +1,7 @@
 "use server";
 
 import { getCheckoutStore, reserveOrder } from "@skateshop/db/checkout";
+import { findCartDiscountCode } from "@skateshop/db/discounts";
 import { consumeRateLimit } from "@skateshop/db/rate-limits";
 import { listShippingRates } from "@skateshop/db/shipping";
 import { optOutOfCartReminders } from "@skateshop/db/store-alerts";
@@ -25,11 +26,21 @@ import {
   releaseCartCheckout,
   writeCart,
 } from "@/lib/cart-cookie";
+import {
+  type DiscountCodeError,
+  getCartDiscount,
+  getDiscountCodeError,
+  parseDiscountCode,
+} from "@/lib/cart-discount";
 import { getCheckoutSessionParams } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isDemoCheckoutBlocked } from "@/lib/demo-store";
 import { getTranslator } from "@/lib/i18n";
-import { checkoutLimit, getClientIp } from "@/lib/rate-limit";
+import {
+  checkoutLimit,
+  discountCodeLimit,
+  getClientIp,
+} from "@/lib/rate-limit";
 import { getStorefront } from "@/lib/storefront";
 import { getStripe, isStripeLiveMode } from "@/lib/stripe";
 import { loadCheckoutLogoFile } from "@/lib/stripe-branding";
@@ -56,8 +67,24 @@ export interface CheckoutState {
     | "busy"
     | "failed"
     | "emailRequired"
-    | "emailInvalid";
+    | "emailInvalid"
+    | "discountUnknown"
+    | "discountExpired"
+    | "discountUsedUp"
+    | "discountMinimum";
 }
+
+export type DiscountCodeState = {
+  error: DiscountCodeError | "busy";
+  at: number;
+} | null;
+
+const checkoutDiscountErrors = {
+  unknown: "discountUnknown",
+  expired: "discountExpired",
+  usedUp: "discountUsedUp",
+  minimum: "discountMinimum",
+} as const satisfies Record<DiscountCodeError, CheckoutState["error"]>;
 
 function getField(formData: FormData, name: string) {
   const value = formData.get(name);
@@ -166,6 +193,45 @@ export async function saveCartContact(
   await writeCart(store.id, { ...cart, email: email || null, wantsReminder });
 }
 
+export async function applyDiscountCode(
+  slug: string,
+  localeSegment: string,
+  _state: DiscountCodeState,
+  formData: FormData,
+): Promise<DiscountCodeState> {
+  const resolved = await resolveStorefront(slug, localeSegment);
+  if (!resolved) return { error: "unknown", at: Date.now() };
+  const { store } = resolved.storefront;
+  const cart = await readCart(store.id);
+  if (cart.lines.length === 0) return null;
+
+  const db = await getDb();
+  const rateLimit = await consumeRateLimit(
+    db,
+    `discount-code:${store.id}:${getClientIp(await headers())}`,
+    discountCodeLimit,
+  );
+  if (!rateLimit.isAllowed) return { error: "busy", at: Date.now() };
+
+  const code = parseDiscountCode(getField(formData, "discountCode"));
+  const error = getDiscountCodeError(
+    code ? await findCartDiscountCode(db, store.id, code) : undefined,
+    new Date(),
+  );
+  if (error || !code) return { error: error ?? "unknown", at: Date.now() };
+
+  await writeCart(store.id, { ...cart, discountCode: code });
+  return null;
+}
+
+export async function removeDiscountCode(slug: string, localeSegment: string) {
+  const resolved = await resolveStorefront(slug, localeSegment);
+  if (!resolved) return;
+  const { store } = resolved.storefront;
+  const cart = await readCart(store.id);
+  await writeCart(store.id, { ...cart, discountCode: null });
+}
+
 export async function checkoutCart(
   slug: string,
   localeSegment: string,
@@ -223,6 +289,33 @@ export async function checkoutCart(
     return { error: "soldOut" };
   }
 
+  let promotionCode: string | null = null;
+  const discountCode =
+    cart.discountCode &&
+    parseDiscountCode(getField(formData, "discountCode")) === cart.discountCode
+      ? await findCartDiscountCode(db, store.id, cart.discountCode)
+      : undefined;
+  if (discountCode) {
+    const discount = getCartDiscount(
+      discountCode,
+      lines.map((line) => ({
+        unitPrice: line.variant.price,
+        quantity: line.quantity,
+      })),
+    );
+    const error =
+      getDiscountCodeError(discountCode, new Date()) ??
+      ("error" in discount ? discount.error : null);
+    if (error) {
+      await writeCart(store.id, {
+        ...cart,
+        discountCode: error === "minimum" ? cart.discountCode : null,
+      });
+      return { error: checkoutDiscountErrors[error] };
+    }
+    promotionCode = discountCode.stripePromotionCodeId;
+  }
+
   const rateLimit = await consumeRateLimit(
     db,
     `checkout:${store.id}:${getClientIp(await headers())}`,
@@ -264,7 +357,7 @@ export async function checkoutCart(
         },
         items,
         shippingRates,
-        allowPromotionCodes: store.hasDiscountCodes,
+        promotionCode,
         customerEmail: email,
         tax: store.isTaxEnabled
           ? { taxCode: store.taxCode ?? defaultTaxCode }

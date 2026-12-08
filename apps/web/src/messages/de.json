@@ -122,7 +122,17 @@
     "emailHint": "Optional. Deine Quittung geht hierhin, und Stripe lässt dich sie beim Bezahlen nicht ändern.",
     "reminder": "Schick mir diesen Warenkorb einmal per E-Mail, falls ich nicht bezahle.",
     "emailRequired": "Gib deine E-Mail ein, um den Warenkorb per E-Mail zu bekommen.",
-    "emailInvalid": "Gib eine gültige E-Mail ein, etwa name@beispiel.de."
+    "emailInvalid": "Gib eine gültige E-Mail ein, etwa name@beispiel.de.",
+    "discountCode": "Rabattcode",
+    "applyCode": "Einlösen",
+    "discount": "Rabatt",
+    "total": "Gesamt",
+    "discountApplied": "Code {code} eingelöst.",
+    "discountUnknown": "Diesen Code gibt es in diesem Shop nicht. Prüf die Schreibweise.",
+    "discountExpired": "Dieser Code ist abgelaufen.",
+    "discountUsedUp": "Dieser Code ist schon aufgebraucht.",
+    "discountMinimum": "Dieser Code gilt ab einer Zwischensumme von {amount}.",
+    "discountBusy": "Von hier wurden zu viele Codes probiert. Versuch es in ein paar Minuten noch einmal."
   },
   "cartReminders": {
     "title": "Warenkorb-Erinnerungen abbestellen",
