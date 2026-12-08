@@ -3,7 +3,7 @@
 import { createContext, use } from "react";
 import { createTranslator } from "use-intl/core";
 
-import type { AuthErrorMessage } from "@/lib/auth-errors";
+import type { AuthError } from "@/lib/auth-errors";
 import type en from "@/messages/en.json";
 
 export type AuthMessages = typeof en.auth;
@@ -42,5 +42,6 @@ export function useAuthMessages() {
 
 export function useAuthErrorMessage() {
   const t = useAuthMessages();
-  return (message: AuthErrorMessage) => t(`errors.${message}`);
+  return (error: AuthError) =>
+    error.clerkMessage ?? t(`errors.${error.message}`);
 }

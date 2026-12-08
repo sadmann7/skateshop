@@ -10,6 +10,18 @@ function apiError(code: string, paramName?: string) {
   };
 }
 
+function clerkResponseError(
+  status: number,
+  detail: { code: string; message: string; longMessage?: string },
+) {
+  return Object.assign(new Error(detail.message), {
+    clerkError: true,
+    code: "api_response_error",
+    status,
+    errors: [{ ...detail, meta: {} }],
+  });
+}
+
 describe("getAuthError", () => {
   test("reads the first API error's code and field", () => {
     assert.deepEqual(
@@ -18,6 +30,7 @@ describe("getAuthError", () => {
         code: "form_password_incorrect",
         field: "password",
         message: "passwordIncorrect",
+        clerkMessage: null,
       },
     );
     assert.deepEqual(
@@ -26,6 +39,7 @@ describe("getAuthError", () => {
         code: "form_identifier_exists",
         field: "email",
         message: "emailTaken",
+        clerkMessage: null,
       },
     );
   });
@@ -35,6 +49,7 @@ describe("getAuthError", () => {
       code: "form_code_incorrect",
       field: "code",
       message: "codeIncorrect",
+      clerkMessage: null,
     });
   });
 
@@ -55,16 +70,70 @@ describe("getAuthError", () => {
       code: "expired",
       field: null,
       message: "linkExpired",
+      clerkMessage: null,
     });
   });
 
-  test("falls back to a general message for unknown errors", () => {
+  test("says in our words when sign-ups hit the user quota", () => {
+    const error = clerkResponseError(403, {
+      code: "user_quota_exceeded",
+      message: "User quota exceeded",
+      longMessage: "You have reached your limit of 500 users.",
+    });
+    assert.deepEqual(getAuthError(error), {
+      code: "user_quota_exceeded",
+      field: null,
+      message: "signUpsUnavailable",
+      clerkMessage: null,
+    });
+  });
+
+  test("says in our words when Clerk rate limits, with or without a code", () => {
+    const limited = clerkResponseError(429, {
+      code: "too_many_requests",
+      message: "Too many requests",
+    });
+    assert.equal(getAuthError(limited).message, "tooManyRequests");
+    const uncoded = clerkResponseError(429, {
+      code: "rate_limited_somewhere_new",
+      message: "Slow down",
+    });
+    assert.equal(getAuthError(uncoded).message, "tooManyRequests");
+    assert.equal(getAuthError(uncoded).clerkMessage, null);
+  });
+
+  test("keeps Clerk's own words for a code it doesn't map", () => {
+    const error = clerkResponseError(422, {
+      code: "something_new",
+      message: "Something new",
+      longMessage: "Something new happened to this sign-up.",
+    });
+    assert.deepEqual(getAuthError(error), {
+      code: "something_new",
+      field: null,
+      message: "unknown",
+      clerkMessage: "Something new happened to this sign-up.",
+    });
+    const short = clerkResponseError(422, {
+      code: "something_new",
+      message: "Something new",
+    });
+    assert.equal(getAuthError(short).clerkMessage, "Something new");
+  });
+
+  test("falls back to a general message when Clerk gives no words", () => {
     assert.deepEqual(getAuthError(apiError("something_new")), {
       code: "something_new",
       field: null,
       message: "unknown",
+      clerkMessage: null,
     });
-    assert.equal(getAuthError(new Error("boom")).message, "unknown");
+    assert.deepEqual(getAuthError(new Error("boom")), {
+      code: "unknown",
+      field: null,
+      message: "unknown",
+      clerkMessage: null,
+    });
     assert.equal(getAuthError(null).message, "unknown");
   });
 });
