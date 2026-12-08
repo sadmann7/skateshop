@@ -58,6 +58,27 @@ describe("getAuthError", () => {
     });
   });
 
+  test("maps current and new password errors to their own fields", () => {
+    assert.deepEqual(
+      getAuthError(apiError("form_password_incorrect", "current_password")),
+      {
+        code: "form_password_incorrect",
+        field: "currentPassword",
+        message: "currentPasswordIncorrect",
+      },
+    );
+    assert.deepEqual(
+      getAuthError(
+        apiError("form_new_password_matches_current", "new_password"),
+      ),
+      {
+        code: "form_new_password_matches_current",
+        field: "newPassword",
+        message: "passwordSameAsCurrent",
+      },
+    );
+  });
+
   test("falls back to a general message for unknown errors", () => {
     assert.deepEqual(getAuthError(apiError("something_new")), {
       code: "something_new",

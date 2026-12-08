@@ -40,6 +40,7 @@ import {
   SearchIcon,
   SunIcon,
   SunMoonIcon,
+  UserIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
@@ -423,6 +424,18 @@ function CommandMenuContent({
                 <SunMoonIcon />
               </CommandItemIcon>
               Change theme…
+            </CommandItem>
+            <CommandItem
+              value="account"
+              label="Manage account"
+              keywords={["profile", "password", "email", "sessions"]}
+              render={<Link href="/account" tabIndex={-1} />}
+              onSelect={close}
+            >
+              <CommandItemIcon>
+                <UserIcon />
+              </CommandItemIcon>
+              Manage account
             </CommandItem>
           </CommandGroup>
           {products.length > 0 ? (

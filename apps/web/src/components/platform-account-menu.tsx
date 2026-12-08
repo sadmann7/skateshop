@@ -78,7 +78,7 @@ export function PlatformAccountMenu() {
           <StoreIcon aria-hidden="true" className="text-muted-foreground" />
           Your stores
         </MenuItem>
-        <MenuItem onSelect={() => clerk.openUserProfile()}>
+        <MenuItem render={<Link href="/account" />}>
           <UserIcon aria-hidden="true" className="text-muted-foreground" />
           Manage account
         </MenuItem>
