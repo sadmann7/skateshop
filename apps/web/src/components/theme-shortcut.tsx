@@ -11,7 +11,9 @@ export function ThemeShortcut() {
     () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
     {
       allowInInput: false,
-      when: () => !(document.activeElement instanceof HTMLInputElement),
+      when: () =>
+        !(document.activeElement instanceof HTMLInputElement) &&
+        !document.activeElement?.closest("[role=grid]"),
       description: "Toggle theme",
     },
   );
