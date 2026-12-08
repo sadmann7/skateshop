@@ -452,7 +452,7 @@ export function ProductForm({
     description: isNew ? "Create product" : "Save product",
   });
 
-  useLeaveGuard(isDirty);
+  useLeaveGuard(isDirty && !isPending);
 
   useEffect(() => {
     const invalid = Object.keys(state.errors ?? {})[0];
