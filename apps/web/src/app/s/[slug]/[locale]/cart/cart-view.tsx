@@ -59,8 +59,8 @@ interface CartViewProps {
   contact: { email: string; wantsReminder: boolean };
   hasDiscountCodes: boolean;
   discount:
-    | { code: string; terms: CartDiscountTerms }
-    | { code: string; error: DiscountCodeError }
+    | { id: string; code: string; terms: CartDiscountTerms }
+    | { id: string; code: string; error: DiscountCodeError }
     | null;
   lines: CartViewLine[];
   labels: Record<
@@ -161,19 +161,15 @@ export function CartView({
   );
   const [isRemovingCode, startRemovingCode] = React.useTransition();
   const codeRef = React.useRef<HTMLInputElement>(null);
-  const appliedCode = discount && "terms" in discount ? discount.code : null;
-  const [codeDraft, setCodeDraft] = React.useState(
-    discount && "error" in discount ? discount.code : "",
-  );
+  const appliedCode = discount?.code ?? null;
+  const [codeDraft, setCodeDraft] = React.useState("");
   const [lastAppliedCode, setLastAppliedCode] = React.useState(appliedCode);
   if (appliedCode !== lastAppliedCode) {
     setLastAppliedCode(appliedCode);
     if (appliedCode) setCodeDraft("");
   }
-  const codeErrorSource =
-    discountState ?? (discount && "error" in discount ? discount : null);
   const [settledCodeError, setSettledCodeError] =
-    React.useState<typeof codeErrorSource>(null);
+    React.useState<DiscountCodeState>(null);
   React.useEffect(() => {
     if (discountState?.error) codeRef.current?.focus();
   }, [discountState]);
@@ -222,9 +218,15 @@ export function CartView({
   const discountAmount =
     cartDiscount && "amount" in cartDiscount ? cartDiscount.amount : null;
   const codeError =
-    codeErrorSource && codeErrorSource !== settledCodeError
-      ? errors[discountCodeErrors[codeErrorSource.error]]
+    discountState && discountState !== settledCodeError
+      ? errors[discountCodeErrors[discountState.error]]
       : null;
+  const discountNote =
+    discount && "error" in discount
+      ? errors[discountCodeErrors[discount.error]]
+      : appliedCode && discountAmount === null
+        ? errors.discountMinimum
+        : null;
 
   if (lines.length === 0) {
     return (
@@ -402,9 +404,16 @@ export function CartView({
                 </span>
               ) : null}
             </div>
-            {discountAmount === null ? (
-              <p className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
-                {errors.discountMinimum}
+            {discountNote ? (
+              <p
+                className={cn(
+                  "text-[13px]/4.5 lg:text-sm/5",
+                  discount && "error" in discount
+                    ? "text-(--s-error)"
+                    : "text-(--s-soft)",
+                )}
+              >
+                {discountNote}
               </p>
             ) : null}
           </div>
@@ -418,11 +427,7 @@ export function CartView({
           </div>
         ) : null}
         <p role="status" className="sr-only">
-          {!appliedCode
-            ? ""
-            : discountAmount === null
-              ? errors.discountMinimum
-              : labels.discountApplied}
+          {appliedCode ? (discountNote ?? labels.discountApplied) : ""}
         </p>
         <p className="text-[13px]/4.5 text-(--s-soft) lg:border-b lg:border-(--s-line) lg:pb-2 lg:text-sm/5">
           {labels.shipping}
@@ -455,7 +460,7 @@ export function CartView({
                 ref={codeRef}
                 onChange={(event) => {
                   setCodeDraft(event.target.value);
-                  setSettledCodeError(codeErrorSource);
+                  setSettledCodeError(discountState);
                 }}
                 className={cn(
                   "h-11 w-0 min-w-0 flex-1 rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) uppercase transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6 rtl:text-right",
@@ -491,8 +496,8 @@ export function CartView({
           >
             <input
               type="hidden"
-              name="discountCode"
-              value={discountAmount !== null && appliedCode ? appliedCode : ""}
+              name="discountCodeId"
+              value={discount && discountAmount !== null ? discount.id : ""}
             />
             <div className="flex flex-col gap-1.5">
               <label

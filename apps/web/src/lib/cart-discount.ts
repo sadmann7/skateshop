@@ -1,6 +1,6 @@
 import type { DiscountKind } from "@skateshop/db/schema";
 
-import { discountCodePattern } from "./cart.ts";
+const discountCodePattern = /^[A-Z0-9-]{3,32}$/;
 
 export type DiscountCodeError = "unknown" | "expired" | "usedUp" | "minimum";
 

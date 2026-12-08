@@ -9,6 +9,7 @@ import {
   inArray,
   isNull,
   ne,
+  type SQL,
 } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
@@ -65,7 +66,7 @@ export function isStripeAccountShared(
   );
 }
 
-/** Tells whether another store uses this store's Stripe account, so codes made here would work there too. */
+/** Tells whether another store uses this store's Stripe account, as the demo stores do. */
 export async function sharesStripeAccount(
   db: Database,
   store: { id: string; stripeAccountId: string },
@@ -147,13 +148,12 @@ export async function getDiscountCode(
   return { ...code, uses: used?.count ?? 0 };
 }
 
-/** Finds the code a buyer typed for a store, on the store's Stripe account and in its currency, with how many paid orders used it. */
-export async function findCartDiscountCode(
+function selectCartDiscountCode(
   db: Database,
   storeId: string,
-  code: string,
+  match: SQL | undefined,
 ) {
-  const [found] = await db
+  return db
     .select({
       id: discountCodes.id,
       code: discountCodes.code,
@@ -187,11 +187,38 @@ export async function findCartDiscountCode(
     .where(
       and(
         eq(discountCodes.storeId, storeId),
-        eq(discountCodes.code, code),
+        match,
         isNull(discountCodes.deletedAt),
       ),
     )
     .groupBy(discountCodes.id);
+}
+
+/** Finds the code a buyer typed for a store, on the store's Stripe account and in its currency, with how many paid orders used it. */
+export async function findCartDiscountCode(
+  db: Database,
+  storeId: string,
+  code: string,
+) {
+  const [found] = await selectCartDiscountCode(
+    db,
+    storeId,
+    eq(discountCodes.code, code),
+  );
+  return found;
+}
+
+/** Loads a code a buyer already applied to their cart, the same way `findCartDiscountCode` finds it. */
+export async function getCartDiscountCode(
+  db: Database,
+  storeId: string,
+  id: string,
+) {
+  const [found] = await selectCartDiscountCode(
+    db,
+    storeId,
+    eq(discountCodes.id, id),
+  );
   return found;
 }
 

@@ -82,21 +82,29 @@ function codeRow(page: Page, code: string) {
   return page.getByRole("listitem").filter({ hasText: code });
 }
 
-async function startCheckout(page: Page) {
+async function openCart(page: Page) {
   await page.goto(getStoreSubdomainUrl("kickflip", "/classic-deck"));
   await page.getByRole("radio", { name: '8.25"' }).check();
   await page.getByRole("button", { name: "Add to cart" }).click();
   await page.getByRole("link", { name: "View cart" }).click();
-  await page.getByRole("button", { name: "Check out" }).click();
-  await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, {
-    timeout: 30_000,
-  });
+  await expect(
+    page.getByRole("textbox", { name: "Discount code" }),
+  ).toBeVisible();
 }
 
 async function applyCode(page: Page, code: string) {
-  const field = page.getByRole("textbox", { name: "Add promotion code" });
-  await field.fill(code);
-  await field.press("Enter");
+  await page
+    .getByRole("textbox", { name: "Discount code" })
+    .fill(code.toLowerCase());
+  await page.getByRole("button", { name: "Apply" }).click();
+}
+
+function cartSummary(page: Page) {
+  return page.getByRole("region", { name: "Summary" });
+}
+
+function cartAlert(page: Page, text: string) {
+  return page.getByRole("alert").filter({ hasText: text });
 }
 
 test("an owner's code takes money off a buyer's order and shows on it", async ({
@@ -119,19 +127,40 @@ test("an owner's code takes money off a buyer's order and shows on it", async ({
     "Orders from $10,000.00",
   );
 
-  await startCheckout(page);
+  await openCart(page);
+
+  await applyCode(page, `${prefix}NOPE`);
+  await expect(
+    cartAlert(page, "This code doesn't exist in this store."),
+  ).toBeVisible();
 
   await applyCode(page, minimumCode);
-  await expect(page.getByRole("alert")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Remove promotion code" }),
+    cartSummary(page).getByText(
+      "This code needs a subtotal of $10,000.00 or more.",
+    ),
+  ).toBeVisible();
+  await expect(
+    cartSummary(page).getByText("Total", { exact: true }),
   ).toBeHidden();
 
   await applyCode(page, limitedCode);
   await expect(
-    page.getByRole("button", { name: "Remove promotion code" }),
+    cartSummary(page).getByRole("button", { name: `Remove ${limitedCode}` }),
   ).toBeVisible();
+  await expect(
+    cartSummary(page).getByText("Total", { exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Check out" }).click();
+  await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, {
+    timeout: 30_000,
+  });
+  await expect(page.getByText(limitedCode)).toBeVisible();
   await expect(page.getByText("10% off")).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Add promotion code" }),
+  ).toHaveCount(0);
 
   await fillStripeCheckout(page, `buyer-${Date.now()}@example.com`);
   await payStripeCheckout(page);
@@ -159,14 +188,16 @@ test("an owner's code takes money off a buyer's order and shows on it", async ({
   await expect(page.getByText(`Discount · ${limitedCode}`)).toBeVisible();
 });
 
-test("a code that reached its usage limit is refused at checkout", async ({
+test("a code that reached its usage limit is refused in the cart", async ({
   page,
 }) => {
-  await startCheckout(page);
+  await openCart(page);
   await applyCode(page, limitedCode);
-  await expect(page.getByRole("alert")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Remove promotion code" }),
+    cartAlert(page, "This code has reached its limit."),
+  ).toBeVisible();
+  await expect(
+    cartSummary(page).getByRole("button", { name: `Remove ${limitedCode}` }),
   ).toBeHidden();
 });
 

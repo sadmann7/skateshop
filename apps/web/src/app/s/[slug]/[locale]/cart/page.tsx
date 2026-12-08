@@ -127,10 +127,10 @@ async function CartContent({
     getLiveHasDiscountCodes(store.id),
   ]);
   const [cheapestRate] = shippingRates;
-  const discountCode = cart.discountCode
-    ? await getLiveCartDiscountCode(store.id, cart.discountCode)
+  const discountCode = cart.discountCodeId
+    ? await getLiveCartDiscountCode(store.id, cart.discountCodeId)
     : undefined;
-  const discountCodeError = cart.discountCode
+  const discountCodeError = discountCode
     ? getDiscountCodeError(discountCode, new Date())
     : null;
   const price = (amount: number) =>
@@ -147,13 +147,18 @@ async function CartContent({
       canAcceptPayments={canAcceptPayments}
       hasReminders={hasReminders}
       contact={{ email: cart.email ?? "", wantsReminder: cart.wantsReminder }}
-      hasDiscountCodes={hasDiscountCodes || Boolean(cart.discountCode)}
+      hasDiscountCodes={hasDiscountCodes || Boolean(discountCode)}
       discount={
-        !cart.discountCode
+        !discountCode
           ? null
-          : discountCodeError || !discountCode
-            ? { code: cart.discountCode, error: discountCodeError ?? "unknown" }
+          : discountCodeError
+            ? {
+                id: discountCode.id,
+                code: discountCode.code,
+                error: discountCodeError,
+              }
             : {
+                id: discountCode.id,
                 code: discountCode.code,
                 terms: {
                   code: discountCode.code,

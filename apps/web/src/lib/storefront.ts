@@ -1,5 +1,5 @@
 import { getCheckoutStore } from "@skateshop/db/checkout";
-import { findCartDiscountCode } from "@skateshop/db/discounts";
+import { getCartDiscountCode } from "@skateshop/db/discounts";
 import { listStorefrontHomeSections } from "@skateshop/db/sections";
 import { listShippingRates } from "@skateshop/db/shipping";
 import {
@@ -258,9 +258,9 @@ export const getLiveHasDiscountCodes = cache(async (storeId: string) => {
 });
 
 export const getLiveCartDiscountCode = cache(
-  async (storeId: string, code: string) => {
+  async (storeId: string, id: string) => {
     await connection();
-    return findCartDiscountCode(await getDb(), storeId, code);
+    return getCartDiscountCode(await getDb(), storeId, id);
   },
 );
 

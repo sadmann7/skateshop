@@ -19,7 +19,7 @@ export interface Cart {
   checkout: CartCheckout | null;
   email: string | null;
   wantsReminder: boolean;
-  discountCode: string | null;
+  discountCodeId: string | null;
 }
 
 export const emptyCart: Cart = {
@@ -27,13 +27,11 @@ export const emptyCart: Cart = {
   checkout: null,
   email: null,
   wantsReminder: false,
-  discountCode: null,
+  discountCodeId: null,
 };
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export const discountCodePattern = /^[A-Z0-9-]{3,32}$/;
 
 const cookieSchema = z.object({
   l: z.array(z.tuple([z.string(), z.number()])).max(maxCartLines * 2),
@@ -41,7 +39,7 @@ const cookieSchema = z.object({
   o: z.string().regex(uuidPattern).optional(),
   e: z.string().max(maxCartEmailLength).optional(),
   r: z.literal(1).optional(),
-  d: z.string().regex(discountCodePattern).optional(),
+  d: z.string().regex(uuidPattern).optional(),
 });
 
 const emailSchema = z.email().max(maxCartEmailLength);
@@ -88,7 +86,7 @@ export function parseCart(value: string | undefined): Cart {
     o: orderId,
     e: email,
     r: wantsReminder,
-    d: discountCode,
+    d: discountCodeId,
   } = parsed.data;
   return {
     lines,
@@ -98,7 +96,7 @@ export function parseCart(value: string | undefined): Cart {
         : null,
     email: email ?? null,
     wantsReminder: wantsReminder === 1,
-    discountCode: discountCode ?? null,
+    discountCodeId: discountCodeId?.toLowerCase() ?? null,
   };
 }
 
@@ -110,7 +108,7 @@ export function serializeCart(cart: Cart) {
       : {}),
     ...(cart.email ? { e: cart.email } : {}),
     ...(cart.wantsReminder ? { r: 1 } : {}),
-    ...(cart.discountCode ? { d: cart.discountCode } : {}),
+    ...(cart.discountCodeId ? { d: cart.discountCodeId } : {}),
   });
 }
 

@@ -10,6 +10,7 @@ import {
   type DiscountTerms,
   endDiscountCode,
   findCartDiscountCode,
+  getCartDiscountCode,
   getDiscountCode,
   isDiscountCodeTaken,
   listDiscountCodes,
@@ -375,6 +376,17 @@ describe("codes buyers enter in the cart", () => {
       undefined,
     );
     assert.equal(await findCartDiscountCode(db, kickflip, "OTHER"), undefined);
+  });
+
+  test("loads an applied code by its ID, only for its own store", async () => {
+    const id = await add(kickflip);
+    assert.equal(
+      (await getCartDiscountCode(db, kickflip, id))?.code,
+      "SPRING20",
+    );
+    assert.equal(await getCartDiscountCode(db, rayo, id), undefined);
+    await deleteDiscountCode(db, kickflip, id);
+    assert.equal(await getCartDiscountCode(db, kickflip, id), undefined);
   });
 
   test("won't find another store's code, even on a shared Stripe account", async () => {

@@ -73,7 +73,7 @@ function getStripeFormError(error: unknown): DiscountFormState {
   ) {
     return {
       errors: {
-        code: "Your Stripe account already has an active code with this name.",
+        code: "Your Stripe account already has an active code with this name, maybe in another store that uses the account.",
       },
     };
   }

@@ -1,7 +1,10 @@
 "use server";
 
 import { getCheckoutStore, reserveOrder } from "@skateshop/db/checkout";
-import { findCartDiscountCode } from "@skateshop/db/discounts";
+import {
+  findCartDiscountCode,
+  getCartDiscountCode,
+} from "@skateshop/db/discounts";
 import { consumeRateLimit } from "@skateshop/db/rate-limits";
 import { listShippingRates } from "@skateshop/db/shipping";
 import { optOutOfCartReminders } from "@skateshop/db/store-alerts";
@@ -214,13 +217,13 @@ export async function applyDiscountCode(
   if (!rateLimit.isAllowed) return { error: "busy", at: Date.now() };
 
   const code = parseDiscountCode(getField(formData, "discountCode"));
-  const error = getDiscountCodeError(
-    code ? await findCartDiscountCode(db, store.id, code) : undefined,
-    new Date(),
-  );
-  if (error || !code) return { error: error ?? "unknown", at: Date.now() };
+  const found = code
+    ? await findCartDiscountCode(db, store.id, code)
+    : undefined;
+  const error = getDiscountCodeError(found, new Date());
+  if (error || !found) return { error: error ?? "unknown", at: Date.now() };
 
-  await writeCart(store.id, { ...cart, discountCode: code });
+  await writeCart(store.id, { ...cart, discountCodeId: found.id });
   return null;
 }
 
@@ -229,7 +232,7 @@ export async function removeDiscountCode(slug: string, localeSegment: string) {
   if (!resolved) return;
   const { store } = resolved.storefront;
   const cart = await readCart(store.id);
-  await writeCart(store.id, { ...cart, discountCode: null });
+  await writeCart(store.id, { ...cart, discountCodeId: null });
 }
 
 export async function checkoutCart(
@@ -290,28 +293,35 @@ export async function checkoutCart(
   }
 
   let promotionCode: string | null = null;
-  const discountCode =
-    cart.discountCode &&
-    parseDiscountCode(getField(formData, "discountCode")) === cart.discountCode
-      ? await findCartDiscountCode(db, store.id, cart.discountCode)
-      : undefined;
-  if (discountCode) {
-    const discount = getCartDiscount(
-      discountCode,
-      lines.map((line) => ({
-        unitPrice: line.variant.price,
-        quantity: line.quantity,
-      })),
+  const discountCodeId =
+    cart.discountCodeId &&
+    getField(formData, "discountCodeId") === cart.discountCodeId
+      ? cart.discountCodeId
+      : null;
+  if (discountCodeId) {
+    const discountCode = await getCartDiscountCode(
+      db,
+      store.id,
+      discountCodeId,
     );
+    const discount =
+      discountCode &&
+      getCartDiscount(
+        discountCode,
+        lines.map((line) => ({
+          unitPrice: line.variant.price,
+          quantity: line.quantity,
+        })),
+      );
     const error =
       getDiscountCodeError(discountCode, new Date()) ??
-      ("error" in discount ? discount.error : null);
-    if (error) {
+      (discount && "error" in discount ? discount.error : null);
+    if (error || !discountCode) {
       await writeCart(store.id, {
         ...cart,
-        discountCode: error === "minimum" ? cart.discountCode : null,
+        discountCodeId: error === "minimum" ? discountCodeId : null,
       });
-      return { error: checkoutDiscountErrors[error] };
+      return { error: checkoutDiscountErrors[error ?? "unknown"] };
     }
     promotionCode = discountCode.stripePromotionCodeId;
   }
