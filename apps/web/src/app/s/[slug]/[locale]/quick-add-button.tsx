@@ -12,7 +12,7 @@ import { useAddToCart } from "./use-add-to-cart";
 const addedDisplayMs = 2000;
 
 export const cardActionClassName =
-  "s-ui inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-(--s-radius-button) bg-(--s-background) px-3 text-[13px]/5 font-medium text-(--s-foreground) shadow-(--s-badge-shadow) transition-[opacity,background-color] duration-150 hover:bg-(--s-subtle) focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-tile) focus-visible:outline-none disabled:opacity-100 data-open:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 md:h-10 md:text-sm/5 [&_svg]:size-4";
+  "s-ui inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-(--s-radius-button) bg-(--s-background) px-3 text-[13px]/5 font-medium text-(--s-foreground) shadow-(--s-badge-shadow) transition-[opacity,background-color] duration-150 hover:bg-(--s-subtle) focus-visible:opacity-100 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-(--s-ring) disabled:opacity-100 data-open:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100 md:h-10 md:text-sm/5 [&_svg]:size-4";
 
 interface QuickAddButtonProps {
   slug: string;
