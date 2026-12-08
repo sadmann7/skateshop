@@ -43,5 +43,9 @@ export function useAuthMessages() {
 export function useAuthErrorMessage() {
   const t = useAuthMessages();
   return (error: AuthError) =>
-    error.clerkMessage ?? t(`errors.${error.message}`);
+    error.clerkMessage ? (
+      <bdi>{error.clerkMessage}</bdi>
+    ) : (
+      t(`errors.${error.message}`)
+    );
 }
