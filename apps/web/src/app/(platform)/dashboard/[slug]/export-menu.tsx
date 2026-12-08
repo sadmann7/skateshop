@@ -12,7 +12,7 @@ import {
   MenuTrigger,
 } from "@skateshop/ui/components/menu";
 import { ChevronDownIcon, DownloadIcon } from "lucide-react";
-import { createSerializer, useQueryStates } from "nuqs";
+import { createLoader, createSerializer } from "nuqs";
 
 interface ExportOption {
   label: string;
@@ -27,16 +27,14 @@ interface ExportMenuProps {
 }
 
 export function ExportMenu({ href, config, options, note }: ExportMenuProps) {
-  const { stateParsers, filterParsers, urlKeys } = config;
-  const [state] = useQueryStates(stateParsers, { urlKeys });
-  const [filters] = useQueryStates(filterParsers, { urlKeys });
-
   function onExport(option: ExportOption) {
-    const serialize = createSerializer(
-      { ...stateParsers, ...filterParsers },
-      { urlKeys },
+    const parsers = { ...config.stateParsers, ...config.filterParsers };
+    const options = { urlKeys: config.urlKeys };
+    // Read at click time, since the table writes the URL before the query state updates.
+    const values = createLoader(parsers, options)(window.location.search);
+    const params = new URLSearchParams(
+      createSerializer(parsers, options)(values),
     );
-    const params = new URLSearchParams(serialize({ ...state, ...filters }));
     for (const [key, value] of Object.entries(option.params ?? {})) {
       params.set(key, value);
     }
