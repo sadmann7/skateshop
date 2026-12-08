@@ -7,6 +7,8 @@
     "collectionEmpty": "In dieser Kollektion ist gerade nichts.",
     "skipToContent": "Zum Inhalt springen",
     "catalogTitle": "Alles im Shop",
+    "featuredTitle": "Empfohlen",
+    "announcementLabel": "Ankündigung",
     "productCountOne": "{count} Produkt",
     "productCountMany": "{count} Produkte",
     "sortLabel": "Sortieren",

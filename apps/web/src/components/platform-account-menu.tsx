@@ -4,31 +4,20 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import {
   Menu,
   MenuContent,
-  MenuGroupLabel,
   MenuItem,
-  MenuItemIndicator,
-  MenuRadioGroup,
-  MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
 } from "@skateshop/ui/components/menu";
-import { CheckIcon, LogOutIcon, StoreIcon, UserIcon } from "lucide-react";
-import { useTheme } from "next-themes";
+import { LogOutIcon, StoreIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
 
+import { ThemeToggle } from "@/app/(platform)/dashboard/[slug]/theme-toggle";
 import { AccountAvatar } from "@/components/account-avatar";
 import { getAccountSummary, hasDistinctAccountEmail } from "@/lib/account";
-
-const themes = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "System" },
-];
 
 export function PlatformAccountMenu() {
   const { isLoaded, user } = useUser();
   const clerk = useClerk();
-  const { theme, setTheme } = useTheme();
 
   if (!isLoaded) {
     return (
@@ -83,21 +72,7 @@ export function PlatformAccountMenu() {
           Manage account
         </MenuItem>
         <MenuSeparator />
-        <MenuRadioGroup
-          name="theme"
-          value={theme ?? "system"}
-          onValueChange={(value) => setTheme(value)}
-        >
-          <MenuGroupLabel>Theme</MenuGroupLabel>
-          {themes.map((option) => (
-            <MenuRadioItem key={option.value} value={option.value}>
-              {option.label}
-              <MenuItemIndicator>
-                <CheckIcon aria-hidden="true" />
-              </MenuItemIndicator>
-            </MenuRadioItem>
-          ))}
-        </MenuRadioGroup>
+        <ThemeToggle />
         <MenuSeparator />
         <MenuItem onSelect={() => clerk.signOut({ redirectUrl: "/" })}>
           <LogOutIcon aria-hidden="true" className="text-muted-foreground" />
