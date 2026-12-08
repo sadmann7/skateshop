@@ -41,8 +41,9 @@ import { useTheme } from "next-themes";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { confirmLeave } from "@/hooks/use-leave-guard";
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
 
@@ -160,19 +161,33 @@ interface CommandMenuProps {
 
 export function CommandMenu(props: CommandMenuProps) {
   const router = useRouter();
+  const content = useRef<HTMLDivElement>(null);
   const [announcement, setAnnouncement] = useState("");
   const slug = props.currentStore.slug;
 
-  useShortcut("mod+k", () => commandMenu.toggle(), {
+  function goTo(path: string) {
+    if (confirmLeave()) router.push(`/dashboard/${slug}${path}`);
+  }
+
+  function announce(message: string) {
+    setAnnouncement("");
+    window.setTimeout(() => setAnnouncement(message), 100);
+  }
+
+  useShortcut("mod+k", () => commandMenu.open(), {
     description: "Search and run commands",
   });
-  useShortcut("p", () => router.push(`/dashboard/${slug}/products`), {
+  useShortcut("mod+k", close, {
+    layer: content,
+    description: "Close the command menu",
+  });
+  useShortcut("p", () => goTo("/products"), {
     description: "Go to products",
   });
-  useShortcut("c", () => router.push(`/dashboard/${slug}/collections`), {
+  useShortcut("c", () => goTo("/collections"), {
     description: "Go to collections",
   });
-  useShortcut("o", () => router.push(`/dashboard/${slug}/orders`), {
+  useShortcut("o", () => goTo("/orders"), {
     description: "Go to orders",
   });
 
@@ -180,9 +195,12 @@ export function CommandMenu(props: CommandMenuProps) {
     <>
       <Dialog controller={commandMenu}>
         <DialogBackdrop className="bg-black/20 dark:bg-black/50" />
-        <DialogContent className="fixed inset-x-0 top-3 mx-auto flex w-[calc(100%-1.5rem)] max-w-160 origin-top flex-col overflow-hidden rounded-xl bg-popover shadow-edge-popover transition-[opacity,scale] duration-100 ease-[cubic-bezier(.25,.46,.45,.94)] data-ending-style:scale-98 data-starting-style:scale-98 sm:top-[12svh]">
+        <DialogContent
+          ref={content}
+          className="fixed inset-x-0 top-3 mx-auto flex w-[calc(100%-1.5rem)] max-w-160 origin-top flex-col overflow-hidden rounded-xl bg-popover shadow-edge-popover transition-[opacity,scale] duration-100 ease-[cubic-bezier(.25,.46,.45,.94)] data-ending-style:scale-98 data-starting-style:scale-98 sm:top-[12svh]"
+        >
           <DialogTitle className="sr-only">Command menu</DialogTitle>
-          <CommandMenuContent {...props} onAnnounce={setAnnouncement} />
+          <CommandMenuContent {...props} onAnnounce={announce} />
         </DialogContent>
       </Dialog>
       <output aria-live="polite" className="sr-only">
@@ -228,7 +246,6 @@ function CommandMenuContent({
     try {
       const shareUrl = new URL(storeUrl, window.location.origin).href;
       await navigator.clipboard.writeText(shareUrl);
-      onAnnounce("");
       onAnnounce("Store link copied");
     } catch {
       onAnnounce("Couldn't copy the store link");
@@ -277,7 +294,9 @@ function CommandMenuContent({
           state.empty
             ? state.loading
               ? "Searching…"
-              : `No results for “${state.query}”`
+              : search.status === "error"
+                ? "Couldn't search this store. Try again."
+                : `No results for “${state.query}”`
             : null
         }
       </CommandEmpty>

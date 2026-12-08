@@ -91,7 +91,18 @@ test("the command menu opens from the keyboard and jumps to pages, products and 
   await expect(
     commandMenu(page).getByRole("option", { name: "Switch store…" }),
   ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("ControlOrMeta+k");
   await expect(commandMenu(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "Search" })).toBeFocused();
+
+  await page.goto(getPlatformUrl(`/dashboard/${store}/settings`));
+  await page.getByRole("switch").first().click();
+  let leavePrompt = "";
+  page.once("dialog", async (dialog) => {
+    leavePrompt = dialog.message();
+    await dialog.dismiss();
+  });
+  await page.keyboard.press("p");
+  await expect.poll(() => leavePrompt).toMatch(/^Leave this page\?/);
+  await expect(page).toHaveURL(getPlatformUrl(`/dashboard/${store}/settings`));
 });
