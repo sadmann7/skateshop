@@ -3,10 +3,17 @@
 import { useEffect } from "react";
 
 const answeredClicks = new WeakSet<Event>();
+const leaveMessage = "Leave this page? Your unsaved changes will be lost.";
+let dirtyGuards = 0;
+
+export function confirmLeave() {
+  return dirtyGuards === 0 || window.confirm(leaveMessage);
+}
 
 export function useLeaveGuard(isDirty: boolean) {
   useEffect(() => {
     if (!isDirty) return;
+    dirtyGuards += 1;
     let isLeaving = false;
     function onBeforeUnload(event: BeforeUnloadEvent) {
       if (!isLeaving) event.preventDefault();
@@ -33,9 +40,7 @@ export function useLeaveGuard(isDirty: boolean) {
         return;
       }
       answeredClicks.add(event);
-      if (
-        window.confirm("Leave this page? Your unsaved changes will be lost.")
-      ) {
+      if (window.confirm(leaveMessage)) {
         isLeaving = true;
         return;
       }
@@ -45,6 +50,7 @@ export function useLeaveGuard(isDirty: boolean) {
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onClick, true);
     return () => {
+      dirtyGuards -= 1;
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
     };

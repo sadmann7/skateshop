@@ -9,7 +9,6 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@skateshop/ui/components/menu";
-import { useShortcutHint } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
@@ -40,8 +39,6 @@ export function StoreSwitcher({
   variant,
   onSelect,
 }: StoreSwitcherProps) {
-  const allStoresShortcut = useShortcutHint("mod+k");
-
   return (
     <Menu>
       {variant === "desktop" ? (
@@ -138,18 +135,11 @@ export function StoreSwitcher({
         <MenuItem
           value="all-stores"
           label="All stores"
-          aria-keyshortcuts={allStoresShortcut.ariaKeyshortcuts}
           render={<Link href="/dashboard" onClick={onSelect} />}
           className="h-10 gap-2.5"
         >
           <span aria-hidden="true" className="size-6 shrink-0" />
           <span className="flex-1">All stores</span>
-          <kbd
-            aria-hidden="true"
-            className="font-mono text-xs text-muted-foreground"
-          >
-            {allStoresShortcut.text}
-          </kbd>
         </MenuItem>
       </MenuContent>
     </Menu>

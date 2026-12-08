@@ -8,8 +8,10 @@ import {
   PackageIcon,
   ReceiptIcon,
   SettingsIcon,
+  StoreIcon,
   TicketPercentIcon,
   TruckIcon,
+  UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,7 +30,7 @@ interface StoreNavProps {
   onNavigate?: () => void;
 }
 
-function getStoreNavItems(
+export function getStoreNavItems(
   slug: string,
   canAcceptPayments: boolean,
   counts: StoreNavCounts,
@@ -67,9 +69,25 @@ function getStoreNavItems(
       hasSetupBadge: false,
     },
     {
+      href: `/dashboard/${slug}/customers`,
+      label: "Customers",
+      icon: UsersIcon,
+      isExact: false,
+      count: 0,
+      hasSetupBadge: false,
+    },
+    {
       href: `/dashboard/${slug}/discounts`,
       label: "Discounts",
       icon: TicketPercentIcon,
+      isExact: false,
+      count: 0,
+      hasSetupBadge: false,
+    },
+    {
+      href: `/dashboard/${slug}/storefront`,
+      label: "Storefront",
+      icon: StoreIcon,
       isExact: false,
       count: 0,
       hasSetupBadge: false,
