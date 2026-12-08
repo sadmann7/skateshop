@@ -95,5 +95,42 @@
     "live": "Checkout is turned off, so nothing here can be bought.",
     "checkoutBlocked": "This is a demo store, so it can't take real payments.",
     "stripeNotice": "This is a demo store and no real order is placed. Pay with the test card 4242 4242 4242 4242, any future date and any CVC."
+  },
+  "orderEmails": {
+    "orderNumber": "Order {number}",
+    "items": "Items",
+    "quantity": "Qty {count}",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "total": "Total",
+    "refunded": "Refunded",
+    "shipTo": "Ship to",
+    "tracking": "Tracking number",
+    "newOrder": {
+      "subject": "New order {number} · {total}",
+      "heading": "You have a new order",
+      "intro": "{buyer} paid {total} for {count, plural, one {# item} other {# items}}. Ship it from your dashboard when it's ready.",
+      "unknownBuyer": "A buyer",
+      "action": "View order",
+      "footer": "You're getting this because you own {store} on skateshop."
+    },
+    "confirmation": {
+      "subject": "Your {store} order {number}",
+      "heading": "Thanks for your order",
+      "intro": "Your payment went through and {store} has your order. We'll email you again when it ships."
+    },
+    "shipped": {
+      "subject": "Your {store} order {number} is on its way",
+      "heading": "Your order is on its way",
+      "intro": "{store} has shipped your order."
+    },
+    "refund": {
+      "subject": "{store} refunded {amount} on order {number}",
+      "heading": "{amount} refunded",
+      "intro": "{store} refunded {amount} on your order. It can take 5 to 10 business days to show on your statement.",
+      "introFull": "{store} refunded your order in full. It can take 5 to 10 business days to show on your statement."
+    },
+    "visitStore": "Visit {store}",
+    "buyerFooter": "You're getting this because you ordered from {store}."
   }
 }
