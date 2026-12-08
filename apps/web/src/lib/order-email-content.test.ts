@@ -14,6 +14,7 @@ import {
 import {
   type EmailMessages,
   getOrderEmailContent,
+  splitIsolates,
 } from "./order-email-content.ts";
 
 function readMessages(locale: string): EmailMessages["en"] {
@@ -94,6 +95,12 @@ function claimed(
   } as ClaimedOrderEmail;
 }
 
+function isolated(text: string) {
+  return splitIsolates(text)
+    .filter((part) => part.isIsolated)
+    .map((part) => part.value);
+}
+
 describe("getOrderEmailContent", () => {
   test("writes the buyer's confirmation in the language they checked out in", () => {
     const english = getOrderEmailContent(claimed(), options);
@@ -114,6 +121,34 @@ describe("getOrderEmailContent", () => {
     );
     assert.equal(arabic.action.href, "https://rayo.skateshop.dev/");
     assert.match(arabic.totals.at(-1)?.value ?? "", /475\.00/);
+  });
+
+  test("marks each value in an Arabic sentence as one isolated part", () => {
+    const owner = getOrderEmailContent(
+      claimed({
+        kind: "new_order",
+        recipient: { email: "owner@example.com", locale: "ar" },
+        order: {
+          email: "buyer-ar+test@example.com",
+          shippingAddress: null,
+          shippingRateName: "Express (1-2 days)",
+        },
+      }),
+      options,
+    );
+    const [buyer, total] = isolated(owner.intro);
+    assert.equal(buyer, "buyer-ar+test@example.com");
+    assert.match(total ?? "", /^AED\s475\.00$/);
+    assert.deepEqual(isolated(owner.totals[1]!.label), ["Express (1-2 days)"]);
+    assert.equal(
+      splitIsolates(owner.intro)
+        .map((part) => part.value)
+        .join(""),
+      owner.intro.replace(/[\u2068\u2069]/g, ""),
+    );
+
+    const english = getOrderEmailContent(claimed(), options);
+    assert.deepEqual(isolated(english.intro), []);
   });
 
   test("writes the city line the way the destination country does", () => {
