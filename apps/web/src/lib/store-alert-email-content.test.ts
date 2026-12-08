@@ -36,6 +36,7 @@ const token = "5f2c".padEnd(64, "0");
 function claimed(
   kind: ClaimedOrderEmail["kind"],
   recipientLocale: string,
+  verifiedDomain: string | null = null,
 ): ClaimedOrderEmail {
   return {
     id: "email_1",
@@ -50,6 +51,7 @@ function claimed(
       logo: null,
       accentColor: "#1D4ED8",
       defaultLocale: "en",
+      verifiedDomain,
     },
     order: {
       id: "0c912054-7edc-46d0-b1fe-65e54c0f498a",
@@ -85,6 +87,13 @@ describe("getAbandonedCartEmailContent", () => {
     assert.equal(
       english.action.href,
       `https://rayo.skateshop.dev/cart/restore/${token}`,
+    );
+    assert.equal(
+      getAbandonedCartEmailContent(
+        claimed("abandoned_cart", "en", "rayo.example"),
+        options,
+      ).action.href,
+      `https://rayo.example/cart/restore/${token}`,
     );
     assert.deepEqual(
       english.items.map((item) => [item.name, item.variant, item.detail]),

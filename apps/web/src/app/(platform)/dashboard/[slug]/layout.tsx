@@ -50,7 +50,7 @@ const getStoreChrome = cache(async (slug: string) => {
   ]);
 
   const host = requestHeaders.get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
 
   return {
     currentStore: toSwitcherStore(store),

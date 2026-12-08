@@ -21,6 +21,11 @@ import {
 
 export const maxDomainAddsPerHour = 5;
 
+/** Selects the hostname of a store's verified domain, or null, in a query over `stores`. */
+export const storeVerifiedDomain = sql<
+  string | null
+>`(select domain.hostname from ${storeDomains} as domain where domain.store_id = ${stores}.id and domain.removed_at is null and domain.verified_at is not null)`;
+
 const domainColumns = {
   id: storeDomains.id,
   hostname: storeDomains.hostname,
