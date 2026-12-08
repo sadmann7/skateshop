@@ -1,0 +1,182 @@
+import { eq } from "drizzle-orm";
+import assert from "node:assert/strict";
+import { after, describe, test } from "node:test";
+
+import { saveProduct } from "./catalog.ts";
+import { orders, productImages, stores } from "./schema/index.ts";
+import { searchStore } from "./search.ts";
+import { createTestDb } from "./testing.ts";
+
+const { client, db } = await createTestDb();
+
+after(async () => {
+  await client.close();
+});
+
+async function storeId(slug: string) {
+  const [store] = await db
+    .select({ id: stores.id })
+    .from(stores)
+    .where(eq(stores.slug, slug));
+  assert.ok(store, `Expected the ${slug} store.`);
+  return store.id;
+}
+
+const kickflipId = await storeId("kickflip");
+const rayoId = await storeId("rayo");
+
+async function createProduct(
+  storeId: string,
+  name: string,
+  status: "active" | "archived" = "active",
+  locale = "en",
+) {
+  const result = await saveProduct(db, storeId, null, {
+    status,
+    locale,
+    name,
+    description: null,
+    slug: `search-${name.toLowerCase().replaceAll(" ", "-")}`,
+    variants: [{ name: "Default", sku: null, price: 1000, inventory: 1 }],
+  });
+  assert.ok(result.productId, `Expected a product, got ${result.error}.`);
+  return result.productId;
+}
+
+const nightDeckId = await createProduct(kickflipId, "Night Deck");
+await createProduct(kickflipId, "Deck Wax", "archived");
+await createProduct(kickflipId, "Deck Rails");
+await createProduct(kickflipId, "Mesa de noche", "active", "es");
+await createProduct(rayoId, "Rayo Deck");
+
+async function insertOrder(storeId: string, email: string, session: string) {
+  const [order] = await db
+    .insert(orders)
+    .values({
+      storeId,
+      status: "paid",
+      email,
+      locale: "en",
+      currency: "usd",
+      subtotal: 4498,
+      total: 4498,
+      stripeAccountId: "acct_search",
+      stripeCheckoutSessionId: session,
+      paidAt: new Date("2026-12-06T11:40:00Z"),
+    })
+    .returning({ id: orders.id });
+  assert.ok(order);
+  return order.id;
+}
+
+describe("searchStore", () => {
+  test("finds products by a name in any language, only in the given store", async () => {
+    const result = await searchStore(db, kickflipId, {
+      query: "deck",
+      locale: "en",
+    });
+    const names = result.products.map((product) => product.name);
+    assert.ok(names.includes("Night Deck"));
+    assert.ok(!names.includes("Rayo Deck"));
+
+    const spanish = await searchStore(db, kickflipId, {
+      query: "mesa de",
+      locale: "en",
+    });
+    assert.deepEqual(
+      spanish.products.map((product) => product.name),
+      ["Mesa de noche"],
+    );
+  });
+
+  test("ranks names that start with the query first and archived products last", async () => {
+    const result = await searchStore(db, kickflipId, {
+      query: "deck ",
+      locale: "en",
+      limit: 50,
+    });
+    const names = result.products.map((product) => product.name);
+    assert.deepEqual(names.slice(0, 2), ["Deck Rails", "Deck Wax"]);
+    assert.ok(names.indexOf("Night Deck") > 1);
+  });
+
+  test("returns each product's first image", async () => {
+    await db.insert(productImages).values([
+      {
+        productId: nightDeckId,
+        storeId: kickflipId,
+        key: "search-second",
+        url: "https://example.com/second.png",
+        position: 1,
+      },
+      {
+        productId: nightDeckId,
+        storeId: kickflipId,
+        key: "search-first",
+        url: "https://example.com/first.png",
+        position: 0,
+      },
+    ]);
+
+    const result = await searchStore(db, kickflipId, {
+      query: "night",
+      locale: "en",
+    });
+    assert.deepEqual(
+      result.products.map((product) => [product.name, product.imageUrl]),
+      [["Night Deck", "https://example.com/first.png"]],
+    );
+  });
+
+  test("finds orders by number or email, only in the given store", async () => {
+    const kickflipOrder = await insertOrder(
+      kickflipId,
+      "sam@example.com",
+      "cs_search_1",
+    );
+    const rayoOrder = await insertOrder(
+      rayoId,
+      "sam@example.com",
+      "cs_search_2",
+    );
+
+    const byNumber = await searchStore(db, kickflipId, {
+      query: `#${kickflipOrder.slice(0, 6).toUpperCase()}`,
+      locale: "en",
+    });
+    assert.deepEqual(
+      byNumber.orders.map((order) => order.id),
+      [kickflipOrder],
+    );
+
+    const byEmail = await searchStore(db, kickflipId, {
+      query: "sam@",
+      locale: "en",
+    });
+    assert.deepEqual(
+      byEmail.orders.map((order) => order.id),
+      [kickflipOrder],
+    );
+
+    const otherStore = await searchStore(db, kickflipId, {
+      query: rayoOrder.slice(0, 8),
+      locale: "en",
+    });
+    assert.equal(
+      otherStore.orders.some((order) => order.id === rayoOrder),
+      false,
+    );
+  });
+
+  test("returns nothing for an empty query or one that only holds wildcards", async () => {
+    assert.deepEqual(
+      await searchStore(db, kickflipId, { query: "  ", locale: "en" }),
+      { products: [], orders: [] },
+    );
+    const wildcard = await searchStore(db, kickflipId, {
+      query: "%",
+      locale: "en",
+    });
+    assert.deepEqual(wildcard.products, []);
+  });
+});

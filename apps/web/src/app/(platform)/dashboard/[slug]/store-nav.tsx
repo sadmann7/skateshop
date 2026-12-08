@@ -28,7 +28,7 @@ interface StoreNavProps {
   onNavigate?: () => void;
 }
 
-function getStoreNavItems(
+export function getStoreNavItems(
   slug: string,
   canAcceptPayments: boolean,
   counts: StoreNavCounts,
