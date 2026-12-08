@@ -178,8 +178,7 @@ async function CustomerDetail({ params }: Pick<CustomerPageProps, "params">) {
                       <span className="text-xs leading-4 text-muted-foreground">
                         {orderCount === 1
                           ? "Used on 1 order"
-                          : `Used on ${orderCount} orders`}{" "}
-                        · last <OrderDate date={lastUsedAt} now={now} />
+                          : `Used on ${orderCount} orders`}
                       </span>
                     </li>
                   ),
