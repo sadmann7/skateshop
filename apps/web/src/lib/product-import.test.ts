@@ -576,6 +576,25 @@ describe("planProductImport", () => {
     assert.equal(withoutColumn?.loadedInventory, 5);
   });
 
+  test("saves a new variant's own stock, ignoring its exported stock", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Option1 Name,Option1 Value,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,size,52MM,WHL-52-99,30,5,5\nstreet-wheels,,,60mm,WHL-60,32,7,3\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
+      new Map([[existing.id, existing]]),
+      "en",
+    );
+    const added = plan?.input.variants.find(
+      (variant) => variant.sku === "WHL-60",
+    );
+    assert.equal(added?.id, undefined);
+    assert.equal(added?.inventory, 7);
+    assert.equal(added?.loadedInventory, undefined);
+  });
+
   test("stays quiet about images when the file lists the product's own", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant SKU,Variant Price,Image Src\nstreet-wheels,Street Wheels,WHL-52-99,30,https://utfs.io/f/street-wheels.jpg\nstreet-wheels,,,,https://shop.test/images/seed/wheels.webp\n",
