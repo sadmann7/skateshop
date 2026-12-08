@@ -43,6 +43,7 @@ async function NewProductForm({
   return (
     <ProductForm
       storeSlug={store.slug}
+      storeName={store.name}
       productId={null}
       languages={getStoreLanguages(store)}
       currency={store.currency}
@@ -64,6 +65,8 @@ async function NewProductForm({
         name: "",
         slug: "",
         description: "",
+        seoTitle: "",
+        seoDescription: "",
         variants: [
           {
             key: "new-0",

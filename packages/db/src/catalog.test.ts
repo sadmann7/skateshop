@@ -571,6 +571,8 @@ describe("product translations", () => {
         name: "Eje de calle",
         description: null,
         slug: "eje-de-calle",
+        seoTitle: null,
+        seoDescription: null,
       },
     ]);
     assert.deepEqual(
@@ -794,5 +796,43 @@ describe("product options", () => {
       ],
     });
     assert.deepEqual(result, { error: "not-found" });
+  });
+});
+
+describe("product search fields", () => {
+  test("saves a search title and description in each locale and clears them when empty", async () => {
+    const productId = await createTruck({
+      slug: "search-truck",
+      seoTitle: "Street Truck for park and street",
+      seoDescription: "A forged truck that turns quick.",
+      translations: [
+        {
+          locale: "es",
+          name: "Eje de calle",
+          description: null,
+          slug: "eje-de-busqueda",
+          seoTitle: "Eje de calle para parque",
+          seoDescription: null,
+          variantNames: [null],
+        },
+      ],
+    });
+
+    const saved = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.equal(saved?.seoTitle, "Street Truck for park and street");
+    assert.equal(saved?.seoDescription, "A forged truck that turns quick.");
+    const spanish = saved?.translations.find((item) => item.locale === "es");
+    assert.equal(spanish?.seoTitle, "Eje de calle para parque");
+    assert.equal(spanish?.seoDescription, null);
+
+    const result = await saveProduct(db, kickflipId, productId, {
+      ...truck,
+      slug: "search-truck",
+      variants: [{ name: "One", sku: null, price: 100, inventory: 1 }],
+    });
+    assert.ok(result.productId, `Expected a product, got ${result.error}.`);
+    const cleared = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.equal(cleared?.seoTitle, null);
+    assert.equal(cleared?.seoDescription, null);
   });
 });
