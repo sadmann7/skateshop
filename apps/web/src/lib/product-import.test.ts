@@ -100,6 +100,7 @@ describe("htmlToText", () => {
       ),
       "Fast & smooth.\nSet of 4\nMade in Portugal",
     );
+    assert.equal(htmlToText("a &#99999999; b"), "a &#99999999; b");
   });
 });
 
@@ -140,6 +141,8 @@ describe("readProductImport", () => {
         "https://cdn.shopify.com/wheels-2.jpg",
         "https://cdn.shopify.com/wheels-3.jpg",
       ],
+      hasOptionColumns: true,
+      hasSkuColumn: true,
       rows: [2, 3, 4],
       errors: [],
       warnings: [],
@@ -193,7 +196,7 @@ describe("readProductImport", () => {
             "M",
             "TEE",
             "free",
-            "-1",
+            "lots",
             "ftp://x/y.png",
             "live",
           ],
@@ -213,7 +216,7 @@ describe("readProductImport", () => {
           },
         ],
         [
-          { row: 3, message: "Enter stock as a whole number, 0 or more." },
+          { row: 3, message: "Enter stock as a whole number." },
           { row: 3, message: "Use active, draft or archived for the status." },
           { row: 3, message: "Use an image link that starts with https://." },
           { row: 3, message: "Enter a price, such as 24.99." },
@@ -223,6 +226,38 @@ describe("readProductImport", () => {
         [{ row: 5, message: "Fill in Size." }],
       ],
     );
+  });
+
+  test("imports Shopify's negative stock as 0", () => {
+    const [product] = readProductImport(
+      "Handle,Title,Variant Price,Variant Inventory Qty\ndeck,Deck,50,-2\n",
+      "usd",
+    ).products;
+    assert.deepEqual(product?.errors, []);
+    assert.equal(product?.variants[0]?.inventory, 0);
+    assert.deepEqual(product?.warnings, ["Negative stock is imported as 0."]);
+  });
+
+  test("reads option values from their own column when an option is skipped", () => {
+    const [product] = readProductImport(
+      "Handle,Title,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Option3 Name,Option3 Value,Variant Price\ntee,Tee,Size,M,,,Color,Red,20\ntee,,,L,,,,Blue,20\n",
+      "usd",
+    ).products;
+    assert.deepEqual(product?.errors, []);
+    assert.deepEqual(product?.options, [
+      { name: "Size", values: ["M", "L"] },
+      { name: "Color", values: ["Red", "Blue"] },
+    ]);
+  });
+
+  test("rejects two options with the same name", () => {
+    const [product] = readProductImport(
+      "Handle,Title,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant Price\ntee,Tee,Size,M,size,L,20\n",
+      "usd",
+    ).products;
+    assert.deepEqual(product?.errors, [
+      { row: 2, message: "Give each option a different name." },
+    ]);
   });
 
   test("asks for the columns it can't do without", () => {
@@ -243,16 +278,20 @@ describe("planProductImport", () => {
     variants: [
       {
         id: "22222222-2222-4222-8222-222222222222",
-        name: "52mm / 99A",
+        name: "52MM",
         sku: "WHL-52-99",
+        price: 3000,
         inventory: 5,
+        optionValueIds: ["55555555-5555-4555-8555-555555555555"],
         isOrdered: true,
       },
       {
         id: "33333333-3333-4333-8333-333333333333",
-        name: "56mm / 99A",
+        name: "56mm",
         sku: null,
+        price: 3200,
         inventory: 2,
+        optionValueIds: ["77777777-7777-4777-8777-777777777777"],
         isOrdered: false,
       },
     ],
@@ -260,7 +299,10 @@ describe("planProductImport", () => {
       {
         id: "44444444-4444-4444-8444-444444444444",
         name: "size",
-        values: [{ id: "55555555-5555-4555-8555-555555555555", value: "52MM" }],
+        values: [
+          { id: "55555555-5555-4555-8555-555555555555", value: "52MM" },
+          { id: "77777777-7777-4777-8777-777777777777", value: "56mm" },
+        ],
       },
     ],
     images: [{}],
@@ -281,7 +323,7 @@ describe("planProductImport", () => {
     assert.equal(wheels?.action, "update");
     assert.equal(wheels?.productId, existing.id);
     assert.deepEqual(wheels?.errors, []);
-    assert.deepEqual(wheels?.removedVariants, ["56mm / 99A"]);
+    assert.deepEqual(wheels?.removedVariants, ["56mm"]);
     assert.deepEqual(wheels?.images, []);
     assert.deepEqual(wheels?.warnings, [
       "Images aren't copied since the product already has some.",
@@ -309,7 +351,7 @@ describe("planProductImport", () => {
     assert.deepEqual(grip?.images, []);
   });
 
-  test("matches by SKU when the handle is new, and won't drop ordered variants", () => {
+  test("matches by SKU when the handle is new, keeping what the file leaves out", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant SKU,Variant Price\nnew-wheels,Wheels,WHL-52-99,30\n",
       "usd",
@@ -324,9 +366,79 @@ describe("planProductImport", () => {
     assert.equal(plan?.input.slug, "street-wheels");
     assert.equal(plan?.input.status, "active");
     assert.equal(plan?.input.description, "Old description");
-    assert.deepEqual(plan?.input.variants[0]?.inventory, 5);
     assert.deepEqual(plan?.errors, []);
-    assert.deepEqual(plan?.removedVariants, ["56mm / 99A"]);
+    assert.deepEqual(plan?.removedVariants, []);
+    assert.deepEqual(plan?.input.options, [
+      {
+        id: existing.options[0]?.id,
+        name: "size",
+        values: [
+          { id: "55555555-5555-4555-8555-555555555555", value: "52MM" },
+          { id: "77777777-7777-4777-8777-777777777777", value: "56mm" },
+        ],
+      },
+    ]);
+    assert.deepEqual(plan?.input.variants, [
+      {
+        id: existing.variants[0]?.id,
+        name: "52MM",
+        sku: "WHL-52-99",
+        price: 3000,
+        inventory: 5,
+        loadedInventory: 5,
+        optionValues: [0],
+      },
+      {
+        id: existing.variants[1]?.id,
+        name: "56mm",
+        sku: null,
+        price: 3200,
+        inventory: 2,
+        loadedInventory: 2,
+        optionValues: [1],
+      },
+    ]);
+  });
+
+  test("keeps SKUs when the file has no SKU column", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Option1 Name,Option1 Value,Variant Price\nstreet-wheels,Wheels,Size,52mm,31\nstreet-wheels,,,56mm,33\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
+      new Map([[existing.id, existing]]),
+      "en",
+    );
+    assert.deepEqual(
+      plan?.input.variants.map(({ id, sku, price }) => ({ id, sku, price })),
+      [
+        { id: existing.variants[0]?.id, sku: "WHL-52-99", price: 3100 },
+        { id: existing.variants[1]?.id, sku: null, price: 3300 },
+      ],
+    );
+    assert.deepEqual(plan?.removedVariants, []);
+  });
+
+  test("asks for a SKU or options for rows it can't match without option columns", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Variant SKU,Variant Price\nstreet-wheels,Wheels,WHL-NEW,30\nstreet-wheels,,WHL-52-99,31\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
+      new Map([[existing.id, existing]]),
+      "en",
+    );
+    assert.deepEqual(plan?.errors, [
+      {
+        row: 2,
+        message:
+          "No variant of this product has SKU WHL-NEW. Add option columns to add variants.",
+      },
+    ]);
   });
 
   test("flags a SKU that belongs to another product", () => {

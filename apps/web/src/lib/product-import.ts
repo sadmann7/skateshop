@@ -17,7 +17,7 @@ import {
 } from "./product-form.ts";
 import { toSlug } from "./slug.ts";
 
-export const maxImportBytes = 5 * 1024 * 1024;
+export const maxImportBytes = 4 * 1024 * 1024;
 export const maxImportProducts = 1000;
 export const maxImportImages = 10;
 
@@ -47,6 +47,10 @@ export interface ImportProduct {
   options: { name: string; values: string[] }[];
   variants: ImportVariant[];
   images: string[];
+  /** Whether the file has option columns, since an update without them keeps the product's options and variants. */
+  hasOptionColumns: boolean;
+  /** Whether the file has a SKU column, since an update without one keeps the current SKUs. */
+  hasSkuColumn: boolean;
   rows: number[];
   errors: ImportIssue[];
   warnings: string[];
@@ -90,9 +94,9 @@ const rowSchema = z.object({
   sku: z.string().max(64, "Keep the SKU to 64 characters."),
   inventory: z
     .string()
-    .regex(/^\d*$/, "Enter stock as a whole number, 0 or more.")
+    .regex(/^-?\d*$/, "Enter stock as a whole number.")
     .refine(
-      (value) => value === "" || Number(value) <= maxInventory,
+      (value) => !/^\d+$/.test(value) || Number(value) <= maxInventory,
       "Keep stock to 1,000,000.",
     ),
   status: z
@@ -141,11 +145,11 @@ export function htmlToText(html: string) {
     .replaceAll(/<\/(p|div|li|h[1-6])>/gi, "\n")
     .replaceAll(/<[^>]*>/g, "")
     .replaceAll(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
-      if (entity.startsWith("#x") || entity.startsWith("#X")) {
-        return String.fromCodePoint(Number.parseInt(entity.slice(2), 16));
-      }
       if (entity.startsWith("#")) {
-        return String.fromCodePoint(Number(entity.slice(1)));
+        const codePoint = /^#x/i.test(entity)
+          ? Number.parseInt(entity.slice(2), 16)
+          : Number(entity.slice(1));
+        return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match;
       }
       return entities[entity.toLowerCase()] ?? match;
     })
@@ -225,6 +229,8 @@ export function readProductImport(text: string, currency: string) {
       currency,
       hasDescription: indexes.description !== undefined,
       hasInventory: indexes.inventory !== undefined,
+      hasOptionColumns: indexes.option1Name !== undefined,
+      hasSkuColumn: indexes.sku !== undefined,
       seenSkus,
     }),
   );
@@ -238,6 +244,8 @@ function readProduct(
     currency: string;
     hasDescription: boolean;
     hasInventory: boolean;
+    hasOptionColumns: boolean;
+    hasSkuColumn: boolean;
     seenSkus: Set<string>;
   },
 ): ImportProduct {
@@ -292,9 +300,9 @@ function readProduct(
           : null;
 
   const optionRow = rows.find(({ values }) => values.option1Name)?.values;
-  let optionNames = optionColumns.flatMap(([nameColumn]) => {
+  let optionFields = optionColumns.flatMap(([nameColumn, valueColumn]) => {
     const optionName = optionRow?.[nameColumn] ?? "";
-    return optionName ? [optionName] : [];
+    return optionName ? [{ name: optionName, valueColumn }] : [];
   });
 
   const variantRows = rows.filter(
@@ -304,32 +312,44 @@ function readProduct(
       optionColumns.some(([, valueColumn]) => values[valueColumn]),
   );
   const isDefaultOnly =
-    optionNames.length === 1 &&
-    optionNames[0]?.toLowerCase() === "title" &&
+    optionFields.length === 1 &&
+    optionFields[0]?.name.toLowerCase() === "title" &&
     variantRows.every(
       ({ values }) => values.option1Value.toLowerCase() === "default title",
     );
-  if (isDefaultOnly) optionNames = [];
+  if (isDefaultOnly) optionFields = [];
+  const optionNames = optionFields.map((field) => field.name);
   if (optionNames.length > maxOptions) {
     errors.push({
       row: firstRow,
       message: `Keep it to ${maxOptions} options.`,
     });
   }
+  if (
+    new Set(optionNames.map((optionName) => optionName.toLowerCase())).size <
+    optionNames.length
+  ) {
+    errors.push({
+      row: firstRow,
+      message: "Give each option a different name.",
+    });
+  }
 
   const variants: ImportVariant[] = [];
   const seenCombinations = new Set<string>();
+  let hasNegativeStock = false;
   for (const { row, values } of variantRows) {
-    const optionValues = optionNames.map(
-      (_, index) => values[optionColumns[index]?.[1] ?? "option1Value"],
-    );
+    const optionValues = optionFields.map((field) => values[field.valueColumn]);
     for (const [index, value] of optionValues.entries()) {
       if (!value) {
         errors.push({ row, message: `Fill in ${optionNames[index]}.` });
       }
     }
     const combination = optionValues.join("\u0000").toLowerCase();
-    if (seenCombinations.has(combination)) {
+    if (
+      seenCombinations.has(combination) &&
+      (optionNames.length > 0 || context.hasOptionColumns)
+    ) {
       errors.push({
         row,
         message:
@@ -351,14 +371,19 @@ function readProduct(
     }
     if (sku) context.seenSkus.add(sku);
 
+    const stock =
+      context.hasInventory && /^-?\d+$/.test(values.inventory)
+        ? Number(values.inventory)
+        : null;
+    if (stock !== null && stock < 0 && !hasNegativeStock) {
+      hasNegativeStock = true;
+      warnings.push("Negative stock is imported as 0.");
+    }
     variants.push({
       row,
       sku,
       price: price ?? 0,
-      inventory:
-        context.hasInventory && /^\d+$/.test(values.inventory)
-          ? Number(values.inventory)
-          : null,
+      inventory: stock === null ? null : Math.max(stock, 0),
       values: optionValues,
     });
   }
@@ -408,11 +433,17 @@ function readProduct(
     options,
     variants,
     images: imageUrls.slice(0, maxImportImages),
+    hasOptionColumns: context.hasOptionColumns,
+    hasSkuColumn: context.hasSkuColumn,
     rows: rows.map(({ row }) => row),
     errors,
     warnings,
   };
 }
+
+export type ImportPreview =
+  | { error: string; fileErrors?: undefined; plans?: undefined }
+  | { error?: undefined; fileErrors: ImportIssue[]; plans: ImportPlan[] };
 
 export interface ImportMatches {
   /** Product IDs by any of their slugs. */
@@ -431,7 +462,9 @@ export interface ExistingProduct {
     id: string;
     name: string;
     sku: string | null;
+    price: number;
     inventory: number;
+    optionValueIds: string[];
     isOrdered: boolean;
   }[];
   options: {
@@ -574,7 +607,7 @@ function planUpdate(
     return {
       id: match?.id,
       name: product.options.length > 0 ? name : (match?.name ?? name),
-      sku: variant.sku,
+      sku: product.hasSkuColumn ? variant.sku : (match?.sku ?? null),
       price: variant.price,
       inventory: variant.inventory ?? match?.inventory ?? 0,
       loadedInventory: match?.inventory,
@@ -612,6 +645,78 @@ function planUpdate(
   return { input, errors, removed: removed.map((item) => item.name) };
 }
 
+/** Updates only the variants a file without option columns matches by SKU, or the only variant, keeping the product's options and other variants. */
+function planKeptOptionsUpdate(
+  product: ImportProduct,
+  existing: ExistingProduct,
+  locale: string,
+) {
+  const errors: ImportIssue[] = [];
+  const updates = new Map<string, ImportVariant>();
+  for (const variant of product.variants) {
+    const match =
+      existing.variants.find(
+        (item) =>
+          variant.sku !== null &&
+          item.sku === variant.sku &&
+          !updates.has(item.id),
+      ) ??
+      (existing.variants.length === 1 && product.variants.length === 1
+        ? existing.variants[0]
+        : undefined);
+    if (match) {
+      updates.set(match.id, variant);
+    } else {
+      errors.push({
+        row: variant.row,
+        message: variant.sku
+          ? `No variant of this product has SKU ${variant.sku}. Add option columns to add variants.`
+          : "Add a SKU to match this row to a variant.",
+      });
+    }
+  }
+
+  const options: ProductOptionInput[] = existing.options.map((option) => ({
+    id: option.id,
+    name: option.name,
+    values: option.values.map(({ id, value }) => ({ id, value })),
+  }));
+  const variants: ProductVariantInput[] = existing.variants.map((item) => {
+    const update = updates.get(item.id);
+    return {
+      id: item.id,
+      name: item.name,
+      sku: update && product.hasSkuColumn ? update.sku : item.sku,
+      price: update?.price ?? item.price,
+      inventory: update?.inventory ?? item.inventory,
+      loadedInventory: item.inventory,
+      ...(options.length > 0
+        ? {
+            optionValues: existing.options.map((option) =>
+              option.values.findIndex((value) =>
+                item.optionValueIds.includes(value.id),
+              ),
+            ),
+          }
+        : {}),
+    };
+  });
+
+  const input: ProductInput = {
+    status: product.status ?? existing.status,
+    locale,
+    name: product.name,
+    description:
+      product.description === undefined
+        ? existing.description
+        : product.description,
+    slug: existing.slug,
+    options,
+    variants,
+  };
+  return { input, errors, removed: [] };
+}
+
 /** Decides for each read product whether to create it or update the product its handle or SKUs match, keeping existing variant and option IDs. */
 export function planProductImport(
   products: ImportProduct[],
@@ -627,6 +732,12 @@ export function planProductImport(
     const warnings = [...product.warnings];
 
     if (!existing) {
+      if (product.options.length === 0 && product.variants.length > 1) {
+        found.errors.push({
+          row: product.variants[1]?.row ?? product.rows[0] ?? 1,
+          message: "Give each variant of this product option values.",
+        });
+      }
       return {
         handle: product.handle,
         name: product.name,
@@ -641,7 +752,9 @@ export function planProductImport(
       };
     }
 
-    const update = planUpdate(product, existing, locale);
+    const update = product.hasOptionColumns
+      ? planUpdate(product, existing, locale)
+      : planKeptOptionsUpdate(product, existing, locale);
     const hasImages = existing.images.length > 0;
     if (hasImages && product.images.length > 0) {
       warnings.push("Images aren't copied since the product already has some.");
