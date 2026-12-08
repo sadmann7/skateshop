@@ -114,7 +114,7 @@ describe("getOrderEmailContent", () => {
     assert.equal(english.subject, "Your Rayo order #0C912054");
     assert.equal(
       english.action.href,
-      "https://rayo.skateshop.dev/en/orders/5f2c000000000000000000000000000000000000000000000000000000000000",
+      "https://rayo.skateshop.dev/orders/5f2c000000000000000000000000000000000000000000000000000000000000",
     );
     assert.equal(english.action.label, "View your order");
 

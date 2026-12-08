@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 
 import type { Locale } from "@/lib/locales";
@@ -26,7 +26,7 @@ import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getDb } from "@/lib/db";
 import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator, type Translator } from "@/lib/i18n";
-import { formatOrderNumber } from "@/lib/orders";
+import { formatOrderNumber, getOrderStatusPath } from "@/lib/orders";
 import { getTaxBehavior } from "@/lib/tax";
 
 type OrderStatusPageProps = PageProps<"/s/[slug]/[locale]/orders/[token]">;
@@ -91,6 +91,17 @@ async function OrderStatus({
   if (!order) notFound();
 
   const { locale } = storefront;
+  const orderLocale = storefront.locales.find(
+    (offered) => offered === order.locale,
+  );
+  if (
+    orderLocale &&
+    orderLocale !== locale &&
+    locale === storefront.store.defaultLocale &&
+    !storefront.isDefaultLocalePrefixed
+  ) {
+    redirect(storefront.href(getOrderStatusPath(token), orderLocale));
+  }
   const t = getTranslator(locale);
   const price = (amount: number) => formatPrice(amount, order.currency, locale);
   const status = getBuyerStatus(order);
@@ -105,7 +116,7 @@ async function OrderStatus({
         <StatusIcon status={status} />
         <div className="flex flex-col gap-2">
           <p className="text-[13px]/5 text-(--s-soft)">
-            <bdi dir="ltr">{t("orderStatus.orderNumber", { number })}</bdi>
+            {t("orderStatus.orderNumber", { number: isolate(number) })}
             {" · "}
             {t("orderStatus.placedOn", {
               date: formatDate(order.createdAt, locale),

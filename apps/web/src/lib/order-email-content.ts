@@ -129,7 +129,7 @@ export function getOrderEmailContent(
   const isOwner = email.kind === "new_order";
 
   const statusHref = new URL(
-    `${locale === store.defaultLocale ? "" : `/${locale}`}${getOrderStatusPath(order.statusToken)}`,
+    getOrderStatusPath(order.statusToken),
     getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
   ).toString();
   const orderHref = new URL(
