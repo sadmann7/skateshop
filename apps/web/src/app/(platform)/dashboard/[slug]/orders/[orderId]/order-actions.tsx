@@ -55,8 +55,13 @@ interface OrderActionsProps {
   orderNumber: string;
   currency: string;
   refundableAmount: number;
-  subtotal: number;
-  discountTotal: number;
+  totals: {
+    subtotal: number;
+    discountTotal: number;
+    shippingTotal: number;
+    taxTotal: number;
+    total: number;
+  };
   hasShipping: boolean;
   items: RefundableItem[];
   isShipped: boolean;
@@ -124,8 +129,7 @@ function RefundOrderDialog({
   orderNumber,
   currency,
   refundableAmount,
-  subtotal,
-  discountTotal,
+  totals,
   hasShipping,
   items,
   isShipped,
@@ -147,7 +151,7 @@ function RefundOrderDialog({
         (sum, item) => sum + item.unitPrice * (quantities[item.id] ?? 0),
         0,
       ),
-      { subtotal, discountTotal },
+      totals,
     ),
   );
   const amount = mode === "full" ? refundableAmount : itemsAmount;

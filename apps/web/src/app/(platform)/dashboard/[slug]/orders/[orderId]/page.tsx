@@ -261,8 +261,13 @@ async function OrderDetail({
               orderNumber={formatOrderNumber(order.id)}
               currency={order.currency}
               refundableAmount={refundableAmount}
-              subtotal={order.subtotal}
-              discountTotal={order.discountTotal}
+              totals={{
+                subtotal: order.subtotal,
+                discountTotal: order.discountTotal,
+                shippingTotal: order.shippingTotal,
+                taxTotal: order.taxTotal,
+                total: order.total,
+              }}
               hasShipping={order.shippingTotal > 0}
               items={order.items.map((item) => ({
                 id: item.id,
