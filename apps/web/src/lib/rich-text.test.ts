@@ -61,12 +61,25 @@ describe("sanitizeRichText", () => {
     );
   });
 
+  test("auto-closes paragraphs before block elements and drops empty paragraphs", () => {
+    assert.equal(
+      sanitizeRichText(
+        "<p>Intro<div><ul><li>One</li><li>Two</li></ul></div></p><p><br></p><p>   </p><p>End</p>",
+      ),
+      "<p>Intro</p><ul><li>One</li><li>Two</li></ul><p>End</p>",
+    );
+    assert.equal(
+      sanitizeRichText("<p><strong>Lead</strong><h2>Next</h2></p>"),
+      "<p><strong>Lead</strong></p><h2>Next</h2>",
+    );
+  });
+
   test("extracts plain text excerpt for metadata", () => {
     assert.equal(
       richTextToPlainText(
-        "<p>Orders ship from Columbus, Ohio.</p><h2>Rates</h2><ul><li>US: $8</li></ul>",
+        "<p>Orders ship from Columbus, Ohio.</p><h2>Rates</h2><table><tbody><tr><td>US</td><td>$8</td></tr></tbody></table><ul><li>Fast</li></ul>",
       ),
-      "Orders ship from Columbus, Ohio. Rates US: $8",
+      "Orders ship from Columbus, Ohio. Rates US $8 Fast",
     );
   });
 });

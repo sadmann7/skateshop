@@ -28,6 +28,17 @@ const allowedTags = new Set([
 
 const voidTags = new Set(["br", "hr"]);
 
+const blockTags = new Set([
+  "p",
+  "h2",
+  "h3",
+  "ul",
+  "ol",
+  "blockquote",
+  "hr",
+  "table",
+]);
+
 const tagAliases: Record<string, string> = {
   b: "strong",
   i: "em",
@@ -264,7 +275,17 @@ export function sanitizeRichText(
     if (!allowedTags.has(tag)) continue;
 
     if (voidTags.has(tag)) {
-      if (!isClosing) output.push(`<${tag}>`);
+      if (!isClosing) {
+        if (blockTags.has(tag)) {
+          const pIndex = openStack.lastIndexOf("p");
+          if (pIndex !== -1) {
+            while (openStack.length > pIndex) {
+              output.push(`</${openStack.pop()!}>`);
+            }
+          }
+        }
+        output.push(`<${tag}>`);
+      }
       continue;
     }
 
@@ -298,9 +319,13 @@ export function sanitizeRichText(
       continue;
     }
 
-    if (tag === "p" && openStack.at(-1) === "p") {
-      openStack.pop();
-      output.push("</p>");
+    if (blockTags.has(tag)) {
+      const pIndex = openStack.lastIndexOf("p");
+      if (pIndex !== -1) {
+        while (openStack.length > pIndex) {
+          output.push(`</${openStack.pop()!}>`);
+        }
+      }
     }
 
     output.push(`<${tag}>`);
@@ -311,14 +336,17 @@ export function sanitizeRichText(
     output.push(`</${openStack.pop()!}>`);
   }
 
-  return output.join("");
+  return output.join("").replace(/<p>(?:\s|<br>)*<\/p>/g, "");
 }
 
 export function richTextToPlainText(html: string, maxLength = 160): string {
   const sanitized = sanitizeRichText(html);
   const plain = decodeEntities(
     sanitized
-      .replace(/<\/(?:p|h2|h3|li|tr|blockquote)>/g, " ")
+      .replace(
+        /<\/?(?:p|h2|h3|li|tr|td|th|blockquote|ul|ol|table|thead|tbody)>/g,
+        " ",
+      )
       .replace(/<br>/g, " ")
       .replace(/<[^>]+>/g, ""),
   )

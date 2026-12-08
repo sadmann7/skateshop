@@ -5,6 +5,7 @@ CREATE TABLE "skateshop"."store_links" (
 	"store_id" uuid NOT NULL,
 	"placement" "skateshop"."store_link_placement" NOT NULL,
 	"group_name" text,
+	"group_labels" jsonb,
 	"group_position" integer DEFAULT 0 NOT NULL,
 	"position" integer DEFAULT 0 NOT NULL,
 	"label" text NOT NULL,

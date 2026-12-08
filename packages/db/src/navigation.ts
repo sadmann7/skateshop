@@ -11,6 +11,7 @@ import {
   type StoreLinkTargetKind,
   storePages,
   storePageTranslations,
+  stores,
 } from "./schema/index.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -67,7 +68,7 @@ export type SavePageResult =
   | { pageId: string; error?: undefined }
   | {
       pageId?: undefined;
-      error: "not-found" | "slug-taken";
+      error: "not-found" | "slug-taken" | "footer-full";
       /** The locale whose URL another page already uses, when the clash is in a translation. */
       locale?: string;
     };
@@ -85,6 +86,7 @@ export interface NavigationLinkInput {
 
 export interface FooterColumnInput {
   heading: string;
+  headingLabels?: Record<string, string> | null;
   links: NavigationLinkInput[];
 }
 
@@ -339,13 +341,7 @@ export async function savePage(
       }
 
       if (input.linkInFooterHelp !== undefined) {
-        await syncFooterHelpLink(
-          tx,
-          storeId,
-          savedId,
-          input.title,
-          input.linkInFooterHelp,
-        );
+        await syncFooterHelpLink(tx, storeId, savedId, input.linkInFooterHelp);
       }
 
       return { pageId: savedId };
@@ -412,13 +408,13 @@ async function syncFooterHelpLink(
   tx: Transaction,
   storeId: string,
   pageId: string,
-  title: string,
   shouldLink: boolean,
 ) {
   const existingFooterLinks = await tx
     .select({
       id: storeLinks.id,
       groupName: storeLinks.groupName,
+      groupLabels: storeLinks.groupLabels,
       groupPosition: storeLinks.groupPosition,
       position: storeLinks.position,
       pageId: storeLinks.pageId,
@@ -450,17 +446,22 @@ async function syncFooterHelpLink(
   if (existingForPage) return;
 
   let groupName = "Help";
+  let groupLabels: Record<string, string> | null = null;
   let groupPosition = 0;
   let position = 0;
   if (helpLinks.length > 0) {
     groupName = helpLinks[0]!.groupName ?? "Help";
+    groupLabels =
+      helpLinks.find((link) => link.groupLabels)?.groupLabels ?? null;
     groupPosition = helpLinks[0]!.groupPosition;
     position = Math.max(...helpLinks.map((link) => link.position)) + 1;
   } else if (existingFooterLinks.length > 0) {
     const distinctGroups = new Set(
       existingFooterLinks.map((link) => link.groupPosition),
     );
-    if (distinctGroups.size >= maxFooterColumns) return;
+    if (distinctGroups.size >= maxFooterColumns) {
+      throw savePageError("footer-full");
+    }
     groupPosition =
       Math.max(...existingFooterLinks.map((link) => link.groupPosition)) + 1;
   }
@@ -469,9 +470,10 @@ async function syncFooterHelpLink(
     storeId,
     placement: "footer",
     groupName,
+    groupLabels,
     groupPosition,
     position,
-    label: title,
+    label: "",
     targetKind: "page",
     pageId,
     isVisible: true,
@@ -566,6 +568,9 @@ export async function getOwnerNavigation(
       {
         id: row.id,
         label: translation.title,
+        labelsByLocale: Object.fromEntries(
+          row.translations.map((item) => [item.locale, item.title]),
+        ),
         path: `/pages/${translation.slug}`,
         isVisible: row.isVisible,
       },
@@ -578,6 +583,9 @@ export async function getOwnerNavigation(
       {
         id: row.id,
         label: translation.name,
+        labelsByLocale: Object.fromEntries(
+          row.translations.map((item) => [item.locale, item.name]),
+        ),
         path: `/collections/${translation.slug}`,
       },
     ];
@@ -590,6 +598,9 @@ export async function getOwnerNavigation(
         {
           id: row.id,
           label: translation.name,
+          labelsByLocale: Object.fromEntries(
+            row.translations.map((item) => [item.locale, item.name]),
+          ),
           path: `/${translation.slug}`,
           status: row.status,
         },
@@ -598,25 +609,36 @@ export async function getOwnerNavigation(
     .sort((a, b) => a.label.localeCompare(b.label, locale));
 
   const pagePaths = new Map(pageTargets.map((item) => [item.id, item.path]));
+  const pageLabels = new Map(pageTargets.map((item) => [item.id, item.label]));
   const collectionPaths = new Map(
     collectionTargets.map((item) => [item.id, item.path]),
+  );
+  const collectionLabels = new Map(
+    collectionTargets.map((item) => [item.id, item.label]),
   );
   const productPaths = new Map(
     productTargets.map((item) => [item.id, item.path]),
   );
+  const productLabels = new Map(
+    productTargets.map((item) => [item.id, item.label]),
+  );
 
   function toEditorLink(row: (typeof linkRows)[number]) {
     let displayUrl = row.url ?? "";
+    let fallbackLabel = "";
     if (row.targetKind === "page" && row.pageId) {
       displayUrl = pagePaths.get(row.pageId) ?? "";
+      fallbackLabel = pageLabels.get(row.pageId) ?? "";
     } else if (row.targetKind === "collection" && row.collectionId) {
       displayUrl = collectionPaths.get(row.collectionId) ?? "";
+      fallbackLabel = collectionLabels.get(row.collectionId) ?? "";
     } else if (row.targetKind === "product" && row.productId) {
       displayUrl = productPaths.get(row.productId) ?? "";
+      fallbackLabel = productLabels.get(row.productId) ?? "";
     }
     return {
       id: row.id,
-      label: row.label,
+      label: row.label || fallbackLabel,
       labels: row.labels ?? null,
       targetKind: row.targetKind,
       pageId: row.pageId,
@@ -636,6 +658,7 @@ export async function getOwnerNavigation(
     string,
     {
       heading: string;
+      headingLabels: Record<string, string>;
       groupPosition: number;
       links: ReturnType<typeof toEditorLink>[];
     }
@@ -646,14 +669,28 @@ export async function getOwnerNavigation(
     const key = `${row.groupPosition}:${heading}`;
     let column = footerColumnMap.get(key);
     if (!column) {
-      column = { heading, groupPosition: row.groupPosition, links: [] };
+      column = {
+        heading,
+        headingLabels: { ...(row.groupLabels ?? {}) },
+        groupPosition: row.groupPosition,
+        links: [],
+      };
       footerColumnMap.set(key, column);
+    } else if (
+      row.groupLabels &&
+      Object.keys(column.headingLabels).length === 0
+    ) {
+      column.headingLabels = { ...row.groupLabels };
     }
     column.links.push(toEditorLink(row));
   }
   const footerColumns = [...footerColumnMap.values()]
     .sort((a, b) => a.groupPosition - b.groupPosition)
-    .map(({ heading, links }) => ({ heading, links }));
+    .map(({ heading, headingLabels, links }) => ({
+      heading,
+      headingLabels,
+      links,
+    }));
 
   const socialByPlatform = new Map<SocialPlatform, string>();
   for (const row of linkRows) {
@@ -713,7 +750,11 @@ export async function saveStoreNavigation(
 
   for (const link of allNavLinks) {
     const label = link.label.trim();
-    if (!label || label.length > 80) return { error: "invalid-label" };
+    const needsExplicitLabel =
+      link.targetKind === "path" || link.targetKind === "url";
+    if ((needsExplicitLabel && !label) || label.length > 80) {
+      return { error: "invalid-label" };
+    }
     if (link.targetKind === "page") {
       if (!link.pageId) return { error: "invalid-target" };
       pageIds.add(link.pageId);
@@ -751,64 +792,139 @@ export async function saveStoreNavigation(
   }
 
   return db.transaction(async (tx) => {
+    const [storeRow] = await tx
+      .select({ defaultLocale: stores.defaultLocale })
+      .from(stores)
+      .where(eq(stores.id, storeId))
+      .limit(1);
+    const defaultLocale = storeRow?.defaultLocale ?? "en";
+
+    const pageDefaultLabels = new Map<string, string>();
     if (pageIds.size > 0) {
-      const ownedPages = await tx
-        .select({ id: storePages.id })
-        .from(storePages)
-        .where(
-          and(
-            eq(storePages.storeId, storeId),
-            inArray(storePages.id, [...pageIds]),
-          ),
-        );
+      const ownedPages = await tx.query.storePages.findMany({
+        columns: { id: true },
+        where: and(
+          eq(storePages.storeId, storeId),
+          inArray(storePages.id, [...pageIds]),
+        ),
+        with: {
+          translations: {
+            columns: { locale: true, title: true },
+            orderBy: [asc(storePageTranslations.locale)],
+          },
+        },
+      });
       if (ownedPages.length !== pageIds.size) {
         return { error: "invalid-target" as const };
       }
+      for (const page of ownedPages) {
+        const translation = pickTranslation(page.translations, defaultLocale);
+        if (translation) pageDefaultLabels.set(page.id, translation.title);
+      }
     }
 
+    const productDefaultLabels = new Map<string, string>();
     if (productIds.size > 0) {
-      const ownedProducts = await tx
-        .select({ id: products.id })
-        .from(products)
-        .where(
-          and(
-            eq(products.storeId, storeId),
-            inArray(products.id, [...productIds]),
-          ),
-        );
+      const ownedProducts = await tx.query.products.findMany({
+        columns: { id: true },
+        where: and(
+          eq(products.storeId, storeId),
+          inArray(products.id, [...productIds]),
+        ),
+        with: {
+          translations: {
+            columns: { locale: true, name: true },
+            orderBy: [asc(productTranslations.locale)],
+          },
+        },
+      });
       if (ownedProducts.length !== productIds.size) {
         return { error: "invalid-target" as const };
       }
+      for (const product of ownedProducts) {
+        const translation = pickTranslation(
+          product.translations,
+          defaultLocale,
+        );
+        if (translation) productDefaultLabels.set(product.id, translation.name);
+      }
     }
 
+    const collectionDefaultLabels = new Map<string, string>();
     if (collectionIds.size > 0) {
-      const ownedCollections = await tx
-        .select({ id: collections.id })
-        .from(collections)
-        .where(
-          and(
-            eq(collections.storeId, storeId),
-            inArray(collections.id, [...collectionIds]),
-          ),
-        );
+      const ownedCollections = await tx.query.collections.findMany({
+        columns: { id: true },
+        where: and(
+          eq(collections.storeId, storeId),
+          inArray(collections.id, [...collectionIds]),
+        ),
+        with: {
+          translations: {
+            columns: { locale: true, name: true },
+            orderBy: [asc(collectionTranslations.locale)],
+          },
+        },
+      });
       if (ownedCollections.length !== collectionIds.size) {
         return { error: "invalid-target" as const };
       }
+      for (const collection of ownedCollections) {
+        const translation = pickTranslation(
+          collection.translations,
+          defaultLocale,
+        );
+        if (translation) {
+          collectionDefaultLabels.set(collection.id, translation.name);
+        }
+      }
     }
+
+    const defaultLabels = {
+      pages: pageDefaultLabels,
+      products: productDefaultLabels,
+      collections: collectionDefaultLabels,
+    };
 
     await tx.delete(storeLinks).where(eq(storeLinks.storeId, storeId));
 
     const toInsert: (typeof storeLinks.$inferInsert)[] = [];
 
     for (const [position, link] of input.headerLinks.entries()) {
-      toInsert.push(toLinkRow(storeId, "header", null, 0, position, link));
+      toInsert.push(
+        toLinkRow(
+          storeId,
+          "header",
+          null,
+          null,
+          0,
+          position,
+          link,
+          defaultLocale,
+          defaultLabels,
+        ),
+      );
     }
 
     for (const [groupPosition, column] of nonEmptyColumns.entries()) {
       const heading = column.heading.trim().slice(0, 60) || "Links";
+      const groupLabels = cleanLocaleMap(
+        column.headingLabels,
+        60,
+        defaultLocale,
+      );
       for (const [position, link] of column.links.entries()) {
         toInsert.push(
-          toLinkRow(storeId, "footer", heading, groupPosition, position, link),
+          toLinkRow(
+            storeId,
+            "footer",
+            heading,
+            groupLabels,
+            groupPosition,
+            position,
+            link,
+            defaultLocale,
+            defaultLabels,
+          ),
         );
       }
     }
@@ -818,6 +934,7 @@ export async function saveStoreNavigation(
         storeId,
         placement: "social",
         groupName: social.platform,
+        groupLabels: null,
         groupPosition: 0,
         position,
         label: socialPlatformMeta[social.platform].label,
@@ -835,22 +952,61 @@ export async function saveStoreNavigation(
   });
 }
 
+function cleanLocaleMap(
+  values: Record<string, string> | null | undefined,
+  maxLength: number,
+  defaultLocale: string,
+) {
+  if (!values) return null;
+  const cleaned: Record<string, string> = {};
+  for (const [key, raw] of Object.entries(values)) {
+    if (key === defaultLocale || typeof raw !== "string") continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    cleaned[key] = trimmed.slice(0, maxLength);
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : null;
+}
+
 function toLinkRow(
   storeId: string,
   placement: "header" | "footer",
   groupName: string | null,
+  groupLabels: Record<string, string> | null,
   groupPosition: number,
   position: number,
   link: NavigationLinkInput,
+  defaultLocale: string,
+  defaultLabels: {
+    pages: Map<string, string>;
+    products: Map<string, string>;
+    collections: Map<string, string>;
+  },
 ): typeof storeLinks.$inferInsert {
+  const trimmedLabel = link.label.trim();
+  let targetDefaultLabel: string | undefined;
+  if (link.targetKind === "page" && link.pageId) {
+    targetDefaultLabel = defaultLabels.pages.get(link.pageId);
+  } else if (link.targetKind === "product" && link.productId) {
+    targetDefaultLabel = defaultLabels.products.get(link.productId);
+  } else if (link.targetKind === "collection" && link.collectionId) {
+    targetDefaultLabel = defaultLabels.collections.get(link.collectionId);
+  }
+  const storedLabel =
+    targetDefaultLabel !== undefined &&
+    (!trimmedLabel || trimmedLabel === targetDefaultLabel)
+      ? ""
+      : trimmedLabel;
+
   const base = {
     storeId,
     placement,
     groupName,
+    groupLabels,
     groupPosition,
     position,
-    label: link.label.trim(),
-    labels: link.labels ?? null,
+    label: storedLabel,
+    labels: cleanLocaleMap(link.labels, 80, defaultLocale),
     targetKind: link.targetKind,
     isVisible: link.isVisible ?? true,
     pageId: null as string | null,

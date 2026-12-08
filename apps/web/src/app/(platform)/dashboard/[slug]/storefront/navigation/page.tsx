@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
+import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
@@ -44,8 +45,14 @@ async function NavigationLoader({ params }: { params: NavigationPageParams }) {
   ]);
   const host = requestHeaders.get("host") ?? "";
   const storeUrl = getStoreUrl(store, host, getRootDomain());
+  const languages = getStoreLanguages(store);
 
   return (
-    <NavigationEditor slug={slug} storeUrl={storeUrl} initial={navigation} />
+    <NavigationEditor
+      slug={slug}
+      storeUrl={storeUrl}
+      languages={languages}
+      initial={navigation}
+    />
   );
 }

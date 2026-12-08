@@ -66,6 +66,11 @@ function StoreMobileMenuWithRouter(props: StoreMobileMenuProps) {
   );
 }
 
+function normalizePath(value: string) {
+  if (value.length > 1 && value.endsWith("/")) return value.slice(0, -1);
+  return value;
+}
+
 function StoreMobileMenuInner({
   storeName,
   storeLogo,
@@ -83,8 +88,10 @@ function StoreMobileMenuInner({
   locale,
   links,
   search,
+  pathname,
 }: StoreMobileMenuProps & { search: string; pathname: string }) {
   const [isOpen, setIsOpen] = useState(false);
+  const currentPath = normalizePath(pathname);
 
   useEffect(() => {
     const desktopQuery = window.matchMedia("(min-width: 48rem)");
@@ -174,6 +181,10 @@ function StoreMobileMenuInner({
         <div className="flex flex-1 flex-col gap-7 overflow-y-auto px-4 pt-2 pb-8">
           <nav aria-label={menuLabel} className="flex flex-col">
             {primaryLinks.map((item) => {
+              const isCurrent =
+                !item.isExternal &&
+                currentPath !== "" &&
+                currentPath === normalizePath(item.href);
               const rowClass =
                 "flex h-13 items-center justify-between gap-3 border-b border-(--s-line) text-[17px]/6 font-medium text-(--s-foreground) transition-colors hover:text-(--s-body) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none";
               if (item.isExternal) {
@@ -200,8 +211,12 @@ function StoreMobileMenuInner({
                 <Link
                   key={item.id}
                   href={item.href}
+                  aria-current={isCurrent ? "page" : undefined}
                   onClick={() => setIsOpen(false)}
-                  className={rowClass}
+                  className={cn(
+                    rowClass,
+                    isCurrent && "font-semibold text-(--s-foreground)",
+                  )}
                 >
                   <span {...item.textLanguage} className="truncate">
                     {item.label}

@@ -310,6 +310,7 @@ export async function seed(
           function buildRow(
             placement: "header" | "footer",
             groupName: string | null,
+            groupLabels: Record<string, string> | null,
             groupPosition: number,
             position: number,
             item: NonNullable<typeof storeNavigationData>["header"][number],
@@ -323,9 +324,11 @@ export async function seed(
                 storeId,
                 placement,
                 groupName,
+                groupLabels,
                 groupPosition,
                 position,
-                label: item.label,
+                label: item.label ?? "",
+                labels: item.labels ?? null,
                 targetKind: "page",
                 pageId,
               });
@@ -337,9 +340,11 @@ export async function seed(
                 storeId,
                 placement,
                 groupName,
+                groupLabels,
                 groupPosition,
                 position,
-                label: item.label,
+                label: item.label ?? "",
+                labels: item.labels ?? null,
                 targetKind: "collection",
                 collectionId,
               });
@@ -349,9 +354,11 @@ export async function seed(
                 storeId,
                 placement,
                 groupName,
+                groupLabels,
                 groupPosition,
                 position,
-                label: item.label,
+                label: item.label ?? "",
+                labels: item.labels ?? null,
                 targetKind: "path",
                 url: item.target.path,
               });
@@ -359,14 +366,21 @@ export async function seed(
           }
 
           for (const [position, item] of storeNavigationData.header.entries()) {
-            buildRow("header", null, 0, position, item);
+            buildRow("header", null, null, 0, position, item);
           }
           for (const [
             groupPosition,
             column,
           ] of storeNavigationData.footerColumns.entries()) {
             for (const [position, item] of column.links.entries()) {
-              buildRow("footer", column.heading, groupPosition, position, item);
+              buildRow(
+                "footer",
+                column.heading,
+                column.headingLabels ?? null,
+                groupPosition,
+                position,
+                item,
+              );
             }
           }
           for (const [

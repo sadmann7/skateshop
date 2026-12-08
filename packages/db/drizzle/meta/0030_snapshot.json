@@ -1,5 +1,5 @@
 {
-  "id": "c16eafa1-a117-4d94-a13d-62e7bc8ee1c2",
+  "id": "1fd7cc83-3336-4d9b-a9c5-38c01875987d",
   "prevId": "2fb3ea5c-1fd4-4b07-a1f6-6799cd964452",
   "version": "7",
   "dialect": "postgresql",
@@ -734,6 +734,12 @@
         "group_name": {
           "name": "group_name",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "group_labels": {
+          "name": "group_labels",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

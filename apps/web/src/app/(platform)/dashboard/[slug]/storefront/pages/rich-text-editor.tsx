@@ -91,10 +91,17 @@ export function RichTextEditor({
     syncFormats();
   }
 
+  function setParagraphSeparator() {
+    if (typeof document !== "undefined") {
+      document.execCommand("defaultParagraphSeparator", false, "p");
+    }
+  }
+
   function runCommand(command: string, arg?: string) {
     const el = editorRef.current;
     if (!el) return;
     el.focus();
+    setParagraphSeparator();
     document.execCommand(command, false, arg);
     emitChange();
   }
@@ -103,6 +110,7 @@ export function RichTextEditor({
     const el = editorRef.current;
     if (!el) return;
     el.focus();
+    setParagraphSeparator();
     const block = document.queryCommandValue("formatBlock").toLowerCase();
     document.execCommand(
       "formatBlock",
@@ -272,7 +280,7 @@ export function RichTextEditor({
                     id={linkInputId}
                     dir="ltr"
                     spellCheck={false}
-                    placeholder="/pages/returns or https://…"
+                    placeholder="/pages/about or https://"
                     value={linkUrl}
                     aria-invalid={linkError ? true : undefined}
                     onChange={(event) => {
@@ -330,12 +338,13 @@ export function RichTextEditor({
           suppressContentEditableWarning
           lang={lang}
           dir={dir}
+          onFocus={setParagraphSeparator}
           onInput={emitChange}
           onKeyUp={syncFormats}
           onMouseUp={syncFormats}
           onBlur={emitChange}
           onPaste={onPaste}
-          className="min-h-48 px-3 py-3 text-sm/5.5 text-foreground outline-none [&_a]:underline [&_a]:underline-offset-2 [&_table]:my-2 [&_table]:w-full [&_td]:py-1 [&_td]:pe-4 [&_th]:py-1 [&_th]:pe-4 [&_th]:text-start [&>h2]:mt-2.5 [&>h2]:mb-1.5 [&>h2]:text-[15px]/5.5 [&>h2]:font-semibold [&>h3]:mt-2 [&>h3]:mb-1 [&>h3]:text-sm/5.5 [&>h3]:font-semibold [&>ol]:my-2 [&>ol]:list-decimal [&>ol]:ps-5 [&>p]:my-2 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0 [&>ul]:my-2 [&>ul]:list-disc [&>ul]:ps-5"
+          className="min-h-48 px-3 py-3 text-sm/5.5 text-foreground outline-none [&_a]:underline [&_a]:underline-offset-2 [&_h2]:mt-2.5 [&_h2]:mb-1.5 [&_h2]:text-[15px]/5.5 [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:mb-1 [&_h3]:text-sm/5.5 [&_h3]:font-semibold [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_table]:my-2 [&_table]:w-full [&_td]:py-1 [&_td]:pe-4 [&_th]:py-1 [&_th]:pe-4 [&_th]:text-start [&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-5"
         />
       </div>
     </div>

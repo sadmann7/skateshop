@@ -51,6 +51,13 @@ export async function savePageAction(
       errors: { [field]: "Another page already uses this URL." },
     };
   }
+  if (result.error === "footer-full") {
+    return {
+      errors: {
+        form: "Your footer already has 4 columns. Remove a column in Navigation or uncheck “Link in footer Help”.",
+      },
+    };
+  }
   if (result.error) {
     return {
       errors: {

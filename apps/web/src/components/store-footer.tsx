@@ -65,7 +65,13 @@ export async function StoreFooter({ storefront }: { storefront: Storefront }) {
                   key={`${column.heading}-${index}`}
                   className="flex min-w-0 flex-col gap-2.5 md:w-45 md:shrink-0"
                 >
-                  <p className="s-ui text-[13px]/5 text-(--s-soft)">
+                  <p
+                    {...getTextLanguage(
+                      column.headingLocale,
+                      storefront.locale,
+                    )}
+                    className="s-ui text-[13px]/5 text-(--s-soft)"
+                  >
                     {column.heading}
                   </p>
                   <ul className="flex flex-col gap-2.5">

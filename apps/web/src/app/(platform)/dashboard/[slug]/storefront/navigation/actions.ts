@@ -15,6 +15,7 @@ import { normalizeSocialUrl, sanitizeStoreUrl } from "@/lib/store-links";
 
 export interface NavigationLinkPayload {
   label: string;
+  labels?: Record<string, string> | null;
   targetKind: "page" | "product" | "collection" | "path" | "url";
   pageId: string | null;
   productId: string | null;
@@ -27,6 +28,7 @@ export interface NavigationSavePayload {
   headerLinks: NavigationLinkPayload[];
   footerColumns: {
     heading: string;
+    headingLabels?: Record<string, string> | null;
     links: NavigationLinkPayload[];
   }[];
   socialLinks: {
@@ -47,7 +49,11 @@ function validateNavLink(
   fieldErrors: Record<string, string>,
 ): NavigationLinkInput | null {
   const label = link.label.trim();
-  if (!label) {
+  const isEntityTarget =
+    (link.targetKind === "page" && Boolean(link.pageId)) ||
+    (link.targetKind === "collection" && Boolean(link.collectionId)) ||
+    (link.targetKind === "product" && Boolean(link.productId));
+  if (!isEntityTarget && !label) {
     fieldErrors[`${key}.label`] = "Add a label for this link.";
     return null;
   }
@@ -59,6 +65,7 @@ function validateNavLink(
   if (link.targetKind === "page" && link.pageId) {
     return {
       label,
+      labels: link.labels ?? null,
       targetKind: "page",
       pageId: link.pageId,
       isVisible: link.isVisible,
@@ -67,6 +74,7 @@ function validateNavLink(
   if (link.targetKind === "collection" && link.collectionId) {
     return {
       label,
+      labels: link.labels ?? null,
       targetKind: "collection",
       collectionId: link.collectionId,
       isVisible: link.isVisible,
@@ -75,6 +83,7 @@ function validateNavLink(
   if (link.targetKind === "product" && link.productId) {
     return {
       label,
+      labels: link.labels ?? null,
       targetKind: "product",
       productId: link.productId,
       isVisible: link.isVisible,
@@ -90,6 +99,7 @@ function validateNavLink(
 
   return {
     label,
+    labels: link.labels ?? null,
     targetKind: validated.kind,
     url: validated.href,
     isVisible: link.isVisible,
@@ -109,7 +119,11 @@ export async function publishNavigationAction(
     if (valid) headerLinks.push(valid);
   }
 
-  const footerColumns: { heading: string; links: NavigationLinkInput[] }[] = [];
+  const footerColumns: {
+    heading: string;
+    headingLabels?: Record<string, string> | null;
+    links: NavigationLinkInput[];
+  }[] = [];
   for (const [columnIndex, column] of payload.footerColumns.entries()) {
     const links: NavigationLinkInput[] = [];
     for (const [linkIndex, link] of column.links.entries()) {
@@ -123,6 +137,7 @@ export async function publishNavigationAction(
     if (links.length > 0) {
       footerColumns.push({
         heading: column.heading.trim() || "Links",
+        headingLabels: column.headingLabels ?? null,
         links,
       });
     }

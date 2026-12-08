@@ -84,6 +84,7 @@ export const storeLinks = skateshop.table(
       .references(() => stores.id, { onDelete: "cascade" }),
     placement: storeLinkPlacement().notNull(),
     groupName: text(),
+    groupLabels: jsonb().$type<Record<string, string>>(),
     groupPosition: integer().notNull().default(0),
     position: integer().notNull().default(0),
     label: text().notNull(),

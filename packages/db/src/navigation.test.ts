@@ -206,7 +206,13 @@ describe("store pages and navigation", () => {
 
     const saved = await saveStoreNavigation(ctx.db, kickflip.id, {
       headerLinks: [
-        { label: "Shop all", targetKind: "path", url: "/", isVisible: true },
+        {
+          label: "Shop all",
+          labels: { es: "Ver todo" },
+          targetKind: "path",
+          url: "/",
+          isVisible: true,
+        },
         {
           label: "Shipping",
           targetKind: "page",
@@ -223,6 +229,7 @@ describe("store pages and navigation", () => {
       footerColumns: [
         {
           heading: "Help",
+          headingLabels: { es: "Ayuda" },
           links: [
             {
               label: "Shipping",
@@ -241,9 +248,12 @@ describe("store pages and navigation", () => {
 
     const navEs = await getStoreNavigation(ctx.db, kickflip, "es");
     assert.equal(navEs.headerLinks.length, 2);
+    assert.equal(navEs.headerLinks[0]?.label, "Ver todo");
+    assert.equal(navEs.headerLinks[0]?.labelLocale, "es");
     assert.equal(navEs.headerLinks[1]?.label, "Envíos");
     assert.equal(navEs.headerLinks[1]?.href, "/pages/envios");
-    assert.equal(navEs.footerColumns[0]?.heading, "Help");
+    assert.equal(navEs.footerColumns[0]?.heading, "Ayuda");
+    assert.equal(navEs.footerColumns[0]?.headingLocale, "es");
     assert.equal(navEs.footerColumns[0]?.links[0]?.href, "/pages/envios");
     assert.deepEqual(navEs.socialLinks, [
       {
@@ -254,8 +264,77 @@ describe("store pages and navigation", () => {
       },
     ]);
 
+    const renamed = await savePage(ctx.db, kickflip.id, shippingPage.id, {
+      locale: "en",
+      title: "Shipping & delivery",
+      slug: "shipping",
+      body: "<p>Orders ship within two working days.</p>",
+      linkInFooterHelp: true,
+      translations: [
+        {
+          locale: "es",
+          title: "Envíos",
+          slug: "envios",
+          body: "<p>Los pedidos salen en dos días hábiles.</p>",
+        },
+      ],
+    });
+    assert.equal(renamed.pageId, shippingPage.id);
+
+    const navEnAfterRename = await getStoreNavigation(ctx.db, kickflip, "en");
+    assert.equal(navEnAfterRename.headerLinks[1]?.label, "Shipping & delivery");
+    assert.equal(
+      navEnAfterRename.footerColumns[0]?.links[0]?.label,
+      "Shipping & delivery",
+    );
+
+    const navEsAfterRename = await getStoreNavigation(ctx.db, kickflip, "es");
+    assert.equal(navEsAfterRename.headerLinks[1]?.label, "Envíos");
+    assert.equal(navEsAfterRename.headerLinks[1]?.labelLocale, "es");
+    assert.equal(navEsAfterRename.footerColumns[0]?.links[0]?.label, "Envíos");
+
     const ownerNav = await getOwnerNavigation(ctx.db, kickflip.id, "en");
     assert.equal(ownerNav.headerLinks.length, 3);
+    assert.equal(ownerNav.headerLinks[1]?.label, "Shipping & delivery");
     assert.equal(ownerNav.headerLinks[2]?.isVisible, false);
+    assert.deepEqual(ownerNav.footerColumns[0]?.headingLabels, { es: "Ayuda" });
+
+    const fullFooter = await saveStoreNavigation(ctx.db, kickflip.id, {
+      headerLinks: [],
+      footerColumns: [
+        {
+          heading: "One",
+          links: [{ label: "A", targetKind: "path", url: "/" }],
+        },
+        {
+          heading: "Two",
+          links: [{ label: "B", targetKind: "path", url: "/" }],
+        },
+        {
+          heading: "Three",
+          links: [{ label: "C", targetKind: "path", url: "/" }],
+        },
+        {
+          heading: "Four",
+          links: [{ label: "D", targetKind: "path", url: "/" }],
+        },
+      ],
+      socialLinks: [],
+    });
+    assert.equal(fullFooter.ok, true);
+
+    const footerFullSave = await savePage(
+      ctx.db,
+      kickflip.id,
+      shippingPage.id,
+      {
+        locale: "en",
+        title: "Shipping & delivery",
+        slug: "shipping",
+        body: "<p>Orders ship within two working days.</p>",
+        linkInFooterHelp: true,
+      },
+    );
+    assert.equal(footerFullSave.error, "footer-full");
   });
 });

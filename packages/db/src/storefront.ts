@@ -599,6 +599,7 @@ export interface StorefrontLink {
 
 export interface StorefrontFooterColumn {
   heading: string;
+  headingLocale: string;
   links: StorefrontLink[];
 }
 
@@ -675,17 +676,18 @@ export async function getStoreNavigation(
         store.defaultLocale,
         store.defaultLocale,
       );
-      const useTranslatedTitle =
+      const useTargetTitle =
         !explicitLabel &&
-        translation.locale !== store.defaultLocale &&
-        (!row.label || row.label === defaultTranslation?.title);
+        (!row.label ||
+          (translation.locale !== store.defaultLocale &&
+            row.label === defaultTranslation?.title));
       return {
         id: row.id,
         label:
-          explicitLabel || (useTranslatedTitle ? translation.title : row.label),
+          explicitLabel || (useTargetTitle ? translation.title : row.label),
         labelLocale: explicitLabel
           ? locale
-          : useTranslatedTitle
+          : useTargetTitle
             ? translation.locale
             : store.defaultLocale,
         href: `/pages/${encodeURIComponent(translation.slug)}`,
@@ -706,17 +708,17 @@ export async function getStoreNavigation(
         store.defaultLocale,
         store.defaultLocale,
       );
-      const useTranslatedName =
+      const useTargetName =
         !explicitLabel &&
-        translation.locale !== store.defaultLocale &&
-        (!row.label || row.label === defaultTranslation?.name);
+        (!row.label ||
+          (translation.locale !== store.defaultLocale &&
+            row.label === defaultTranslation?.name));
       return {
         id: row.id,
-        label:
-          explicitLabel || (useTranslatedName ? translation.name : row.label),
+        label: explicitLabel || (useTargetName ? translation.name : row.label),
         labelLocale: explicitLabel
           ? locale
-          : useTranslatedName
+          : useTargetName
             ? translation.locale
             : store.defaultLocale,
         href: `/collections/${encodeURIComponent(translation.slug)}`,
@@ -737,17 +739,17 @@ export async function getStoreNavigation(
         store.defaultLocale,
         store.defaultLocale,
       );
-      const useTranslatedName =
+      const useTargetName =
         !explicitLabel &&
-        translation.locale !== store.defaultLocale &&
-        (!row.label || row.label === defaultTranslation?.name);
+        (!row.label ||
+          (translation.locale !== store.defaultLocale &&
+            row.label === defaultTranslation?.name));
       return {
         id: row.id,
-        label:
-          explicitLabel || (useTranslatedName ? translation.name : row.label),
+        label: explicitLabel || (useTargetName ? translation.name : row.label),
         labelLocale: explicitLabel
           ? locale
-          : useTranslatedName
+          : useTargetName
             ? translation.locale
             : store.defaultLocale,
         href: `/${encodeURIComponent(translation.slug)}`,
@@ -781,7 +783,12 @@ export async function getStoreNavigation(
   const headerLinks: StorefrontLink[] = [];
   const footerMap = new Map<
     string,
-    { heading: string; groupPosition: number; links: StorefrontLink[] }
+    {
+      heading: string;
+      headingLocale: string;
+      groupPosition: number;
+      links: StorefrontLink[];
+    }
   >();
   const socialLinks: StorefrontSocialLink[] = [];
 
@@ -808,12 +815,23 @@ export async function getStoreNavigation(
     if (row.placement === "header") {
       headerLinks.push(link);
     } else if (row.placement === "footer") {
-      const heading = row.groupName ?? "";
-      const key = `${row.groupPosition}:${heading}`;
+      const baseHeading = row.groupName ?? "";
+      const explicitHeading = row.groupLabels?.[locale]?.trim();
+      const heading = explicitHeading || baseHeading;
+      const headingLocale = explicitHeading ? locale : store.defaultLocale;
+      const key = `${row.groupPosition}:${baseHeading}`;
       let column = footerMap.get(key);
       if (!column) {
-        column = { heading, groupPosition: row.groupPosition, links: [] };
+        column = {
+          heading,
+          headingLocale,
+          groupPosition: row.groupPosition,
+          links: [],
+        };
         footerMap.set(key, column);
+      } else if (explicitHeading && column.headingLocale !== locale) {
+        column.heading = explicitHeading;
+        column.headingLocale = locale;
       }
       column.links.push(link);
     }
@@ -822,7 +840,11 @@ export async function getStoreNavigation(
   const footerColumns = [...footerMap.values()]
     .filter((column) => column.links.length > 0)
     .sort((a, b) => a.groupPosition - b.groupPosition)
-    .map(({ heading, links }) => ({ heading, links }));
+    .map(({ heading, headingLocale, links }) => ({
+      heading,
+      headingLocale,
+      links,
+    }));
 
   return { headerLinks, footerColumns, socialLinks };
 }

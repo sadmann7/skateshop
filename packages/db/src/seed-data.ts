@@ -49,7 +49,8 @@ type SeedLinkTarget =
   | { kind: "collection"; slug: string };
 
 interface SeedNavLink {
-  label: string;
+  label?: string;
+  labels?: Record<string, string>;
   target: SeedLinkTarget;
 }
 
@@ -57,6 +58,7 @@ interface SeedNavigation {
   header: SeedNavLink[];
   footerColumns: {
     heading: string;
+    headingLabels?: Record<string, string>;
     links: SeedNavLink[];
   }[];
   social: {
@@ -794,29 +796,40 @@ export const demoStores: SeedStore[] = [
     ],
     navigation: {
       header: [
-        { label: "Shop all", target: { kind: "path", path: "/" } },
-        { label: "About", target: { kind: "page", slug: "about" } },
-        { label: "Shipping", target: { kind: "page", slug: "shipping" } },
+        {
+          label: "Shop all",
+          labels: { es: "Ver todo" },
+          target: { kind: "path", path: "/" },
+        },
+        { target: { kind: "page", slug: "about" } },
+        { target: { kind: "page", slug: "shipping" } },
       ],
       footerColumns: [
         {
           heading: "Shop",
+          headingLabels: { es: "Comprar" },
           links: [
-            { label: "All products", target: { kind: "path", path: "/" } },
-            { label: "Decks", target: { kind: "collection", slug: "decks" } },
-            { label: "Wheels", target: { kind: "collection", slug: "wheels" } },
+            {
+              label: "All products",
+              labels: { es: "Todos los productos" },
+              target: { kind: "path", path: "/" },
+            },
+            { target: { kind: "collection", slug: "decks" } },
+            { target: { kind: "collection", slug: "wheels" } },
           ],
         },
         {
           heading: "Help",
+          headingLabels: { es: "Ayuda" },
           links: [
-            { label: "Shipping", target: { kind: "page", slug: "shipping" } },
-            { label: "Returns", target: { kind: "page", slug: "returns" } },
+            { target: { kind: "page", slug: "shipping" } },
+            { target: { kind: "page", slug: "returns" } },
           ],
         },
         {
           heading: "Store",
-          links: [{ label: "About", target: { kind: "page", slug: "about" } }],
+          headingLabels: { es: "Tienda" },
+          links: [{ target: { kind: "page", slug: "about" } }],
         },
       ],
       social: [
@@ -1308,23 +1321,31 @@ export const demoStores: SeedStore[] = [
     ],
     navigation: {
       header: [
-        { label: "كل المنتجات", target: { kind: "path", path: "/" } },
-        { label: "عن المتجر", target: { kind: "page", slug: "about" } },
-        { label: "الشحن", target: { kind: "page", slug: "shipping" } },
+        {
+          label: "كل المنتجات",
+          labels: { en: "Shop all" },
+          target: { kind: "path", path: "/" },
+        },
+        { target: { kind: "page", slug: "about" } },
+        { target: { kind: "page", slug: "shipping" } },
       ],
       footerColumns: [
         {
           heading: "المتجر",
+          headingLabels: { en: "Store" },
           links: [
-            { label: "كل المنتجات", target: { kind: "path", path: "/" } },
-            { label: "عن المتجر", target: { kind: "page", slug: "about" } },
+            {
+              label: "كل المنتجات",
+              labels: { en: "All products" },
+              target: { kind: "path", path: "/" },
+            },
+            { target: { kind: "page", slug: "about" } },
           ],
         },
         {
           heading: "المساعدة",
-          links: [
-            { label: "الشحن", target: { kind: "page", slug: "shipping" } },
-          ],
+          headingLabels: { en: "Help" },
+          links: [{ target: { kind: "page", slug: "shipping" } }],
         },
       ],
       social: [

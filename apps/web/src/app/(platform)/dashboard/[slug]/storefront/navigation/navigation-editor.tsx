@@ -31,6 +31,7 @@ import {
   SortableHandle,
   SortableItem,
 } from "@skateshop/ui/components/sortable";
+import { Tabs, TabsList, TabsTab } from "@skateshop/ui/components/tabs";
 import { useShortcut } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import {
@@ -47,7 +48,9 @@ import {
   XIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+
+import type { StoreLanguage } from "@/lib/locales";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { formatSocialUrlInput } from "@/lib/store-links";
@@ -61,6 +64,7 @@ import {
 interface EditorLink {
   key: string;
   label: string;
+  labels: Record<string, string>;
   targetKind: NavigationLinkPayload["targetKind"];
   pageId: string | null;
   productId: string | null;
@@ -72,6 +76,7 @@ interface EditorLink {
 interface EditorFooterColumn {
   key: string;
   heading: string;
+  headingLabels: Record<string, string>;
   links: EditorLink[];
 }
 
@@ -89,6 +94,7 @@ interface NavigationDraft {
 interface NavigationEditorProps {
   slug: string;
   storeUrl: string;
+  languages: StoreLanguage[];
   initial: OwnerNavigation;
 }
 
@@ -103,6 +109,7 @@ function toInitialDraft(initial: OwnerNavigation): NavigationDraft {
     headerLinks: initial.headerLinks.map((link) => ({
       key: link.id,
       label: link.label,
+      labels: { ...(link.labels ?? {}) },
       targetKind: link.targetKind,
       pageId: link.pageId,
       productId: link.productId,
@@ -113,9 +120,11 @@ function toInitialDraft(initial: OwnerNavigation): NavigationDraft {
     footerColumns: initial.footerColumns.map((column, index) => ({
       key: `col-${index}`,
       heading: column.heading,
+      headingLabels: { ...(column.headingLabels ?? {}) },
       links: column.links.map((link) => ({
         key: link.id,
         label: link.label,
+        labels: { ...(link.labels ?? {}) },
         targetKind: link.targetKind,
         pageId: link.pageId,
         productId: link.productId,
@@ -131,9 +140,19 @@ function toInitialDraft(initial: OwnerNavigation): NavigationDraft {
   };
 }
 
+function cleanLocaleRecord(record: Record<string, string>) {
+  const cleaned: Record<string, string> = {};
+  for (const [locale, value] of Object.entries(record)) {
+    const trimmed = value.trim();
+    if (trimmed) cleaned[locale] = trimmed;
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : null;
+}
+
 function mapLinkToPayload(link: EditorLink): NavigationLinkPayload {
   return {
     label: link.label,
+    labels: cleanLocaleRecord(link.labels),
     targetKind: link.targetKind,
     pageId: link.pageId,
     productId: link.productId,
@@ -149,10 +168,97 @@ function toPayload(draft: NavigationDraft): NavigationSavePayload {
     headerLinks: draft.headerLinks.map(mapLinkToPayload),
     footerColumns: draft.footerColumns.map((column) => ({
       heading: column.heading,
+      headingLabels: cleanLocaleRecord(column.headingLabels),
       links: column.links.map(mapLinkToPayload),
     })),
     socialLinks: draft.socialLinks,
   };
+}
+
+function getTargetLocaleLabel(
+  link: EditorLink,
+  targets: OwnerNavigation["targets"],
+  locale: string,
+) {
+  if (link.targetKind === "page" && link.pageId) {
+    return (
+      targets.pages.find((item) => item.id === link.pageId)?.labelsByLocale[
+        locale
+      ] ?? ""
+    );
+  }
+  if (link.targetKind === "collection" && link.collectionId) {
+    return (
+      targets.collections.find((item) => item.id === link.collectionId)
+        ?.labelsByLocale[locale] ?? ""
+    );
+  }
+  if (link.targetKind === "product" && link.productId) {
+    return (
+      targets.products.find((item) => item.id === link.productId)
+        ?.labelsByLocale[locale] ?? ""
+    );
+  }
+  return "";
+}
+
+function getLinkInputValue(
+  link: EditorLink,
+  locale: string,
+  defaultLocale: string,
+) {
+  return locale === defaultLocale ? link.label : (link.labels[locale] ?? "");
+}
+
+function getLinkPlaceholder(
+  link: EditorLink,
+  targets: OwnerNavigation["targets"],
+  locale: string,
+  defaultLocale: string,
+) {
+  if (locale === defaultLocale) return "Label";
+  return getTargetLocaleLabel(link, targets, locale) || link.label || "Label";
+}
+
+function getDisplayLinkLabel(
+  link: EditorLink,
+  targets: OwnerNavigation["targets"],
+  locale: string,
+  defaultLocale: string,
+) {
+  if (locale === defaultLocale) return link.label || "Untitled link";
+  return (
+    link.labels[locale]?.trim() ||
+    getTargetLocaleLabel(link, targets, locale) ||
+    link.label ||
+    "Untitled link"
+  );
+}
+
+function getDisplayColumnHeading(
+  column: EditorFooterColumn,
+  colIndex: number,
+  locale: string,
+  defaultLocale: string,
+) {
+  if (locale === defaultLocale) {
+    return column.heading || `Column ${colIndex + 1}`;
+  }
+  return (
+    column.headingLabels[locale]?.trim() ||
+    column.heading ||
+    `Column ${colIndex + 1}`
+  );
+}
+
+function getLabelPatch(
+  link: EditorLink,
+  locale: string,
+  defaultLocale: string,
+  value: string,
+): Partial<EditorLink> {
+  if (locale === defaultLocale) return { label: value };
+  return { labels: { ...link.labels, [locale]: value } };
 }
 
 function moveInList<T>(items: T[], index: number, offset: -1 | 1) {
@@ -173,6 +279,7 @@ function createEmptyLink(prefix: string): EditorLink {
   return {
     key: nextKey(prefix),
     label: "",
+    labels: {},
     targetKind: "path",
     pageId: null,
     productId: null,
@@ -193,13 +300,18 @@ function reorderByKeys<T extends { key: string }>(items: T[], order: string[]) {
 export function NavigationEditor({
   slug,
   storeUrl,
+  languages,
   initial,
 }: NavigationEditorProps) {
   const router = useRouter();
   const id = useId();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pendingFocusKeyRef = useRef<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [savedDraft, setSavedDraft] = useState(() => toInitialDraft(initial));
   const [draft, setDraft] = useState(() => toInitialDraft(initial));
+  const defaultLocale = languages[0]?.locale ?? "en";
+  const [selectedLocale, setSelectedLocale] = useState(defaultLocale);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState("");
@@ -210,11 +322,40 @@ export function NavigationEditor({
     linkKey: string;
   } | null>(null);
 
+  const activeLanguage =
+    languages.find((item) => item.locale === selectedLocale) ?? languages[0];
+  const isDefaultLocale = selectedLocale === defaultLocale;
   const isDirty = draftKey(draft) !== draftKey(savedDraft);
   useLeaveGuard(isDirty);
 
+  useEffect(() => {
+    const key = pendingFocusKeyRef.current;
+    if (!key) return;
+    pendingFocusKeyRef.current = null;
+    containerRef.current
+      ?.querySelector<HTMLElement>(`[data-nav-focus="${CSS.escape(key)}"]`)
+      ?.focus();
+  }, [draft.headerLinks.length]);
+
+  useEffect(() => {
+    const firstField = Object.keys(fieldErrors)[0];
+    if (!firstField) return;
+    containerRef.current
+      ?.querySelector<HTMLElement>(
+        `[data-nav-field="${CSS.escape(firstField)}"]`,
+      )
+      ?.focus();
+  }, [fieldErrors]);
+
   function updateDraft(updater: (current: NavigationDraft) => NavigationDraft) {
     setDraft(updater);
+    setError("");
+    setFieldErrors({});
+    setStatus("");
+  }
+
+  function onDiscard() {
+    setDraft(savedDraft);
     setError("");
     setFieldErrors({});
     setStatus("");
@@ -234,7 +375,13 @@ export function NavigationEditor({
       }
       if (result.error) {
         setError(result.error);
-        setFieldErrors(result.fieldErrors ?? {});
+        const nextFieldErrors = result.fieldErrors ?? {};
+        if (
+          Object.keys(nextFieldErrors).some((key) => key.endsWith(".label"))
+        ) {
+          setSelectedLocale(defaultLocale);
+        }
+        setFieldErrors(nextFieldErrors);
         return;
       }
       setSavedDraft(draft);
@@ -262,6 +409,9 @@ export function NavigationEditor({
   function addHeaderLink(openDialogOnMobile = false) {
     if (draft.headerLinks.length >= maxHeaderLinks) return;
     const item = createEmptyLink("hdr");
+    if (!openDialogOnMobile) {
+      pendingFocusKeyRef.current = `header.${item.key}.label`;
+    }
     updateDraft((current) => ({
       ...current,
       headerLinks: [...current.headerLinks, item],
@@ -282,6 +432,7 @@ export function NavigationEditor({
     const column: EditorFooterColumn = {
       key: nextKey("col"),
       heading: "",
+      headingLabels: {},
       links: [],
     };
     updateDraft((current) => ({
@@ -294,9 +445,14 @@ export function NavigationEditor({
   function updateFooterColumnHeading(columnKey: string, heading: string) {
     updateDraft((current) => ({
       ...current,
-      footerColumns: current.footerColumns.map((col) =>
-        col.key === columnKey ? { ...col, heading } : col,
-      ),
+      footerColumns: current.footerColumns.map((col) => {
+        if (col.key !== columnKey) return col;
+        if (isDefaultLocale) return { ...col, heading };
+        return {
+          ...col,
+          headingLabels: { ...col.headingLabels, [selectedLocale]: heading },
+        };
+      }),
     }));
   }
 
@@ -387,14 +543,26 @@ export function NavigationEditor({
 
   const actionButtons = (
     <>
-      <Button
-        variant="outline"
-        render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
-        className="h-8 rounded-md px-3 text-[13px]"
-      >
-        Preview store
-        <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-      </Button>
+      {isDirty ? (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={onDiscard}
+          className="h-8 rounded-md px-3 text-[13px]"
+        >
+          Discard
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
+          className="h-8 rounded-md px-3 text-[13px]"
+        >
+          Preview store
+          <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+        </Button>
+      )}
       <Button
         type="button"
         disabled={!isDirty || isPending}
@@ -407,7 +575,10 @@ export function NavigationEditor({
   );
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col bg-background">
+    <div
+      ref={containerRef}
+      className="flex min-w-0 flex-1 flex-col bg-background"
+    >
       <div className="hidden h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-6 md:flex">
         <h1 className="text-base/6 font-medium tracking-[-0.012em]">
           Navigation
@@ -424,6 +595,38 @@ export function NavigationEditor({
       </div>
 
       <div className="flex w-full max-w-190 flex-col gap-3 px-4 pt-3 pb-6 md:px-6 md:py-5">
+        {languages.length > 1 ? (
+          <div className="flex flex-col gap-1.5">
+            <Tabs
+              value={selectedLocale}
+              onValueChange={setSelectedLocale}
+              className="flex flex-col"
+            >
+              <TabsList
+                aria-label="Navigation language"
+                className="h-9 w-full justify-start gap-4 rounded-none border-b border-border bg-transparent p-0"
+              >
+                {languages.map((item) => (
+                  <TabsTab
+                    key={item.locale}
+                    value={item.locale}
+                    className="-mb-px h-9 flex-none rounded-none border-b-2 border-transparent bg-transparent px-0 pb-2 text-[13px]/5 font-normal text-soft-foreground shadow-none hover:text-foreground data-selected:border-foreground data-selected:bg-transparent data-selected:font-medium data-selected:text-foreground data-selected:shadow-none dark:data-selected:bg-transparent"
+                  >
+                    {item.label}
+                  </TabsTab>
+                ))}
+              </TabsList>
+            </Tabs>
+            {!isDefaultLocale && activeLanguage ? (
+              <p className="text-xs/4.5 text-muted-foreground">
+                Translating link labels and footer headings into{" "}
+                {activeLanguage.label}. Linked pages, collections and products
+                translate automatically unless overridden.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         {error ? (
           <p
             role="alert"
@@ -495,21 +698,55 @@ export function NavigationEditor({
 
                       <div className="hidden min-w-0 flex-1 flex-col gap-1.5 md:flex">
                         <div className="flex items-center gap-2">
-                          <Input
-                            aria-label={`Header link ${index + 1} label`}
-                            placeholder="Label"
-                            maxLength={80}
-                            value={link.label}
-                            aria-invalid={labelError ? true : undefined}
-                            onChange={(event) =>
-                              updateHeaderLink(link.key, {
-                                label: event.target.value,
-                              })
-                            }
-                            className="h-8 w-40 shrink-0 rounded-md px-2.5 text-[13px]"
-                          />
+                          <div className="relative w-40 shrink-0">
+                            <Input
+                              data-nav-focus={`header.${link.key}.label`}
+                              data-nav-field={`header.${index}.label`}
+                              aria-label={
+                                isDefaultLocale
+                                  ? `Header link ${index + 1} label`
+                                  : `Header link ${index + 1} label in ${activeLanguage?.label ?? selectedLocale}`
+                              }
+                              lang={activeLanguage?.locale}
+                              dir={activeLanguage?.direction}
+                              placeholder={getLinkPlaceholder(
+                                link,
+                                initial.targets,
+                                selectedLocale,
+                                defaultLocale,
+                              )}
+                              maxLength={80}
+                              value={getLinkInputValue(
+                                link,
+                                selectedLocale,
+                                defaultLocale,
+                              )}
+                              aria-invalid={labelError ? true : undefined}
+                              onChange={(event) =>
+                                updateHeaderLink(
+                                  link.key,
+                                  getLabelPatch(
+                                    link,
+                                    selectedLocale,
+                                    defaultLocale,
+                                    event.target.value,
+                                  ),
+                                )
+                              }
+                              className={cn(
+                                "h-8 w-full rounded-md px-2.5 text-[13px]",
+                                !link.isVisible && "pe-14",
+                              )}
+                            />
+                            {!link.isVisible ? (
+                              <span className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2 rounded-sm bg-secondary px-1.5 text-[10px]/4 font-medium text-muted-foreground">
+                                Hidden
+                              </span>
+                            ) : null}
+                          </div>
                           <div className="flex min-w-0 flex-1 items-center gap-1.5">
                             <Input
+                              data-nav-field={`header.${index}.url`}
                               aria-label={`Header link ${index + 1} URL`}
                               placeholder="/pages/about or https://…"
                               dir="ltr"
@@ -544,11 +781,6 @@ export function NavigationEditor({
                               }
                             />
                           </div>
-                          {!link.isVisible ? (
-                            <span className="inline-flex h-5 shrink-0 items-center rounded-sm bg-secondary px-1.5 text-[11px]/5 font-medium text-muted-foreground">
-                              Hidden
-                            </span>
-                          ) : null}
                           <button
                             type="button"
                             aria-label={
@@ -561,7 +793,7 @@ export function NavigationEditor({
                                 isVisible: !link.isVisible,
                               })
                             }
-                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            className="inline-flex h-7 w-11 shrink-0 items-center justify-center rounded-sm px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                           >
                             {link.isVisible ? "Hide" : "Show"}
                           </button>
@@ -589,7 +821,12 @@ export function NavigationEditor({
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="flex items-center gap-1.5 text-[13px]/5 font-medium text-foreground">
                             <span className="truncate">
-                              {link.label || "Untitled link"}
+                              {getDisplayLinkLabel(
+                                link,
+                                initial.targets,
+                                selectedLocale,
+                                defaultLocale,
+                              )}
                             </span>
                             {!link.isVisible ? (
                               <span className="rounded-sm bg-secondary px-1.5 text-[11px]/4.5 font-medium text-muted-foreground">
@@ -666,10 +903,24 @@ export function NavigationEditor({
                   >
                     <div className="flex items-center gap-1">
                       <Input
-                        aria-label={`Footer column ${colIndex + 1} heading`}
-                        placeholder="Heading"
+                        aria-label={
+                          isDefaultLocale
+                            ? `Footer column ${colIndex + 1} heading`
+                            : `Footer column ${colIndex + 1} heading in ${activeLanguage?.label ?? selectedLocale}`
+                        }
+                        lang={activeLanguage?.locale}
+                        dir={activeLanguage?.direction}
+                        placeholder={
+                          isDefaultLocale
+                            ? "Heading"
+                            : column.heading || "Heading"
+                        }
                         maxLength={60}
-                        value={column.heading}
+                        value={
+                          isDefaultLocale
+                            ? column.heading
+                            : (column.headingLabels[selectedLocale] ?? "")
+                        }
                         onChange={(event) =>
                           updateFooterColumnHeading(
                             column.key,
@@ -727,6 +978,7 @@ export function NavigationEditor({
                               </SortableHandle>
                               <button
                                 type="button"
+                                data-nav-field={`footer.${colIndex}.${linkIndex}.label`}
                                 onClick={() =>
                                   setEditingFooterLink({
                                     columnKey: column.key,
@@ -735,7 +987,12 @@ export function NavigationEditor({
                                 }
                                 className="min-w-0 flex-1 truncate rounded-sm text-start text-[13px]/5 text-soft-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                               >
-                                {link.label || "Untitled link"}
+                                {getDisplayLinkLabel(
+                                  link,
+                                  initial.targets,
+                                  selectedLocale,
+                                  defaultLocale,
+                                )}
                               </button>
                               <button
                                 type="button"
@@ -821,12 +1078,24 @@ export function NavigationEditor({
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[13px]/5 font-medium text-foreground">
-                    {column.heading || `Column ${colIndex + 1}`}
+                    {getDisplayColumnHeading(
+                      column,
+                      colIndex,
+                      selectedLocale,
+                      defaultLocale,
+                    )}
                   </span>
                   <span className="truncate text-xs/4 text-muted-foreground">
                     {column.links.length > 0
                       ? column.links
-                          .map((item) => item.label || "Untitled")
+                          .map((item) =>
+                            getDisplayLinkLabel(
+                              item,
+                              initial.targets,
+                              selectedLocale,
+                              defaultLocale,
+                            ),
+                          )
                           .join(" · ")
                       : "No links yet"}
                   </span>
@@ -879,6 +1148,7 @@ export function NavigationEditor({
                     </label>
                     <Input
                       id={inputId}
+                      data-nav-field={`social.${social.platform}`}
                       dir="ltr"
                       spellCheck={false}
                       autoCapitalize="none"
@@ -927,6 +1197,9 @@ export function NavigationEditor({
         title="Edit header link"
         link={activeHeaderLink}
         targets={initial.targets}
+        selectedLocale={selectedLocale}
+        defaultLocale={defaultLocale}
+        activeLanguage={activeLanguage}
         onOpenChange={(open) => {
           if (!open) setEditingHeaderKey(null);
         }}
@@ -973,6 +1246,9 @@ export function NavigationEditor({
         title="Edit footer link"
         link={activeFooterLinkEntry}
         targets={initial.targets}
+        selectedLocale={selectedLocale}
+        defaultLocale={defaultLocale}
+        activeLanguage={activeLanguage}
         onOpenChange={(open) => {
           if (!open) setEditingFooterLink(null);
         }}
@@ -1001,8 +1277,8 @@ export function NavigationEditor({
           if (!open) setEditingColumnKey(null);
         }}
       >
-        <DialogBackdrop />
-        <DialogContent className="flex max-h-[85svh] w-[calc(100%-2rem)] max-w-md flex-col gap-4 overflow-y-auto p-5">
+        <DialogBackdrop className="bg-black/20 dark:bg-black/50" />
+        <DialogContent className="fixed inset-0 m-auto flex h-fit max-h-[85svh] w-[calc(100%-2rem)] max-w-md flex-col gap-4 overflow-y-auto rounded-xl bg-popover p-5 text-popover-foreground shadow-edge-popover">
           <div className="flex items-center justify-between gap-2">
             <DialogTitle className="text-base/6 font-medium">
               Footer column
@@ -1021,13 +1297,23 @@ export function NavigationEditor({
                   htmlFor={`${id}-mobile-col-heading`}
                   className="text-[13px]/5 font-medium"
                 >
-                  Heading
+                  {isDefaultLocale
+                    ? "Heading"
+                    : `Heading in ${activeLanguage?.label ?? selectedLocale}`}
                 </label>
                 <Input
                   id={`${id}-mobile-col-heading`}
-                  placeholder="Shop"
+                  lang={activeLanguage?.locale}
+                  dir={activeLanguage?.direction}
+                  placeholder={
+                    isDefaultLocale ? "Shop" : activeColumn.heading || "Shop"
+                  }
                   maxLength={60}
-                  value={activeColumn.heading}
+                  value={
+                    isDefaultLocale
+                      ? activeColumn.heading
+                      : (activeColumn.headingLabels[selectedLocale] ?? "")
+                  }
                   onChange={(event) =>
                     updateFooterColumnHeading(
                       activeColumn.key,
@@ -1064,7 +1350,12 @@ export function NavigationEditor({
                           className="flex min-w-0 flex-1 flex-col text-start"
                         >
                           <span className="truncate text-[13px]/5 font-medium">
-                            {link.label || "Untitled link"}
+                            {getDisplayLinkLabel(
+                              link,
+                              initial.targets,
+                              selectedLocale,
+                              defaultLocale,
+                            )}
                           </span>
                           <span
                             dir="ltr"
@@ -1314,6 +1605,9 @@ function LinkEditDialog({
   title,
   link,
   targets,
+  selectedLocale,
+  defaultLocale,
+  activeLanguage,
   onOpenChange,
   onChange,
   onMove,
@@ -1325,6 +1619,9 @@ function LinkEditDialog({
   title: string;
   link: EditorLink | null;
   targets: OwnerNavigation["targets"];
+  selectedLocale: string;
+  defaultLocale: string;
+  activeLanguage: StoreLanguage | undefined;
   onOpenChange: (open: boolean) => void;
   onChange: (patch: Partial<EditorLink>) => void;
   onMove?: (offset: -1 | 1) => void;
@@ -1333,10 +1630,11 @@ function LinkEditDialog({
   onRemove: () => void;
 }) {
   const fieldId = useId();
+  const isDefaultLocale = selectedLocale === defaultLocale;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogBackdrop />
-      <DialogContent className="flex w-[calc(100%-2rem)] max-w-md flex-col gap-4 p-5">
+      <DialogBackdrop className="bg-black/20 dark:bg-black/50" />
+      <DialogContent className="fixed inset-0 m-auto flex h-fit max-h-[85svh] w-[calc(100%-2rem)] max-w-md flex-col gap-4 overflow-y-auto rounded-xl bg-popover p-5 text-popover-foreground shadow-edge-popover">
         <div className="flex items-center justify-between gap-2">
           <DialogTitle className="text-base/6 font-medium">{title}</DialogTitle>
           <DialogClose
@@ -1354,14 +1652,32 @@ function LinkEditDialog({
                 htmlFor={`${fieldId}-label`}
                 className="text-[13px]/5 font-medium"
               >
-                Label
+                {isDefaultLocale
+                  ? "Label"
+                  : `Label in ${activeLanguage?.label ?? selectedLocale}`}
               </label>
               <Input
                 id={`${fieldId}-label`}
-                placeholder="Shipping"
+                lang={activeLanguage?.locale}
+                dir={activeLanguage?.direction}
+                placeholder={getLinkPlaceholder(
+                  link,
+                  targets,
+                  selectedLocale,
+                  defaultLocale,
+                )}
                 maxLength={80}
-                value={link.label}
-                onChange={(event) => onChange({ label: event.target.value })}
+                value={getLinkInputValue(link, selectedLocale, defaultLocale)}
+                onChange={(event) =>
+                  onChange(
+                    getLabelPatch(
+                      link,
+                      selectedLocale,
+                      defaultLocale,
+                      event.target.value,
+                    ),
+                  )
+                }
                 className="h-8 rounded-md px-2.5 text-[13px]"
               />
             </div>

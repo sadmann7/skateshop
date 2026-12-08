@@ -319,24 +319,28 @@
   }
 
   [data-surface="store"] .s-prose {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
     color: var(--s-body);
     font-size: 1rem;
     line-height: 1.625rem;
   }
 
+  [data-surface="store"] .s-prose > * + * {
+    margin-top: 1rem;
+  }
+
   @media (width >= 48rem) {
     [data-surface="store"] .s-prose {
-      gap: 1.25rem;
       font-size: 1.0625rem;
       line-height: 1.75rem;
+    }
+
+    [data-surface="store"] .s-prose > * + * {
+      margin-top: 1.25rem;
     }
   }
 
   [data-surface="store"] .s-prose h2 {
-    margin-top: 0.25rem;
+    margin-top: 1.5rem;
     font-family: var(--s-font-heading);
     font-weight: var(--s-heading-weight);
     font-size: 1.25rem;
@@ -353,12 +357,17 @@
   }
 
   [data-surface="store"] .s-prose h3 {
-    margin-top: 0.25rem;
+    margin-top: 1.25rem;
     font-family: var(--s-font-heading);
     font-weight: var(--s-heading-weight);
     font-size: 1.0625rem;
     line-height: 1.5rem;
     color: var(--s-foreground);
+  }
+
+  [data-surface="store"] .s-prose > h2:first-child,
+  [data-surface="store"] .s-prose > h3:first-child {
+    margin-top: 0;
   }
 
   [data-surface="store"] .s-prose strong {
