@@ -45,17 +45,14 @@ export interface ListStoreOrdersOptions extends TablePageInput<StoreOrderSortId>
   now?: Date;
 }
 
-/** Lists one page of a store's orders with status counts, last-30-day paid sales, and search, filters and sorting done in the database. */
-export async function listStoreOrders(
-  db: Database,
-  storeId: string,
-  options: ListStoreOrdersOptions = {},
-) {
-  const paging = getTablePaging(options, 20);
-  const search = options.query?.trim().replace(/^#/, "") ?? "";
-  const last30Days = getLast30Days(options.now ?? new Date());
-  const orderDate = sql<Date>`coalesce(${orders.paidAt}, ${orders.createdAt})`;
+const orderDate = sql<Date>`coalesce(${orders.paidAt}, ${orders.createdAt})`;
 
+/** Builds the filter and sort order shared by the orders list and its export. */
+export function getStoreOrdersQuery(
+  storeId: string,
+  options: Omit<ListStoreOrdersOptions, "page" | "perPage" | "now">,
+) {
+  const search = options.query?.trim().replace(/^#/, "") ?? "";
   const filters = [eq(orders.storeId, storeId)];
   if (options.statuses && options.statuses.length > 0) {
     filters.push(inArray(orders.status, options.statuses));
@@ -70,7 +67,6 @@ export async function listStoreOrders(
   }
   if (options.from) filters.push(gte(orderDate, options.from));
   if (options.to) filters.push(lt(orderDate, options.to));
-  const where = and(...filters);
 
   const sortColumns = {
     buyer: sql`lower(${orders.email})`,
@@ -79,15 +75,29 @@ export async function listStoreOrders(
     date: orderDate,
   } satisfies Record<StoreOrderSortId, unknown>;
   const sorting = getKnownSorting(options.sorting, storeOrderSortIds);
-  const orderBy = [
-    ...sorting.map((item) =>
-      item.desc
-        ? sql`${sortColumns[item.id]} desc nulls last`
-        : sql`${sortColumns[item.id]} asc nulls last`,
-    ),
-    desc(orders.createdAt),
-    desc(orders.id),
-  ];
+  return {
+    where: and(...filters),
+    orderBy: [
+      ...sorting.map((item) =>
+        item.desc
+          ? sql`${sortColumns[item.id]} desc nulls last`
+          : sql`${sortColumns[item.id]} asc nulls last`,
+      ),
+      desc(orders.createdAt),
+      desc(orders.id),
+    ],
+  };
+}
+
+/** Lists one page of a store's orders with status counts, last-30-day paid sales, and search, filters and sorting done in the database. */
+export async function listStoreOrders(
+  db: Database,
+  storeId: string,
+  options: ListStoreOrdersOptions = {},
+) {
+  const paging = getTablePaging(options, 20);
+  const last30Days = getLast30Days(options.now ?? new Date());
+  const { where, orderBy } = getStoreOrdersQuery(storeId, options);
 
   const [statusRows, [recentRow], [filteredRow]] = await Promise.all([
     db

@@ -190,6 +190,13 @@
       "when": 1796750146844,
       "tag": "0026_order_status_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796753668697,
+      "tag": "0027_product_search_fields",
+      "breakpoints": true
     }
   ]
 }

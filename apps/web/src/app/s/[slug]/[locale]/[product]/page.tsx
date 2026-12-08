@@ -13,7 +13,7 @@ import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getTextLanguage } from "@/lib/locales";
-import { ogSize } from "@/lib/og";
+import { getProductMetadata } from "@/lib/product-metadata";
 import {
   getLiveProductStock,
   getLiveProductStocks,
@@ -75,28 +75,15 @@ export async function generateMetadata({
     `/meta/product/${encodeURIComponent(product.slug)}/og`,
   );
 
-  return {
-    title: product.name,
-    description: product.description,
+  return getProductMetadata(product, {
+    storeName: storefront.store.name,
+    ogImageUrl: ogUrl,
     alternates: getAlternates(
       mapLocalePaths(localePaths, storefront.canonicalHref),
       storefront.locale,
       storefront.store.defaultLocale,
     ),
-    openGraph: {
-      siteName: storefront.store.name,
-      title: product.name,
-      description: product.description ?? undefined,
-      type: "website",
-      images: { url: ogUrl, ...ogSize, alt: product.name },
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: product.name,
-      description: product.description ?? undefined,
-      images: [ogUrl],
-    },
-  };
+  });
 }
 
 export const instant = false;
