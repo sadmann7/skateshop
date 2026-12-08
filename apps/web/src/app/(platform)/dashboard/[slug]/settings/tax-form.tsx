@@ -4,6 +4,7 @@ import { Button } from "@skateshop/ui/components/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -177,11 +178,13 @@ export function TaxForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {taxCodes.map((code) => (
-                <SelectItem key={code.value} value={code.value}>
-                  {code.label}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                {taxCodes.map((code) => (
+                  <SelectItem key={code.value} value={code.value}>
+                    {code.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
