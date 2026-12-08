@@ -4,6 +4,7 @@ import type * as React from "react";
 
 import {
   Toast,
+  toast,
   ToastDescription,
   ToastRegion,
   ToastTitle,
@@ -61,4 +62,4 @@ function Toaster({
   );
 }
 
-export { Toaster };
+export { toast, Toaster };
