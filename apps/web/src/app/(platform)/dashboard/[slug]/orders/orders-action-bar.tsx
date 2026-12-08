@@ -7,6 +7,7 @@ import {
   ActionBar,
   ActionBarClose,
   ActionBarItem,
+  ActionBarLink,
   ActionBarSelection,
   ActionBarSeparator,
 } from "@skateshop/ui/components/action-bar";
@@ -22,7 +23,7 @@ import {
 import { Input } from "@skateshop/ui/components/input";
 import { getVisibleSelectedRows } from "@skateshop/ui/lib/data-table-utils";
 import { Subscribe, type Table } from "@tanstack/react-table";
-import { TruckIcon } from "lucide-react";
+import { PrinterIcon, TruckIcon } from "lucide-react";
 import * as React from "react";
 
 import { formatOrderNumber } from "@/lib/orders";
@@ -54,6 +55,7 @@ function OrdersActionBarContent({
   onShipped,
 }: OrdersActionBarProps) {
   const selected = getVisibleSelectedRows(table).map((row) => row.original);
+  const unshipped = selected.filter((order) => order.status === "paid");
   const [isShipOpen, setIsShipOpen] = React.useState(false);
 
   function deselect(ids: string[]) {
@@ -75,10 +77,19 @@ function OrdersActionBarContent({
           <span className="font-normal text-muted-foreground">selected</span>
         </ActionBarSelection>
         <ActionBarSeparator />
-        <ActionBarItem onClick={() => setIsShipOpen(true)}>
+        <ActionBarItem
+          disabled={unshipped.length === 0}
+          onClick={() => setIsShipOpen(true)}
+        >
           <TruckIcon aria-hidden="true" />
           Mark shipped
         </ActionBarItem>
+        <ActionBarLink
+          href={`/packing-slips/${slug}?orders=${selected.map((order) => order.id).join(",")}`}
+        >
+          <PrinterIcon aria-hidden="true" />
+          Packing slips
+        </ActionBarLink>
         <ActionBarSeparator />
         <ActionBarClose
           onClick={() => deselect(selected.map((order) => order.id))}
@@ -86,7 +97,7 @@ function OrdersActionBarContent({
       </ActionBar>
       <BulkShipDialog
         slug={slug}
-        orders={selected}
+        orders={unshipped}
         open={isShipOpen}
         onOpenChange={setIsShipOpen}
         onShipped={(shippedIds) => {

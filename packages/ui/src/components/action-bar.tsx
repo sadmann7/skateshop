@@ -4,6 +4,7 @@ import { buttonVariants } from "@skateshop/ui/components/button";
 import {
   Toolbar,
   ToolbarButton,
+  ToolbarLink,
   ToolbarSeparator,
 } from "@ui-sdk/react/toolbar";
 import { cn } from "cn";
@@ -84,6 +85,22 @@ function ActionBarItem({
   );
 }
 
+function ActionBarLink({
+  className,
+  ...props
+}: React.ComponentProps<typeof ToolbarLink>) {
+  return (
+    <ToolbarLink
+      data-slot="action-bar-link"
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "sm" }),
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function ActionBarClose({
   className,
   "aria-label": ariaLabel = "Clear selection",
@@ -108,6 +125,7 @@ export {
   ActionBar,
   ActionBarClose,
   ActionBarItem,
+  ActionBarLink,
   ActionBarSelection,
   ActionBarSeparator,
 };

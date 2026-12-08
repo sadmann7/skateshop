@@ -156,5 +156,18 @@
     },
     "visitStore": "{store} besuchen",
     "buyerFooter": "Du erhältst diese E-Mail, weil du bei {store} bestellt hast."
+  },
+  "packingSlip": {
+    "title": "Lieferschein",
+    "orderNumber": "Bestellung {number}",
+    "orderDate": "Bestelldatum",
+    "shipTo": "Lieferadresse",
+    "shippingMethod": "Versand",
+    "item": "Artikel",
+    "quantity": "Menge",
+    "price": "Preis",
+    "total": "Gesamt",
+    "itemCount": "{count, plural, one {# Artikel} other {# Artikel}}",
+    "thanks": "Danke für deinen Einkauf bei {store}."
   }
 }

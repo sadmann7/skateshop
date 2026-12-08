@@ -7,7 +7,7 @@ import {
 import { getStoreOrder } from "@skateshop/db/orders";
 import { listOrderRefunds } from "@skateshop/db/refunds";
 import { Button } from "@skateshop/ui/components/button";
-import { ArrowUpRightIcon, PackageIcon } from "lucide-react";
+import { ArrowUpRightIcon, PackageIcon, PrinterIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -345,6 +345,20 @@ async function OrderDetail({
                 refundableAmount > 0
               }
             />
+            {canShip ? (
+              <Button
+                size="sm"
+                variant="outline"
+                render={
+                  <Link
+                    href={`/packing-slips/${store.slug}?orders=${order.id}`}
+                  />
+                }
+              >
+                <PrinterIcon aria-hidden="true" className="size-3.5" />
+                Packing slip
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="outline"
