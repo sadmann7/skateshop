@@ -40,6 +40,7 @@ export function CollectionsList({
   function move(index: number, offset: -1 | 1) {
     const order = optimistic.map((collection) => collection.id);
     const [moved] = order.splice(index, 1);
+    const movedName = optimistic[index]?.name || "Untitled collection";
     if (!moved) return;
     order.splice(index + offset, 0, moved);
 
@@ -55,7 +56,7 @@ export function CollectionsList({
         () => false,
       );
       if (isSaved)
-        setStatus(`Collection moved to position ${index + offset + 1}.`);
+        setStatus(`${movedName} moved to position ${index + offset + 1}.`);
       else setError("The collections changed. Reload the page and try again.");
     });
   }

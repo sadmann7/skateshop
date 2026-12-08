@@ -70,6 +70,8 @@ test("an owner makes a translated collection, fills it, orders it and picks it f
   await expect(page.getByRole("heading", { name: "Wax" })).toBeVisible();
 
   const search = page.getByLabel("Add a product");
+  await search.fill("zzzz");
+  await expect(page.getByText("No products match.")).toBeVisible();
   await search.fill("Curb");
   await page.getByRole("option", { name: "Curb Wax" }).click();
   await expect(productRows(page)).toHaveText(["Curb Wax"]);

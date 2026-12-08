@@ -139,6 +139,7 @@ export function CollectionProducts({
           <ComboboxInput
             id={inputId}
             placeholder="Search products"
+            dir="auto"
             className="h-9 w-full"
           />
           <ComboboxContent>

@@ -137,6 +137,7 @@ export function ProductCollectionsField({
           <ComboboxChipsInput
             id={`${id}-input`}
             placeholder={optimistic.length === 0 ? "Add to a collection" : ""}
+            dir="auto"
             aria-describedby={`${id}-description`}
           />
         </ComboboxChips>
