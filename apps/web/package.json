@@ -40,6 +40,7 @@
     "react-email": "^6.11.19",
     "recharts": "3.8.0",
     "resend": "^6.42.0",
+    "sanitize-html": "^2.18.2",
     "stripe": "23.2.0",
     "tldts": "^7.6.6",
     "uploadthing": "7.7.4",
@@ -54,6 +55,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/sanitize-html": "^2.16.2",
     "typescript": "^6.0.3"
   }
 }

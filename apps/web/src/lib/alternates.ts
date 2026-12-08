@@ -14,3 +14,17 @@ export function getAlternates(
 
   return { canonical, languages };
 }
+
+export function getSitemapLanguages(
+  hrefs: Partial<Record<Locale, string>>,
+  defaultLocale: string,
+): Record<string, string> | undefined {
+  if (Object.keys(hrefs).length < 2) return undefined;
+  const languages: Record<string, string> = {};
+  for (const [locale, href] of Object.entries(hrefs)) {
+    if (href) languages[locale] = href;
+  }
+  const defaultHref = hrefs[defaultLocale as Locale];
+  if (defaultHref) languages["x-default"] = defaultHref;
+  return languages;
+}
