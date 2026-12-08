@@ -145,7 +145,6 @@ export function getCheckoutOutcome(
   return "pending";
 }
 
-// A session the store expires itself, when the buyer starts checkout again or the store changes, ends before its `expires_at`.
 // Stripe asks for marketing consent only for US merchants, and an expired session keeps the buyer's email only once they opt in.
 export function canRemindAbandonedCarts(store: {
   country: string;
@@ -160,10 +159,14 @@ export function isMarketingConsentError(error: unknown) {
     error instanceof Error &&
     "type" in error &&
     error.type === "StripeInvalidRequestError" &&
-    error.message.includes("consent_collection")
+    (("param" in error &&
+      typeof error.param === "string" &&
+      error.param.startsWith("consent_collection")) ||
+      error.message.includes("consent_collection"))
   );
 }
 
+// A session the store expires itself, when the buyer starts checkout again or the store changes, ends before its `expires_at`.
 export function getAbandonedCartEmail(
   session: Pick<
     Stripe.Checkout.Session,

@@ -401,19 +401,18 @@ async function shouldRemindAbandonedCart(
     .where(and(eq(stores.id, order.storeId), isNull(stores.archivedAt)));
   if (!store?.isOn) return false;
 
-  const [placedSince] = await tx
+  const [paidSince] = await tx
     .select({ id: orders.id })
     .from(orders)
     .where(
       and(
         eq(orders.storeId, order.storeId),
         sql`lower(${orders.email}) = lower(${email})`,
-        inArray(orders.status, ["paid", "fulfilled"]),
-        gt(orders.createdAt, order.createdAt),
+        gt(orders.paidAt, order.createdAt),
       ),
     )
     .limit(1);
-  return !placedSince;
+  return !paidSince;
 }
 
 async function restockOrder(

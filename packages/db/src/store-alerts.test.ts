@@ -227,6 +227,15 @@ describe("abandoned cart reminders", () => {
     assert.deepEqual(await emailKinds(anonymousId), []);
   });
 
+  test("skips buyers who paid on another checkout started earlier", async () => {
+    await setAlerts({ hasAbandonedCartReminders: true });
+    await reserve("cs_paid_earlier", 1);
+    const abandonedId = await reserve("cs_abandoned_later", 1);
+    await pay("cs_paid_earlier", "laptop@example.com");
+    await cancelOrder(db, account, "cs_abandoned_later", "laptop@example.com");
+    assert.deepEqual(await emailKinds(abandonedId), []);
+  });
+
   test("skips buyers who paid for a later order", async () => {
     await setAlerts({ hasAbandonedCartReminders: true });
     const abandonedId = await reserve("cs_abandoned_first", 1);
