@@ -31,7 +31,7 @@ export interface TrendPoint {
 interface TrendChartProps {
   label: string;
   data: TrendPoint[];
-  format: "money" | "count";
+  format: "money" | "count" | "percent";
   variant?: "area" | "bar";
   currency: string;
   className?: string;
@@ -42,11 +42,17 @@ const chartConfig = {
   previousValue: { label: "Previous period", color: "var(--muted-foreground)" },
 } satisfies ChartConfig;
 
+const percentFormatter = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+
 function formatValue(
   value: number,
-  format: "money" | "count",
+  format: "money" | "count" | "percent",
   currency: string,
 ) {
+  if (format === "percent") return percentFormatter.format(value);
   return format === "money"
     ? formatPrice(value, currency, "en")
     : value.toLocaleString("en-US");
@@ -54,9 +60,10 @@ function formatValue(
 
 function formatAxisValue(
   value: number,
-  format: "money" | "count",
+  format: "money" | "count" | "percent",
   currency: string,
 ) {
+  if (format === "percent") return percentFormatter.format(value);
   if (format === "count") {
     return new Intl.NumberFormat("en-US", { notation: "compact" }).format(
       value,
@@ -165,7 +172,7 @@ function TrendChartPlot({
         axisLine={false}
         tickMargin={4}
         tickCount={4}
-        allowDecimals={false}
+        allowDecimals={format === "percent"}
         tickFormatter={(value: number) =>
           formatAxisValue(value, format, currency)
         }

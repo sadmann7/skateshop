@@ -10,7 +10,11 @@ import { useQueryState } from "nuqs";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { useTransition } from "react";
 
-import { salesRangeOptions, salesRangeParser } from "@/lib/sales-range";
+import {
+  getPeriodName,
+  salesRangeOptions,
+  salesRangeParser,
+} from "@/lib/sales-range";
 
 export function SalesRangePicker() {
   return (
@@ -46,5 +50,25 @@ function SalesRangeControl() {
         </SegmentedControlItem>
       ))}
     </SegmentedControl>
+  );
+}
+
+export function SalesRangeLegend({ range }: { range: SalesRange }) {
+  const period = getPeriodName(range);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="flex items-center gap-4 text-xs leading-4 text-muted-foreground"
+    >
+      <span className="flex items-center gap-1.5">
+        <span className="h-0.5 w-3 rounded-full bg-cobalt" />
+        <bdi>Last {period}</bdi>
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="w-3 border-t border-dashed border-muted-foreground/70" />
+        <bdi>{period} before</bdi>
+      </span>
+    </div>
   );
 }

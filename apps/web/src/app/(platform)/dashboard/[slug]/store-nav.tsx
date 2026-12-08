@@ -3,6 +3,7 @@
 import { cn } from "@skateshop/ui/lib/utils";
 import {
   BoxesIcon,
+  ChartColumnIcon,
   CreditCardIcon,
   LayersIcon,
   LayoutGridIcon,
@@ -42,6 +43,14 @@ export function getStoreNavItems(
       label: "Overview",
       icon: LayoutGridIcon,
       isExact: true,
+      count: 0,
+      hasSetupBadge: false,
+    },
+    {
+      href: `/dashboard/${slug}/analytics`,
+      label: "Analytics",
+      icon: ChartColumnIcon,
+      isExact: false,
       count: 0,
       hasSetupBadge: false,
     },
