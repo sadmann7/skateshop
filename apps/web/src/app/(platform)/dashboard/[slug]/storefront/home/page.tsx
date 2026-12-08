@@ -50,7 +50,7 @@ async function HomeSectionsContent({ params }: { params: HomeSectionsParams }) {
     headers().then((h) => h.get("host") ?? ""),
   ]);
 
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
   const storeHost = storeUrl.replace(/^https?:\/\//, "");
   const defaultLocale = isLocale(store.defaultLocale)
     ? store.defaultLocale
