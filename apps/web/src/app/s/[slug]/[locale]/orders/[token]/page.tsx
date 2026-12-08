@@ -1,0 +1,397 @@
+import type { Metadata } from "next";
+
+import {
+  type BuyerOrder,
+  getOrderByStatusToken,
+  type OrderStatusEntry,
+} from "@skateshop/db/order-status";
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
+import {
+  CircleCheckIcon,
+  CircleXIcon,
+  ClockIcon,
+  RotateCcwIcon,
+  TruckIcon,
+} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { type ReactNode, Suspense } from "react";
+
+import type { Locale } from "@/lib/locales";
+import type { Storefront } from "@/lib/storefront";
+
+import { StoreHeader } from "@/components/store-header";
+import { getCurrentStorefront } from "@/lib/current-storefront";
+import { getDb } from "@/lib/db";
+import { formatPrice, isolate } from "@/lib/format";
+import { getTranslator, type Translator } from "@/lib/i18n";
+import { formatOrderNumber } from "@/lib/orders";
+import { getTaxBehavior } from "@/lib/tax";
+
+type OrderStatusPageProps = PageProps<"/s/[slug]/[locale]/orders/[token]">;
+
+type BuyerStatus =
+  | "pending"
+  | "paid"
+  | "shipped"
+  | "expired"
+  | "canceled"
+  | "refunded";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const storefront = await getCurrentStorefront();
+  if (!storefront) return {};
+
+  const t = getTranslator(storefront.locale);
+  return {
+    title: t("orderStatus.summary"),
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+  };
+}
+
+export default async function OrderStatusPage({
+  params,
+}: OrderStatusPageProps) {
+  const storefront = await getCurrentStorefront();
+  if (!storefront) notFound();
+
+  return (
+    <>
+      <StoreHeader storefront={storefront} alternates={{}} />
+      <Suspense
+        fallback={
+          <main
+            id={MAIN_CONTENT_ID}
+            className="mx-auto min-h-96 w-full max-w-164 bg-(--s-background)"
+            aria-busy="true"
+          />
+        }
+      >
+        <OrderStatus storefront={storefront} params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+function getBuyerStatus(order: BuyerOrder): BuyerStatus {
+  if (order.status === "canceled") return order.paidAt ? "canceled" : "expired";
+  if (order.status === "fulfilled") return "shipped";
+  return order.status;
+}
+
+async function OrderStatus({
+  storefront,
+  params,
+}: Pick<OrderStatusPageProps, "params"> & { storefront: Storefront }) {
+  const { token } = await params;
+  const db = await getDb();
+  const order = await getOrderByStatusToken(db, storefront.store.id, token);
+  if (!order) notFound();
+
+  const { locale } = storefront;
+  const t = getTranslator(locale);
+  const price = (amount: number) => formatPrice(amount, order.currency, locale);
+  const status = getBuyerStatus(order);
+  const number = formatOrderNumber(order.id);
+
+  return (
+    <main
+      id={MAIN_CONTENT_ID}
+      className="mx-auto flex w-full max-w-140 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:gap-8 lg:px-12 lg:pt-20 lg:pb-30"
+    >
+      <div className="flex flex-col gap-3.5">
+        <StatusIcon status={status} />
+        <div className="flex flex-col gap-2">
+          <p className="text-[13px]/5 text-(--s-soft)">
+            <bdi dir="ltr">{t("orderStatus.orderNumber", { number })}</bdi>
+            {" · "}
+            {t("orderStatus.placedOn", {
+              date: formatDate(order.createdAt, locale),
+            })}
+          </p>
+          <h1 className="s-heading text-[28px]/8.5 text-balance text-(--s-foreground) lg:text-[32px]/10">
+            {t(`orderStatus.status.${status}.title`)}
+          </h1>
+          <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
+            {t(`orderStatus.status.${status}.body`)}
+          </p>
+        </div>
+      </div>
+
+      {order.trackingNumber && status !== "expired" ? (
+        <div className="flex flex-col gap-0.5 rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 py-3 shadow-(--s-panel-ring) lg:px-6 lg:py-4">
+          <span className="text-[13px]/5 text-(--s-soft)">
+            {t("orderStatus.tracking")}
+          </span>
+          <bdi
+            dir="ltr"
+            className="font-mono text-[15px]/6 font-medium wrap-anywhere text-(--s-foreground) select-all"
+          >
+            {order.trackingNumber}
+          </bdi>
+        </div>
+      ) : null}
+
+      <section aria-labelledby="order-history" className="flex flex-col gap-3">
+        <h2
+          id="order-history"
+          className="text-sm/5 font-semibold text-(--s-foreground)"
+        >
+          {t("orderStatus.history")}
+        </h2>
+        <ol className="flex flex-col">
+          {order.history.map((entry, index) => (
+            <li key={entry.id} className="relative flex gap-3 pb-4 last:pb-0">
+              {index < order.history.length - 1 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute start-[3.5px] top-3.5 bottom-0 w-px bg-(--s-line)"
+                />
+              ) : null}
+              <span
+                aria-hidden="true"
+                className={
+                  index === order.history.length - 1
+                    ? "mt-1.5 size-2 shrink-0 rounded-full bg-(--s-foreground)"
+                    : "mt-1.5 size-2 shrink-0 rounded-full bg-(--s-control-line)"
+                }
+              />
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm/5">
+                <span className="text-(--s-foreground)">
+                  <EventLabel entry={entry} t={t} price={price} />
+                </span>
+                <time
+                  dateTime={entry.time.toISOString()}
+                  className="text-[13px]/5 text-(--s-soft) tabular-nums"
+                >
+                  {formatDate(entry.time, locale)}
+                </time>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section
+        aria-labelledby="order-summary"
+        className="flex flex-col rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 pt-1 pb-3 shadow-(--s-panel-ring) lg:px-6 lg:py-2"
+      >
+        <h2 id="order-summary" className="sr-only">
+          {t("orderStatus.summary")}
+        </h2>
+        <ul className="flex flex-col divide-y divide-(--s-line)">
+          {order.items.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-center justify-between gap-3 py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                {item.image ? (
+                  <Image
+                    src={item.image.url}
+                    alt=""
+                    width={40}
+                    height={40}
+                    sizes="40px"
+                    className="size-10 shrink-0 rounded-(--s-radius-badge) bg-(--s-tile) object-cover"
+                  />
+                ) : null}
+                <span className="flex min-w-0 flex-col">
+                  <bdi className="text-(--s-foreground)">
+                    {item.productName}
+                  </bdi>
+                  <span className="text-(--s-soft)">
+                    {item.variantName && item.variantName !== "Default" ? (
+                      <>
+                        <bdi dir="ltr">{item.variantName}</bdi>
+                        {" · "}
+                      </>
+                    ) : null}
+                    {t("orderStatus.quantity", { count: item.quantity })}
+                  </span>
+                </span>
+              </span>
+              <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                <bdi dir="ltr">{price(item.unitPrice * item.quantity)}</bdi>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {order.discountTotal > 0 ||
+        order.shippingTotal > 0 ||
+        order.taxTotal > 0 ? (
+          <SummaryLine label={t("orderStatus.subtotal")}>
+            {price(order.subtotal)}
+          </SummaryLine>
+        ) : null}
+        {order.discountTotal > 0 ? (
+          <SummaryLine
+            label={
+              <>
+                {t("orderStatus.discount")}
+                {order.discountCode ? (
+                  <>
+                    {" · "}
+                    <bdi>{order.discountCode}</bdi>
+                  </>
+                ) : null}
+              </>
+            }
+          >
+            −{price(order.discountTotal)}
+          </SummaryLine>
+        ) : null}
+        {order.shippingTotal > 0 || order.shippingRateName ? (
+          <SummaryLine
+            label={
+              <>
+                {t("orderStatus.shipping")}
+                {order.shippingRateName ? (
+                  <>
+                    {" · "}
+                    <bdi>{order.shippingRateName}</bdi>
+                  </>
+                ) : null}
+              </>
+            }
+          >
+            {price(order.shippingTotal)}
+          </SummaryLine>
+        ) : null}
+        {order.taxTotal > 0 ? (
+          <SummaryLine
+            label={
+              getTaxBehavior(order.currency) === "inclusive"
+                ? t("orderStatus.taxIncluded")
+                : t("orderStatus.tax")
+            }
+          >
+            {price(order.taxTotal)}
+          </SummaryLine>
+        ) : null}
+        <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) pt-3 text-sm/5 font-semibold text-(--s-foreground) lg:py-3 lg:text-base/6">
+          <span className="lg:font-medium">{t("orderStatus.total")}</span>
+          <span className="text-[15px]/5 font-semibold tabular-nums lg:text-base/6">
+            <bdi dir="ltr">{price(order.total)}</bdi>
+          </span>
+        </div>
+        {order.refundedAmount > 0 ? (
+          <SummaryLine label={t("orderStatus.refunded")}>
+            −{price(order.refundedAmount)}
+          </SummaryLine>
+        ) : null}
+      </section>
+
+      <Link
+        href={storefront.href()}
+        className="self-start text-sm/5 font-medium text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body) lg:font-normal"
+      >
+        {t("orderStatus.backToStore")}
+      </Link>
+    </main>
+  );
+}
+
+function formatDate(date: Date, locale: Locale) {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+function EventLabel({
+  entry,
+  t,
+  price,
+}: {
+  entry: OrderStatusEntry;
+  t: Translator;
+  price: (amount: number) => string;
+}) {
+  if (entry.kind === "refunded") {
+    return t("orderStatus.event.refunded", {
+      amount: isolate(price(entry.amount)),
+    });
+  }
+  if (
+    (entry.kind === "shipped" || entry.kind === "tracking_updated") &&
+    entry.trackingNumber
+  ) {
+    return (
+      <>
+        {t(`orderStatus.event.${entry.kind}`)}
+        {" · "}
+        <bdi dir="ltr" className="font-mono text-[13px] wrap-anywhere">
+          {entry.trackingNumber}
+        </bdi>
+      </>
+    );
+  }
+  return t(`orderStatus.event.${entry.kind}`);
+}
+
+function SummaryLine({
+  label,
+  children,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
+      <span className="min-w-0 text-(--s-soft)">{label}</span>
+      <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+        <bdi dir="ltr">{children}</bdi>
+      </span>
+    </div>
+  );
+}
+
+function StatusIcon({ status }: { status: BuyerStatus }) {
+  const className = "size-6 lg:size-8";
+  if (status === "shipped") {
+    return (
+      <TruckIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className={`${className} text-(--s-success)`}
+      />
+    );
+  }
+  if (status === "paid") {
+    return (
+      <CircleCheckIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className={`${className} text-(--s-success)`}
+      />
+    );
+  }
+  if (status === "pending") {
+    return (
+      <ClockIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className={`${className} text-(--s-warning)`}
+      />
+    );
+  }
+  if (status === "refunded" || status === "canceled") {
+    return (
+      <RotateCcwIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className={`${className} text-(--s-soft)`}
+      />
+    );
+  }
+  return (
+    <CircleXIcon
+      aria-hidden="true"
+      strokeWidth={1.5}
+      className={`${className} text-(--s-soft)`}
+    />
+  );
+}
