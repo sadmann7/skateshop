@@ -13,6 +13,7 @@
     "./dashboard": "./src/dashboard.ts",
     "./discounts": "./src/discounts.ts",
     "./domains": "./src/domains.ts",
+    "./inventory": "./src/inventory.ts",
     "./order-emails": "./src/order-emails.ts",
     "./orders": "./src/orders.ts",
     "./refund-amount": "./src/refund-amount.ts",
