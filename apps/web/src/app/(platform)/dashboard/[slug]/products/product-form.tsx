@@ -144,6 +144,7 @@ interface ProductFormProps {
   maxImages: number;
   images?: ReactNode;
   storeProductUrl?: string;
+  collections?: ReactNode;
   archiveAction?: () => Promise<void>;
   restoreAction?: () => Promise<void>;
 }
@@ -263,6 +264,7 @@ export function ProductForm({
   maxImages,
   images,
   storeProductUrl,
+  collections,
   archiveAction,
   restoreAction,
 }: ProductFormProps) {
@@ -1326,176 +1328,181 @@ export function ProductForm({
             aria-label="Product details"
             className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
           >
-            <dl className="flex flex-col gap-5 text-[0.8125rem] leading-4.5 lg:sticky lg:top-20">
-              <div className="flex flex-col gap-1.5">
-                <dt
-                  id={fieldId("status-label")}
-                  className="text-xs leading-4 text-muted-foreground"
-                >
-                  Status
-                </dt>
-                <dd>
-                  {isArchived ? (
-                    <div className="flex flex-col items-start gap-2">
-                      <input type="hidden" name="status" value="archived" />
-                      <span className="inline-flex h-5.5 w-max items-center gap-1.5 rounded-full px-2 text-xs leading-4 font-medium whitespace-nowrap text-soft-foreground ring-1 ring-border ring-inset">
-                        <StatusDot status="archived" />
-                        Archived
-                      </span>
-                      <p className="text-muted-foreground">
-                        The store doesn't show it.
-                      </p>
-                      {restoreAction ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={isPending || isArchiving}
-                          onClick={() => setArchived(false)}
-                        >
-                          <ArchiveRestoreIcon aria-hidden="true" />
-                          {isArchiving ? "Unarchiving…" : "Unarchive as draft"}
-                        </Button>
-                      ) : null}
-                      {archiveError && !isArchiveOpen ? (
-                        <p role="alert" className="text-destructive">
-                          {archiveError}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <>
-                      <Select
-                        name="status"
-                        items={[...statusOptions]}
-                        value={status}
-                        onValueChange={(value) => {
-                          if (value === "draft" || value === "active") {
-                            setStatus(value);
-                          }
-                        }}
-                      >
-                        <SelectTrigger
-                          id={fieldId("status")}
-                          size="sm"
-                          className="w-full"
-                          aria-labelledby={fieldId("status-label")}
-                          aria-describedby={describedBy(
-                            fieldId("status-description"),
-                            errors.status && fieldId("status-error"),
-                          )}
-                          aria-invalid={errors.status ? true : undefined}
-                        >
-                          <SelectValue>
-                            <StatusDot status={status} />
-                            {statusLabels[status]}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {statusOptions.map((option) => (
-                            <SelectItem
-                              key={option.value}
-                              value={option.value}
-                              label={option.label}
-                              className={cn(
-                                "before:size-1.5 before:shrink-0 before:rounded-full",
-                                option.value === "active"
-                                  ? "before:bg-success"
-                                  : "before:bg-muted-foreground",
-                              )}
-                            >
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p
-                        id={fieldId("status-description")}
-                        className="pt-1.5 text-xs leading-4 text-muted-foreground"
-                      >
-                        {status === "active"
-                          ? "Shows in the store."
-                          : "Hidden while you work on it."}
-                      </p>
-                      <FieldError id={fieldId("status-error")}>
-                        {errors.status}
-                      </FieldError>
-                    </>
-                  )}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <dt className="text-xs leading-4 text-muted-foreground">
-                  Price
-                </dt>
-                <dd className="text-foreground tabular-nums">
-                  {lowestPrice === null || highestPrice === null
-                    ? "—"
-                    : lowestPrice === highestPrice
-                      ? formatAmount(lowestPrice, currency)
-                      : `${formatAmount(lowestPrice, currency)} – ${formatAmount(highestPrice, currency)}`}
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <dt className="text-xs leading-4 text-muted-foreground">
-                  Inventory
-                </dt>
-                <dd className="text-foreground">
-                  <span className="tabular-nums">{totalStock}</span> in stock
-                  <span className="text-muted-foreground">
-                    {" "}
-                    ·{" "}
-                    {variants.length === 1
-                      ? "1 variant"
-                      : `${variants.length} variants`}
-                  </span>
-                </dd>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <dt className="text-xs leading-4 text-muted-foreground">
-                  <label htmlFor={fieldId("slug")}>URL handle</label>
-                </dt>
-                <dd className="flex flex-col gap-1.5">
-                  <Input
-                    id={fieldId("slug")}
-                    name="slug"
-                    required
-                    maxLength={100}
-                    autoCapitalize="none"
-                    autoComplete="off"
-                    spellCheck={false}
-                    dir="ltr"
-                    placeholder="classic-popsicle-deck"
-                    value={handle.value}
-                    className="h-8 font-mono text-xs md:text-xs"
-                    aria-invalid={handleError ? true : undefined}
-                    aria-describedby={describedBy(
-                      fieldId("slug-preview"),
-                      handleError && fieldId("slug-error"),
-                    )}
-                    onChange={(event) =>
-                      setHandle(editProductHandle(event.target.value))
-                    }
-                    onBlur={() => setIsHandleTouched(true)}
-                  />
-                  <p
-                    id={fieldId("slug-preview")}
-                    dir="ltr"
-                    translate="no"
-                    className="font-mono text-xs leading-4 wrap-break-word text-muted-foreground"
+            <div className="flex flex-col gap-6 lg:sticky lg:top-20">
+              <dl className="flex flex-col gap-5 text-[0.8125rem] leading-4.5">
+                <div className="flex flex-col gap-1.5">
+                  <dt
+                    id={fieldId("status-label")}
+                    className="text-xs leading-4 text-muted-foreground"
                   >
-                    <span className="sr-only">Store link: </span>
-                    {storeUrlPreview}/<wbr />
-                    <span className="text-foreground">
-                      {handle.value || "classic-popsicle-deck"}
+                    Status
+                  </dt>
+                  <dd>
+                    {isArchived ? (
+                      <div className="flex flex-col items-start gap-2">
+                        <input type="hidden" name="status" value="archived" />
+                        <span className="inline-flex h-5.5 w-max items-center gap-1.5 rounded-full px-2 text-xs leading-4 font-medium whitespace-nowrap text-soft-foreground ring-1 ring-border ring-inset">
+                          <StatusDot status="archived" />
+                          Archived
+                        </span>
+                        <p className="text-muted-foreground">
+                          The store doesn't show it.
+                        </p>
+                        {restoreAction ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isPending || isArchiving}
+                            onClick={() => setArchived(false)}
+                          >
+                            <ArchiveRestoreIcon aria-hidden="true" />
+                            {isArchiving
+                              ? "Unarchiving…"
+                              : "Unarchive as draft"}
+                          </Button>
+                        ) : null}
+                        {archiveError && !isArchiveOpen ? (
+                          <p role="alert" className="text-destructive">
+                            {archiveError}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <>
+                        <Select
+                          name="status"
+                          items={[...statusOptions]}
+                          value={status}
+                          onValueChange={(value) => {
+                            if (value === "draft" || value === "active") {
+                              setStatus(value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger
+                            id={fieldId("status")}
+                            size="sm"
+                            className="w-full"
+                            aria-labelledby={fieldId("status-label")}
+                            aria-describedby={describedBy(
+                              fieldId("status-description"),
+                              errors.status && fieldId("status-error"),
+                            )}
+                            aria-invalid={errors.status ? true : undefined}
+                          >
+                            <SelectValue>
+                              <StatusDot status={status} />
+                              {statusLabels[status]}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {statusOptions.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={option.value}
+                                label={option.label}
+                                className={cn(
+                                  "before:size-1.5 before:shrink-0 before:rounded-full",
+                                  option.value === "active"
+                                    ? "before:bg-success"
+                                    : "before:bg-muted-foreground",
+                                )}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p
+                          id={fieldId("status-description")}
+                          className="pt-1.5 text-xs leading-4 text-muted-foreground"
+                        >
+                          {status === "active"
+                            ? "Shows in the store."
+                            : "Hidden while you work on it."}
+                        </p>
+                        <FieldError id={fieldId("status-error")}>
+                          {errors.status}
+                        </FieldError>
+                      </>
+                    )}
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <dt className="text-xs leading-4 text-muted-foreground">
+                    Price
+                  </dt>
+                  <dd className="text-foreground tabular-nums">
+                    {lowestPrice === null || highestPrice === null
+                      ? "—"
+                      : lowestPrice === highestPrice
+                        ? formatAmount(lowestPrice, currency)
+                        : `${formatAmount(lowestPrice, currency)} – ${formatAmount(highestPrice, currency)}`}
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <dt className="text-xs leading-4 text-muted-foreground">
+                    Inventory
+                  </dt>
+                  <dd className="text-foreground">
+                    <span className="tabular-nums">{totalStock}</span> in stock
+                    <span className="text-muted-foreground">
+                      {" "}
+                      ·{" "}
+                      {variants.length === 1
+                        ? "1 variant"
+                        : `${variants.length} variants`}
                     </span>
-                  </p>
-                  <FieldError id={fieldId("slug-error")}>
-                    {handleError}
-                  </FieldError>
-                </dd>
-              </div>
-            </dl>
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <dt className="text-xs leading-4 text-muted-foreground">
+                    <label htmlFor={fieldId("slug")}>URL handle</label>
+                  </dt>
+                  <dd className="flex flex-col gap-1.5">
+                    <Input
+                      id={fieldId("slug")}
+                      name="slug"
+                      required
+                      maxLength={100}
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      spellCheck={false}
+                      dir="ltr"
+                      placeholder="classic-popsicle-deck"
+                      value={handle.value}
+                      className="h-8 font-mono text-xs md:text-xs"
+                      aria-invalid={handleError ? true : undefined}
+                      aria-describedby={describedBy(
+                        fieldId("slug-preview"),
+                        handleError && fieldId("slug-error"),
+                      )}
+                      onChange={(event) =>
+                        setHandle(editProductHandle(event.target.value))
+                      }
+                      onBlur={() => setIsHandleTouched(true)}
+                    />
+                    <p
+                      id={fieldId("slug-preview")}
+                      dir="ltr"
+                      translate="no"
+                      className="font-mono text-xs leading-4 wrap-break-word text-muted-foreground"
+                    >
+                      <span className="sr-only">Store link: </span>
+                      {storeUrlPreview}/<wbr />
+                      <span className="text-foreground">
+                        {handle.value || "classic-popsicle-deck"}
+                      </span>
+                    </p>
+                    <FieldError id={fieldId("slug-error")}>
+                      {handleError}
+                    </FieldError>
+                  </dd>
+                </div>
+              </dl>
+              {collections}
+            </div>
           </aside>
         </div>
       </form>

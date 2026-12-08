@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index.ts";
 
 import {
+  collections,
   type NewStore,
   orders,
   products,
@@ -69,24 +70,32 @@ export type OwnerStore = NonNullable<Awaited<ReturnType<typeof getOwnerStore>>>;
 
 /** Counts products, published products and paid orders for a store's dashboard navigation and setup state. */
 export async function getStoreSidebarCounts(db: Database, storeId: string) {
-  const [[productRow], [activeProductRow], [paidOrderRow]] = await Promise.all([
-    db
-      .select({ count: count() })
-      .from(products)
-      .where(eq(products.storeId, storeId)),
-    db
-      .select({ count: count() })
-      .from(products)
-      .where(and(eq(products.storeId, storeId), eq(products.status, "active"))),
-    db
-      .select({ count: count() })
-      .from(orders)
-      .where(and(eq(orders.storeId, storeId), eq(orders.status, "paid"))),
-  ]);
+  const [[productRow], [activeProductRow], [collectionRow], [paidOrderRow]] =
+    await Promise.all([
+      db
+        .select({ count: count() })
+        .from(products)
+        .where(eq(products.storeId, storeId)),
+      db
+        .select({ count: count() })
+        .from(products)
+        .where(
+          and(eq(products.storeId, storeId), eq(products.status, "active")),
+        ),
+      db
+        .select({ count: count() })
+        .from(collections)
+        .where(eq(collections.storeId, storeId)),
+      db
+        .select({ count: count() })
+        .from(orders)
+        .where(and(eq(orders.storeId, storeId), eq(orders.status, "paid"))),
+    ]);
 
   return {
     productCount: productRow?.count ?? 0,
     activeProductCount: activeProductRow?.count ?? 0,
+    collectionCount: collectionRow?.count ?? 0,
     paidOrderCount: paidOrderRow?.count ?? 0,
   };
 }
