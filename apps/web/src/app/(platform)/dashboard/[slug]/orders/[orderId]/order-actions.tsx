@@ -54,6 +54,7 @@ interface OrderActionsProps {
   orderNumber: string;
   currency: string;
   refundableAmount: number;
+  hasShipping: boolean;
   items: RefundableItem[];
   isShipped: boolean;
   canCancel: boolean;
@@ -67,7 +68,16 @@ function useRefundAction(
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [state, formAction, isPending] = useActionState(
     async (previous: RefundState, formData: FormData) => {
-      const next = await refundOrderAction(slug, orderId, previous, formData);
+      let next: RefundState;
+      try {
+        next = await refundOrderAction(slug, orderId, previous, formData);
+      } catch {
+        return {
+          error:
+            "Couldn't reach skateshop. Check your connection and try again: the same refund won't be made twice.",
+          canRetry: true,
+        };
+      }
       if (!next.canRetry) setRequestId(crypto.randomUUID());
       if (next.refundedAt) onRefunded();
       return next;
@@ -111,6 +121,7 @@ function RefundOrderDialog({
   orderNumber,
   currency,
   refundableAmount,
+  hasShipping,
   items,
   isShipped,
 }: OrderActionsProps) {
@@ -163,6 +174,7 @@ function RefundOrderDialog({
           className="flex min-h-0 flex-col"
         >
           <input type="hidden" name="requestId" value={requestId} />
+          <input type="hidden" name="expectedAmount" value={amount} />
           <div className="flex flex-col gap-1.5 px-6 pt-6">
             <DialogTitle className="text-base leading-6 font-medium">
               Refund order {orderNumber}
@@ -186,8 +198,8 @@ function RefundOrderDialog({
                 <span>
                   Everything left{" "}
                   <span className="text-muted-foreground">
-                    · {formatPrice(refundableAmount, currency, "en")}, shipping
-                    included
+                    · {formatPrice(refundableAmount, currency, "en")}
+                    {hasShipping ? ", shipping included" : ""}
                   </span>
                 </span>
               </label>
@@ -250,22 +262,29 @@ function RefundOrderDialog({
               </ul>
             ) : null}
 
-            <label className="flex items-start gap-2.5 text-sm leading-5">
+            <div className="flex items-start gap-2.5">
               <Checkbox
+                id={`${id}-restock`}
                 name="restock"
                 defaultChecked={!isShipped}
                 disabled={isPending}
+                aria-describedby={`${id}-restock-hint`}
                 className="mt-0.5"
               />
-              <span className="flex flex-col gap-0.5">
-                Put the items back in stock
-                <span className="text-[0.8125rem] leading-4.5 text-muted-foreground">
+              <div className="flex flex-col gap-0.5">
+                <label htmlFor={`${id}-restock`} className="text-sm leading-5">
+                  Put the items back in stock
+                </label>
+                <p
+                  id={`${id}-restock-hint`}
+                  className="text-[0.8125rem] leading-4.5 text-muted-foreground"
+                >
                   {isShipped
                     ? "Leave this off unless the items came back to you."
                     : "The order hasn't shipped, so the items are still with you."}
-                </span>
-              </span>
-            </label>
+                </p>
+              </div>
+            </div>
 
             <ReasonField id={`${id}-reason`} isDisabled={isPending} />
 
@@ -345,6 +364,7 @@ function CancelOrderDialog({
         >
           <input type="hidden" name="requestId" value={requestId} />
           <input type="hidden" name="mode" value="cancel" />
+          <input type="hidden" name="expectedAmount" value={refundableAmount} />
           <div className="flex flex-col gap-1.5">
             <AlertDialogTitle>Cancel order {orderNumber}?</AlertDialogTitle>
             <AlertDialogDescription>

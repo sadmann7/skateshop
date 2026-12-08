@@ -21,6 +21,8 @@ const refundErrors: Record<Exclude<RefundOrderResult, "refunded">, string> = {
   shipped: "A shipped order can't be canceled. Refund it instead.",
   nothing: "Choose at least one item to refund.",
   "too-many": "That's more than is left to refund. Reload to see the latest.",
+  changed:
+    "What's left to refund changed since you opened this. Reload to see the latest.",
   declined:
     "Stripe declined the refund. Check the balance in your Stripe Dashboard and try again.",
 };
@@ -30,6 +32,7 @@ const refundForm = z.object({
   mode: z.enum(["full", "items", "cancel"]),
   reason: z.string().trim().max(maxRefundReasonLength),
   restock: z.boolean(),
+  expectedAmount: z.coerce.number().int().min(0),
   items: z.array(
     z.object({
       orderItemId: z.uuid(),
@@ -55,6 +58,7 @@ export async function refundOrderAction(
     mode: formData.get("mode"),
     reason: formData.get("reason") ?? "",
     restock: formData.get("restock") === "on",
+    expectedAmount: formData.get("expectedAmount"),
     items: getRefundItems(formData),
   });
   if (!parsed.success) {
@@ -63,7 +67,8 @@ export async function refundOrderAction(
     };
   }
 
-  const { requestId, mode, reason, restock, items } = parsed.data;
+  const { requestId, mode, reason, restock, expectedAmount, items } =
+    parsed.data;
   let result: RefundOrderResult;
   try {
     result = await refundOrder(store.id, orderId, {
@@ -74,6 +79,7 @@ export async function refundOrderAction(
       restock,
       cancel: mode === "cancel",
       createdBy: userId,
+      expectedAmount,
     });
   } catch (error) {
     console.error(`Could not refund order ${orderId}`, error);

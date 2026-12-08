@@ -25,7 +25,11 @@ export type RefundOrderResult =
   | "shipped"
   | "nothing"
   | "too-many"
+  | "changed"
   | "declined";
+
+// Keeps every refund request far inside the cutoff reconcileUnsentRefunds waits before freeing one.
+const stripeLimits = { timeout: 20_000, maxNetworkRetries: 1 };
 
 async function getCharge(
   stripe: Stripe,
@@ -35,7 +39,7 @@ async function getCharge(
   const intent = await stripe.paymentIntents.retrieve(
     paymentIntentId,
     { expand: ["latest_charge"] },
-    { stripeAccount: stripeAccountId },
+    { stripeAccount: stripeAccountId, ...stripeLimits },
   );
   const charge = intent.latest_charge;
   return charge && typeof charge !== "string" ? charge : null;
@@ -129,7 +133,11 @@ export async function refundOrder(
               : {}),
           },
         },
-        { ...stripeAccount, idempotencyKey: `order-refund/${refund.id}` },
+        {
+          ...stripeAccount,
+          ...stripeLimits,
+          idempotencyKey: `order-refund/${refund.id}`,
+        },
       );
       await setOrderRefundStripeId(db, storeId, refund.id, created.id);
     } catch (error) {

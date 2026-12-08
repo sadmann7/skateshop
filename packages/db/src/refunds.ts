@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -22,6 +22,8 @@ export interface OrderRefundRequest {
   /** Cancels a paid order that hasn't shipped, which refunds it in full. */
   cancel: boolean;
   createdBy: string | null;
+  /** The amount the owner was shown, so a refund whose amount has changed since isn't made. */
+  expectedAmount?: number;
 }
 
 export type CreateOrderRefundResult =
@@ -37,7 +39,13 @@ export type CreateOrderRefundResult =
       };
     }
   | {
-      status: "missing" | "not-refundable" | "shipped" | "nothing" | "too-many";
+      status:
+        | "missing"
+        | "not-refundable"
+        | "shipped"
+        | "nothing"
+        | "too-many"
+        | "changed";
     };
 
 /** Records a refund an owner asked for on their store's order, once per request ID, with the amount worked out from the order's own prices. */
@@ -172,6 +180,12 @@ export async function createOrderRefund(
       amount = Math.min(amount, remainingAmount);
     }
     if (amount <= 0) return { status: "nothing" };
+    if (
+      request.expectedAmount !== undefined &&
+      request.expectedAmount !== amount
+    ) {
+      return { status: "changed" };
+    }
 
     const [refund] = await tx
       .insert(orderRefunds)
@@ -275,7 +289,7 @@ export async function setOrderRefundStripeId(
     );
 }
 
-/** Lists an order's refunds that went through, oldest first. */
+/** Lists an order's refunds that went through or are still in flight, oldest first. */
 export async function listOrderRefunds(
   db: Database,
   storeId: string,
@@ -290,17 +304,19 @@ export async function listOrderRefunds(
       items: orderRefunds.items,
       restock: orderRefunds.restock,
       cancel: orderRefunds.cancel,
+      status: orderRefunds.status,
       appliedAt: orderRefunds.appliedAt,
+      createdAt: orderRefunds.createdAt,
     })
     .from(orderRefunds)
     .where(
       and(
         eq(orderRefunds.orderId, orderId),
         eq(orderRefunds.storeId, storeId),
-        eq(orderRefunds.status, "succeeded"),
+        ne(orderRefunds.status, "failed"),
       ),
     )
-    .orderBy(asc(orderRefunds.appliedAt));
+    .orderBy(asc(orderRefunds.createdAt));
 }
 
 export interface StripeRefund {

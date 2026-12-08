@@ -253,6 +253,38 @@ describe("createOrderRefund", () => {
     );
   });
 
+  test("won't refund an amount other than the one the owner was shown", async () => {
+    const order = await paidOrder("cs_refund_changed");
+    await createOrderRefund(
+      db,
+      order.storeId,
+      order.orderId,
+      request({ items: [{ orderItemId: order.deck.id, quantity: 1 }] }),
+    );
+    assert.equal(
+      (
+        await createOrderRefund(
+          db,
+          order.storeId,
+          order.orderId,
+          request({ mode: "full", expectedAmount: 15000 }),
+        )
+      ).status,
+      "changed",
+    );
+    assert.equal(
+      (
+        await createOrderRefund(
+          db,
+          order.storeId,
+          order.orderId,
+          request({ mode: "full", expectedAmount: 9000 }),
+        )
+      ).status,
+      "created",
+    );
+  });
+
   test("rejects an empty refund and another store's order", async () => {
     const order = await paidOrder("cs_refund_empty");
     assert.equal(

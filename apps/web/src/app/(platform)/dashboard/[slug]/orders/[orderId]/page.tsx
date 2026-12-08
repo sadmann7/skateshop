@@ -96,8 +96,25 @@ async function OrderDetail({
   );
   const isPaid = order.paidAt !== null;
   const canShip = order.status === "paid" || order.status === "fulfilled";
+  const pendingRefunds = refunds.filter(
+    (refund) => refund.status === "pending",
+  );
+  const pendingQuantity = new Map<string, number>();
+  for (const refund of pendingRefunds) {
+    for (const item of refund.items) {
+      pendingQuantity.set(
+        item.orderItemId,
+        (pendingQuantity.get(item.orderItemId) ?? 0) + item.quantity,
+      );
+    }
+  }
   const refundableAmount = canShip
-    ? Math.max(0, order.total - order.refundedAmount)
+    ? Math.max(
+        0,
+        order.total -
+          order.refundedAmount -
+          pendingRefunds.reduce((sum, refund) => sum + refund.amount, 0),
+      )
     : 0;
   const itemNames = new Map(
     order.items.map((item) => [
@@ -120,27 +137,34 @@ async function OrderDetail({
     const count = refund.items.reduce((sum, item) => sum + item.quantity, 0);
     const amount = formatPrice(refund.amount, order.currency, "en");
     const details = [
-      refund.cancel
-        ? `Canceled · ${amount} refunded`
-        : refund.source === "stripe"
-          ? `${amount} refunded in Stripe`
-          : `${amount} refunded`,
+      refund.status === "pending"
+        ? `${amount} refund processing`
+        : refund.cancel
+          ? `Canceled · ${amount} refunded`
+          : refund.source === "stripe"
+            ? `${amount} refunded in Stripe`
+            : `${amount} refunded`,
       count > 0 && !refund.cancel
         ? count === 1
           ? "1 item"
           : `${count} items`
         : null,
-      refund.restock && count > 0 ? "stock returned" : null,
+      refund.restock && count > 0 && refund.status === "succeeded"
+        ? "stock returned"
+        : null,
     ].filter(Boolean);
     history.push({
       id: `refund-${refund.id}`,
       label: details.join(" · "),
       note: refund.reason,
-      time: refund.appliedAt ?? order.updatedAt,
+      time: refund.appliedAt ?? refund.createdAt,
       tone: "muted",
     });
   }
-  if (refunds.length === 0 && order.refundedAmount > 0) {
+  if (
+    !refunds.some((refund) => refund.status === "succeeded") &&
+    order.refundedAmount > 0
+  ) {
     history.push({
       id: "refunded",
       label: `${formatPrice(order.refundedAmount, order.currency, "en")} refunded in Stripe`,
@@ -233,11 +257,17 @@ async function OrderDetail({
             orderNumber={formatOrderNumber(order.id)}
             currency={order.currency}
             refundableAmount={refundableAmount}
+            hasShipping={order.shippingTotal > 0}
             items={order.items.map((item) => ({
               id: item.id,
               name: itemNames.get(item.id) ?? item.productName,
               unitPrice: item.unitPrice,
-              remaining: item.quantity - item.refundedQuantity,
+              remaining: Math.max(
+                0,
+                item.quantity -
+                  item.refundedQuantity -
+                  (pendingQuantity.get(item.id) ?? 0),
+              ),
             }))}
             isShipped={order.shippedAt !== null}
             canCancel={order.status === "paid" && order.shippedAt === null}
