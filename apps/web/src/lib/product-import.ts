@@ -864,7 +864,7 @@ export function planProductImport(
     );
     if (addsStockChange) {
       warnings.push(
-        "Stock changed since this file was exported, so the file's stock changes are added to today's stock.",
+        "Stock changed since this file was exported, so the file's stock changes are added to today's stock. An edited copy of a file you already imported adds them again.",
       );
     }
     return {

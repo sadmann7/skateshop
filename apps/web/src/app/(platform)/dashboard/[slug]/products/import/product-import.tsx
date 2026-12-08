@@ -243,7 +243,7 @@ export function ProductImport({ slug }: { slug: string }) {
             role="status"
             className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
           >
-            {pending.length === 0
+            {ready.length === 0
               ? `This file was already imported on ${formatDate(firstImport)}, so there's nothing left to import.`
               : `This file was imported on ${formatDate(firstImport)} without finishing. Only the products it didn't save are imported.`}
           </p>
