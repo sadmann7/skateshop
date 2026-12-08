@@ -55,13 +55,13 @@ async function UnsubscribeContent({
   storefront,
   params,
 }: Pick<UnsubscribePageProps, "params"> & { storefront: Storefront }) {
-  const { slug, locale, token } = await params;
+  const { locale, token } = await params;
   const t = getTranslator(storefront.locale);
   const store = storefront.store.name;
 
   return (
     <StopReminders
-      slug={slug}
+      slug={storefront.store.slug}
       locale={locale}
       token={token}
       storeHref={storefront.href()}
