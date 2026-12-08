@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
 import { markOrderShipped } from "@skateshop/db/checkout";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -28,6 +29,8 @@ export async function markOrderShippedAction(
   formData: FormData,
 ): Promise<MarkShippedState> {
   const store = await requireOwnerStore(slug);
+  const { userId } = await auth();
+  if (!userId) return { error: "Sign in again to ship this order." };
   if (!z.uuid().safeParse(orderId).success) {
     return { error: "This order doesn't exist." };
   }
@@ -44,6 +47,7 @@ export async function markOrderShippedAction(
     store.id,
     orderId,
     trackingNumber || null,
+    userId,
   );
   if (!isShipped) {
     return { error: "Only a paid order can be marked shipped." };

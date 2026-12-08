@@ -71,13 +71,13 @@ test("an owner marks a paid order shipped with a tracking number", async ({
 
   await expect(page.getByRole("form", { name: "Shipped" })).toBeVisible();
   await expect(
-    page.getByText("Shipped · tracking 1Z999AA10123456784"),
+    page.getByText("marked it shipped · tracking 1Z999AA10123456784"),
   ).toBeVisible();
   const tracking = page.getByLabel(/Tracking number/);
   await tracking.fill("1Z999AA10123456799");
   await tracking.press("Enter");
   await expect(
-    page.getByText("Shipped · tracking 1Z999AA10123456799"),
+    page.getByText("changed the tracking number to 1Z999AA10123456799"),
   ).toBeVisible();
   await expect(
     page.getByRole("status").filter({ hasText: "Saved." }),
@@ -89,7 +89,7 @@ test("an owner marks a paid order shipped with a tracking number", async ({
   const save = page.getByRole("button", { name: "Save tracking" });
   await save.click();
   await expect(
-    page.getByText(`Shipped · tracking ${longTracking}`),
+    page.getByText(`changed the tracking number to ${longTracking}`),
   ).toBeVisible();
   await expect(save).toBeFocused();
   expect(
@@ -106,4 +106,13 @@ test("an owner marks a paid order shipped with a tracking number", async ({
     status: "fulfilled",
     tracking_number: "9".repeat(100),
   });
+
+  const note = page.getByRole("textbox", { name: "Private note" });
+  await note.fill("Buyer asked for gift wrap.");
+  await note.press("ControlOrMeta+Enter");
+  await expect(page.getByText("Buyer asked for gift wrap.")).toBeVisible();
+  await expect(note).toHaveValue("");
+  await page.reload();
+  await expect(page.getByText("added a private note")).toBeVisible();
+  await expect(page.getByText("Buyer asked for gift wrap.")).toBeVisible();
 });

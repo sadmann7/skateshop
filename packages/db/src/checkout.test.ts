@@ -531,14 +531,26 @@ describe("markOrderShipped", () => {
     const { store, order } = await paidOrder("cs_ship", 1);
     const rayo = await storeBySlug("rayo");
 
-    assert.equal(await markOrderShipped(db, rayo.id, order.id, null), false);
-    assert.equal(await markOrderShipped(db, store.id, order.id, null), true);
+    assert.equal(
+      await markOrderShipped(db, rayo.id, order.id, null, "user_test"),
+      false,
+    );
+    assert.equal(
+      await markOrderShipped(db, store.id, order.id, null, "user_test"),
+      true,
+    );
     const shipped = await orderRow(order.id);
     assert.equal(shipped.status, "fulfilled");
     assert.equal(shipped.trackingNumber, null);
 
     assert.equal(
-      await markOrderShipped(db, store.id, order.id, "1Z999AA10123456784"),
+      await markOrderShipped(
+        db,
+        store.id,
+        order.id,
+        "1Z999AA10123456784",
+        "user_test",
+      ),
       true,
     );
     const tracked = await orderRow(order.id);
@@ -554,9 +566,15 @@ describe("markOrderShipped", () => {
     const order = await getOrderBySession(db, store.id, "cs_ship_pending");
     assert.ok(order);
 
-    assert.equal(await markOrderShipped(db, store.id, order.id, null), false);
+    assert.equal(
+      await markOrderShipped(db, store.id, order.id, null, "user_test"),
+      false,
+    );
     await cancelOrder(db, "acct_kickflip", "cs_ship_pending");
-    assert.equal(await markOrderShipped(db, store.id, order.id, null), false);
+    assert.equal(
+      await markOrderShipped(db, store.id, order.id, null, "user_test"),
+      false,
+    );
   });
 });
 
@@ -631,7 +649,7 @@ describe("syncOrderRefund", () => {
       "cs_shipped_refund",
       1,
     );
-    await markOrderShipped(db, store.id, order.id, null);
+    await markOrderShipped(db, store.id, order.id, null, "user_test");
     const stock = await inventoryOf(variant.id);
 
     assert.equal(
