@@ -53,6 +53,7 @@
   "checkout": {
     "soldOut": "This just sold out.",
     "unavailable": "This store isn't taking orders right now.",
+    "busy": "Too many checkouts were started from here. Try again in a few minutes.",
     "failed": "Checkout couldn't start. Try again in a moment.",
     "summary": "Order summary",
     "total": "Total",

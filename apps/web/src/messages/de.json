@@ -53,6 +53,7 @@
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",
     "unavailable": "Dieser Shop nimmt gerade keine Bestellungen an.",
+    "busy": "Von hier wurden zu viele Bezahlvorgänge gestartet. Versuch es in ein paar Minuten noch einmal.",
     "failed": "Der Bezahlvorgang konnte nicht starten. Versuch es gleich noch einmal.",
     "summary": "Bestellübersicht",
     "total": "Gesamt",
