@@ -61,6 +61,9 @@ test("previews a Shopify CSV, then updates the matching product and adds the new
 
   await page.getByRole("button", { name: "Import 2 products" }).click();
   await expect(page.getByText("Imported 2 products.")).toBeVisible();
+  await expect(
+    page.getByText("1 product with errors in the file wasn't imported."),
+  ).toBeVisible();
 
   const variants = await getStoreVariants(storeId);
   expect(
@@ -98,7 +101,11 @@ test("previews a file larger than a server action accepts", async ({
   expect(file.length).toBeGreaterThan(1_800_000);
 
   await signInAsOwner(page, ownerId);
-  await page.goto(getPlatformUrl(`/dashboard/${slug}/products/import`));
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/products`));
+  await page.getByRole("link", { name: "Import" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Import products" }),
+  ).toBeVisible();
   await page.locator("input[type=file]").setInputFiles({
     name: "large.csv",
     mimeType: "text/csv",
@@ -108,4 +115,27 @@ test("previews a file larger than a server action accepts", async ({
   await expect(
     page.getByRole("button", { name: "Import 600 products" }),
   ).toBeEnabled();
+});
+
+test("explains a file with no product rows instead of previewing it", async ({
+  page,
+}) => {
+  const ownerId = await getOwnerId();
+  await createStoreWithProduct(slug, ownerId, ["en"]);
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/products`));
+  await page.getByRole("link", { name: "Import" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Import products" }),
+  ).toBeVisible();
+
+  await page.locator("input[type=file]").setInputFiles({
+    name: "headers.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Handle,Title,Variant Price\n"),
+  });
+  await expect(
+    page.getByRole("alert").filter({ hasText: "This file has no products." }),
+  ).toHaveText("This file has no products. Add a row under the headings.");
+  await expect(page.getByRole("button", { name: "Choose file" })).toBeVisible();
 });

@@ -35,8 +35,11 @@ export async function POST(
 
   const formData = await request.formData().catch(() => null);
   const file = formData?.get("file");
-  if (!(file instanceof File) || file.size === 0) {
+  if (!(file instanceof File)) {
     return preview({ error: "Choose a CSV file." }, 400);
+  }
+  if (file.size === 0) {
+    return preview({ error: "This file is empty." }, 400);
   }
   if (file.size > maxImportBytes) {
     return preview(
@@ -49,6 +52,16 @@ export async function POST(
     await file.text(),
     store.currency,
   );
+  if (products.length === 0) {
+    return preview(
+      {
+        error:
+          errors.map((issue) => issue.message).join(" ") ||
+          "This file has no products. Add a row under the headings.",
+      },
+      400,
+    );
+  }
   const matches = await findProductImportMatches(
     db,
     store.id,

@@ -21,14 +21,24 @@ import { importProductsAction, type ImportResult } from "./actions";
 const batchSize = 3;
 
 type Step =
-  | { name: "choose"; error: string | null; isChecking: boolean }
+  | {
+      name: "choose";
+      error: string | null;
+      isChecking: boolean;
+      isReturning?: boolean;
+    }
   | {
       name: "preview";
       fileName: string;
       preview: Extract<ImportPreview, { plans: ImportPlan[] }>;
     }
   | { name: "importing"; done: number; total: number }
-  | { name: "done"; results: ImportResult[]; error: string | null };
+  | {
+      name: "done";
+      results: ImportResult[];
+      skipped: number;
+      error: string | null;
+    };
 
 function plural(count: number, one: string, many: string) {
   return `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
@@ -59,7 +69,7 @@ export function ProductImport({ slug }: { slug: string }) {
     setStep({ name: "preview", fileName: file.name, preview });
   }
 
-  async function onImport(plans: ImportPlan[]) {
+  async function onImport(plans: ImportPlan[], skipped: number) {
     const results: ImportResult[] = [];
     setStep({ name: "importing", done: 0, total: plans.length });
     for (let start = 0; start < plans.length; start += batchSize) {
@@ -78,7 +88,7 @@ export function ProductImport({ slug }: { slug: string }) {
       }));
       if ("error" in response && response.error !== undefined) {
         const isInterrupted = "isInterrupted" in response;
-        const skipped = plans.slice(start).map((plan, index) => ({
+        const stopped = plans.slice(start).map((plan, index) => ({
           handle: plan.handle,
           productId: plan.productId,
           error:
@@ -89,7 +99,8 @@ export function ProductImport({ slug }: { slug: string }) {
         }));
         setStep({
           name: "done",
-          results: [...results, ...skipped],
+          results: [...results, ...stopped],
+          skipped,
           error: response.error,
         });
         return;
@@ -101,7 +112,7 @@ export function ProductImport({ slug }: { slug: string }) {
         total: plans.length,
       });
     }
-    setStep({ name: "done", results, error: null });
+    setStep({ name: "done", results, skipped, error: null });
   }
 
   if (step.name === "choose") {
@@ -133,7 +144,9 @@ export function ProductImport({ slug }: { slug: string }) {
               {step.isChecking ? "Checking the file…" : "Drop a CSV here or"}
             </p>
             {step.isChecking ? null : (
-              <FileInputTrigger>Choose file</FileInputTrigger>
+              <FileInputTrigger autoFocus={step.isReturning}>
+                Choose file
+              </FileInputTrigger>
             )}
           </FileInputDropzone>
         </FileInput>
@@ -183,7 +196,12 @@ export function ProductImport({ slug }: { slug: string }) {
               variant="outline"
               size="sm"
               onClick={() =>
-                setStep({ name: "choose", error: null, isChecking: false })
+                setStep({
+                  name: "choose",
+                  error: null,
+                  isChecking: false,
+                  isReturning: true,
+                })
               }
             >
               Choose another file
@@ -191,7 +209,7 @@ export function ProductImport({ slug }: { slug: string }) {
             <Button
               size="sm"
               disabled={ready.length === 0}
-              onClick={() => void onImport(ready)}
+              onClick={() => void onImport(ready, failed)}
             >
               Import {plural(ready.length, "product", "products")}
             </Button>
@@ -253,6 +271,12 @@ export function ProductImport({ slug }: { slug: string }) {
         <p role="status" className="text-sm font-medium text-foreground">
           Imported {plural(saved.length, "product", "products")}.
         </p>
+        {step.skipped > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {plural(step.skipped, "product", "products")} with errors in the
+            file {step.skipped === 1 ? "wasn't" : "weren't"} imported.
+          </p>
+        ) : null}
         {failedImages > 0 ? (
           <p className="text-sm text-muted-foreground">
             {plural(failedImages, "image", "images")} couldn't be copied. Add
@@ -287,7 +311,12 @@ export function ProductImport({ slug }: { slug: string }) {
         <Button
           variant="outline"
           onClick={() =>
-            setStep({ name: "choose", error: null, isChecking: false })
+            setStep({
+              name: "choose",
+              error: null,
+              isChecking: false,
+              isReturning: true,
+            })
           }
         >
           Import another file
