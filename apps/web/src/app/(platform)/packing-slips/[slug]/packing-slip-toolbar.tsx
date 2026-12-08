@@ -28,7 +28,7 @@ export function PackingSlipToolbar({
 
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur print:hidden">
-      <div className="mx-auto flex h-14 max-w-[52rem] items-center gap-3 px-4">
+      <div className="mx-auto flex h-14 max-w-208 items-center gap-3 px-4">
         <Button
           size="icon-sm"
           variant="ghost"

@@ -76,7 +76,7 @@ export default async function PackingSlipsPage({
       />
       <main
         id="main-content"
-        className="mx-auto flex max-w-[52rem] flex-col gap-6 px-4 pt-6 pb-16 print:max-w-none print:gap-0 print:p-0"
+        className="mx-auto flex max-w-208 flex-col gap-6 px-4 pt-6 pb-16 print:max-w-none print:gap-0 print:p-0"
       >
         {orders.map((order) => (
           <PackingSlip
