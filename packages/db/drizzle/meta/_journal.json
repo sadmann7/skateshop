@@ -211,13 +211,6 @@
       "when": 1796759083689,
       "tag": "0029_store_email_alerts",
       "breakpoints": true
-    },
-    {
-      "idx": 30,
-      "version": "7",
-      "when": 1796760761444,
-      "tag": "0030_cart_reminder_consent",
-      "breakpoints": true
     }
   ]
 }
