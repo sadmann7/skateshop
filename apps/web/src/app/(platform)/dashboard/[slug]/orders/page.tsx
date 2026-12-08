@@ -39,7 +39,7 @@ const getOrders = cache(async (slug: string, search: string) => {
     getOrdersListOptions(query, timeZone),
   );
   const host = requestHeaders.get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
   return { store, result, storeUrl, timeZone };
 });
 

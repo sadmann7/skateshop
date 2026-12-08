@@ -58,7 +58,7 @@ async function CollectionEditor({ params, searchParams }: CollectionPageProps) {
       languages={getStoreLanguages(store)}
       initialLanguage={typeof language === "string" ? language : undefined}
       storeUrlPreview={getStoreUrlPreview(
-        getStoreUrl(store.slug, host, getRootDomain()),
+        getStoreUrl(store, host, getRootDomain()),
         host,
       )}
       deleteAction={deleteCollectionAction.bind(

@@ -72,7 +72,7 @@ async function ProductEditor({
     productId,
   );
   const host = (await headers()).get("host") ?? "";
-  const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+  const storeUrl = getStoreUrl(store, host, getRootDomain());
 
   return (
     <ProductForm

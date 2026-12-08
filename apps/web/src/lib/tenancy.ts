@@ -95,19 +95,45 @@ function getProtocol(hostname: string) {
     : "https";
 }
 
-export function getStoreUrl(slug: string, host: string, rootDomain: string) {
+export function isStorePathRedirectEnabled() {
+  return process.env.REDIRECT_STORE_PATHS === "true";
+}
+
+export function isRootHostname(hostname: string, rootDomain: string) {
+  return hostname === rootDomain || hostname === `www.${rootDomain}`;
+}
+
+export function getStoreSubdomainOrigin(
+  slug: string,
+  rootDomain: string,
+  port = "",
+) {
+  return `${getProtocol(rootDomain)}://${slug}.${rootDomain}${port}`;
+}
+
+export interface StoreAddress {
+  slug: string;
+  verifiedDomain?: string | null;
+}
+
+export function getStoreUrl(
+  store: StoreAddress,
+  host: string,
+  rootDomain: string,
+) {
   let url: URL;
   try {
     url = new URL(`http://${host}`);
   } catch {
-    return `/s/${slug}`;
+    return `/s/${store.slug}`;
   }
-  if (url.hostname !== rootDomain && url.hostname !== `www.${rootDomain}`) {
-    return `/s/${slug}`;
-  }
+  if (!isRootHostname(url.hostname, rootDomain)) return `/s/${store.slug}`;
 
   const port = url.port ? `:${url.port}` : "";
-  return `${getProtocol(rootDomain)}://${slug}.${rootDomain}${port}`;
+  if (store.verifiedDomain) {
+    return `${getProtocol(rootDomain)}://${store.verifiedDomain}${port}`;
+  }
+  return getStoreSubdomainOrigin(store.slug, rootDomain, port);
 }
 
 // Cached store pages can't read the request host, so the proxy writes the link
@@ -128,7 +154,7 @@ export function getStoreSegment(
   if (getStoreSlugFromHost(url.host, rootDomain) === slug) {
     return `${slug}--sub${port}`;
   }
-  if (url.hostname === rootDomain || url.hostname === `www.${rootDomain}`) {
+  if (isRootHostname(url.hostname, rootDomain)) {
     return `${slug}--root${port}`;
   }
   return `${slug}--path`;
@@ -155,8 +181,7 @@ export function parseStoreSegment(
 
   const [, slug, form, portNumber] = match;
   const port = portNumber ? `:${portNumber}` : "";
-  const protocol = getProtocol(rootDomain);
-  const storeOrigin = `${protocol}://${slug}.${rootDomain}${port}`;
+  const storeOrigin = getStoreSubdomainOrigin(slug, rootDomain, port);
   if (form === "domain") {
     return {
       slug,
@@ -186,7 +211,7 @@ export function parseStoreSegment(
       port,
       basePath,
       canonicalBase: storeOrigin,
-      origin: `${protocol}://${rootDomain}${port}`,
+      origin: `${getProtocol(rootDomain)}://${rootDomain}${port}`,
     } satisfies StoreLinks;
   }
   return {
