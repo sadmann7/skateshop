@@ -16,6 +16,7 @@ import { formatPrice } from "@/lib/format";
 
 import { denseTableClassName } from "../dense-table";
 import { OrderDate } from "../orders/order-date";
+import { useTimeZoneCookie } from "../use-time-zone-cookie";
 import { customersTableConfig } from "./customers-table-config";
 
 type CustomersResult = Awaited<ReturnType<typeof listStoreCustomers>>;
@@ -38,6 +39,7 @@ interface CustomersTableProps {
   slug: string;
   currency: string;
   result: CustomersResult;
+  timeZone: string;
 }
 
 export function CustomersTable(props: CustomersTableProps) {
@@ -52,8 +54,10 @@ function CustomersTableContent({
   slug,
   currency,
   result,
+  timeZone,
 }: CustomersTableProps) {
   const [now] = React.useState(() => new Date());
+  useTimeZoneCookie(timeZone, "lastOrder");
   const { countries } = result;
 
   const columns = React.useMemo(

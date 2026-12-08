@@ -34,7 +34,7 @@ const getCustomers = cache(async (slug: string, search: string) => {
     store.id,
     getCustomersListOptions(query, timeZone),
   );
-  return { store, result };
+  return { store, result, timeZone };
 });
 
 async function loadCustomers({ params, searchParams }: CustomersPageProps) {
@@ -72,7 +72,7 @@ async function CustomersSummary(props: CustomersPageProps) {
 }
 
 async function CustomersList(props: CustomersPageProps) {
-  const { store, result } = await loadCustomers(props);
+  const { store, result, timeZone } = await loadCustomers(props);
 
   if (result.total === 0) {
     return (
@@ -119,6 +119,7 @@ async function CustomersList(props: CustomersPageProps) {
       slug={store.slug}
       currency={store.currency}
       result={result}
+      timeZone={timeZone}
     />
   );
 }
