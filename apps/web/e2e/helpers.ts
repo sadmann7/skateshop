@@ -597,3 +597,75 @@ export async function deleteOrders(orderIds: string[]) {
     await db.$client.end();
   }
 }
+
+export async function setUpStripeTax(stripeAccountId: string) {
+  const stripe = createE2eStripe();
+  const options = { stripeAccount: stripeAccountId };
+  await stripe.tax.settings.update(
+    {
+      head_office: {
+        address: {
+          country: "US",
+          state: "CA",
+          city: "San Francisco",
+          line1: "185 Berry St",
+          postal_code: "94107",
+        },
+      },
+    },
+    options,
+  );
+  const active = await stripe.tax.registrations.list(
+    { status: "active", limit: 100 },
+    options,
+  );
+  const isRegistered = active.data.some(
+    (registration) =>
+      registration.country === "US" &&
+      registration.country_options.us?.state === "CA",
+  );
+  if (!isRegistered) {
+    await stripe.tax.registrations.create(
+      {
+        country: "US",
+        country_options: { us: { state: "CA", type: "state_sales_tax" } },
+        active_from: "now",
+      },
+      options,
+    );
+  }
+}
+
+export async function getOrderTax(storeId: string, sessionId: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      id: string;
+      status: string;
+      subtotal: number;
+      total: number;
+      shippingTotal: number;
+      taxTotal: number;
+    }>(
+      `select id, status, subtotal, total, shipping_total as "shippingTotal", tax_total as "taxTotal"
+       from skateshop.orders
+       where store_id = $1 and stripe_checkout_session_id = $2`,
+      [storeId, sessionId],
+    );
+    return result.rows[0] ?? null;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function setStoreTax(storeId: string, isTaxEnabled: boolean) {
+  const db = createE2eDb();
+  try {
+    await db.$client.query(
+      "update skateshop.stores set is_tax_enabled = $2 where id = $1",
+      [storeId, isTaxEnabled],
+    );
+  } finally {
+    await db.$client.end();
+  }
+}
