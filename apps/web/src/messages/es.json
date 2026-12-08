@@ -154,7 +154,7 @@
       "intro": "{store} reembolsó {amount} de tu pedido. Puede tardar de 5 a 10 días hábiles en aparecer en tu estado de cuenta.",
       "introFull": "{store} reembolsó tu pedido por completo. Puede tardar de 5 a 10 días hábiles en aparecer en tu estado de cuenta."
     },
-    "visitStore": "Visitar {store}",
+    "viewOrder": "Ver tu pedido",
     "buyerFooter": "Recibes esto porque hiciste un pedido en {store}."
   },
   "packingSlip": {
@@ -169,6 +169,57 @@
     "total": "Total",
     "itemCount": "{count, plural, one {# artículo} other {# artículos}}",
     "thanks": "Gracias por comprar en {store}."
+  },
+  "orderStatus": {
+    "orderNumber": "Pedido {number}",
+    "placedOn": "Realizado el {date}",
+    "status": {
+      "pending": {
+        "title": "Tu pago se está procesando",
+        "body": "La tienda confirmará tu pedido en cuanto se acredite el pago."
+      },
+      "paid": {
+        "title": "Tu pedido está confirmado",
+        "body": "La tienda está preparando tu pedido. Esta página se actualiza cuando se envíe."
+      },
+      "shipped": {
+        "title": "Tu pedido está en camino",
+        "body": "La tienda ha enviado tu pedido."
+      },
+      "expired": {
+        "title": "Este pago caducó",
+        "body": "No se cobró nada por este pedido."
+      },
+      "canceled": {
+        "title": "Este pedido se canceló",
+        "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
+      },
+      "refunded": {
+        "title": "Este pedido se reembolsó",
+        "body": "La tienda te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
+      }
+    },
+    "tracking": "Número de seguimiento",
+    "history": "Historial del pedido",
+    "event": {
+      "placed": "Pedido realizado",
+      "paid": "Pago recibido",
+      "shipped": "Enviado",
+      "tracking_updated": "Número de seguimiento actualizado",
+      "expired": "Pago caducado",
+      "canceled": "Cancelado por la tienda",
+      "refunded": "{amount} reembolsados"
+    },
+    "summary": "Resumen del pedido",
+    "quantity": "Cant. {count}",
+    "subtotal": "Subtotal",
+    "discount": "Descuento",
+    "shipping": "Envío",
+    "tax": "Impuestos",
+    "taxIncluded": "Impuestos incluidos",
+    "total": "Total",
+    "refunded": "Reembolsado",
+    "backToStore": "Volver a la tienda"
   },
   "auth": {
     "signInTitle": "Inicia sesión en skateshop",

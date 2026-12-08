@@ -16,6 +16,7 @@
     "./inventory": "./src/inventory.ts",
     "./order-emails": "./src/order-emails.ts",
     "./order-events": "./src/order-events.ts",
+    "./order-status": "./src/order-status.ts",
     "./orders": "./src/orders.ts",
     "./refund-amount": "./src/refund-amount.ts",
     "./refunds": "./src/refunds.ts",
