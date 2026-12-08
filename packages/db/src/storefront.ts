@@ -443,7 +443,14 @@ export async function getStoreProduct(
     where: eq(products.id, match.productId),
     with: {
       translations: {
-        columns: { locale: true, name: true, description: true, slug: true },
+        columns: {
+          locale: true,
+          name: true,
+          description: true,
+          slug: true,
+          seoTitle: true,
+          seoDescription: true,
+        },
         orderBy: [asc(productTranslations.locale)],
       },
       variants: {
@@ -504,6 +511,8 @@ export async function getStoreProduct(
         : translation.locale,
     slug: translation.slug,
     slugs,
+    seoTitle: translation.seoTitle,
+    seoDescription: translation.seoDescription,
     variants: product.variants.map(({ translations, ...variant }) => ({
       ...variant,
       name: pickVariantName({ name: variant.name, translations }, locale),

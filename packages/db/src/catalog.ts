@@ -61,6 +61,10 @@ export interface ProductTranslationInput {
   name: string;
   description: string | null;
   slug: string;
+  /** The title search results and link previews show in this locale, or null to use the name. */
+  seoTitle?: string | null;
+  /** The summary search results and link previews show in this locale, or null to use the description. */
+  seoDescription?: string | null;
   /** The name of each variant in this locale, in the order of the product's variants, or null to show the default name. Ignored when the product has options, since its variants are named after their values. */
   variantNames: (string | null)[];
   /** The name of each option in this locale, in option order, or null to show the default name. */
@@ -75,6 +79,10 @@ export interface ProductInput {
   name: string;
   description: string | null;
   slug: string;
+  /** The title search results and link previews show, or null to use the name. */
+  seoTitle?: string | null;
+  /** The summary search results and link previews show, or null to use the description. */
+  seoDescription?: string | null;
   variants: ProductVariantInput[];
   /** The product's options, such as size or color, whose values name its variants. */
   options?: ProductOptionInput[];
@@ -313,7 +321,14 @@ export async function getOwnerProduct(
     where: and(eq(products.id, productId), eq(products.storeId, storeId)),
     with: {
       translations: {
-        columns: { locale: true, name: true, description: true, slug: true },
+        columns: {
+          locale: true,
+          name: true,
+          description: true,
+          slug: true,
+          seoTitle: true,
+          seoDescription: true,
+        },
         orderBy: [asc(productTranslations.locale)],
       },
       variants: {
@@ -389,6 +404,8 @@ export async function getOwnerProduct(
     name: translation?.name ?? "",
     description: translation?.description ?? null,
     slug: translation?.slug ?? "",
+    seoTitle: translation?.seoTitle ?? null,
+    seoDescription: translation?.seoDescription ?? null,
     translations: product.translations.filter((item) => item.locale !== locale),
     variants: product.variants.map(({ optionValues, ...variant }) => ({
       ...variant,
@@ -448,6 +465,8 @@ export async function saveProduct(
         name: input.name,
         description: input.description,
         slug: input.slug,
+        seoTitle: input.seoTitle ?? null,
+        seoDescription: input.seoDescription ?? null,
       };
       await tx
         .insert(productTranslations)
@@ -655,6 +674,8 @@ async function saveTranslation(
       name: translation.name,
       description: translation.description,
       slug: translation.slug,
+      seoTitle: translation.seoTitle ?? null,
+      seoDescription: translation.seoDescription ?? null,
     };
     await tx
       .insert(productTranslations)
