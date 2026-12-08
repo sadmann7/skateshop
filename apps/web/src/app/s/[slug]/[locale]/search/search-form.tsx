@@ -21,7 +21,7 @@ export function SearchForm(props: SearchFormProps) {
 }
 
 function SearchFormWithQuery(props: SearchFormProps) {
-  const query = useSearchParams().get("q") ?? "";
+  const query = useSearchParams().get("q")?.trim() ?? "";
   return <SearchFormInner key={query} {...props} query={query} />;
 }
 

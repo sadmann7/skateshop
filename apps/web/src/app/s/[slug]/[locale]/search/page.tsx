@@ -112,7 +112,6 @@ async function SearchResults({
       collections={collections}
       label={t("store.collections")}
       allLabel={t("store.allProducts")}
-      isWrapped
     />
   );
 

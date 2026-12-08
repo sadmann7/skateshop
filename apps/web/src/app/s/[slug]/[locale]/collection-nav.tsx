@@ -10,7 +10,6 @@ interface CollectionNavProps {
   currentId?: string;
   label: string;
   allLabel: string;
-  isWrapped?: boolean;
 }
 
 export function CollectionNav({
@@ -19,7 +18,6 @@ export function CollectionNav({
   currentId,
   label,
   allLabel,
-  isWrapped = false,
 }: CollectionNavProps) {
   if (collections.length === 0) return null;
 
@@ -34,19 +32,8 @@ export function CollectionNav({
   ];
 
   return (
-    <nav
-      aria-label={label}
-      className={cn(
-        !isWrapped &&
-          "-mx-4 scrollbar-none overflow-x-auto px-4 md:mx-0 md:overflow-visible md:px-0",
-      )}
-    >
-      <ul
-        className={cn(
-          "flex gap-1.5 md:gap-2",
-          isWrapped ? "flex-wrap" : "w-max md:w-auto md:flex-wrap",
-        )}
-      >
+    <nav aria-label={label}>
+      <ul className="flex flex-wrap gap-1.5 md:gap-2">
         {links.map((link) => {
           const isCurrent = link.id === currentId;
           return (
