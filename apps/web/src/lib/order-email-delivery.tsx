@@ -11,7 +11,10 @@ import {
   type OrderEmailScope,
   releaseOrderEmail,
 } from "@skateshop/db/order-emails";
-import { listLowStockItems } from "@skateshop/db/store-alerts";
+import {
+  hasOptedOutOfCartReminders,
+  listLowStockItems,
+} from "@skateshop/db/store-alerts";
 
 import { OrderEmail } from "@/emails/order-email";
 import { StoreAlertEmail } from "@/emails/store-alert-email";
@@ -35,7 +38,15 @@ import { getRootDomain } from "@/lib/tenancy";
 const staleAfterMs = 10 * 60 * 1000;
 const expireAfterMs = 3 * 24 * 60 * 60 * 1000;
 
-async function renderEmail(email: ClaimedOrderEmail) {
+interface RenderedEmail {
+  subject: string;
+  html: string;
+  headers?: Record<string, string>;
+}
+
+async function renderEmail(
+  email: ClaimedOrderEmail,
+): Promise<RenderedEmail | null> {
   const options = {
     messages,
     siteUrl: getSiteUrl(),
@@ -43,10 +54,22 @@ async function renderEmail(email: ClaimedOrderEmail) {
   };
   const { kind } = email;
   if (kind === "abandoned_cart") {
+    if (
+      await hasOptedOutOfCartReminders(
+        await getDb(),
+        email.store.id,
+        email.recipient.email,
+      )
+    ) {
+      return null;
+    }
     const content = getAbandonedCartEmailContent(email, options);
     return {
       subject: content.subject,
       html: await render(<StoreAlertEmail content={content} />),
+      headers: content.unsubscribe
+        ? { "List-Unsubscribe": `<${content.unsubscribe.href}>` }
+        : undefined,
     };
   }
   if (kind === "low_stock") {
@@ -78,6 +101,7 @@ async function buildMessage(email: ClaimedOrderEmail) {
     subject: rendered.subject,
     html: rendered.html,
     text: toPlainText(rendered.html),
+    ...(rendered.headers ? { headers: rendered.headers } : {}),
     idempotencyKey: `order-email/${email.id}`,
   };
 }

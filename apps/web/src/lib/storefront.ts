@@ -4,6 +4,7 @@ import {
   getStoreBySlug,
   getStoreCanAcceptPayments,
   getStoreCollection,
+  getStoreHasCartReminders,
   getStoreProduct,
   listProductStock,
   listStoreCollections,
@@ -210,6 +211,11 @@ export const getLiveProductStocks = cache(async (storeId: string) => {
 export const getLiveCanAcceptPayments = cache(async (storeId: string) => {
   await connection();
   return getStoreCanAcceptPayments(await getDb(), storeId);
+});
+
+export const getLiveHasCartReminders = cache(async (storeId: string) => {
+  await connection();
+  return getStoreHasCartReminders(await getDb(), storeId);
 });
 
 export const getLiveProductStock = cache(

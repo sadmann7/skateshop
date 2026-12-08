@@ -115,7 +115,21 @@
     "emptyError": "Tu carrito está vacío.",
     "shippingFrom": "El envío, desde {price}, se añade al pagar.",
     "shippingFree": "El envío es gratis.",
-    "shippingFreeOption": "El envío gratis está disponible al pagar."
+    "shippingFreeOption": "El envío gratis está disponible al pagar.",
+    "email": "Correo electrónico",
+    "emailHint": "Opcional. Stripe lo rellena en el pago.",
+    "reminder": "Envíame este carrito una vez por correo si no termino el pago.",
+    "emailRequired": "Escribe tu correo para recibir tu carrito por correo.",
+    "emailInvalid": "Escribe un correo válido, como nombre@ejemplo.com."
+  },
+  "cartReminders": {
+    "title": "Dejar de recibir recordatorios",
+    "intro": "{store} no te escribirá por los carritos que dejes sin pagar. Seguirás recibiendo los correos de tus pedidos.",
+    "action": "Darme de baja",
+    "done": "Te has dado de baja",
+    "doneIntro": "{store} ya no enviará recordatorios de carrito a este correo.",
+    "invalid": "Este enlace ya no funciona.",
+    "keepShopping": "Seguir comprando"
   },
   "demo": {
     "label": "Tienda de demostración",
@@ -167,7 +181,8 @@
       "subject": "Dejaste algo en tu carrito de {store}",
       "heading": "¿Todavía lo estás pensando?",
       "intro": "Tu carrito de {store} te espera. No te reservamos nada, así que podría agotarse.",
-      "action": "Volver al carrito"
+      "action": "Volver al carrito",
+      "unsubscribe": "Dejar de recibir recordatorios de carrito de {store}"
     },
     "lowStock": {
       "subject": "{count, plural, one {Queda poco de # artículo} other {Queda poco de # artículos}} en {store}",
@@ -176,7 +191,7 @@
       "left": "Quedan {count}",
       "action": "Abrir inventario"
     },
-    "abandonedFooter": "Recibes esto porque empezaste un pago en {store}. Es el único recordatorio que recibirás."
+    "abandonedFooter": "Recibes esto porque pediste a {store} que te enviara tu carrito. Es el único recordatorio de este carrito."
   },
   "packingSlip": {
     "title": "Albarán",

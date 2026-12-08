@@ -8,12 +8,12 @@ import {
 } from "@skateshop/db/checkout";
 
 import {
-  getAbandonedCartEmail,
   getCheckoutOutcome,
   getPaymentIntentId,
   getSessionDiscount,
   getShippingAddress,
   getShippingCost,
+  hasCheckoutSessionRunOut,
   isGoneStripeError,
 } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
@@ -57,12 +57,9 @@ async function settleCheckoutSession(
       taxTotal: session.total_details?.amount_tax ?? 0,
     });
   } else if (outcome === "canceled") {
-    await cancelOrder(
-      await getDb(),
-      stripeAccountId,
-      session.id,
-      canRemind ? getAbandonedCartEmail(session) : null,
-    );
+    await cancelOrder(await getDb(), stripeAccountId, session.id, {
+      canRemind: canRemind && hasCheckoutSessionRunOut(session),
+    });
   }
   return outcome;
 }

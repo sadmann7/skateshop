@@ -3,6 +3,7 @@
 import { getCheckoutStore, reserveOrder } from "@skateshop/db/checkout";
 import { consumeRateLimit } from "@skateshop/db/rate-limits";
 import { listShippingRates } from "@skateshop/db/shipping";
+import { optOutOfCartReminders } from "@skateshop/db/store-alerts";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -12,7 +13,9 @@ import {
   addCartLine,
   emptyCart,
   isVariantId,
+  maxCartEmailLength,
   maxLineQuantity,
+  parseCartEmail,
   setCartLine,
 } from "@/lib/cart";
 import {
@@ -22,11 +25,7 @@ import {
   releaseCartCheckout,
   writeCart,
 } from "@/lib/cart-cookie";
-import {
-  canRemindAbandonedCarts,
-  getCheckoutSessionParams,
-  isMarketingConsentError,
-} from "@/lib/checkout";
+import { getCheckoutSessionParams } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isDemoCheckoutBlocked } from "@/lib/demo-store";
 import { getTranslator } from "@/lib/i18n";
@@ -49,7 +48,15 @@ export type AddToCartState =
   | { error: "soldOut" | "limit" | "full" | "unavailable" };
 
 export interface CheckoutState {
-  error: "soldOut" | "empty" | "unavailable" | "demo" | "busy" | "failed";
+  error:
+    | "soldOut"
+    | "empty"
+    | "unavailable"
+    | "demo"
+    | "busy"
+    | "failed"
+    | "emailRequired"
+    | "emailInvalid";
 }
 
 function getField(formData: FormData, name: string) {
@@ -138,14 +145,37 @@ export async function updateCartLine(
   });
 }
 
+function readCartContact(formData: FormData) {
+  return {
+    email: getField(formData, "email").trim().slice(0, maxCartEmailLength),
+    wantsReminder: getField(formData, "wantsReminder") === "on",
+  };
+}
+
+export async function saveCartContact(
+  slug: string,
+  localeSegment: string,
+  formData: FormData,
+) {
+  const resolved = await resolveStorefront(slug, localeSegment);
+  if (!resolved) return;
+  const { store } = resolved.storefront;
+  const cart = await readCart(store.id);
+  if (cart.lines.length === 0) return;
+  const { email, wantsReminder } = readCartContact(formData);
+  await writeCart(store.id, { ...cart, email: email || null, wantsReminder });
+}
+
 export async function checkoutCart(
   slug: string,
   localeSegment: string,
   _state: CheckoutState | null,
+  formData: FormData,
 ): Promise<CheckoutState> {
   const resolved = await resolveStorefront(slug, localeSegment);
   if (!resolved) return { error: "unavailable" };
   const { origin, storefront } = resolved;
+  const contact = readCartContact(formData);
 
   const db = await getDb();
   const store = await getCheckoutStore(db, storefront.store.id);
@@ -168,8 +198,26 @@ export async function checkoutCart(
     return { error: "failed" };
   }
 
-  const { cart, lines } = await loadCart(storefront);
+  const loaded = await loadCart(storefront);
+  const { lines } = loaded;
   if (lines.length === 0) return { error: "empty" };
+  const cart = {
+    ...loaded.cart,
+    email: contact.email || null,
+    wantsReminder: contact.wantsReminder,
+  };
+  const email = contact.email ? parseCartEmail(contact.email) : null;
+  const hasReminderConsent =
+    store.hasAbandonedCartReminders && contact.wantsReminder;
+  if (contact.email && !email) {
+    await writeCart(store.id, cart);
+    return { error: "emailInvalid" };
+  }
+  if (hasReminderConsent && !email) {
+    await writeCart(store.id, cart);
+    return { error: "emailRequired" };
+  }
+
   if (lines.some((line) => line.quantity > line.variant.inventory)) {
     refresh();
     return { error: "soldOut" };
@@ -197,8 +245,9 @@ export async function checkoutCart(
     storefront.store.logo,
   );
 
-  const createSession = (askMarketingConsent: boolean, keySuffix = "") =>
-    stripe.checkout.sessions.create(
+  let session;
+  try {
+    session = await stripe.checkout.sessions.create(
       getCheckoutSessionParams({
         orderId,
         currency: store.currency,
@@ -216,7 +265,7 @@ export async function checkoutCart(
         items,
         shippingRates,
         allowPromotionCodes: store.hasDiscountCodes,
-        askMarketingConsent,
+        customerEmail: email,
         tax: store.isTaxEnabled
           ? { taxCode: store.taxCode ?? defaultTaxCode }
           : null,
@@ -227,26 +276,11 @@ export async function checkoutCart(
         ).href,
         now: new Date(),
       }),
-      { stripeAccount, idempotencyKey: `checkout-${orderId}${keySuffix}` },
-    );
-
-  let session;
-  try {
-    const askMarketingConsent = canRemindAbandonedCarts(store);
-    session = await createSession(askMarketingConsent).catch(
-      (error: unknown) => {
-        if (!askMarketingConsent || !isMarketingConsentError(error)) {
-          throw error;
-        }
-        console.warn(
-          "A store asks for marketing consent before accepting Stripe's terms for it",
-          error,
-        );
-        return createSession(false, "-without-consent");
-      },
+      { stripeAccount, idempotencyKey: `checkout-${orderId}` },
     );
   } catch (error) {
     console.error("Could not create a Stripe Checkout Session", error);
+    await writeCart(store.id, cart);
     return { error: "failed" };
   }
 
@@ -258,6 +292,8 @@ export async function checkoutCart(
     locale: storefront.locale,
     currency: store.currency,
     items,
+    cartEmail: email,
+    cartReminderConsentAt: hasReminderConsent ? new Date() : null,
   });
   if (!isReserved || !session.url) {
     await stripe.checkout.sessions
@@ -288,4 +324,21 @@ export async function clearCheckedOutCart(
   const cart = await readCart(store.id);
   if (cart.checkout?.sessionId !== sessionId) return;
   await writeCart(store.id, emptyCart);
+}
+
+export type CartReminderOptOutState = { status: "done" | "invalid" } | null;
+
+export async function stopCartReminders(
+  slug: string,
+  localeSegment: string,
+  token: string,
+): Promise<CartReminderOptOutState> {
+  const resolved = await resolveStorefront(slug, localeSegment);
+  if (!resolved) return { status: "invalid" };
+  const isStopped = await optOutOfCartReminders(
+    await getDb(),
+    resolved.storefront.store.id,
+    token,
+  );
+  return { status: isStopped ? "done" : "invalid" };
 }

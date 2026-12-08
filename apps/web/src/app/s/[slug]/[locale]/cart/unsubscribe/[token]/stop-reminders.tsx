@@ -1,0 +1,80 @@
+"use client";
+
+import { Button } from "@skateshop/ui/components/button";
+import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
+import Link from "next/link";
+import * as React from "react";
+
+import { stopCartReminders } from "../../actions";
+
+interface StopRemindersProps {
+  slug: string;
+  locale: string;
+  token: string;
+  storeHref: string;
+  labels: Record<
+    | "title"
+    | "intro"
+    | "action"
+    | "done"
+    | "doneIntro"
+    | "invalid"
+    | "keepShopping",
+    string
+  >;
+}
+
+export function StopReminders({
+  slug,
+  locale,
+  token,
+  storeHref,
+  labels,
+}: StopRemindersProps) {
+  const [state, stopAction, isStopping] = React.useActionState(
+    stopCartReminders.bind(null, slug, locale, token),
+    null,
+  );
+  const isDone = state?.status === "done";
+
+  return (
+    <main
+      id={MAIN_CONTENT_ID}
+      className="mx-auto flex w-full max-w-140 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:px-12 lg:pt-20 lg:pb-30"
+    >
+      <div className="flex flex-col gap-2">
+        <h1 className="s-heading text-[28px]/8.5 text-balance text-(--s-foreground) lg:text-[32px]/10">
+          {isDone ? labels.done : labels.title}
+        </h1>
+        <p
+          role={state ? "status" : undefined}
+          className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7"
+        >
+          {isDone
+            ? labels.doneIntro
+            : state?.status === "invalid"
+              ? labels.invalid
+              : labels.intro}
+        </p>
+      </div>
+      {state ? (
+        <Link
+          href={storeHref}
+          className="self-start text-sm/5 text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
+        >
+          {labels.keepShopping}
+        </Link>
+      ) : (
+        <form action={stopAction}>
+          <Button
+            type="submit"
+            disabled={isStopping}
+            className="h-11 rounded-(--s-radius-button) border-0 bg-(--s-action) px-5 text-[15px]/5 font-medium text-(--s-action-foreground) hover:bg-(--s-action-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) lg:h-10"
+          >
+            {labels.action}
+          </Button>
+        </form>
+      )}
+    </main>
+  );
+}

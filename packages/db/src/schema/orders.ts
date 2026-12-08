@@ -46,6 +46,8 @@ export const orders = skateshop.table(
       .references(() => stores.id, { onDelete: "restrict" }),
     status: orderStatus().notNull().default("pending"),
     email: text(),
+    cartEmail: text(),
+    cartReminderConsentAt: timestamp({ withTimezone: true }),
     locale: text().notNull(),
     currency: text().notNull(),
     subtotal: integer().notNull(),
@@ -89,6 +91,10 @@ export const orders = skateshop.table(
     ),
     check("orders_discount_non_negative", sql`${table.discountTotal} >= 0`),
     check("orders_tax_non_negative", sql`${table.taxTotal} >= 0`),
+    check(
+      "orders_cart_reminder_consent_email",
+      sql`${table.cartReminderConsentAt} is null or ${table.cartEmail} is not null`,
+    ),
     foreignKey({
       name: "orders_discount_code_fk",
       columns: [table.discountCodeId, table.storeId],
@@ -214,6 +220,25 @@ export const orderEmails = skateshop.table(
     check(
       "order_emails_amount_non_negative",
       sql`coalesce(${table.amount}, 0) >= 0 and coalesce(${table.refundedTotal}, 0) >= 0`,
+    ),
+  ],
+);
+
+export const cartReminderOptOuts = skateshop.table(
+  "cart_reminder_opt_outs",
+  {
+    id: id(),
+    storeId: uuid()
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    email: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique().on(table.storeId, table.email),
+    check(
+      "cart_reminder_opt_outs_email_lowercase",
+      sql`${table.email} = lower(${table.email})`,
     ),
   ],
 );

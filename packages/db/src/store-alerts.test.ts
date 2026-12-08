@@ -6,8 +6,10 @@ import { after, before, beforeEach, describe, test } from "node:test";
 import { cancelOrder, markOrderPaid, reserveOrder } from "./checkout.ts";
 import { orderEmails, orders, stores, variants } from "./schema/index.ts";
 import {
+  hasOptedOutOfCartReminders,
   listAbandonedCartLines,
   listLowStockItems,
+  optOutOfCartReminders,
   updateStoreEmailAlerts,
 } from "./store-alerts.ts";
 import { getStoreBySlug } from "./storefront.ts";
@@ -53,9 +55,15 @@ beforeEach(async () => {
     .where(eq(variants.id, variantId));
 });
 
-async function reserve(sessionId: string, quantity: number) {
+async function reserve(
+  sessionId: string,
+  quantity: number,
+  cart: { email: string; hasConsent: boolean } | null = null,
+) {
   const id = randomUUID();
   await reserveOrder(db, {
+    cartEmail: cart?.email ?? null,
+    cartReminderConsentAt: cart?.hasConsent ? new Date() : null,
     id,
     storeId,
     stripeAccountId: account,
@@ -195,18 +203,22 @@ describe("low stock emails", () => {
   });
 });
 
+function consented(email: string) {
+  return { email, hasConsent: true };
+}
+
 describe("abandoned cart reminders", () => {
-  test("queues one reminder with the buyer's email when the store has them on", async () => {
+  const remind = { canRemind: true };
+
+  test("queues one reminder to the email a buyer gave with consent on the cart page", async () => {
     await setAlerts({ hasAbandonedCartReminders: true });
-    const orderId = await reserve("cs_abandoned", 1);
-    assert.equal(
-      await cancelOrder(db, account, "cs_abandoned", "late@example.com"),
-      true,
+    const orderId = await reserve(
+      "cs_abandoned",
+      1,
+      consented("late@example.com"),
     );
-    assert.equal(
-      await cancelOrder(db, account, "cs_abandoned", "late@example.com"),
-      false,
-    );
+    assert.equal(await cancelOrder(db, account, "cs_abandoned", remind), true);
+    assert.equal(await cancelOrder(db, account, "cs_abandoned", remind), false);
     assert.deepEqual(await emailKinds(orderId), ["abandoned_cart"]);
     const [order] = await db
       .select({ email: orders.email, status: orders.status })
@@ -215,39 +227,121 @@ describe("abandoned cart reminders", () => {
     assert.deepEqual(order, { email: "late@example.com", status: "canceled" });
   });
 
-  test("sends nothing when the store has them off or no email was given", async () => {
-    await setAlerts({ hasAbandonedCartReminders: false });
-    const offId = await reserve("cs_abandoned_off", 1);
-    await cancelOrder(db, account, "cs_abandoned_off", "late@example.com");
-    assert.deepEqual(await emailKinds(offId), []);
-
+  test("sends nothing without consent, with the store's reminders off, or for a replaced session", async () => {
     await setAlerts({ hasAbandonedCartReminders: true });
-    const anonymousId = await reserve("cs_abandoned_anonymous", 1);
-    await cancelOrder(db, account, "cs_abandoned_anonymous");
-    assert.deepEqual(await emailKinds(anonymousId), []);
+    const unticked = await reserve("cs_abandoned_unticked", 1, {
+      email: "late@example.com",
+      hasConsent: false,
+    });
+    await cancelOrder(db, account, "cs_abandoned_unticked", remind);
+    assert.deepEqual(await emailKinds(unticked), []);
+
+    const anonymous = await reserve("cs_abandoned_anonymous", 1);
+    await cancelOrder(db, account, "cs_abandoned_anonymous", remind);
+    assert.deepEqual(await emailKinds(anonymous), []);
+
+    const replaced = await reserve(
+      "cs_abandoned_replaced",
+      1,
+      consented("late@example.com"),
+    );
+    await cancelOrder(db, account, "cs_abandoned_replaced");
+    assert.deepEqual(await emailKinds(replaced), []);
+
+    await setAlerts({ hasAbandonedCartReminders: false });
+    const off = await reserve(
+      "cs_abandoned_off",
+      1,
+      consented("late@example.com"),
+    );
+    await cancelOrder(db, account, "cs_abandoned_off", remind);
+    assert.deepEqual(await emailKinds(off), []);
+  });
+
+  test("keeps no consent time without an email", async () => {
+    const orderId = randomUUID();
+    await reserveOrder(db, {
+      id: orderId,
+      storeId,
+      stripeAccountId: account,
+      stripeCheckoutSessionId: "cs_consent_without_email",
+      locale: "en",
+      currency: "usd",
+      items: [
+        {
+          variantId,
+          productName: "Classic Deck",
+          variantName: "8.0",
+          unitPrice: 6000,
+          quantity: 1,
+        },
+      ],
+      cartEmail: null,
+      cartReminderConsentAt: new Date(),
+    });
+    const [order] = await db
+      .select({ consentAt: orders.cartReminderConsentAt })
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.storeId, storeId)));
+    assert.deepEqual(order, { consentAt: null });
   });
 
   test("skips buyers who paid on another checkout started earlier", async () => {
     await setAlerts({ hasAbandonedCartReminders: true });
     await reserve("cs_paid_earlier", 1);
-    const abandonedId = await reserve("cs_abandoned_later", 1);
+    const abandonedId = await reserve(
+      "cs_abandoned_later",
+      1,
+      consented("laptop@example.com"),
+    );
     await pay("cs_paid_earlier", "laptop@example.com");
-    await cancelOrder(db, account, "cs_abandoned_later", "laptop@example.com");
+    await cancelOrder(db, account, "cs_abandoned_later", remind);
     assert.deepEqual(await emailKinds(abandonedId), []);
   });
 
   test("skips buyers who paid for a later order", async () => {
     await setAlerts({ hasAbandonedCartReminders: true });
-    const abandonedId = await reserve("cs_abandoned_first", 1);
+    const abandonedId = await reserve(
+      "cs_abandoned_first",
+      1,
+      consented("returning@example.com"),
+    );
     await reserve("cs_bought_after", 1);
     await pay("cs_bought_after", "Returning@Example.com");
-    await cancelOrder(
-      db,
-      account,
-      "cs_abandoned_first",
-      "returning@example.com",
-    );
+    await cancelOrder(db, account, "cs_abandoned_first", remind);
     assert.deepEqual(await emailKinds(abandonedId), []);
+  });
+
+  test("stops later reminders to an email that unsubscribed, at that store only", async () => {
+    await setAlerts({ hasAbandonedCartReminders: true });
+    const firstId = await reserve(
+      "cs_unsubscribe_first",
+      1,
+      consented("Quit@Example.com"),
+    );
+    await cancelOrder(db, account, "cs_unsubscribe_first", remind);
+    assert.deepEqual(await emailKinds(firstId), ["abandoned_cart"]);
+
+    const token = await statusToken(firstId);
+    assert.equal(await optOutOfCartReminders(db, storeId, token), true);
+    assert.equal(await optOutOfCartReminders(db, storeId, token), true);
+    assert.equal(
+      await optOutOfCartReminders(db, storeId, "0".repeat(64)),
+      false,
+    );
+    assert.equal(await optOutOfCartReminders(db, storeId, "nope"), false);
+    assert.equal(
+      await hasOptedOutOfCartReminders(db, randomUUID(), "quit@example.com"),
+      false,
+    );
+
+    const laterId = await reserve(
+      "cs_unsubscribe_later",
+      1,
+      consented("quit@example.com"),
+    );
+    await cancelOrder(db, account, "cs_unsubscribe_later", remind);
+    assert.deepEqual(await emailKinds(laterId), []);
   });
 
   test("puts an abandoned checkout back in the cart, but not a paid one", async () => {

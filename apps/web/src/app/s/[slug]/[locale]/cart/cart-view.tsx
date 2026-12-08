@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@skateshop/ui/components/button";
+import { Checkbox } from "@skateshop/ui/components/checkbox";
 import {
   NumberInput,
   NumberInputControl,
@@ -16,10 +17,15 @@ import Link from "next/link";
 import * as React from "react";
 
 import { useCartCount } from "@/components/cart-provider";
-import { maxLineQuantity } from "@/lib/cart";
+import { maxCartEmailLength, maxLineQuantity } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 
-import { checkoutCart, type CheckoutState, updateCartLine } from "./actions";
+import {
+  checkoutCart,
+  type CheckoutState,
+  saveCartContact,
+  updateCartLine,
+} from "./actions";
 
 interface CartViewLine {
   variantId: string;
@@ -41,6 +47,8 @@ interface CartViewProps {
   storeHref: string;
   hasAccent: boolean;
   canAcceptPayments: boolean;
+  hasReminders: boolean;
+  contact: { email: string; wantsReminder: boolean };
   lines: CartViewLine[];
   labels: Record<
     | "title"
@@ -54,7 +62,10 @@ interface CartViewProps {
     | "subtotal"
     | "shipping"
     | "checkout"
-    | "secure",
+    | "secure"
+    | "email"
+    | "emailHint"
+    | "reminder",
     string
   >;
   errors: Record<CheckoutState["error"], string>;
@@ -84,10 +95,17 @@ export function CartView({
   storeHref,
   hasAccent,
   canAcceptPayments,
+  hasReminders,
+  contact,
   lines: savedLines,
   labels,
   errors,
 }: CartViewProps) {
+  const id = React.useId();
+  const [email, setEmail] = React.useState(contact.email);
+  const [wantsReminder, setWantsReminder] = React.useState(
+    contact.wantsReminder,
+  );
   const [lines, setOptimisticLines] = React.useOptimistic(
     savedLines,
     applyQuantityChange,
@@ -99,6 +117,21 @@ export function CartView({
   );
   const price = (amount: number) =>
     formatPrice(amount, currency, displayLocale);
+
+  function saveContact(next: { email: string; wantsReminder: boolean }) {
+    if (
+      next.email === contact.email &&
+      next.wantsReminder === contact.wantsReminder
+    ) {
+      return;
+    }
+    const formData = new FormData();
+    formData.set("email", next.email);
+    if (next.wantsReminder) formData.set("wantsReminder", "on");
+    React.startTransition(async () => {
+      await saveCartContact(slug, locale, formData);
+    });
+  }
 
   function changeQuantity(line: CartViewLine, quantity: number) {
     React.startTransition(async () => {
@@ -137,6 +170,10 @@ export function CartView({
   }
 
   const checkoutDisabled = isCheckingOut || isOverStock;
+  const emailError =
+    state?.error === "emailRequired" || state?.error === "emailInvalid"
+      ? errors[state.error]
+      : null;
 
   return (
     <main
@@ -262,7 +299,69 @@ export function CartView({
           {labels.shipping}
         </p>
         {canAcceptPayments ? (
-          <form action={checkoutAction} className="flex flex-col gap-3">
+          <form
+            action={checkoutAction}
+            noValidate
+            className="flex flex-col gap-3"
+          >
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor={`${id}-email`}
+                className="text-[13px]/5 font-medium text-(--s-foreground) lg:text-sm/5"
+              >
+                {labels.email}
+              </label>
+              <input
+                id={`${id}-email`}
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                spellCheck={false}
+                maxLength={maxCartEmailLength}
+                value={email}
+                aria-invalid={emailError ? true : undefined}
+                aria-describedby={`${id}-email-hint${emailError ? ` ${id}-email-error` : ""}`}
+                onChange={(event) => setEmail(event.target.value)}
+                onBlur={() =>
+                  saveContact({ email: email.trim(), wantsReminder })
+                }
+                className={cn(
+                  "h-11 w-full rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6",
+                  emailError
+                    ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
+                    : "shadow-[inset_0_0_0_1px_var(--s-control-line)] focus-visible:shadow-[inset_0_0_0_1px_var(--s-foreground)]",
+                )}
+              />
+              {emailError ? (
+                <p
+                  id={`${id}-email-error`}
+                  role="alert"
+                  className="text-[13px]/4.5 text-(--s-error)"
+                >
+                  {emailError}
+                </p>
+              ) : null}
+              <p id={`${id}-email-hint`} className="text-xs/4 text-(--s-soft)">
+                {labels.emailHint}
+              </p>
+            </div>
+            {hasReminders ? (
+              <label className="flex cursor-pointer items-start gap-2.5 text-[13px]/5 text-(--s-body) lg:text-sm/5">
+                <Checkbox
+                  name="wantsReminder"
+                  value="on"
+                  checked={wantsReminder}
+                  onCheckedChange={(checked) => {
+                    const next = checked === true;
+                    setWantsReminder(next);
+                    saveContact({ email: email.trim(), wantsReminder: next });
+                  }}
+                  className="mt-0.5 rounded-[min(var(--s-radius-badge),4px)] border-(--s-control-line) bg-(--s-background) focus-visible:ring-(--s-ring) dark:bg-(--s-background) data-checked:border-(--s-action) data-checked:bg-(--s-action) data-checked:text-(--s-action-foreground)"
+                />
+                <span>{labels.reminder}</span>
+              </label>
+            ) : null}
             <Button
               type="submit"
               disabled={checkoutDisabled}
@@ -295,7 +394,7 @@ export function CartView({
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.soldOut}
           </p>
-        ) : state ? (
+        ) : state && !emailError ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors[state.error]}
           </p>

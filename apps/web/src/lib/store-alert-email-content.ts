@@ -33,6 +33,7 @@ export interface StoreAlertEmailContent {
   }[];
   action: { label: string; href: string };
   footer: string;
+  unsubscribe: { label: string; href: string } | null;
 }
 
 export interface LowStockItem {
@@ -88,6 +89,11 @@ export function getAbandonedCartEmailContent(
   const storeName = isolate(store.name);
   const localePrefix = locale === store.defaultLocale ? "" : `/${locale}`;
   const intro = t("abandonedCart.intro", { store: storeName });
+  const storeUrl = (path: string) =>
+    new URL(
+      `${localePrefix}${path}`,
+      getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
+    ).toString();
 
   return {
     locale,
@@ -110,12 +116,13 @@ export function getAbandonedCartEmailContent(
     }),
     action: {
       label: t("abandonedCart.action"),
-      href: new URL(
-        `${localePrefix}/cart/restore/${order.statusToken}`,
-        getStoreUrl(store.slug, options.rootDomain, options.rootDomain),
-      ).toString(),
+      href: storeUrl(`/cart/restore/${order.statusToken}`),
     },
     footer: t("abandonedFooter", { store: storeName }),
+    unsubscribe: {
+      label: t("abandonedCart.unsubscribe", { store: storeName }),
+      href: storeUrl(`/cart/unsubscribe/${order.statusToken}`),
+    },
   };
 }
 
@@ -161,5 +168,6 @@ export function getLowStockEmailContent(
       ).toString(),
     },
     footer: t("newOrder.footer", { store: storeName }),
+    unsubscribe: null,
   };
 }
