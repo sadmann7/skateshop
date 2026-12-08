@@ -14,8 +14,8 @@ import {
   readConnectTokens,
 } from "@/lib/connect-appearance";
 
-import { Skeleton } from "../skeleton";
 import { refreshPaymentsStatus } from "./actions";
+import { OnboardingPlaceholder } from "./onboarding-placeholder";
 
 async function fetchClientSecret(slug: string) {
   const response = await fetch(
@@ -78,7 +78,7 @@ export function PaymentsOnboarding({
 
   return (
     <div className="relative min-h-68 lg:min-h-52">
-      {isShown ? null : <Skeleton className="absolute inset-0 rounded-lg" />}
+      {isShown ? null : <OnboardingPlaceholder className="absolute inset-0" />}
       <ConnectComponentsProvider connectInstance={connectInstance}>
         <ConnectAccountOnboarding
           onExit={onExit}
