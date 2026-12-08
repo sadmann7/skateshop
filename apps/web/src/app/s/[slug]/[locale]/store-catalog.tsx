@@ -89,7 +89,7 @@ export function StoreCatalog({
           <Heading
             id="catalog-heading"
             {...headingLanguage}
-            className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:flex-1 md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
+            className="s-heading text-[22px]/7 text-(--s-foreground) md:flex-1 md:text-[32px]/10 rtl:md:text-[30px]/11"
           >
             {heading}
           </Heading>
@@ -111,29 +111,29 @@ export function StoreCatalog({
               align="end"
               sideOffset={4}
               alignItemWithTrigger={false}
-              className="w-50 min-w-50 rounded-(--s-radius-button) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
+              className="w-50 min-w-50 rounded-(--s-radius-menu) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
             >
               <SelectItem
                 value="featured"
-                className="h-8 rounded-(--s-radius-button) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
+                className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
               >
                 {sortLabels.featured}
               </SelectItem>
               <SelectItem
                 value="newest"
-                className="h-8 rounded-(--s-radius-button) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
+                className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
               >
                 {sortLabels.newest}
               </SelectItem>
               <SelectItem
                 value="price-asc"
-                className="h-8 rounded-(--s-radius-button) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
+                className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
               >
                 {sortLabels.priceAsc}
               </SelectItem>
               <SelectItem
                 value="price-desc"
-                className="h-8 rounded-(--s-radius-button) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
+                className="h-8 rounded-(--s-radius-badge) px-2.5 pe-8 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) focus:text-(--s-foreground) data-selected:bg-(--s-tile) data-selected:font-medium [&_svg]:size-3"
               >
                 {sortLabels.priceDesc}
               </SelectItem>
@@ -172,7 +172,7 @@ export function StoreCatalogFallback({
           <Heading
             id="catalog-heading"
             {...headingLanguage}
-            className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:flex-1 md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
+            className="s-heading text-[22px]/7 text-(--s-foreground) md:flex-1 md:text-[32px]/10 rtl:md:text-[30px]/11"
           >
             {heading}
           </Heading>

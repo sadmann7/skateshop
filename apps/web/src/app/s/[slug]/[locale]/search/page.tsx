@@ -53,7 +53,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       >
         <div className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 px-4 pt-6 pb-12 md:gap-10 md:px-6 md:pt-10 md:pb-24 lg:px-12">
           <div className="flex flex-col gap-4 md:gap-5">
-            <h1 className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11">
+            <h1 className="s-heading text-[22px]/7 text-(--s-foreground) md:text-[32px]/10 rtl:md:text-[30px]/11">
               {t("store.searchTitle")}
             </h1>
             <SearchForm
