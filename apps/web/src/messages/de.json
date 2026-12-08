@@ -51,6 +51,10 @@
       "title": "Dieser Bezahlvorgang ist abgelaufen",
       "body": "Es wurde nichts berechnet. Die Artikel sind wieder verfügbar, falls du es noch einmal versuchen möchtest."
     },
+    "storeCanceled": {
+      "title": "Diese Bestellung wurde storniert",
+      "body": "Der Shop hat deine Bestellung storniert und dir die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deinem Kontoauszug erscheint."
+    },
     "shipping": "Versand",
     "shipped": {
       "title": "Deine Bestellung ist unterwegs",

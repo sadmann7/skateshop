@@ -139,11 +139,20 @@ export async function syncChargeRefund(
       : charge.payment_intent?.id;
   if (!paymentIntentId) return "missing";
 
+  const refunds = await stripe.refunds
+    .list({ charge: chargeId, limit: 100 }, stripeAccount)
+    .autoPagingToArray({ limit: 1000 });
   const refund = {
     paymentIntentId,
     amount: charge.amount,
     amountRefunded: charge.amount_refunded,
     isFullyRefunded: charge.refunded,
+    refunds: refunds.map((stripeRefund) => ({
+      id: stripeRefund.id,
+      amount: stripeRefund.amount,
+      status: stripeRefund.status,
+      orderRefundId: stripeRefund.metadata?.orderRefundId ?? null,
+    })),
   };
   let result = await syncOrderRefund(await getDb(), stripeAccountId, refund);
   if (result === "missing") {
