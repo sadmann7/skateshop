@@ -106,6 +106,10 @@ export function CartView({
   const [wantsReminder, setWantsReminder] = React.useState(
     contact.wantsReminder,
   );
+  const emailRef = React.useRef<HTMLInputElement>(null);
+  const [settledState, setSettledState] = React.useState<CheckoutState | null>(
+    null,
+  );
   const [lines, setOptimisticLines] = React.useOptimistic(
     savedLines,
     applyQuantityChange,
@@ -115,6 +119,11 @@ export function CartView({
     checkoutCart.bind(null, slug, locale),
     null,
   );
+  React.useEffect(() => {
+    if (state?.error === "emailRequired" || state?.error === "emailInvalid") {
+      emailRef.current?.focus();
+    }
+  }, [state]);
   const price = (amount: number) =>
     formatPrice(amount, currency, displayLocale);
 
@@ -170,8 +179,10 @@ export function CartView({
   }
 
   const checkoutDisabled = isCheckingOut || isOverStock;
+  const isEmailError =
+    state?.error === "emailRequired" || state?.error === "emailInvalid";
   const emailError =
-    state?.error === "emailRequired" || state?.error === "emailInvalid"
+    state && isEmailError && state !== settledState
       ? errors[state.error]
       : null;
 
@@ -323,7 +334,11 @@ export function CartView({
                 value={email}
                 aria-invalid={emailError ? true : undefined}
                 aria-describedby={`${id}-email-hint${emailError ? ` ${id}-email-error` : ""}`}
-                onChange={(event) => setEmail(event.target.value)}
+                ref={emailRef}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setSettledState(state);
+                }}
                 onBlur={() =>
                   saveContact({ email: email.trim(), wantsReminder })
                 }
@@ -356,11 +371,12 @@ export function CartView({
                   onCheckedChange={(checked) => {
                     const next = checked === true;
                     setWantsReminder(next);
+                    if (!next) setSettledState(state);
                     saveContact({ email: email.trim(), wantsReminder: next });
                   }}
                   className="mt-0.5 rounded-[min(var(--s-radius-badge),4px)] border-(--s-control-line) bg-(--s-background) focus-visible:ring-(--s-ring) dark:bg-(--s-background) data-checked:border-(--s-action) data-checked:bg-(--s-action) data-checked:text-(--s-action-foreground)"
                 />
-                <span>{labels.reminder}</span>
+                <span className="text-pretty">{labels.reminder}</span>
               </label>
             ) : null}
             <Button
@@ -376,7 +392,7 @@ export function CartView({
                   : undefined
               }
               className={cn(
-                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-subtle) lg:h-10 lg:text-base/6",
+                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid lg:h-10 lg:text-base/6",
                 checkoutDisabled
                   ? "bg-(--s-tile) text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)]"
                   : hasAccent
@@ -395,7 +411,7 @@ export function CartView({
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.soldOut}
           </p>
-        ) : state && !emailError ? (
+        ) : state && !isEmailError ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors[state.error]}
           </p>

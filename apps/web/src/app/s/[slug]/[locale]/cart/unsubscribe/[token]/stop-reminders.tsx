@@ -36,6 +36,10 @@ export function StopReminders({
     null,
   );
   const isDone = state?.status === "done";
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  React.useEffect(() => {
+    if (state) headingRef.current?.focus();
+  }, [state]);
 
   return (
     <main
@@ -43,11 +47,15 @@ export function StopReminders({
       className="mx-auto flex w-full max-w-140 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:px-12 lg:pt-20 lg:pb-30"
     >
       <div className="flex flex-col gap-2">
-        <h1 className="s-heading text-[28px]/8.5 text-balance text-(--s-foreground) lg:text-[32px]/10">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="s-heading text-[28px]/8.5 text-balance text-(--s-foreground) outline-none lg:text-[32px]/10"
+        >
           {isDone ? labels.done : labels.title}
         </h1>
         <p
-          role={state ? "status" : undefined}
+          role="status"
           className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7"
         >
           {isDone
