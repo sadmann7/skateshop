@@ -40,25 +40,25 @@ function getColumns(currency: string) {
     columnHelper.accessor("productName", {
       id: "product",
       header: "Product",
-      size: 220,
+      size: 160,
       enableCellEditing: false,
     }),
     columnHelper.accessor("name", {
       id: "variant",
       header: "Variant",
-      size: 150,
+      size: 110,
       enableCellEditing: false,
     }),
     columnHelper.accessor("sku", {
       id: "sku",
       header: "SKU",
-      size: 160,
+      size: 150,
       meta: { variant: "text" },
     }),
     columnHelper.accessor("price", {
       id: "price",
       header: "Price",
-      size: 130,
+      size: 110,
       meta: {
         variant: "number",
         min: 0,
@@ -81,7 +81,7 @@ function getColumns(currency: string) {
     columnHelper.accessor(getRowStatusText, {
       id: "status",
       header: "Status",
-      size: 300,
+      size: 260,
       enableCellEditing: false,
       cell: ({ row }) => <InventoryStatus row={row.original} />,
     }),
@@ -102,6 +102,7 @@ export function InventoryGrid({
     data: rows,
     columns,
     getRowId: (row) => row.id,
+    initialState: { columnPinning: { start: ["product"], end: [] } },
     readOnly: isSaving,
     enableSearch: true,
     enablePaste: true,
@@ -197,6 +198,7 @@ export function InventoryGrid({
         {...dataGridProps}
         table={table}
         height={height}
+        stretchColumns
         aria-label="Inventory"
         className="overflow-hidden rounded-xl border border-border"
       />
@@ -223,6 +225,7 @@ function InventoryStatus({ row }: { row: InventoryRow }) {
 
   return (
     <span
+      title={row.error ?? undefined}
       className={cn(
         "block truncate text-sm",
         status === "error" && "text-destructive",

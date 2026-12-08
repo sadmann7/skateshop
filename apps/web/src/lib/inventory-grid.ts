@@ -35,7 +35,7 @@ export type InventoryRowStatus = "unchanged" | "edited" | "saved" | "error";
 const saveErrors: Record<InventoryChangeError, string> = {
   "not-found": "This variant was removed. Reload.",
   "sku-taken": "Another variant uses this SKU.",
-  "stock-changed": "Stock sold meanwhile; this would go below 0.",
+  "stock-changed": "Stock sold meanwhile. Reload to see it.",
 };
 
 function toMainUnit(amount: number, currency: string) {

@@ -80,7 +80,7 @@ test("edits, pastes and saves stock and prices across variants", async ({
     "Another variant uses this SKU.",
   );
   await expect(getCell(page, "Original", "status")).toHaveText(
-    "Stock sold meanwhile; this would go below 0.",
+    "Stock sold meanwhile. Reload to see it.",
   );
   await expect(
     page.getByRole("button", { name: "Save changes" }),
