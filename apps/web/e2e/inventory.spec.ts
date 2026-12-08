@@ -51,6 +51,11 @@ test("edits, pastes and saves stock and prices across variants", async ({
   await expect(getCell(page, "Original", "price")).toHaveText("$8.00");
   await expect(getCell(page, "Coconut", "inventory")).toHaveText("12");
 
+  const theme = await page.locator("html").getAttribute("class");
+  await getCell(page, "Original", "variant").click();
+  await page.keyboard.press("d");
+  await expect(page.locator("html")).toHaveAttribute("class", theme ?? "");
+
   await typeIntoCell(page, "Coconut", "price", "10.5");
   await typeIntoCell(page, "Original", "sku", "WAX-OG");
 
