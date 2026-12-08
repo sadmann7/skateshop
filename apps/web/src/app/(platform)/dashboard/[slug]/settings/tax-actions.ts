@@ -24,9 +24,10 @@ export async function updateTaxSettingsAction(
   if (!isTaxCode(taxCode)) return { error: "Pick what your store sells." };
 
   if (isTaxEnabled && !store.isTaxEnabled) {
-    const status = store.stripeAccountId
-      ? await loadStripeTaxStatus(store.stripeAccountId)
-      : "needsSetup";
+    if (!store.stripeAccountId) {
+      return { error: "Set up payments before turning on tax." };
+    }
+    const status = await loadStripeTaxStatus(store.stripeAccountId);
     if (status === "unknown") {
       return { error: "Couldn't reach Stripe. Try again in a moment." };
     }

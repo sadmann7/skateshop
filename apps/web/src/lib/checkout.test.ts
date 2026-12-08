@@ -251,11 +251,12 @@ describe("getCheckoutOutcome", () => {
 
 describe("getShippingCost", () => {
   test("reads the chosen rate, or no shipping", () => {
-    assert.deepEqual(getShippingCost({ shipping_cost: null }), {
-      total: 0,
-      rateName: null,
-    });
+    assert.deepEqual(
+      getShippingCost({ currency: "usd", shipping_cost: null }),
+      { total: 0, rateName: null },
+    );
     const cost = getShippingCost({
+      currency: "usd",
       shipping_cost: {
         amount_subtotal: 2500,
         amount_tax: 0,
@@ -264,6 +265,26 @@ describe("getShippingCost", () => {
       },
     });
     assert.deepEqual(cost, { total: 2500, rateName: "Standard" });
+  });
+
+  test("leaves out tax added on top, which the order's tax total counts", () => {
+    const shipping_cost = {
+      amount_subtotal: 1000,
+      amount_tax: 89,
+      amount_total: 1089,
+      shipping_rate: null,
+    };
+    assert.equal(
+      getShippingCost({ currency: "usd", shipping_cost }).total,
+      1000,
+    );
+    assert.equal(
+      getShippingCost({
+        currency: "eur",
+        shipping_cost: { ...shipping_cost, amount_total: 1000 },
+      }).total,
+      1000,
+    );
   });
 });
 

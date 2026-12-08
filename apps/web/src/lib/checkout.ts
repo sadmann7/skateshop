@@ -114,13 +114,17 @@ export function getShippingAddress(
 }
 
 export function getShippingCost(
-  session: Pick<Stripe.Checkout.Session, "shipping_cost">,
+  session: Pick<Stripe.Checkout.Session, "currency" | "shipping_cost">,
 ) {
   const cost = session.shipping_cost;
   if (!cost) return { total: 0, rateName: null };
   const rate = cost.shipping_rate;
+  const isTaxAdded =
+    session.currency !== null &&
+    getTaxBehavior(session.currency) === "exclusive";
   return {
-    total: cost.amount_total,
+    // The order's tax total already counts tax added to shipping.
+    total: isTaxAdded ? cost.amount_total - cost.amount_tax : cost.amount_total,
     rateName: rate && typeof rate !== "string" ? rate.display_name : null,
   };
 }
