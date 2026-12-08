@@ -24,6 +24,9 @@ export async function updateEmailAlertsAction(
     formData.get("hasAbandonedCartReminders") === "true";
   const hasLowStockAlerts = formData.get("hasLowStockAlerts") === "true";
   const threshold = Number(formData.get("lowStockThreshold"));
+  if (hasAbandonedCartReminders && store.country !== "us") {
+    return { error: "Cart reminders are only for stores in the US." };
+  }
   if (
     hasLowStockAlerts &&
     (!Number.isInteger(threshold) ||

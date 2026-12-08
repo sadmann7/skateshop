@@ -13,6 +13,7 @@ import {
 
 interface EmailAlertsProps {
   slug: string;
+  canRemind: boolean;
   initialValues: {
     hasAbandonedCartReminders: boolean;
     lowStockThreshold: number | null;
@@ -21,7 +22,11 @@ interface EmailAlertsProps {
 
 const defaultThreshold = "5";
 
-export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
+export function EmailAlerts({
+  slug,
+  canRemind,
+  initialValues,
+}: EmailAlertsProps) {
   const id = useId();
   const [state, formAction, isPending] = useActionState(
     (previous: EmailAlertsState, formData: FormData) =>
@@ -70,8 +75,9 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
               id={`${id}-reminders-description`}
               className="text-[0.8125rem] leading-4.5 text-muted-foreground"
             >
-              When a buyer enters their email at checkout but doesn&apos;t pay,
-              send them one reminder with a link back to their cart.
+              {canRemind
+                ? "Checkout asks buyers if they want marketing emails. Those who say yes and don't pay get one reminder with a link back to their cart."
+                : "Stripe asks buyers for consent to marketing emails only for stores in the US, so reminders aren't available for your store."}
             </p>
           </div>
           <input
@@ -83,6 +89,7 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
             id={`${id}-reminders`}
             aria-describedby={`${id}-reminders-description`}
             checked={hasReminders}
+            disabled={!canRemind && !hasReminders}
             onCheckedChange={setHasReminders}
           />
         </div>

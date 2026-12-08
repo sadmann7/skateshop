@@ -21,7 +21,10 @@ import {
   releaseCartCheckout,
   writeCart,
 } from "@/lib/cart-cookie";
-import { getCheckoutSessionParams } from "@/lib/checkout";
+import {
+  canRemindAbandonedCarts,
+  getCheckoutSessionParams,
+} from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isDemoCheckoutBlocked } from "@/lib/demo-store";
 import { getTranslator } from "@/lib/i18n";
@@ -193,6 +196,7 @@ export async function checkoutCart(
         items,
         shippingRates,
         allowPromotionCodes: store.hasDiscountCodes,
+        askMarketingConsent: canRemindAbandonedCarts(store),
         tax: store.isTaxEnabled
           ? { taxCode: store.taxCode ?? defaultTaxCode }
           : null,

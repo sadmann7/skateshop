@@ -46,6 +46,7 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       currency: stores.currency,
       stripeAccountId: stores.stripeAccountId,
       canAcceptPayments: stores.canAcceptPayments,
+      hasAbandonedCartReminders: stores.hasAbandonedCartReminders,
       hasDiscountCodes: exists(
         db
           .select({ id: discountCodes.id })

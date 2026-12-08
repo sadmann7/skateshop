@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  canRemindAbandonedCarts,
   checkoutExpiresInSeconds,
   getAbandonedCartEmail,
   getCheckoutOutcome,
@@ -349,6 +350,7 @@ describe("getAbandonedCartEmail", () => {
     status: "expired" as const,
     expires_at: expiresAt,
     customer_details: { email: "late@example.com" },
+    consent: { promotions: "opt_in", terms_of_service: null },
   } as Parameters<typeof getAbandonedCartEmail>[0];
 
   test("returns the buyer's email once the session ran out on its own", () => {
@@ -376,6 +378,52 @@ describe("getAbandonedCartEmail", () => {
         expiresAt * 1000 + 5000,
       ),
       null,
+    );
+  });
+
+  test("needs the buyer's opt-in to marketing emails", () => {
+    assert.equal(
+      getAbandonedCartEmail(
+        {
+          ...session,
+          consent: { promotions: "opt_out", terms_of_service: null },
+        },
+        expiresAt * 1000 + 5000,
+      ),
+      null,
+    );
+    assert.equal(
+      getAbandonedCartEmail(
+        { ...session, consent: null },
+        expiresAt * 1000 + 5000,
+      ),
+      null,
+    );
+  });
+});
+
+describe("canRemindAbandonedCarts", () => {
+  test("asks for consent only for US stores that turned reminders on", () => {
+    assert.equal(
+      canRemindAbandonedCarts({
+        country: "us",
+        hasAbandonedCartReminders: true,
+      }),
+      true,
+    );
+    assert.equal(
+      canRemindAbandonedCarts({
+        country: "de",
+        hasAbandonedCartReminders: true,
+      }),
+      false,
+    );
+    assert.equal(
+      canRemindAbandonedCarts({
+        country: "us",
+        hasAbandonedCartReminders: false,
+      }),
+      false,
     );
   });
 });
