@@ -600,6 +600,9 @@ describe("searchStoreProducts", () => {
     assert.deepEqual(await slugs(rayo, "en", "bearin"), ["fast-bearings"]);
     assert.deepEqual(await slugs(kickflip, "en", "'):* & |"), []);
     assert.deepEqual(await slugs(kickflip, "en", "zzzz"), []);
+    assert.ok(
+      !(await slugs(kickflip, "es", "de")).includes("ruedas-de-calle-52mm"),
+    );
   });
 
   test("finds a product by its default-locale text and names it in the locale", async () => {

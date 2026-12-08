@@ -352,8 +352,10 @@ export async function searchStoreProducts(
   const document = sql`setweight(to_tsvector(${config}, ${productTranslations.name}), 'A') || setweight(to_tsvector(${config}, coalesce(${productTranslations.description}, '')), 'B')`;
   const prefixes = terms.map((term) => `${term}:*`).join(" & ");
   const tsquery = sql`to_tsquery(${config}, ${prefixes})`;
-  const unstemmed = sql`to_tsvector('simple', ${productTranslations.name} || ' ' || coalesce(${productTranslations.description}, '')) @@ to_tsquery('simple', ${prefixes})`;
+  const plainDocument = sql`setweight(to_tsvector('simple', ${productTranslations.name}), 'A') || setweight(to_tsvector('simple', coalesce(${productTranslations.description}, '')), 'B')`;
+  const plainQuery = sql`to_tsquery('simple', ${prefixes})`;
   const rank = sql<number>`max(ts_rank(${document}, ${tsquery}))`;
+  const plainRank = sql<number>`max(ts_rank(${plainDocument}, ${plainQuery}))`;
 
   const matches = await db
     .select({ id: productTranslations.productId, rank })
@@ -370,11 +372,16 @@ export async function searchStoreProducts(
         eq(productTranslations.storeId, store.id),
         eq(products.status, "active"),
         inArray(productTranslations.locale, [locale, store.defaultLocale]),
-        sql`(${document} @@ ${tsquery} or ${unstemmed})`,
+        sql`numnode(${tsquery}) > 0`,
+        sql`(${document} @@ ${tsquery} or ${plainDocument} @@ ${plainQuery})`,
       ),
     )
     .groupBy(productTranslations.productId)
-    .orderBy(sql`${rank} desc`, asc(productTranslations.productId))
+    .orderBy(
+      sql`${rank} desc`,
+      sql`${plainRank} desc`,
+      asc(productTranslations.productId),
+    )
     .limit(maxSearchResults);
 
   const ids = matches.map((match) => match.id);
