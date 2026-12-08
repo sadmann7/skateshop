@@ -80,9 +80,7 @@ export function TaxForm({
       className="overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="border-b border-border px-5 py-4">
-        <h2 className="text-sm leading-4.5 font-semibold text-foreground">
-          Tax
-        </h2>
+        <h2 className="text-sm leading-4.5 font-medium text-foreground">Tax</h2>
         <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
           Stripe works out the tax from the buyer&apos;s address at checkout.
         </p>

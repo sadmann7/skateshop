@@ -1,0 +1,220 @@
+"use client";
+
+import { Button } from "@skateshop/ui/components/button";
+import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
+import { Input } from "@skateshop/ui/components/input";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+import { formatPriceInput } from "@/lib/product-form";
+
+import {
+  removeShippingRateAction,
+  type ShippingRateFormState,
+  updateShippingRateAction,
+} from "./actions";
+
+interface ShippingRate {
+  id: string;
+  name: string;
+  amount: number;
+}
+
+interface ShippingRateRowProps {
+  slug: string;
+  currency: string;
+  rate: ShippingRate;
+  price: string;
+}
+
+export function ShippingRateRow({
+  slug,
+  currency,
+  rate,
+  price,
+}: ShippingRateRowProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const shouldFocusEdit = useRef(false);
+
+  function closeEditor() {
+    shouldFocusEdit.current = true;
+    setIsEditing(false);
+  }
+
+  if (isEditing) {
+    return (
+      <li className="px-4 py-3">
+        <RateEditor
+          slug={slug}
+          currency={currency}
+          rate={rate}
+          onClose={closeEditor}
+        />
+      </li>
+    );
+  }
+
+  return (
+    <li className="flex min-h-11 items-center justify-between gap-3 px-4 py-1.5">
+      <span className="flex min-w-0 items-baseline gap-3 text-[0.8125rem] leading-4.5">
+        <bdi title={rate.name} className="truncate font-medium text-foreground">
+          {rate.name}
+        </bdi>
+        <span className="shrink-0 text-muted-foreground tabular-nums">
+          {price}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        <Button
+          ref={(node) => {
+            if (node && shouldFocusEdit.current) {
+              shouldFocusEdit.current = false;
+              node.focus();
+            }
+          }}
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setIsEditing(true)}
+        >
+          Edit<span className="sr-only"> {rate.name}</span>
+        </Button>
+        <form action={removeShippingRateAction.bind(null, slug, rate.id)}>
+          <Button type="submit" variant="ghost" size="sm">
+            Remove<span className="sr-only"> {rate.name}</span>
+          </Button>
+        </form>
+      </span>
+    </li>
+  );
+}
+
+interface RateEditorProps {
+  slug: string;
+  currency: string;
+  rate: ShippingRate;
+  onClose: () => void;
+}
+
+function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
+  const [state, formAction, isPending] = useActionState(
+    async (previous: ShippingRateFormState, formData: FormData) => {
+      const next = await updateShippingRateAction(
+        slug,
+        rate.id,
+        previous,
+        formData,
+      );
+      if (next.savedAt) startTransition(onClose);
+      return next;
+    },
+    {},
+  );
+  const [name, setName] = useState(rate.name);
+  const [amount, setAmount] = useState(formatPriceInput(rate.amount, currency));
+  const id = useId();
+  const hasFocusedName = useRef(false);
+  const errors = state.errors ?? {};
+
+  useEffect(() => {
+    const invalid = state.errors?.name
+      ? "name"
+      : state.errors?.amount
+        ? "amount"
+        : null;
+    if (invalid) document.getElementById(`${id}-${invalid}`)?.focus();
+  }, [state, id]);
+
+  return (
+    <form
+      action={formAction}
+      aria-label={`Edit ${rate.name}`}
+      onSubmit={(event) => {
+        if (isPending) event.preventDefault();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !isPending) {
+          event.preventDefault();
+          onClose();
+        }
+      }}
+      className="flex flex-col gap-3"
+    >
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+        <Field data-invalid={errors.name ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+          <Input
+            ref={(node) => {
+              if (node && !hasFocusedName.current) {
+                hasFocusedName.current = true;
+                node.focus();
+                node.select();
+              }
+            }}
+            id={`${id}-name`}
+            name="name"
+            required
+            maxLength={60}
+            placeholder="Standard"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? `${id}-name-error` : undefined}
+          />
+          <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>
+        </Field>
+        <Field data-invalid={errors.amount ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-amount`}>
+            Price ({currency.toUpperCase()})
+          </FieldLabel>
+          <Input
+            id={`${id}-amount`}
+            name="amount"
+            required
+            inputMode="decimal"
+            placeholder="4.99"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            className="tabular-nums"
+            aria-invalid={errors.amount ? true : undefined}
+            aria-describedby={errors.amount ? `${id}-amount-error` : undefined}
+          />
+          <FieldError id={`${id}-amount-error`}>{errors.amount}</FieldError>
+        </Field>
+      </div>
+      {errors.form ? (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.form}
+        </p>
+      ) : null}
+      <div className="flex items-center gap-2">
+        <Button
+          type="submit"
+          size="sm"
+          aria-disabled={isPending || undefined}
+          className="aria-disabled:opacity-60"
+        >
+          {isPending ? "Saving…" : "Save"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-disabled={isPending || undefined}
+          className="aria-disabled:opacity-60"
+          onClick={() => {
+            if (!isPending) onClose();
+          }}
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}

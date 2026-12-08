@@ -35,7 +35,7 @@ export default function StoreSettingsPage({
   params,
 }: PageProps<"/dashboard/[slug]/settings">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 [:root:has(&)]:scroll-pb-28">
       <PageHeader
         title="Settings"
         description={
@@ -52,7 +52,7 @@ export default function StoreSettingsPage({
           </>
         }
       />
-      <Suspense fallback={<Skeleton className="h-96 max-w-180 rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
         <StoreSettings params={params} />
       </Suspense>
     </main>
