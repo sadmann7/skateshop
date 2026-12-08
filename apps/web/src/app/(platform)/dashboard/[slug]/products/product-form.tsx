@@ -1,17 +1,22 @@
 "use client";
 
-import { Badge } from "@skateshop/ui/components/badge";
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@skateshop/ui/components/alert-dialog";
 import { Button } from "@skateshop/ui/components/button";
 import {
   Field,
-  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSet,
-  FieldTitle,
 } from "@skateshop/ui/components/field";
 import {
   FileInput,
@@ -23,9 +28,19 @@ import {
 } from "@skateshop/ui/components/file-input";
 import { Input } from "@skateshop/ui/components/input";
 import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@skateshop/ui/components/radio-group";
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@skateshop/ui/components/menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@skateshop/ui/components/select";
 import {
   Tabs,
   TabsList,
@@ -33,8 +48,24 @@ import {
   TabsTab,
 } from "@skateshop/ui/components/tabs";
 import { Textarea } from "@skateshop/ui/components/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@skateshop/ui/components/tooltip";
 import { useShortcut, useShortcutHint } from "@skateshop/ui/hooks/use-shortcut";
-import { ChevronLeftIcon, ImageUpIcon, XIcon } from "lucide-react";
+import { cn } from "@skateshop/ui/lib/utils";
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  ArrowUpRightIcon,
+  EllipsisIcon,
+  ImageUpIcon,
+  LockIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -44,14 +75,18 @@ import {
   useId,
   useRef,
   useState,
+  useTransition,
 } from "react";
 
 import type { StoreLanguage } from "@/lib/locales";
 
 import { PendingImagePreview } from "@/components/file-upload-status";
+import { TooltipButton } from "@/components/tooltip-button";
+import { formatPrice } from "@/lib/format";
 import {
   formatPriceInput,
   getProductSlugError,
+  parsePrice,
   translationField,
 } from "@/lib/product-form";
 import {
@@ -107,28 +142,40 @@ interface ProductFormProps {
   initialValues: ProductFormValues;
   maxImages: number;
   images?: ReactNode;
+  storeProductUrl?: string;
   archiveAction?: () => Promise<void>;
   restoreAction?: () => Promise<void>;
 }
 
 const statusOptions = [
-  {
-    value: "active",
-    label: "Active",
-    description: "Shows in the store.",
-  },
-  {
-    value: "draft",
-    label: "Draft",
-    description: "Hidden while you work on it.",
-  },
+  { value: "active", label: "Active" },
+  { value: "draft", label: "Draft" },
 ] as const;
 
-const statusBadges = {
-  active: { label: "Active", className: "bg-success/10 text-success" },
-  draft: { label: "Draft", className: "bg-muted text-muted-foreground" },
-  archived: { label: "Archived", className: "bg-muted text-muted-foreground" },
+const statusDots = {
+  active: "bg-success",
+  draft: "bg-muted-foreground",
+  archived: "border border-muted-foreground",
 };
+
+const statusLabels = {
+  active: "Active",
+  draft: "Draft",
+  archived: "Archived",
+};
+
+function StatusDot({ status }: { status: keyof typeof statusDots }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("size-1.5 shrink-0 rounded-full", statusDots[status])}
+    />
+  );
+}
+
+function formatAmount(amount: number, currency: string) {
+  return formatPrice(amount, currency, "en");
+}
 
 const initialState: ProductFormState = {};
 
@@ -214,6 +261,7 @@ export function ProductForm({
   initialValues,
   maxImages,
   images,
+  storeProductUrl,
   archiveAction,
   restoreAction,
 }: ProductFormProps) {
@@ -315,6 +363,9 @@ export function ProductForm({
     initialState,
   );
   const [dismissedState, setDismissedState] = useState<ProductFormState>();
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [archiveError, setArchiveError] = useState("");
+  const [isArchiving, startArchiving] = useTransition();
   const nextKey = useRef(variants.length);
   const formId = useId();
   const saveHint = useShortcutHint("mod+s");
@@ -335,7 +386,15 @@ export function ProductForm({
   const handleError =
     (isHandleTouched ? getProductSlugError(handle.value) : null) ?? errors.slug;
   const title = isNew ? "New product" : savedValues.name || "Untitled product";
-  const badge = isNew ? null : statusBadges[savedValues.status];
+  const prices = variants
+    .map((variant) => parsePrice(variant.price, currency))
+    .filter((price) => price !== null);
+  const lowestPrice = prices.length > 0 ? Math.min(...prices) : null;
+  const highestPrice = prices.length > 0 ? Math.max(...prices) : null;
+  const totalStock = variants.reduce((sum, variant) => {
+    const stock = Number.parseInt(variant.inventory, 10);
+    return Number.isFinite(stock) && stock > 0 ? sum + stock : sum;
+  }, 0);
   const saveStatus = isPending
     ? "Saving…"
     : isDirty
@@ -436,6 +495,28 @@ export function ProductForm({
         ...current,
         [locale]: { ...translation, ...changes(translation) },
       };
+    });
+  }
+
+  function setArchived(isNextArchived: boolean) {
+    const action = isNextArchived ? archiveAction : restoreAction;
+    if (!action) return;
+    setArchiveError("");
+    startArchiving(async () => {
+      try {
+        await action();
+      } catch {
+        setArchiveError(
+          isNextArchived
+            ? "The product couldn't be archived. Try again."
+            : "The product couldn't be unarchived. Try again.",
+        );
+        return;
+      }
+      const nextStatus = isNextArchived ? "archived" : "draft";
+      setStatus(nextStatus);
+      setSavedValues((current) => ({ ...current, status: nextStatus }));
+      setIsArchiveOpen(false);
     });
   }
 
@@ -751,48 +832,52 @@ export function ProductForm({
     );
   }
 
+  const sectionHeading =
+    "flex h-7.5 items-center justify-between gap-3 border-b border-border";
+  const sectionTitle = "text-[0.8125rem] font-medium text-foreground";
+  const cellInput =
+    "h-7.5 rounded-md border-transparent bg-transparent px-2 text-[0.8125rem] shadow-none hover:border-input md:text-[0.8125rem] dark:bg-transparent";
+  const canArchive = Boolean(archiveAction) && !isArchived;
+  const canUnarchive = Boolean(restoreAction) && isArchived;
+
   return (
     <form
       noValidate={languages.length > 1}
       ref={formRef}
       action={formAction}
       onSubmit={(event) => {
-        if (event.nativeEvent.submitter?.hasAttribute("formaction")) return;
         if (isSavingRef.current) event.preventDefault();
         isSavingRef.current = true;
       }}
       aria-labelledby={fieldId("title")}
-      className="flex flex-col [html:has(&)]:scroll-pt-44 md:[html:has(&)]:scroll-pt-28"
+      className="flex flex-col [html:has(&)]:scroll-pt-36 md:[html:has(&)]:scroll-pt-20"
     >
       <input type="hidden" name="defaultLocale" value={defaultLocale} />
       <div className="sticky top-14 z-10 -mx-4 -mt-5 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:-mx-6 sm:px-6 md:top-0 md:-mx-10 md:-mt-7 md:px-10">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 py-3 md:py-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="mx-auto flex h-12 max-w-5xl items-center gap-2">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.8125rem] leading-4"
+          >
             <Link
               href={`/dashboard/${storeSlug}/products`}
-              className="inline-flex items-center gap-0.5 self-start rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              className="shrink-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
-              <ChevronLeftIcon
-                aria-hidden="true"
-                className="size-4 rtl:rotate-180"
-              />
               Products
             </Link>
-            <div className="flex min-w-0 items-center gap-2">
-              <h1
-                id={fieldId("title")}
-                className="truncate text-xl leading-7 font-semibold tracking-tight md:text-2xl md:leading-7.5"
-              >
-                {title}
-              </h1>
-              {badge && (
-                <Badge className={badge.className}>{badge.label}</Badge>
-              )}
-            </div>
-          </div>
+            <span aria-hidden="true" className="text-muted-foreground">
+              /
+            </span>
+            <h1
+              id={fieldId("title")}
+              className="truncate font-medium text-foreground"
+            >
+              {title}
+            </h1>
+          </nav>
           <p
             role="status"
-            className="sr-only text-sm text-muted-foreground sm:not-sr-only sm:flex sm:items-center sm:gap-1.5"
+            className="sr-only text-[0.8125rem] text-muted-foreground sm:not-sr-only sm:flex sm:items-center sm:gap-1.5 sm:whitespace-nowrap"
           >
             {saveStatus === "Unsaved changes" && (
               <span
@@ -805,6 +890,7 @@ export function ProductForm({
           <Button
             type="button"
             variant="outline"
+            size="sm"
             disabled={!isDirty || isPending}
             onClick={() => {
               discardChanges();
@@ -823,6 +909,7 @@ export function ProductForm({
           </Button>
           <Button
             type="submit"
+            size="sm"
             disabled={isPending}
             aria-keyshortcuts={saveHint.ariaKeyshortcuts}
             className="relative"
@@ -841,11 +928,123 @@ export function ProductForm({
               />
             )}
           </Button>
+          {!isNew && (canArchive || canUnarchive || storeProductUrl) ? (
+            <Menu>
+              <Tooltip type="label">
+                <TooltipTrigger
+                  render={
+                    <MenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                        />
+                      }
+                    />
+                  }
+                >
+                  <EllipsisIcon aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent side="bottom">More actions</TooltipContent>
+              </Tooltip>
+              <MenuContent align="end" className="min-w-48">
+                {storeProductUrl && savedValues.status === "active" ? (
+                  <MenuItem
+                    label="View in store"
+                    render={
+                      <a
+                        href={storeProductUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                  >
+                    <ArrowUpRightIcon
+                      aria-hidden="true"
+                      className="text-muted-foreground"
+                    />
+                    View in store
+                  </MenuItem>
+                ) : null}
+                {storeProductUrl &&
+                savedValues.status === "active" &&
+                (canArchive || canUnarchive) ? (
+                  <MenuSeparator />
+                ) : null}
+                {canArchive ? (
+                  <MenuItem onSelect={() => setIsArchiveOpen(true)}>
+                    <ArchiveIcon
+                      aria-hidden="true"
+                      className="text-muted-foreground"
+                    />
+                    Archive product…
+                  </MenuItem>
+                ) : null}
+                {canUnarchive ? (
+                  <MenuItem onSelect={() => setArchived(false)}>
+                    <ArchiveRestoreIcon
+                      aria-hidden="true"
+                      className="text-muted-foreground"
+                    />
+                    Unarchive product
+                  </MenuItem>
+                ) : null}
+              </MenuContent>
+            </Menu>
+          ) : null}
         </div>
       </div>
 
-      <div className="mx-auto grid w-full max-w-5xl gap-10 pt-6 md:pt-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-x-12">
-        <div className="flex min-w-0 flex-col gap-10 lg:col-start-1">
+      <AlertDialog
+        open={isArchiveOpen}
+        onOpenChange={(isOpen) => {
+          if (!isArchiving) setIsArchiveOpen(isOpen);
+        }}
+      >
+        <AlertDialogBackdrop />
+        <AlertDialogContent>
+          <div className="flex flex-col gap-1.5">
+            <AlertDialogTitle>Archive {title}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The store stops showing it. Past orders keep their details, and
+              you can unarchive it later.
+              {isDirty ? " Your unsaved changes stay in the editor." : null}
+            </AlertDialogDescription>
+          </div>
+          {archiveError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {archiveError}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <AlertDialogClose
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isArchiving}
+                />
+              }
+            >
+              Cancel
+            </AlertDialogClose>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={isArchiving}
+              onClick={() => setArchived(true)}
+            >
+              {isArchiving ? "Archiving…" : "Archive product"}
+            </Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <div className="mx-auto grid w-full max-w-5xl gap-8 pt-6 md:pt-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
+        <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
           {errors.form && (
             <p
               role="alert"
@@ -857,15 +1056,21 @@ export function ProductForm({
           {languages.length > 1 ? languageTabs : defaultFields}
 
           {images ?? (
-            <FieldSet>
-              <FieldLegend>Images</FieldLegend>
-              <FieldDescription>
-                The first image shows in the store's product list. They upload
-                when you create the product.
-              </FieldDescription>
+            <section
+              aria-labelledby={fieldId("media-heading")}
+              className="flex flex-col gap-3"
+            >
+              <div className={sectionHeading}>
+                <h2 id={fieldId("media-heading")} className={sectionTitle}>
+                  Media
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Uploads when you create the product
+                </p>
+              </div>
               <FileInput
                 multiple
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-2"
                 value={newImages}
                 accept={[...productImageTypes]}
                 maxSize={maxProductImageBytes}
@@ -881,37 +1086,30 @@ export function ProductForm({
               >
                 <FileInputList
                   aria-label="Images to upload"
-                  className="grid grid-cols-2 gap-4 empty:hidden sm:grid-cols-3"
+                  className="grid grid-cols-3 gap-2 empty:hidden sm:grid-cols-5"
                 >
-                  <FileInputItem className="relative aspect-square overflow-hidden rounded-xl border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring">
-                    {({ file, index }) => (
+                  <FileInputItem className="relative aspect-square overflow-hidden rounded-lg bg-muted ring-1 ring-border outline-none ring-inset focus-visible:ring-3 focus-visible:ring-ring">
+                    {({ file }) => (
                       <>
                         <PendingImagePreview file={file} />
-                        {index === 0 && (
-                          <span className="absolute inset-s-2 top-2 rounded-md bg-background/90 px-1.5 py-0.5 text-xs font-medium">
-                            Main
-                          </span>
-                        )}
-                        <FileInputItemRemove className="absolute inset-e-2 top-2 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+                        <FileInputItemRemove className="absolute inset-e-1.5 top-1.5 flex size-7 items-center justify-center rounded-md bg-background/90 text-foreground transition-colors hover:bg-background focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
                           <XIcon aria-hidden="true" className="size-4" />
                         </FileInputItemRemove>
                       </>
                     )}
                   </FileInputItem>
                 </FileInputList>
-                <FileInputDropzone>
+                <FileInputDropzone className="flex-row flex-wrap gap-x-3 gap-y-1 rounded-lg px-4 py-3 text-[0.8125rem]">
                   <ImageUpIcon
                     aria-hidden="true"
-                    className="size-6 text-muted-foreground"
+                    className="size-4 text-muted-foreground"
                   />
-                  <p>Drop images here.</p>
+                  <span>Drop images here or</span>
                   <FileInputTrigger>Choose images</FileInputTrigger>
-                  <p className="text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     JPEG, PNG, WebP or AVIF, up to 4 MB each.{" "}
-                    <span className="whitespace-nowrap">
-                      {maxImages - newImages.length} of {maxImages} left.
-                    </span>
-                  </p>
+                    {maxImages - newImages.length} of {maxImages} left.
+                  </span>
                 </FileInputDropzone>
               </FileInput>
               {imageError && (
@@ -919,334 +1117,398 @@ export function ProductForm({
                   {imageError}
                 </p>
               )}
-            </FieldSet>
+            </section>
           )}
+
+          <section
+            aria-labelledby={fieldId("variants-heading")}
+            className="flex min-w-0 flex-col"
+          >
+            <div className={sectionHeading}>
+              <h2 id={fieldId("variants-heading")} className={sectionTitle}>
+                Variants
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Prices in {currency.toUpperCase()}
+              </p>
+            </div>
+            {errors.variants && (
+              <p
+                id={fieldId("variants")}
+                tabIndex={-1}
+                role="alert"
+                className="pt-2 text-[0.8125rem] text-destructive"
+              >
+                {errors.variants}
+              </p>
+            )}
+            <div
+              aria-hidden="true"
+              className="grid h-7.5 grid-cols-[minmax(0,1fr)_7.5rem_6.5rem_5rem_2rem] items-center gap-2 border-b border-border px-0.5 text-xs text-muted-foreground max-sm:hidden"
+            >
+              <span className="px-2">Variant</span>
+              <span className="px-2">SKU</span>
+              <span className="px-2 text-end">Price</span>
+              <span className="px-2 text-end">Stock</span>
+            </div>
+            <ol className="flex flex-col">
+              {variants.map((variant, index) => {
+                const error = (part: string) =>
+                  errors[`variants.${index}.${part}`];
+                const variantName = variant.name || `variant ${index + 1}`;
+                const rowErrors = (
+                  ["name", "sku", "price", "inventory"] as const
+                )
+                  .map((part) => ({ part, message: error(part) }))
+                  .filter((item) => item.message);
+                return (
+                  <li
+                    key={variant.key}
+                    role="group"
+                    aria-label={`Variant ${index + 1}${variant.name ? `, ${variant.name}` : ""}`}
+                    className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-x-2 gap-y-1 border-b border-border px-0.5 py-1.5 sm:grid-cols-[minmax(0,1fr)_7.5rem_6.5rem_5rem_2rem] sm:py-1"
+                  >
+                    <input
+                      type="hidden"
+                      name="variantKey"
+                      value={variant.key}
+                    />
+                    <input
+                      type="hidden"
+                      name="variantId"
+                      value={variant.id ?? ""}
+                    />
+                    <input
+                      type="hidden"
+                      name="variantLoadedInventory"
+                      value={variant.loadedInventory ?? ""}
+                    />
+                    {(
+                      [
+                        {
+                          part: "name",
+                          label: `Variant ${index + 1} name`,
+                          short: "Variant",
+                          input: "variantName",
+                          placeholder: "8.25″",
+                        },
+                        {
+                          part: "sku",
+                          label: `SKU for ${variantName}`,
+                          short: "SKU",
+                          input: "variantSku",
+                          placeholder: "SKU",
+                        },
+                        {
+                          part: "price",
+                          label: `Price for ${variantName}`,
+                          short: "Price",
+                          input: "variantPrice",
+                          placeholder: formatPriceInput(0, currency),
+                        },
+                        {
+                          part: "inventory",
+                          label: `Stock for ${variantName}`,
+                          short: "Stock",
+                          input: "variantInventory",
+                          placeholder: "0",
+                        },
+                      ] as const
+                    ).map(({ part, label, short, input, placeholder }) => (
+                      <label
+                        key={part}
+                        className={cn(
+                          "flex min-w-0 flex-col gap-0.5",
+                          part === "name" && "max-sm:col-span-3",
+                          part === "sku" && "max-sm:order-1",
+                          part === "price" && "max-sm:order-2",
+                          part === "inventory" && "max-sm:order-3",
+                        )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="px-2 text-xs text-muted-foreground sm:hidden"
+                        >
+                          {short}
+                        </span>
+                        <span className="sr-only">{label}</span>
+                        <Input
+                          id={variantFieldId(index, part)}
+                          name={input}
+                          required={part !== "sku"}
+                          inputMode={
+                            part === "price"
+                              ? "decimal"
+                              : part === "inventory"
+                                ? "numeric"
+                                : undefined
+                          }
+                          placeholder={placeholder}
+                          autoComplete="off"
+                          autoCapitalize={
+                            part === "sku" ? "characters" : undefined
+                          }
+                          spellCheck={part === "name" ? undefined : false}
+                          lang={part === "name" ? defaultLocale : undefined}
+                          dir={
+                            part === "name"
+                              ? defaultLanguage?.direction
+                              : part === "sku"
+                                ? "ltr"
+                                : undefined
+                          }
+                          value={variant[part]}
+                          className={cn(
+                            cellInput,
+                            part === "sku" && "font-mono text-xs md:text-xs",
+                            (part === "price" || part === "inventory") &&
+                              "text-end tabular-nums",
+                          )}
+                          aria-invalid={error(part) ? true : undefined}
+                          aria-describedby={describedBy(
+                            error(part) &&
+                              `${variantFieldId(index, part)}-error`,
+                          )}
+                          onChange={(event) =>
+                            updateVariant(variant.key, {
+                              [part]: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                    <div className="flex justify-end max-sm:order-0 max-sm:row-start-1 max-sm:self-end sm:self-center">
+                      {variant.isOrdered ? (
+                        <TooltipButton
+                          label={`${variant.name || `Variant ${index + 1}`} has been ordered, so it can't be removed`}
+                          aria-disabled="true"
+                          className="text-muted-foreground"
+                        >
+                          <LockIcon aria-hidden="true" className="size-3.5" />
+                        </TooltipButton>
+                      ) : variants.length === 1 ? (
+                        <TooltipButton
+                          label="A product needs at least one variant"
+                          aria-disabled="true"
+                          className="text-muted-foreground/60"
+                        >
+                          <Trash2Icon aria-hidden="true" className="size-3.5" />
+                        </TooltipButton>
+                      ) : (
+                        <TooltipButton
+                          label={`Remove ${variantName}`}
+                          className="text-muted-foreground hover:text-destructive"
+                          onClick={() => {
+                            setVariants((current) =>
+                              current.filter(
+                                (item) => item.key !== variant.key,
+                              ),
+                            );
+                            document
+                              .getElementById(fieldId("add-variant"))
+                              ?.focus();
+                          }}
+                        >
+                          <Trash2Icon aria-hidden="true" className="size-3.5" />
+                        </TooltipButton>
+                      )}
+                    </div>
+                    {rowErrors.length > 0 ? (
+                      <div className="col-span-full flex flex-col gap-0.5 px-2 pb-1 max-sm:order-4">
+                        {rowErrors.map(({ part, message }) => (
+                          <FieldError
+                            key={part}
+                            id={`${variantFieldId(index, part)}-error`}
+                          >
+                            {message}
+                          </FieldError>
+                        ))}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="pt-1.5">
+              <Button
+                id={fieldId("add-variant")}
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={addVariant}
+              >
+                <PlusIcon aria-hidden="true" />
+                Add variant
+              </Button>
+            </div>
+          </section>
         </div>
 
         <aside
-          aria-label="Product settings"
-          className="flex flex-col gap-8 lg:col-start-2 lg:row-start-1"
+          aria-label="Product details"
+          className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
         >
-          {isArchived ? (
-            <FieldSet>
-              <FieldLegend>Status</FieldLegend>
-              <input type="hidden" name="status" value="archived" />
-              <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-4">
-                <p className="text-sm text-muted-foreground">
-                  This product is archived, so the store doesn't show it.
-                </p>
-                {restoreAction && (
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    formAction={restoreAction}
-                    formNoValidate
-                    disabled={isDirty || isPending}
-                    aria-describedby={describedBy(
-                      isDirty && fieldId("unsaved-hint"),
-                    )}
-                  >
-                    Restore as draft
-                  </Button>
-                )}
-                {isDirty && (
-                  <p
-                    id={fieldId("unsaved-hint")}
-                    className="text-sm text-muted-foreground"
-                  >
-                    Save or discard your changes first.
-                  </p>
-                )}
-              </div>
-            </FieldSet>
-          ) : (
-            <FieldSet data-invalid={errors.status ? true : undefined}>
-              <FieldLegend id={fieldId("status-legend")}>Status</FieldLegend>
-              <RadioGroup
-                id={fieldId("status")}
-                name="status"
-                value={status}
-                aria-labelledby={fieldId("status-legend")}
-                aria-describedby={describedBy(
-                  fieldId("status-description"),
-                  errors.status && fieldId("status-error"),
-                )}
-                onValueChange={(value) => {
-                  if (value === "draft" || value === "active") {
-                    setStatus(value);
-                  }
-                }}
+          <dl className="flex flex-col gap-5 text-[0.8125rem] leading-4.5 lg:sticky lg:top-20">
+            <div className="flex flex-col gap-1.5">
+              <dt
+                id={fieldId("status-label")}
+                className="text-xs leading-4 text-muted-foreground"
               >
-                {statusOptions.map((option) => (
-                  <FieldLabel
-                    key={option.value}
-                    htmlFor={fieldId(`status-${option.value}`)}
-                    className="w-full"
-                  >
-                    <Field orientation="horizontal">
-                      <FieldContent>
-                        <FieldTitle>
-                          {option.value === "active" && (
-                            <span
-                              aria-hidden="true"
-                              className="size-1.5 rounded-full bg-success"
-                            />
-                          )}
-                          {option.label}
-                        </FieldTitle>
-                        <FieldDescription>
-                          {option.description}
-                        </FieldDescription>
-                      </FieldContent>
-                      <RadioGroupItem
-                        id={fieldId(`status-${option.value}`)}
-                        value={option.value}
-                      />
-                    </Field>
-                  </FieldLabel>
-                ))}
-              </RadioGroup>
-              <FieldDescription id={fieldId("status-description")}>
-                Only active products show in the store.
-              </FieldDescription>
-              <FieldError id={fieldId("status-error")}>
-                {errors.status}
-              </FieldError>
-            </FieldSet>
-          )}
-
-          <Field data-invalid={handleError ? true : undefined}>
-            <FieldLabel htmlFor={fieldId("slug")}>URL handle</FieldLabel>
-            <Input
-              id={fieldId("slug")}
-              name="slug"
-              required
-              maxLength={100}
-              autoCapitalize="none"
-              autoComplete="off"
-              spellCheck={false}
-              dir="ltr"
-              placeholder="classic-popsicle-deck"
-              value={handle.value}
-              className="font-mono"
-              aria-invalid={handleError ? true : undefined}
-              aria-describedby={describedBy(
-                fieldId("slug-preview"),
-                handleError && fieldId("slug-error"),
-              )}
-              onChange={(event) =>
-                setHandle(editProductHandle(event.target.value))
-              }
-              onBlur={() => setIsHandleTouched(true)}
-            />
-            <p
-              id={fieldId("slug-preview")}
-              dir="ltr"
-              translate="no"
-              className="font-mono text-xs leading-5 break-all text-muted-foreground"
-            >
-              <span className="sr-only">Store link: </span>
-              {storeUrlPreview}/
-              <span className="text-foreground">
-                {handle.value || "classic-popsicle-deck"}
-              </span>
-            </p>
-            <FieldError id={fieldId("slug-error")}>{handleError}</FieldError>
-          </Field>
-        </aside>
-
-        <FieldSet
-          data-invalid={errors.variants ? true : undefined}
-          className="min-w-0 lg:col-start-1 lg:row-start-2"
-        >
-          <FieldLegend>Variants</FieldLegend>
-          <FieldDescription>
-            Each size or color with its own price and stock. Prices are in{" "}
-            {currency.toUpperCase()}.
-          </FieldDescription>
-          {errors.variants && (
-            <p
-              id={fieldId("variants")}
-              tabIndex={-1}
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {errors.variants}
-            </p>
-          )}
-          <ol className="flex flex-col gap-4">
-            {variants.map((variant, index) => {
-              const error = (part: string) =>
-                errors[`variants.${index}.${part}`];
-              return (
-                <li
-                  key={variant.key}
-                  role="group"
-                  aria-label={`Variant ${index + 1}${variant.name ? `, ${variant.name}` : ""}`}
-                  className="grid grid-cols-2 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start"
-                >
-                  <input type="hidden" name="variantKey" value={variant.key} />
-                  <input
-                    type="hidden"
-                    name="variantId"
-                    value={variant.id ?? ""}
-                  />
-                  <input
-                    type="hidden"
-                    name="variantLoadedInventory"
-                    value={variant.loadedInventory ?? ""}
-                  />
-                  {(
-                    [
-                      {
-                        part: "name",
-                        label: "Variant",
-                        input: "variantName",
-                        placeholder: "8.25″",
-                      },
-                      {
-                        part: "sku",
-                        label: "SKU",
-                        input: "variantSku",
-                        placeholder: "Optional",
-                      },
-                      {
-                        part: "price",
-                        label: "Price",
-                        input: "variantPrice",
-                        placeholder: formatPriceInput(0, currency),
-                      },
-                      {
-                        part: "inventory",
-                        label: "Stock",
-                        input: "variantInventory",
-                        placeholder: "0",
-                      },
-                    ] as const
-                  ).map(({ part, label, input, placeholder }) => (
-                    <Field
-                      key={part}
-                      data-invalid={error(part) ? true : undefined}
-                      className={
-                        part === "name" ? "col-span-2 sm:col-span-1" : undefined
-                      }
-                    >
-                      <FieldLabel htmlFor={variantFieldId(index, part)}>
-                        {label}
-                      </FieldLabel>
-                      <Input
-                        id={variantFieldId(index, part)}
-                        name={input}
-                        required={part !== "sku"}
-                        inputMode={
-                          part === "price"
-                            ? "decimal"
-                            : part === "inventory"
-                              ? "numeric"
-                              : undefined
-                        }
-                        placeholder={placeholder}
-                        autoComplete="off"
-                        autoCapitalize={
-                          part === "sku" ? "characters" : undefined
-                        }
-                        spellCheck={part === "name" ? undefined : false}
-                        lang={part === "name" ? defaultLocale : undefined}
-                        dir={
-                          part === "name"
-                            ? defaultLanguage?.direction
-                            : undefined
-                        }
-                        value={variant[part]}
-                        className={
-                          part === "price" || part === "inventory"
-                            ? "tabular-nums"
-                            : undefined
-                        }
-                        aria-invalid={error(part) ? true : undefined}
-                        aria-describedby={describedBy(
-                          error(part) && `${variantFieldId(index, part)}-error`,
-                        )}
-                        onChange={(event) =>
-                          updateVariant(variant.key, {
-                            [part]: event.target.value,
-                          })
-                        }
-                      />
-                      <FieldError id={`${variantFieldId(index, part)}-error`}>
-                        {error(part)}
-                      </FieldError>
-                    </Field>
-                  ))}
-                  <div className="col-span-2 flex justify-end sm:col-span-1 sm:pt-6">
-                    {variant.isOrdered ? (
-                      <p className="max-w-24 py-1 text-end text-xs text-muted-foreground">
-                        Ordered, so it can't be removed
-                      </p>
-                    ) : (
+                Status
+              </dt>
+              <dd>
+                {isArchived ? (
+                  <div className="flex flex-col items-start gap-2">
+                    <input type="hidden" name="status" value="archived" />
+                    <span className="inline-flex h-5.5 w-max items-center gap-1.5 rounded-full px-2 text-xs leading-4 font-medium whitespace-nowrap text-soft-foreground ring-1 ring-border ring-inset">
+                      <StatusDot status="archived" />
+                      Archived
+                    </span>
+                    <p className="text-muted-foreground">
+                      The store doesn't show it.
+                    </p>
+                    {restoreAction ? (
                       <Button
                         type="button"
-                        variant="ghost"
-                        disabled={variants.length === 1}
-                        aria-label={`Remove variant ${variant.name || index + 1}`}
-                        onClick={() => {
-                          setVariants((current) =>
-                            current.filter((item) => item.key !== variant.key),
-                          );
-                          document
-                            .getElementById(fieldId("add-variant"))
-                            ?.focus();
-                        }}
+                        variant="outline"
+                        size="sm"
+                        disabled={isArchiving}
+                        onClick={() => setArchived(false)}
                       >
-                        Remove
+                        <ArchiveRestoreIcon aria-hidden="true" />
+                        {isArchiving ? "Unarchiving…" : "Unarchive as draft"}
                       </Button>
-                    )}
+                    ) : null}
+                    {archiveError && !isArchiveOpen ? (
+                      <p role="alert" className="text-destructive">
+                        {archiveError}
+                      </p>
+                    ) : null}
                   </div>
-                </li>
-              );
-            })}
-          </ol>
-          <div>
-            <Button
-              id={fieldId("add-variant")}
-              type="button"
-              variant="outline"
-              onClick={addVariant}
-            >
-              Add variant
-            </Button>
-          </div>
-        </FieldSet>
-
-        {archiveAction && !isArchived && (
-          <div className="flex flex-col items-start gap-3 border-t pt-6 lg:col-start-2 lg:row-start-2 lg:self-start">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-sm font-medium">Archive product</h2>
-              <p className="text-sm text-muted-foreground">
-                The store stops showing it. Past orders keep their details, and
-                you can restore it later.
-              </p>
+                ) : (
+                  <>
+                    <Select
+                      name="status"
+                      items={[...statusOptions]}
+                      value={status}
+                      onValueChange={(value) => {
+                        if (value === "draft" || value === "active") {
+                          setStatus(value);
+                        }
+                      }}
+                    >
+                      <SelectTrigger
+                        id={fieldId("status")}
+                        size="sm"
+                        className="w-full"
+                        aria-labelledby={fieldId("status-label")}
+                        aria-describedby={describedBy(
+                          fieldId("status-description"),
+                          errors.status && fieldId("status-error"),
+                        )}
+                        aria-invalid={errors.status ? true : undefined}
+                      >
+                        <SelectValue>
+                          <StatusDot status={status} />
+                          {statusLabels[status]}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {statusOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            <StatusDot status={option.value} />
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p
+                      id={fieldId("status-description")}
+                      className="pt-1.5 text-xs leading-4 text-muted-foreground"
+                    >
+                      {status === "active"
+                        ? "Shows in the store."
+                        : "Hidden while you work on it."}
+                    </p>
+                    <FieldError id={fieldId("status-error")}>
+                      {errors.status}
+                    </FieldError>
+                  </>
+                )}
+              </dd>
             </div>
-            <Button
-              type="submit"
-              variant="destructive"
-              formAction={archiveAction}
-              disabled={isDirty || isPending}
-              aria-describedby={describedBy(isDirty && fieldId("unsaved-hint"))}
-              formNoValidate
-            >
-              Archive
-            </Button>
-            {isDirty && (
-              <p
-                id={fieldId("unsaved-hint")}
-                className="text-sm text-muted-foreground"
-              >
-                Save or discard your changes first.
-              </p>
-            )}
-          </div>
-        )}
+            <div className="flex flex-col gap-1.5">
+              <dt className="text-xs leading-4 text-muted-foreground">Price</dt>
+              <dd className="font-mono text-foreground tabular-nums">
+                {lowestPrice === null || highestPrice === null
+                  ? "—"
+                  : lowestPrice === highestPrice
+                    ? formatAmount(lowestPrice, currency)
+                    : `${formatAmount(lowestPrice, currency)} – ${formatAmount(highestPrice, currency)}`}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <dt className="text-xs leading-4 text-muted-foreground">
+                Inventory
+              </dt>
+              <dd className="text-foreground">
+                <span className="tabular-nums">{totalStock}</span> in stock
+                <span className="text-muted-foreground">
+                  {" "}
+                  ·{" "}
+                  {variants.length === 1
+                    ? "1 variant"
+                    : `${variants.length} variants`}
+                </span>
+              </dd>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <dt className="text-xs leading-4 text-muted-foreground">
+                <label htmlFor={fieldId("slug")}>URL handle</label>
+              </dt>
+              <dd className="flex flex-col gap-1.5">
+                <Input
+                  id={fieldId("slug")}
+                  name="slug"
+                  required
+                  maxLength={100}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  spellCheck={false}
+                  dir="ltr"
+                  placeholder="classic-popsicle-deck"
+                  value={handle.value}
+                  className="h-8 font-mono text-xs md:text-xs"
+                  aria-invalid={handleError ? true : undefined}
+                  aria-describedby={describedBy(
+                    fieldId("slug-preview"),
+                    handleError && fieldId("slug-error"),
+                  )}
+                  onChange={(event) =>
+                    setHandle(editProductHandle(event.target.value))
+                  }
+                  onBlur={() => setIsHandleTouched(true)}
+                />
+                <p
+                  id={fieldId("slug-preview")}
+                  dir="ltr"
+                  translate="no"
+                  className="font-mono text-xs leading-4 wrap-break-word text-muted-foreground"
+                >
+                  <span className="sr-only">Store link: </span>
+                  {storeUrlPreview}/<wbr />
+                  <span className="text-foreground">
+                    {handle.value || "classic-popsicle-deck"}
+                  </span>
+                </p>
+                <FieldError id={fieldId("slug-error")}>
+                  {handleError}
+                </FieldError>
+              </dd>
+            </div>
+          </dl>
+        </aside>
       </div>
     </form>
   );
