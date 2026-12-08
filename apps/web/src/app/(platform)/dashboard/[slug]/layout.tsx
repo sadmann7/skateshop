@@ -74,6 +74,7 @@ const getStoreChrome = cache(async (slug: string) => {
     storeHost: storeUrl.replace(/^https?:\/\//, ""),
     counts: {
       productCount: counts.productCount,
+      collectionCount: counts.collectionCount,
       orderCount: counts.paidOrderCount,
     },
   };

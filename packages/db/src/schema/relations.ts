@@ -1,5 +1,10 @@
 import { relations } from "drizzle-orm";
 
+import {
+  collections,
+  collectionTranslations,
+  productCollections,
+} from "./collections.ts";
 import { storeDomains } from "./domains.ts";
 import { orderItems, orders } from "./orders.ts";
 import {
@@ -19,6 +24,7 @@ export const usersRelations = relations(users, ({ many }) => ({
 export const storesRelations = relations(stores, ({ one, many }) => ({
   owner: one(users, { fields: [stores.ownerId], references: [users.id] }),
   products: many(products),
+  collections: many(collections),
   orders: many(orders),
   domains: many(storeDomains),
 }));
@@ -35,6 +41,7 @@ export const productsRelations = relations(products, ({ one, many }) => ({
   translations: many(productTranslations),
   variants: many(variants),
   images: many(productImages),
+  collections: many(productCollections),
 }));
 
 export const productTranslationsRelations = relations(
@@ -84,3 +91,36 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
     references: [variants.id],
   }),
 }));
+
+export const collectionsRelations = relations(collections, ({ one, many }) => ({
+  store: one(stores, {
+    fields: [collections.storeId],
+    references: [stores.id],
+  }),
+  translations: many(collectionTranslations),
+  products: many(productCollections),
+}));
+
+export const collectionTranslationsRelations = relations(
+  collectionTranslations,
+  ({ one }) => ({
+    collection: one(collections, {
+      fields: [collectionTranslations.collectionId],
+      references: [collections.id],
+    }),
+  }),
+);
+
+export const productCollectionsRelations = relations(
+  productCollections,
+  ({ one }) => ({
+    collection: one(collections, {
+      fields: [productCollections.collectionId],
+      references: [collections.id],
+    }),
+    product: one(products, {
+      fields: [productCollections.productId],
+      references: [products.id],
+    }),
+  }),
+);

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
 import { getOrderBySession } from "@skateshop/db/checkout";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
@@ -21,6 +22,7 @@ import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { getTaxBehavior } from "@/lib/tax";
 
 import { ClearCart } from "./clear-cart";
 
@@ -90,13 +92,15 @@ async function CheckoutSummary({
   const price = (amount: number) =>
     formatPrice(amount, order.currency, storefront.locale);
   const status =
-    order.status === "pending" ||
-    order.status === "canceled" ||
-    order.status === "refunded"
-      ? order.status
-      : order.status === "fulfilled"
-        ? "shipped"
-        : "paid";
+    order.status === "canceled" && order.paidAt
+      ? "storeCanceled"
+      : order.status === "pending" ||
+          order.status === "canceled" ||
+          order.status === "refunded"
+        ? order.status
+        : order.status === "fulfilled"
+          ? "shipped"
+          : "paid";
 
   return (
     <>
@@ -119,12 +123,14 @@ async function CheckoutSummary({
           </h1>
           <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
             {status === "paid" && order.email
-              ? t("checkout.paid.bodyWithEmail", {
-                  email: `\u2068${order.email}\u2069`,
+              ? t.rich("checkout.paid.bodyWithEmail", {
+                  email: order.email,
+                  ltr: renderLtrValue,
                 })
               : status === "shipped" && order.trackingNumber
-                ? t("checkout.shipped.bodyWithTracking", {
-                    tracking: `\u2068${order.trackingNumber}\u2069`,
+                ? t.rich("checkout.shipped.bodyWithTracking", {
+                    tracking: order.trackingNumber,
+                    ltr: renderLtrValue,
                   })
                 : t(`checkout.${status}.body`)}
           </p>
@@ -156,6 +162,22 @@ async function CheckoutSummary({
                 </li>
               ))}
             </ul>
+            {order.discountTotal > 0 ? (
+              <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
+                <span className="min-w-0 text-(--s-soft)">
+                  {t("checkout.discount")}
+                  {order.discountCode ? (
+                    <>
+                      {" · "}
+                      <bdi>{order.discountCode}</bdi>
+                    </>
+                  ) : null}
+                </span>
+                <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                  <bdi dir="ltr">−{price(order.discountTotal)}</bdi>
+                </span>
+              </div>
+            ) : null}
             {order.shippingTotal > 0 || order.shippingRateName ? (
               <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
                 <span className="min-w-0 text-(--s-soft)">
@@ -169,6 +191,18 @@ async function CheckoutSummary({
                 </span>
                 <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
                   <bdi dir="ltr">{price(order.shippingTotal)}</bdi>
+                </span>
+              </div>
+            ) : null}
+            {order.taxTotal > 0 ? (
+              <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
+                <span className="min-w-0 text-(--s-soft)">
+                  {getTaxBehavior(order.currency) === "inclusive"
+                    ? t("checkout.taxIncluded")
+                    : t("checkout.tax")}
+                </span>
+                <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                  <bdi dir="ltr">{price(order.taxTotal)}</bdi>
                 </span>
               </div>
             ) : null}
@@ -192,10 +226,24 @@ async function CheckoutSummary({
   );
 }
 
+function renderLtrValue(chunks: ReactNode) {
+  return (
+    <bdi dir="ltr" className="inline-block max-w-full wrap-anywhere">
+      {chunks}
+    </bdi>
+  );
+}
+
 function StatusIcon({
   status,
 }: {
-  status: "paid" | "shipped" | "pending" | "canceled" | "refunded";
+  status:
+    | "paid"
+    | "shipped"
+    | "pending"
+    | "canceled"
+    | "storeCanceled"
+    | "refunded";
 }) {
   if (status === "shipped") {
     return (
@@ -206,7 +254,7 @@ function StatusIcon({
       />
     );
   }
-  if (status === "refunded") {
+  if (status === "refunded" || status === "storeCanceled") {
     return (
       <RotateCcwIcon
         aria-hidden="true"

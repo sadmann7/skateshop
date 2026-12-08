@@ -43,7 +43,8 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - Sellers create stores on `/dashboard/new`. A store's currency follows its country from `storeCountries` in `apps/web/src/lib/new-store.ts`, since Stripe needs a currency the country supports. Add a country there with its currency.
 - A store's default locale has no URL prefix. Its other locales are the first path segment.
 - The interface languages are `apps/web/src/lib/locales.ts` and one file per language in `apps/web/src/messages`. Add both together, and only offer stores a locale that has messages.
-- Store content comes from `product_translations`, falling back to the store's default locale.
+- Store content comes from `product_translations` and `collection_translations`, falling back to the store's default locale.
+- A store shows a collection at `/collections/<slug>` and search results at `/search`, so `collections` and `search` are reserved product slugs. Menus link to collections, so keep those URLs stable.
 - Store pages are cached and never read `headers()`. Read store content through the `"use cache"` functions in `apps/web/src/lib/storefront.ts`, which tag it with `cacheTags.store(store.id)` from `apps/web/src/lib/cache-tags.ts`. Every cache tag name comes from `cacheTags`. Every action that changes what buyers see calls `updateTag` with that tag, or `revalidateTag(tag, { expire: 0 })` outside a server action. Stock and whether a store takes payments stay live, read inside `<Suspense>`.
 - Store links come from `storefront.href`. The proxy writes the link form the request host implies into the slug segment with `getStoreSegment`: from the root on the store's subdomain, through `/s/<slug>` on any other host. Each form is cached on its own, under the same store tag.
 
@@ -55,6 +56,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - `stores.can_accept_payments` follows the account's `card_payments` capability. `/api/webhooks/stripe` and the onboarding exit both update it, and only through `syncStripeAccount`.
 - Checkout holds stock when it creates the Checkout Session, on the store's account, and records a pending order in the same transaction. Orders change state only through `apps/web/src/lib/checkout-sync.ts`, from `/api/webhooks/stripe/connect` or the checkout page: paid once, or canceled with the stock put back. Prices always come from the database, never from the client.
 - `checkout` is a reserved product slug, since `/checkout` is the store's order confirmation page.
+- Order emails go through the `order_emails` table: a state change in `@skateshop/db/checkout` queues them with `queueOrderEmails` in its own transaction, and `deliverOrderEmails` in `apps/web/src/lib/order-email-delivery.tsx` sends them after it commits, once each. Owner emails use the store's default locale and buyer emails the locale of their checkout.
 - Owners edit products on `/dashboard/<slug>/products` through `@skateshop/db/catalog`. A stock edit is saved as the change from the stock the editor loaded, never as a fixed number, so it can't undo stock that checkout holds.
 
 ## Auth

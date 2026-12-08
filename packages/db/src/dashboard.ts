@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index.ts";
 
 import {
+  collections,
   type NewStore,
   orders,
   products,
@@ -17,6 +18,7 @@ import { ensureUser } from "./users.ts";
 
 const ownerStoreColumns = {
   id: stores.id,
+  ownerId: stores.ownerId,
   slug: stores.slug,
   name: stores.name,
   description: stores.description,
@@ -26,6 +28,8 @@ const ownerStoreColumns = {
   locales: stores.locales,
   stripeAccountId: stores.stripeAccountId,
   canAcceptPayments: stores.canAcceptPayments,
+  isTaxEnabled: stores.isTaxEnabled,
+  taxCode: stores.taxCode,
   logo: stores.logo,
   logoKey: stores.logoKey,
   accentColor: stores.accentColor,
@@ -67,24 +71,32 @@ export type OwnerStore = NonNullable<Awaited<ReturnType<typeof getOwnerStore>>>;
 
 /** Counts products, published products and paid orders for a store's dashboard navigation and setup state. */
 export async function getStoreSidebarCounts(db: Database, storeId: string) {
-  const [[productRow], [activeProductRow], [paidOrderRow]] = await Promise.all([
-    db
-      .select({ count: count() })
-      .from(products)
-      .where(eq(products.storeId, storeId)),
-    db
-      .select({ count: count() })
-      .from(products)
-      .where(and(eq(products.storeId, storeId), eq(products.status, "active"))),
-    db
-      .select({ count: count() })
-      .from(orders)
-      .where(and(eq(orders.storeId, storeId), eq(orders.status, "paid"))),
-  ]);
+  const [[productRow], [activeProductRow], [collectionRow], [paidOrderRow]] =
+    await Promise.all([
+      db
+        .select({ count: count() })
+        .from(products)
+        .where(eq(products.storeId, storeId)),
+      db
+        .select({ count: count() })
+        .from(products)
+        .where(
+          and(eq(products.storeId, storeId), eq(products.status, "active")),
+        ),
+      db
+        .select({ count: count() })
+        .from(collections)
+        .where(eq(collections.storeId, storeId)),
+      db
+        .select({ count: count() })
+        .from(orders)
+        .where(and(eq(orders.storeId, storeId), eq(orders.status, "paid"))),
+    ]);
 
   return {
     productCount: productRow?.count ?? 0,
     activeProductCount: activeProductRow?.count ?? 0,
+    collectionCount: collectionRow?.count ?? 0,
     paidOrderCount: paidOrderRow?.count ?? 0,
   };
 }
@@ -380,6 +392,27 @@ export async function updateStoreSettings(
 
     return updated ? { store: updated } : { error: "not-found" };
   });
+}
+
+/** Turns tax on or off for a store an owner still has open, with the tax code its products use. */
+export async function updateStoreTax(
+  db: Database,
+  storeId: string,
+  ownerId: string,
+  tax: { isTaxEnabled: boolean; taxCode: string },
+) {
+  const [updated] = await db
+    .update(stores)
+    .set(tax)
+    .where(
+      and(
+        eq(stores.id, storeId),
+        eq(stores.ownerId, ownerId),
+        isNull(stores.archivedAt),
+      ),
+    )
+    .returning({ id: stores.id });
+  return Boolean(updated);
 }
 
 /** Archives a store so it goes offline and frees an owner slot while keeping its products and orders. */

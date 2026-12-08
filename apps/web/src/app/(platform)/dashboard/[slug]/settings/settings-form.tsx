@@ -67,6 +67,7 @@ interface SettingsFormProps {
   missingTranslations: MissingTranslationSummary[];
   appearance?: ReactNode;
   domains?: ReactNode;
+  tax?: ReactNode;
   initialValues: {
     name: string;
     description: string;
@@ -102,6 +103,7 @@ export function SettingsForm({
   missingTranslations,
   appearance,
   domains,
+  tax,
   initialValues,
 }: SettingsFormProps) {
   const [state, formAction, isPending] = useActionState(
@@ -504,6 +506,8 @@ export function SettingsForm({
         </form>
 
         {appearance}
+
+        {tax}
 
         {domains}
 
