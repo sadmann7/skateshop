@@ -327,6 +327,8 @@ export function CreateStoreForm({
             </FieldError>
           </Field>
 
+          {state.formError ? <FieldError>{state.formError}</FieldError> : null}
+
           <Field orientation="horizontal">
             <Button
               type="submit"

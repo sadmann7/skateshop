@@ -1,6 +1,7 @@
 "use server";
 
 import { getCheckoutStore, reserveOrder } from "@skateshop/db/checkout";
+import { consumeRateLimit } from "@skateshop/db/rate-limits";
 import { listShippingRates } from "@skateshop/db/shipping";
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
@@ -29,6 +30,7 @@ import {
 import { getDb } from "@/lib/db";
 import { isDemoCheckoutBlocked } from "@/lib/demo-store";
 import { getTranslator } from "@/lib/i18n";
+import { checkoutLimit, getClientIp } from "@/lib/rate-limit";
 import { getStorefront } from "@/lib/storefront";
 import { getStripe, isStripeLiveMode } from "@/lib/stripe";
 import { loadCheckoutLogoFile } from "@/lib/stripe-branding";
@@ -47,7 +49,7 @@ export type AddToCartState =
   | { error: "soldOut" | "limit" | "full" | "unavailable" };
 
 export interface CheckoutState {
-  error: "soldOut" | "empty" | "unavailable" | "demo" | "failed";
+  error: "soldOut" | "empty" | "unavailable" | "demo" | "busy" | "failed";
 }
 
 function getField(formData: FormData, name: string) {
@@ -172,6 +174,13 @@ export async function checkoutCart(
     refresh();
     return { error: "soldOut" };
   }
+
+  const rateLimit = await consumeRateLimit(
+    db,
+    `checkout:${store.id}:${getClientIp(await headers())}`,
+    checkoutLimit,
+  );
+  if (!rateLimit.isAllowed) return { error: "busy" };
 
   const orderId = randomUUID();
   const items = lines.map(({ variant, quantity }) => ({
