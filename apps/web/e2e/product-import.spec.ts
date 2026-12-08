@@ -82,3 +82,30 @@ test("previews a Shopify CSV, then updates the matching product and adds the new
   await page.getByRole("link", { name: "View products" }).click();
   await expect(page.getByRole("link", { name: "Street Wheels" })).toBeVisible();
 });
+
+test("previews a file larger than a server action accepts", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const ownerId = await getOwnerId();
+  await createStoreWithProduct(slug, ownerId, ["en"]);
+  const body = `<p>${"Maple deck with a medium concave. ".repeat(90)}</p>`;
+  const rows = Array.from(
+    { length: 600 },
+    (_, index) => `deck-${index},Deck ${index},"${body}",49.99`,
+  );
+  const file = ["Handle,Title,Body (HTML),Variant Price", ...rows].join("\n");
+  expect(file.length).toBeGreaterThan(1_800_000);
+
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/products/import`));
+  await page.locator("input[type=file]").setInputFiles({
+    name: "large.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(file),
+  });
+  await expect(page.getByRole("status")).toContainText("600 new");
+  await expect(
+    page.getByRole("button", { name: "Import 600 products" }),
+  ).toBeEnabled();
+});

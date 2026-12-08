@@ -11,19 +11,14 @@ import { FileSpreadsheetIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import type { ImportPlan } from "@/lib/product-import";
+import type { ImportPlan, ImportPreview } from "@/lib/product-import";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { maxImportBytes } from "@/lib/product-import";
 
-import {
-  type ImportPreview,
-  importProductsAction,
-  type ImportResult,
-  previewProductImportAction,
-} from "./actions";
+import { importProductsAction, type ImportResult } from "./actions";
 
-const batchSize = 5;
+const batchSize = 3;
 
 type Step =
   | { name: "choose"; error: string | null; isChecking: boolean }
@@ -51,9 +46,12 @@ export function ProductImport({ slug }: { slug: string }) {
     setStep({ name: "choose", error: null, isChecking: true });
     const formData = new FormData();
     formData.set("file", file);
-    const preview = await previewProductImportAction(slug, formData).catch(
-      () => ({ error: "Couldn't read the file. Try again." }),
-    );
+    const preview: ImportPreview = await fetch(
+      `/dashboard/${slug}/products/import/preview`,
+      { method: "POST", body: formData },
+    )
+      .then((response) => response.json() as Promise<ImportPreview>)
+      .catch(() => ({ error: "Couldn't read the file. Try again." }));
     if (preview.error !== undefined || !preview.plans) {
       setStep({ name: "choose", error: preview.error, isChecking: false });
       return;
@@ -76,7 +74,18 @@ export function ProductImport({ slug }: { slug: string }) {
         })),
       ).catch(() => ({ error: "The import stopped. Try the rest again." }));
       if ("error" in response && response.error !== undefined) {
-        setStep({ name: "done", results, error: response.error });
+        const skipped = plans.slice(start).map((plan) => ({
+          handle: plan.handle,
+          productId: plan.productId,
+          error:
+            "Not imported because the import stopped. Run the file again to finish.",
+          failedImages: 0,
+        }));
+        setStep({
+          name: "done",
+          results: [...results, ...skipped],
+          error: response.error,
+        });
         return;
       }
       results.push(...response.results);
@@ -104,7 +113,7 @@ export function ProductImport({ slug }: { slug: string }) {
           onReject={() =>
             setStep({
               name: "choose",
-              error: "Choose a CSV file up to 5 MB.",
+              error: "Choose a CSV file up to 4 MB.",
               isChecking: false,
             })
           }

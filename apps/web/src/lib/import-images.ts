@@ -8,7 +8,6 @@ import {
 } from "./product-images.ts";
 
 const maxRedirects = 3;
-const timeoutMs = 15_000;
 
 /** Accepts only public https links, so an import can't make the server fetch from its own network. */
 export function getIsPublicImageUrl(value: string) {
@@ -29,13 +28,13 @@ export function getIsPublicImageUrl(value: string) {
   );
 }
 
-async function fetchImage(url: string) {
+async function fetchImage(url: string, signal: AbortSignal) {
   let current = url;
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     if (!getIsPublicImageUrl(current)) return null;
     const response = await fetch(current, {
       redirect: "manual",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal,
       headers: { Accept: productImageTypes.join(", ") },
     });
     const location = response.headers.get("location");
@@ -72,10 +71,10 @@ async function readLimited(response: Response) {
   return bytes;
 }
 
-/** Downloads an image from a public link, checks its type and size like an upload, and stores it in Uploadthing. */
-export async function copyImportImage(url: string) {
+/** Downloads an image from a public link, checks its type and size like an upload, and stores it in Uploadthing, giving up when the signal aborts. */
+export async function copyImportImage(url: string, signal: AbortSignal) {
   try {
-    const response = await fetchImage(url);
+    const response = await fetchImage(url, signal);
     if (!response) return null;
     const type = response.headers.get("content-type")?.split(";")[0]?.trim();
     const imageType = productImageTypes.find((item) => item === type);
@@ -88,6 +87,7 @@ export async function copyImportImage(url: string) {
       new URL(url).pathname.split("/").pop()?.slice(0, 100) || "image";
     const uploaded = await new UTApi().uploadFiles(
       new File([bytes], name, { type: imageType }),
+      { signal },
     );
     if (!uploaded.data) return null;
     return {

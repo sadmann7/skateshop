@@ -1,11 +1,6 @@
 "use server";
 
-import {
-  addProductImage,
-  getOwnerProduct,
-  saveProduct,
-} from "@skateshop/db/catalog";
-import { findProductImportMatches } from "@skateshop/db/product-import";
+import { addProductImage, saveProduct } from "@skateshop/db/catalog";
 import { revalidatePath, updateTag } from "next/cache";
 import { UTApi } from "uploadthing/server";
 import { z } from "zod";
@@ -21,74 +16,7 @@ import {
   maxOptionTextLength,
   maxVariants,
 } from "@/lib/product-form";
-import {
-  type ExistingProduct,
-  type ImportIssue,
-  type ImportPlan,
-  maxImportBytes,
-  maxImportImages,
-  planProductImport,
-  readProductImport,
-} from "@/lib/product-import";
-
-export type ImportPreview =
-  | { error: string; fileErrors?: undefined; plans?: undefined }
-  | { error?: undefined; fileErrors: ImportIssue[]; plans: ImportPlan[] };
-
-export async function previewProductImportAction(
-  slug: string,
-  formData: FormData,
-): Promise<ImportPreview> {
-  const store = await requireOwnerStore(slug);
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) {
-    return { error: "Choose a CSV file." };
-  }
-  if (file.size > maxImportBytes) {
-    return { error: "Keep the file to 5 MB. Split it into smaller files." };
-  }
-
-  const { products, errors } = readProductImport(
-    await file.text(),
-    store.currency,
-  );
-  const db = await getDb();
-  const matches = await findProductImportMatches(
-    db,
-    store.id,
-    products.map((product) => product.handle),
-    products.flatMap((product) =>
-      product.variants.flatMap((variant) => (variant.sku ? [variant.sku] : [])),
-    ),
-  );
-
-  const existingById = new Map<string, ExistingProduct>();
-  const productIds = [
-    ...new Set([...matches.bySlug.values(), ...matches.bySku.values()]),
-  ];
-  for (let start = 0; start < productIds.length; start += 10) {
-    const loaded = await Promise.all(
-      productIds
-        .slice(start, start + 10)
-        .map((productId) =>
-          getOwnerProduct(db, store.id, productId, store.defaultLocale),
-        ),
-    );
-    for (const existing of loaded) {
-      if (existing) existingById.set(existing.id, existing);
-    }
-  }
-
-  return {
-    fileErrors: errors,
-    plans: planProductImport(
-      products,
-      matches,
-      existingById,
-      store.defaultLocale,
-    ),
-  };
-}
+import { maxImportImages } from "@/lib/product-import";
 
 const optionText = z.string().trim().min(1).max(maxOptionTextLength);
 
@@ -142,7 +70,9 @@ const planSchema = z.object({
     ),
 });
 
-const importBatchSchema = z.array(planSchema).min(1).max(25);
+const importBatchSchema = z.array(planSchema).min(1).max(3);
+
+const imageTimeoutMs = 45_000;
 
 const saveErrors: Record<string, string> = {
   "not-found": "This product changed or was removed. Check the file again.",
@@ -196,7 +126,10 @@ export async function importProductsAction(
     }
 
     let failedImages = 0;
-    const images = await Promise.all(plan.images.map(copyImportImage));
+    const signal = AbortSignal.timeout(imageTimeoutMs);
+    const images = await Promise.all(
+      plan.images.map((url) => copyImportImage(url, signal)),
+    );
     for (const image of images) {
       const added = image
         ? await addProductImage(db, store.id, saved.productId, image)
