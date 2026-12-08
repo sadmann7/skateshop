@@ -640,12 +640,13 @@ describe("planProductImport", () => {
 describe("readProductImport formula escapes", () => {
   test("drops the quote an export puts before text that starts like a formula", () => {
     const { products } = readProductImport(
-      "Handle,Title,Body (HTML),Price\nplus-grip,'+1 Grip,'=not a formula,9\nquote-deck,'Tis Deck,'- dash,9\n",
+      "Handle,Title,Body (HTML),Price\nplus-grip,'+1 Grip,'=not a formula,9\nquote-deck,'Tis Deck,'- dash,9\nwink-grip,''-) Grip,,9\n",
       "usd",
     );
     assert.equal(products[0]?.name, "+1 Grip");
     assert.equal(products[0]?.description, "=not a formula");
     assert.equal(products[1]?.name, "'Tis Deck");
     assert.equal(products[1]?.description, "- dash");
+    assert.equal(products[2]?.name, "'-) Grip");
   });
 });

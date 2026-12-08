@@ -181,7 +181,7 @@ function getColumnIndexes(header: string[]) {
 /** Drops the quote that skateshop's and other exports put before text starting like a formula, so it reads back as written. */
 function readCell(cell: string) {
   const text = cell.trim();
-  return /^'[=+\-@\t\r]/.test(text) ? text.slice(1) : text;
+  return /^'+[=+\-@\t\r]/.test(text) ? text.slice(1) : text;
 }
 
 /** Reads products from a CSV in skateshop's or Shopify's product export format, grouping rows by handle and checking each one. */
