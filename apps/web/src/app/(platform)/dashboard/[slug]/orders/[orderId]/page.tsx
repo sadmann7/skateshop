@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreOrder } from "@skateshop/db/orders";
+import { listOrderRefunds } from "@skateshop/db/refunds";
 import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, PackageIcon } from "lucide-react";
@@ -18,11 +19,13 @@ import {
   isOrderId,
 } from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { isUnsentRefundExpired } from "@/lib/refunds";
 import { getTaxBehavior } from "@/lib/tax";
 
 import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
 import { OrderStatusPill } from "../order-status-pill";
+import { OrderActions } from "./order-actions";
 import { ShipOrderForm } from "./ship-order-form";
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
@@ -88,7 +91,11 @@ async function OrderDetail({
   const store = await requireOwnerStore(slug);
   if (!isOrderId(orderId)) notFound();
 
-  const order = await getStoreOrder(await getDb(), store.id, orderId);
+  const db = await getDb();
+  const [order, refunds] = await Promise.all([
+    getStoreOrder(db, store.id, orderId),
+    listOrderRefunds(db, store.id, orderId),
+  ]);
   if (!order) notFound();
 
   const now = new Date();
@@ -98,31 +105,85 @@ async function OrderDetail({
     (sum, item) => sum + item.quantity,
     0,
   );
-  const isPaid =
-    order.status === "paid" ||
-    order.status === "fulfilled" ||
-    order.status === "refunded";
+  const isPaid = order.paidAt !== null;
   const canShip = order.status === "paid" || order.status === "fulfilled";
+  const shownRefunds = refunds.filter(
+    (refund) =>
+      refund.status === "succeeded" || !isUnsentRefundExpired(refund, now),
+  );
+  const pendingRefunds = shownRefunds.filter(
+    (refund) => refund.status === "pending",
+  );
+  const pendingQuantity = new Map<string, number>();
+  for (const refund of pendingRefunds) {
+    for (const item of refund.items) {
+      pendingQuantity.set(
+        item.orderItemId,
+        (pendingQuantity.get(item.orderItemId) ?? 0) + item.quantity,
+      );
+    }
+  }
+  const refundableAmount = canShip
+    ? Math.max(
+        0,
+        order.total -
+          order.refundedAmount -
+          pendingRefunds.reduce((sum, refund) => sum + refund.amount, 0),
+      )
+    : 0;
+  const itemNames = new Map(
+    order.items.map((item) => [
+      item.id,
+      item.variantName
+        ? `${item.productName} · ${item.variantName}`
+        : item.productName,
+    ]),
+  );
 
   const history: {
     id: string;
     label: string;
+    note?: string | null;
     time: Date;
     tone: "success" | "done" | "muted" | "info";
   }[] = [];
 
-  if (order.status === "refunded") {
+  for (const refund of shownRefunds) {
+    const count = refund.items.reduce((sum, item) => sum + item.quantity, 0);
+    const amount = formatPrice(refund.amount, order.currency, "en");
+    const details = [
+      refund.status === "pending"
+        ? `${amount} refund processing`
+        : refund.cancel
+          ? `Canceled · ${amount} refunded`
+          : refund.source === "stripe"
+            ? `${amount} refunded in Stripe`
+            : `${amount} refunded`,
+      count > 0 && !refund.cancel
+        ? count === 1
+          ? "1 item"
+          : `${count} items`
+        : null,
+      refund.restock && count > 0 && refund.status === "succeeded"
+        ? "stock returned"
+        : null,
+    ].filter(Boolean);
     history.push({
-      id: "refunded",
-      label: "Order refunded in Stripe",
-      time: order.refundedAt ?? order.updatedAt,
+      id: `refund-${refund.id}`,
+      label: details.join(" · "),
+      note: refund.reason,
+      time: refund.appliedAt ?? refund.createdAt,
       tone: "muted",
     });
-  } else if (order.refundedAmount > 0) {
+  }
+  if (
+    !refunds.some((refund) => refund.status === "succeeded") &&
+    order.refundedAmount > 0
+  ) {
     history.push({
-      id: "partly-refunded",
+      id: "refunded",
       label: `${formatPrice(order.refundedAmount, order.currency, "en")} refunded in Stripe`,
-      time: order.updatedAt,
+      time: order.refundedAt ?? order.updatedAt,
       tone: "muted",
     });
   }
@@ -151,7 +212,7 @@ async function OrderDetail({
       tone: "success",
     });
   }
-  if (order.status === "canceled") {
+  if (order.status === "canceled" && !isPaid) {
     history.push({
       id: "canceled",
       label: "Canceled · stock returned",
@@ -165,6 +226,8 @@ async function OrderDetail({
     time: order.createdAt,
     tone: "info",
   });
+
+  history.sort((a, b) => b.time.getTime() - a.time.getTime());
 
   const shippingCountry = order.shippingAddress?.country
     ? (countryNames.of(order.shippingAddress.country.toUpperCase()) ??
@@ -191,16 +254,45 @@ async function OrderDetail({
             </Link>
             <span aria-hidden="true">/</span>
           </nav>
-          <Button
-            size="sm"
-            variant="outline"
-            render={
-              <a href={stripeUrl} target="_blank" rel="noopener noreferrer" />
-            }
-          >
-            View in Stripe
-            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <OrderActions
+              slug={store.slug}
+              orderId={order.id}
+              orderNumber={formatOrderNumber(order.id)}
+              currency={order.currency}
+              refundableAmount={refundableAmount}
+              subtotal={order.subtotal}
+              discountTotal={order.discountTotal}
+              hasShipping={order.shippingTotal > 0}
+              items={order.items.map((item) => ({
+                id: item.id,
+                name: itemNames.get(item.id) ?? item.productName,
+                unitPrice: item.unitPrice,
+                remaining: Math.max(
+                  0,
+                  item.quantity -
+                    item.refundedQuantity -
+                    (pendingQuantity.get(item.id) ?? 0),
+                ),
+              }))}
+              isShipped={order.shippedAt !== null}
+              canCancel={
+                order.status === "paid" &&
+                order.shippedAt === null &&
+                refundableAmount > 0
+              }
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              render={
+                <a href={stripeUrl} target="_blank" rel="noopener noreferrer" />
+              }
+            >
+              View in Stripe
+              <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+            </Button>
+          </div>
         </div>
         <div className="flex flex-col items-start gap-1">
           <h1 className="font-mono text-xl leading-7 font-medium tracking-[-0.02em] text-foreground">
@@ -267,6 +359,13 @@ async function OrderDetail({
                         </span>
                       ) : null}
                     </span>
+                    {item.refundedQuantity > 0 ? (
+                      <span className="text-xs leading-4 text-muted-foreground">
+                        {item.refundedQuantity === item.quantity
+                          ? "Refunded"
+                          : `${item.refundedQuantity} of ${item.quantity} refunded`}
+                      </span>
+                    ) : null}
                     <span className="flex min-w-0 gap-1.5 font-mono text-xs leading-4 text-muted-foreground">
                       {item.sku ? (
                         <span className="min-w-0 truncate">{item.sku} ·</span>
@@ -396,8 +495,15 @@ async function OrderDetail({
                             : "bg-muted-foreground",
                     )}
                   />
-                  <span className="min-w-0 flex-1 text-[0.8125rem] leading-4.5 wrap-anywhere text-foreground">
-                    {event.label}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-[0.8125rem] leading-4.5 wrap-anywhere text-foreground">
+                      {event.label}
+                    </span>
+                    {event.note ? (
+                      <span className="text-[0.8125rem] leading-4.5 wrap-anywhere whitespace-pre-line text-muted-foreground">
+                        {event.note}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
                     <OrderDate date={event.time} now={now} withTime />
@@ -510,7 +616,7 @@ async function OrderDetail({
               <dd className="text-muted-foreground">
                 {isPaid ? (
                   <>
-                    Paid through Stripe Checkout. Refunds happen in your{" "}
+                    Paid through Stripe Checkout. Refunds made here or in your{" "}
                     <a
                       href={stripeUrl}
                       target="_blank"
@@ -518,8 +624,8 @@ async function OrderDetail({
                       className="rounded-sm text-foreground underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       Stripe Dashboard
-                    </a>
-                    .
+                    </a>{" "}
+                    both show on this order.
                   </>
                 ) : order.status === "pending" ? (
                   "Waiting for the buyer to pay in Stripe Checkout."

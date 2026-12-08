@@ -91,13 +91,15 @@ async function CheckoutSummary({
   const price = (amount: number) =>
     formatPrice(amount, order.currency, storefront.locale);
   const status =
-    order.status === "pending" ||
-    order.status === "canceled" ||
-    order.status === "refunded"
-      ? order.status
-      : order.status === "fulfilled"
-        ? "shipped"
-        : "paid";
+    order.status === "canceled" && order.paidAt
+      ? "storeCanceled"
+      : order.status === "pending" ||
+          order.status === "canceled" ||
+          order.status === "refunded"
+        ? order.status
+        : order.status === "fulfilled"
+          ? "shipped"
+          : "paid";
 
   return (
     <>
@@ -224,7 +226,13 @@ async function CheckoutSummary({
 function StatusIcon({
   status,
 }: {
-  status: "paid" | "shipped" | "pending" | "canceled" | "refunded";
+  status:
+    | "paid"
+    | "shipped"
+    | "pending"
+    | "canceled"
+    | "storeCanceled"
+    | "refunded";
 }) {
   if (status === "shipped") {
     return (
@@ -235,7 +243,7 @@ function StatusIcon({
       />
     );
   }
-  if (status === "refunded") {
+  if (status === "refunded" || status === "storeCanceled") {
     return (
       <RotateCcwIcon
         aria-hidden="true"

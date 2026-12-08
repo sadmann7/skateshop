@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -64,6 +65,7 @@ export const orders = skateshop.table(
     paidAt: timestamp({ withTimezone: true }),
     shippedAt: timestamp({ withTimezone: true }),
     refundedAt: timestamp({ withTimezone: true }),
+    canceledAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (table) => [
@@ -99,6 +101,8 @@ export const orderItems = skateshop.table(
     variantName: text().notNull(),
     unitPrice: integer().notNull(),
     quantity: integer().notNull(),
+    refundedQuantity: integer().notNull().default(0),
+    restockedQuantity: integer().notNull().default(0),
   },
   (table) => [
     index().on(table.orderId),
@@ -115,8 +119,98 @@ export const orderItems = skateshop.table(
     }),
     check("order_items_unit_price_non_negative", sql`${table.unitPrice} >= 0`),
     check("order_items_quantity_positive", sql`${table.quantity} > 0`),
+    check(
+      "order_items_refunded_quantity_range",
+      sql`${table.refundedQuantity} between 0 and ${table.quantity} and ${table.restockedQuantity} between 0 and ${table.quantity}`,
+    ),
+  ],
+);
+
+export const orderRefundSource = skateshop.enum("order_refund_source", [
+  "dashboard",
+  "stripe",
+]);
+
+export const orderRefundStatus = skateshop.enum("order_refund_status", [
+  "pending",
+  "succeeded",
+  "failed",
+]);
+
+export interface OrderRefundItem {
+  orderItemId: string;
+  quantity: number;
+}
+
+export const orderRefunds = skateshop.table(
+  "order_refunds",
+  {
+    id: id(),
+    orderId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    source: orderRefundSource().notNull(),
+    status: orderRefundStatus().notNull().default("pending"),
+    stripeRefundId: text().unique(),
+    amount: integer().notNull(),
+    reason: text(),
+    items: jsonb().$type<OrderRefundItem[]>().notNull().default([]),
+    restock: boolean().notNull().default(false),
+    cancel: boolean().notNull().default(false),
+    createdBy: text(),
+    appliedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index().on(table.orderId),
+    foreignKey({
+      name: "order_refunds_order_fk",
+      columns: [table.orderId, table.storeId],
+      foreignColumns: [orders.id, orders.storeId],
+    }).onDelete("cascade"),
+    check("order_refunds_amount_non_negative", sql`${table.amount} >= 0`),
+  ],
+);
+
+export const orderEmailKind = skateshop.enum("order_email_kind", [
+  "new_order",
+  "order_confirmation",
+  "order_shipped",
+  "order_refunded",
+]);
+
+export const orderEmails = skateshop.table(
+  "order_emails",
+  {
+    id: id(),
+    orderId: uuid().notNull(),
+    storeId: uuid().notNull(),
+    kind: orderEmailKind().notNull(),
+    key: text().notNull(),
+    amount: integer(),
+    refundedTotal: integer(),
+    claimedAt: timestamp({ withTimezone: true }),
+    sentAt: timestamp({ withTimezone: true }),
+    skippedAt: timestamp({ withTimezone: true }),
+    failedAt: timestamp({ withTimezone: true }),
+    error: text(),
+    ...timestamps,
+  },
+  (table) => [
+    unique().on(table.orderId, table.key),
+    foreignKey({
+      name: "order_emails_order_fk",
+      columns: [table.orderId, table.storeId],
+      foreignColumns: [orders.id, orders.storeId],
+    }).onDelete("cascade"),
+    check(
+      "order_emails_amount_non_negative",
+      sql`coalesce(${table.amount}, 0) >= 0 and coalesce(${table.refundedTotal}, 0) >= 0`,
+    ),
   ],
 );
 
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
+export type OrderEmail = typeof orderEmails.$inferSelect;
+export type OrderRefund = typeof orderRefunds.$inferSelect;
+export type OrderEmailKind = OrderEmail["kind"];
