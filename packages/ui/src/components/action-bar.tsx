@@ -78,6 +78,7 @@ function ActionBarItem({
       data-slot="action-bar-item"
       className={cn(
         buttonVariants({ variant: "ghost", size: "sm" }),
+        "data-disabled:cursor-not-allowed data-disabled:opacity-50 data-disabled:hover:bg-transparent",
         className,
       )}
       {...props}
