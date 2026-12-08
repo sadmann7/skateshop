@@ -671,7 +671,7 @@ export async function getOwnerNavigation(
     if (!column) {
       column = {
         heading,
-        headingLabels: { ...(row.groupLabels ?? {}) },
+        headingLabels: { ...row.groupLabels },
         groupPosition: row.groupPosition,
         links: [],
       };

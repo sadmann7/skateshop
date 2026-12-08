@@ -109,7 +109,7 @@ function toInitialDraft(initial: OwnerNavigation): NavigationDraft {
     headerLinks: initial.headerLinks.map((link) => ({
       key: link.id,
       label: link.label,
-      labels: { ...(link.labels ?? {}) },
+      labels: { ...link.labels },
       targetKind: link.targetKind,
       pageId: link.pageId,
       productId: link.productId,
@@ -120,11 +120,11 @@ function toInitialDraft(initial: OwnerNavigation): NavigationDraft {
     footerColumns: initial.footerColumns.map((column, index) => ({
       key: `col-${index}`,
       heading: column.heading,
-      headingLabels: { ...(column.headingLabels ?? {}) },
+      headingLabels: { ...column.headingLabels },
       links: column.links.map((link) => ({
         key: link.id,
         label: link.label,
-        labels: { ...(link.labels ?? {}) },
+        labels: { ...link.labels },
         targetKind: link.targetKind,
         pageId: link.pageId,
         productId: link.productId,
@@ -306,7 +306,6 @@ export function NavigationEditor({
   const router = useRouter();
   const id = useId();
   const containerRef = useRef<HTMLDivElement>(null);
-  const pendingFocusKeyRef = useRef<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [savedDraft, setSavedDraft] = useState(() => toInitialDraft(initial));
   const [draft, setDraft] = useState(() => toInitialDraft(initial));
@@ -327,15 +326,6 @@ export function NavigationEditor({
   const isDefaultLocale = selectedLocale === defaultLocale;
   const isDirty = draftKey(draft) !== draftKey(savedDraft);
   useLeaveGuard(isDirty);
-
-  useEffect(() => {
-    const key = pendingFocusKeyRef.current;
-    if (!key) return;
-    pendingFocusKeyRef.current = null;
-    containerRef.current
-      ?.querySelector<HTMLElement>(`[data-nav-focus="${CSS.escape(key)}"]`)
-      ?.focus();
-  }, [draft.headerLinks.length]);
 
   useEffect(() => {
     const firstField = Object.keys(fieldErrors)[0];
@@ -409,14 +399,22 @@ export function NavigationEditor({
   function addHeaderLink(openDialogOnMobile = false) {
     if (draft.headerLinks.length >= maxHeaderLinks) return;
     const item = createEmptyLink("hdr");
-    if (!openDialogOnMobile) {
-      pendingFocusKeyRef.current = `header.${item.key}.label`;
-    }
     updateDraft((current) => ({
       ...current,
       headerLinks: [...current.headerLinks, item],
     }));
-    if (openDialogOnMobile) setEditingHeaderKey(item.key);
+    if (openDialogOnMobile) {
+      setEditingHeaderKey(item.key);
+    } else {
+      const focusKey = `header.${item.key}.label`;
+      window.requestAnimationFrame(() => {
+        containerRef.current
+          ?.querySelector<HTMLElement>(
+            `[data-nav-focus="${CSS.escape(focusKey)}"]`,
+          )
+          ?.focus();
+      });
+    }
   }
 
   function removeHeaderLink(linkKey: string) {
@@ -599,7 +597,9 @@ export function NavigationEditor({
           <div className="flex flex-col gap-1.5">
             <Tabs
               value={selectedLocale}
-              onValueChange={setSelectedLocale}
+              onValueChange={(value) => {
+                if (value) setSelectedLocale(value);
+              }}
               className="flex flex-col"
             >
               <TabsList
@@ -739,7 +739,7 @@ export function NavigationEditor({
                               )}
                             />
                             {!link.isVisible ? (
-                              <span className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2 rounded-sm bg-secondary px-1.5 text-[10px]/4 font-medium text-muted-foreground">
+                              <span className="pointer-events-none absolute inset-e-1.5 top-1/2 -translate-y-1/2 rounded-sm bg-secondary px-1.5 text-[10px]/4 font-medium text-muted-foreground">
                                 Hidden
                               </span>
                             ) : null}

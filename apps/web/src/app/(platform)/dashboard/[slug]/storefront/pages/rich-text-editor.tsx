@@ -28,6 +28,12 @@ interface RichTextEditorProps {
   onChange: (html: string) => void;
 }
 
+function setParagraphSeparator() {
+  if (typeof document !== "undefined") {
+    document.execCommand("defaultParagraphSeparator", false, "p");
+  }
+}
+
 export function RichTextEditor({
   id,
   name,
@@ -89,12 +95,6 @@ export function RichTextEditor({
     lastHtmlRef.current = cleaned;
     onChange(cleaned);
     syncFormats();
-  }
-
-  function setParagraphSeparator() {
-    if (typeof document !== "undefined") {
-      document.execCommand("defaultParagraphSeparator", false, "p");
-    }
   }
 
   function runCommand(command: string, arg?: string) {

@@ -1,5 +1,6 @@
 import { connection, NextResponse } from "next/server";
 
+import { isLocale } from "@/lib/locales";
 import { getSiteUrl } from "@/lib/site";
 import { getStorefront } from "@/lib/storefront";
 
@@ -19,8 +20,11 @@ export async function GET(
     return new NextResponse("Not found", { status: 404 });
   }
 
+  const defaultLocale = isLocale(storefront.store.defaultLocale)
+    ? storefront.store.defaultLocale
+    : storefront.locale;
   const sitemapUrl = toAbsoluteUrl(
-    storefront.canonicalHref("/sitemap.xml", storefront.store.defaultLocale),
+    storefront.canonicalHref("/sitemap.xml", defaultLocale),
     storefront.origin,
   );
   const body = `User-agent: *\nAllow: /\nSitemap: ${sitemapUrl}\n`;
