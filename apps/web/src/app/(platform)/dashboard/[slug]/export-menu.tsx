@@ -47,23 +47,19 @@ export function ExportMenu({ href, config, options }: ExportMenuProps) {
   const [first] = options;
   if (options.length === 1) {
     return (
-      <Button
-        variant="outline"
-        aria-label="Export"
-        onClick={() => onExport(first)}
-      >
+      <Button variant="outline" onClick={() => onExport(first)}>
         <DownloadIcon />
-        <span className="max-sm:hidden">Export</span>
+        Export
       </Button>
     );
   }
 
   return (
     <Menu>
-      <MenuTrigger render={<Button variant="outline" aria-label="Export" />}>
+      <MenuTrigger render={<Button variant="outline" />}>
         <DownloadIcon />
-        <span className="max-sm:hidden">Export</span>
-        <ChevronDownIcon className="text-muted-foreground max-sm:hidden" />
+        Export
+        <ChevronDownIcon className="text-muted-foreground" />
       </MenuTrigger>
       <MenuContent align="end">
         {options.map((option) => (
