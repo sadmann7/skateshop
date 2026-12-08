@@ -17,6 +17,7 @@ import {
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, ImageUpIcon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -32,9 +33,7 @@ import {
   maxCoverTaglineLength,
   maxStoreCoverBytes,
   maxStoreLogoBytes,
-  normalizeHexColor,
   resolveAccentContrast,
-  storeAccentPresets,
   storeCoverTypes,
   storeLogoTypes,
 } from "@/lib/store-branding";
@@ -122,7 +121,6 @@ export function StoreAppearanceForm({
   const [coverMode, setCoverMode] = useState<"accent" | "photo">(
     store.coverImage ? "photo" : "accent",
   );
-  const [hexInput, setHexInput] = useState(store.accentColor ?? "");
   const [chosenLocale, setChosenLocale] = useState<Locale>(store.defaultLocale);
   const activeLocale = store.locales.includes(chosenLocale)
     ? chosenLocale
@@ -143,30 +141,17 @@ export function StoreAppearanceForm({
   const { uploads: coverUploads, isUploading: isUploadingCover } =
     useFileUploads(coverScope);
 
-  const trimmedHex = hexInput.trim();
-  const isDefaultAccent = trimmedHex === "";
-  const contrast = isDefaultAccent ? null : resolveAccentContrast(trimmedHex);
-  const isAccentValid = isDefaultAccent || Boolean(contrast?.isAccessible);
-  const selectedPreset =
-    storeAccentPresets.find((preset) => preset.hex === contrast?.hex)?.hex ??
-    null;
-  const previewAccent = isDefaultAccent
-    ? defaultStoreAccent
-    : contrast?.isAccessible
-      ? contrast.hex
-      : (store.accentColor ?? defaultStoreAccent);
-  const previewInk = isDefaultAccent
-    ? defaultStoreAccentForeground
-    : contrast?.isAccessible
-      ? contrast.foreground
-      : (resolveAccentContrast(store.accentColor ?? "")?.foreground ??
-        defaultStoreAccentForeground);
+  const savedContrast = store.accentColor
+    ? resolveAccentContrast(store.accentColor)
+    : null;
+  const previewAccent = savedContrast?.isAccessible
+    ? savedContrast.hex
+    : defaultStoreAccent;
+  const previewInk = savedContrast?.isAccessible
+    ? savedContrast.foreground
+    : defaultStoreAccentForeground;
   const initial = getStoreBrandInitial(store);
 
-  const savedAccent = store.accentColor ?? "";
-  const normalizedCurrent = isDefaultAccent
-    ? ""
-    : (normalizeHexColor(trimmedHex) ?? trimmedHex);
   const hasHeadlineDiff = store.locales.some(
     (locale) =>
       (headlines[locale]?.trim() ?? "") !==
@@ -179,10 +164,7 @@ export function StoreAppearanceForm({
   );
   const hasCoverModeDiff = coverMode === "accent" && Boolean(coverImage);
   const hasUnsavedChanges =
-    normalizedCurrent !== savedAccent ||
-    hasHeadlineDiff ||
-    hasTaglineDiff ||
-    hasCoverModeDiff;
+    hasHeadlineDiff || hasTaglineDiff || hasCoverModeDiff;
 
   useLeaveGuard(hasUnsavedChanges && !isPending);
 
@@ -289,23 +271,9 @@ export function StoreAppearanceForm({
     setError("");
     setStatus("");
 
-    if (!isDefaultAccent && !contrast) {
-      setError("Enter a 6-digit hex color such as #FFC800.");
-      return;
-    }
-    if (contrast && !contrast.isAccessible) {
-      setError(
-        contrast.suggestion
-          ? `That color is hard to read with black or white text. Try ${contrast.suggestion}.`
-          : "Choose an accent color that's easy to read with black or white text.",
-      );
-      return;
-    }
-
     startTransition(async () => {
       const result = await attempt(() =>
         saveStoreAppearanceAction(store.slug, {
-          accentColor: contrast ? contrast.hex : null,
           coverMode,
           coverHeadline: headlines,
           coverTagline: taglines,
@@ -320,7 +288,6 @@ export function StoreAppearanceForm({
         return;
       }
       if (coverMode === "accent") setCoverImage(null);
-      setHexInput(contrast ? contrast.hex : "");
       setStatus("Appearance saved.");
       router.refresh();
     });
@@ -437,111 +404,18 @@ export function StoreAppearanceForm({
         </FileInput>
       </div>
 
-      <div className="flex flex-col gap-3.5 p-5">
-        <div className="flex flex-col gap-0.5">
-          <span id={`${id}-accent-label`} className="text-sm font-medium">
-            Accent
-          </span>
-          <p className="text-[13px] text-muted-foreground">
-            Buttons, cover and badges. Text on it switches to black or white for
-            contrast.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <RadioGroup
-            aria-labelledby={`${id}-accent-label`}
-            value={selectedPreset}
-            onValueChange={(value) => {
-              if (!value) return;
-              setHexInput(value);
-              setError("");
-              setStatus("");
-            }}
-            className="flex w-auto flex-wrap items-center gap-2.5"
+      <div className="flex flex-col gap-0.5 p-5">
+        <span className="text-sm font-medium">Accent</span>
+        <p className="text-[13px] text-muted-foreground">
+          Set with the store’s style in{" "}
+          <Link
+            href={`/dashboard/${store.slug}/storefront`}
+            className="rounded-sm text-foreground underline underline-offset-3 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            {storeAccentPresets.map((preset) => (
-              <label
-                key={preset.hex}
-                style={{ backgroundColor: preset.hex }}
-                className="relative flex size-8 cursor-pointer items-center justify-center rounded-full border border-foreground/15 transition-shadow has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:shadow-[0_0_0_2px_var(--card),0_0_0_4px_var(--foreground)]"
-              >
-                <RadioGroupItem
-                  value={preset.hex}
-                  aria-label={`${preset.label} ${preset.hex}`}
-                  className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
-                />
-              </label>
-            ))}
-          </RadioGroup>
-
-          <Input
-            id={`${id}-accent-hex`}
-            aria-label="Accent hex color"
-            value={hexInput}
-            placeholder="#FFC800"
-            maxLength={7}
-            spellCheck={false}
-            autoCapitalize="characters"
-            onChange={(event) => {
-              setHexInput(event.target.value);
-              setError("");
-              setStatus("");
-            }}
-            className="ms-0.5 h-8 w-27 rounded-lg font-mono text-[13px] uppercase"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
-          {isDefaultAccent ? (
-            <span className="text-muted-foreground">
-              Default neutral ink. Pick a swatch or enter a hex color to brand
-              the store.
-            </span>
-          ) : contrast?.isAccessible ? (
-            <>
-              <span
-                title={`${contrast.ratio.toFixed(1)}:1 contrast`}
-                className="inline-flex h-5.5 items-center rounded-md bg-success/15 px-2 text-xs font-medium text-success"
-              >
-                Easy to read
-              </span>
-              <span className="text-muted-foreground">
-                {contrast.tone === "dark"
-                  ? "Black text on this accent"
-                  : "White text on this accent"}
-              </span>
-            </>
-          ) : contrast ? (
-            <>
-              <span
-                title={`${contrast.ratio.toFixed(1)}:1 contrast`}
-                className="inline-flex h-5.5 items-center rounded-md bg-destructive/15 px-2 text-xs font-medium text-destructive"
-              >
-                Hard to read
-              </span>
-              <span className="text-muted-foreground">
-                Neither black nor white text stands out on it.
-              </span>
-              {contrast.suggestion ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHexInput(contrast.suggestion!);
-                    setError("");
-                  }}
-                  className="rounded-md border px-2 py-0.5 font-mono text-xs font-medium transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  Use {contrast.suggestion}
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <span className="text-destructive">
-              Enter a 6-digit hex color such as #FFC800.
-            </span>
-          )}
-        </div>
+            Storefront
+          </Link>
+          .
+        </p>
       </div>
 
       <div className="flex flex-col gap-4 p-5">
@@ -799,9 +673,7 @@ export function StoreAppearanceForm({
           <Button
             type="submit"
             size="sm"
-            disabled={
-              isPending || isUploadingLogo || isUploadingCover || !isAccentValid
-            }
+            disabled={isPending || isUploadingLogo || isUploadingCover}
             className="h-8 rounded-lg px-4 text-[13px]"
           >
             {isPending ? "Saving…" : "Save"}

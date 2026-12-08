@@ -284,13 +284,12 @@ describe("store tax", () => {
 });
 
 describe("store appearance", () => {
-  test("updates accent color and cover text", async () => {
+  test("updates cover text", async () => {
     const store = await getOwnerStore(db, "user_test", "kickflip");
     assert.ok(store);
 
     assert.equal(
       await updateStoreAppearance(db, store.id, {
-        accentColor: "#E11D48",
         coverHeadline: { en: "Wax, rails, repeat." },
         coverTagline: { en: "Pressed in Ohio." },
       }),
@@ -298,7 +297,6 @@ describe("store appearance", () => {
     );
 
     const updated = await getOwnerStore(db, "user_test", "kickflip");
-    assert.equal(updated?.accentColor, "#E11D48");
     assert.deepEqual(updated?.coverHeadline, { en: "Wax, rails, repeat." });
     assert.deepEqual(updated?.coverTagline, { en: "Pressed in Ohio." });
   });
@@ -406,7 +404,6 @@ describe("store appearance", () => {
 
     assert.equal(
       await updateStoreAppearance(db, store.id, {
-        accentColor: "#E11D48",
         coverHeadline: null,
         coverTagline: null,
       }),

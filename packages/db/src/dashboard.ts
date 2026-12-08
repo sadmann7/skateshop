@@ -199,12 +199,11 @@ export async function createStore(
 }
 
 export interface StoreAppearanceInput {
-  accentColor: string | null;
   coverHeadline: Record<string, string> | null;
   coverTagline: Record<string, string> | null;
 }
 
-/** Updates a store's accent color and localized cover text. */
+/** Updates a store's localized cover text. */
 export async function updateStoreAppearance(
   db: Database,
   storeId: string,
@@ -213,7 +212,6 @@ export async function updateStoreAppearance(
   const [updated] = await db
     .update(stores)
     .set({
-      accentColor: appearance.accentColor,
       coverHeadline: appearance.coverHeadline,
       coverTagline: appearance.coverTagline,
     })
