@@ -19,6 +19,7 @@ import {
   isOrderId,
 } from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { isUnsentRefundExpired } from "@/lib/refunds";
 
 import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
@@ -96,7 +97,11 @@ async function OrderDetail({
   );
   const isPaid = order.paidAt !== null;
   const canShip = order.status === "paid" || order.status === "fulfilled";
-  const pendingRefunds = refunds.filter(
+  const shownRefunds = refunds.filter(
+    (refund) =>
+      refund.status === "succeeded" || !isUnsentRefundExpired(refund, now),
+  );
+  const pendingRefunds = shownRefunds.filter(
     (refund) => refund.status === "pending",
   );
   const pendingQuantity = new Map<string, number>();
@@ -133,7 +138,7 @@ async function OrderDetail({
     tone: "success" | "muted" | "info";
   }[] = [];
 
-  for (const refund of refunds) {
+  for (const refund of shownRefunds) {
     const count = refund.items.reduce((sum, item) => sum + item.quantity, 0);
     const amount = formatPrice(refund.amount, order.currency, "en");
     const details = [
@@ -270,7 +275,11 @@ async function OrderDetail({
               ),
             }))}
             isShipped={order.shippedAt !== null}
-            canCancel={order.status === "paid" && order.shippedAt === null}
+            canCancel={
+              order.status === "paid" &&
+              order.shippedAt === null &&
+              refundableAmount > 0
+            }
           />
           <Button
             size="sm"

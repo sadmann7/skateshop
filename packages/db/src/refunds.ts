@@ -305,6 +305,7 @@ export async function listOrderRefunds(
       restock: orderRefunds.restock,
       cancel: orderRefunds.cancel,
       status: orderRefunds.status,
+      stripeRefundId: orderRefunds.stripeRefundId,
       appliedAt: orderRefunds.appliedAt,
       createdAt: orderRefunds.createdAt,
     })

@@ -39,6 +39,17 @@ export function isDeclinedStripeError(error: unknown) {
 
 const unsentRefundExpiryMs = 5 * 60 * 1000;
 
+/** Whether a dashboard refund Stripe hasn't confirmed is old enough that its request has surely ended. */
+export function isUnsentRefundExpired(
+  refund: { createdAt: Date; stripeRefundId?: string | null },
+  now = new Date(),
+) {
+  return (
+    !refund.stripeRefundId &&
+    now.getTime() - refund.createdAt.getTime() >= unsentRefundExpiryMs
+  );
+}
+
 /** Sorts dashboard refunds that may not have reached Stripe into ones Stripe has, and ones old enough that their request has surely ended without it. */
 export function reconcileUnsentRefunds(
   unsent: { id: string; createdAt: Date }[],
@@ -56,10 +67,7 @@ export function reconcileUnsentRefunds(
     const stripeRefundId = byRequest.get(refund.id);
     if (stripeRefundId) {
       found.push({ id: refund.id, stripeRefundId });
-    } else if (
-      now.getTime() - refund.createdAt.getTime() >=
-      unsentRefundExpiryMs
-    ) {
+    } else if (isUnsentRefundExpired(refund, now)) {
       missing.push(refund.id);
     }
   }

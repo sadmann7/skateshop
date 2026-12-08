@@ -5,6 +5,7 @@ import {
   getRefundItems,
   getStripeRefundAmount,
   isDeclinedStripeError,
+  isUnsentRefundExpired,
   reconcileUnsentRefunds,
 } from "./refunds.ts";
 
@@ -103,6 +104,20 @@ describe("reconcileUnsentRefunds", () => {
         now,
       ),
       { found: [{ id: "made", stripeRefundId: "re_made" }], missing: ["lost"] },
+    );
+  });
+});
+
+describe("isUnsentRefundExpired", () => {
+  test("expires only an old refund Stripe hasn't confirmed", () => {
+    const now = new Date("2026-12-08T12:00:00Z");
+    const old = new Date(now.getTime() - 10 * 60 * 1000);
+    const fresh = new Date(now.getTime() - 60 * 1000);
+    assert.equal(isUnsentRefundExpired({ createdAt: old }, now), true);
+    assert.equal(isUnsentRefundExpired({ createdAt: fresh }, now), false);
+    assert.equal(
+      isUnsentRefundExpired({ createdAt: old, stripeRefundId: "re_1" }, now),
+      false,
     );
   });
 });
