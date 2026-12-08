@@ -40,6 +40,10 @@ type Step =
       error: string | null;
     };
 
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium" });
+}
+
 function plural(count: number, one: string, many: string) {
   return `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
 }
@@ -69,20 +73,24 @@ export function ProductImport({ slug }: { slug: string }) {
     setStep({ name: "preview", fileName: file.name, preview });
   }
 
-  async function onImport(plans: ImportPlan[], skipped: number) {
+  async function onImport(
+    fileHash: string,
+    plans: ImportPlan[],
+    skipped: number,
+  ) {
     const results: ImportResult[] = [];
     setStep({ name: "importing", done: 0, total: plans.length });
     for (let start = 0; start < plans.length; start += batchSize) {
       const batch = plans.slice(start, start + batchSize);
-      const response = await importProductsAction(
-        slug,
-        batch.map(({ handle, productId, images, input }) => ({
+      const response = await importProductsAction(slug, {
+        fileHash,
+        plans: batch.map(({ handle, productId, images, input }) => ({
           handle,
           productId,
           images,
           input,
         })),
-      ).catch(() => ({
+      }).catch(() => ({
         error: "The import stopped. Try the rest again.",
         isInterrupted: true,
       }));
@@ -179,11 +187,16 @@ export function ProductImport({ slug }: { slug: string }) {
   }
 
   if (step.name === "preview") {
-    const { plans, fileErrors, notices } = step.preview;
-    const ready = plans.filter((plan) => plan.errors.length === 0);
+    const { plans, fileErrors, notices, fileHash } = step.preview;
+    const pending = plans.filter((plan) => plan.importedAt === null);
+    const ready = pending.filter((plan) => plan.errors.length === 0);
     const created = ready.filter((plan) => plan.action === "create").length;
     const updated = ready.length - created;
-    const failed = plans.length - ready.length;
+    const failed = pending.length - ready.length;
+    const imported = plans.length - pending.length;
+    const [firstImport] = plans
+      .flatMap((plan) => (plan.importedAt ? [plan.importedAt] : []))
+      .sort();
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -194,6 +207,9 @@ export function ProductImport({ slug }: { slug: string }) {
               created > 0 ? `${created.toLocaleString("en")} new` : null,
               updated > 0 ? `${updated.toLocaleString("en")} to update` : null,
               failed > 0 ? `${failed.toLocaleString("en")} with errors` : null,
+              imported > 0
+                ? `${imported.toLocaleString("en")} already imported`
+                : null,
             ]
               .filter(Boolean)
               .join(" · ") || "No products found"}
@@ -216,12 +232,22 @@ export function ProductImport({ slug }: { slug: string }) {
             <Button
               size="sm"
               disabled={ready.length === 0}
-              onClick={() => void onImport(ready, failed)}
+              onClick={() => void onImport(fileHash, ready, failed)}
             >
               Import {plural(ready.length, "product", "products")}
             </Button>
           </div>
         </div>
+        {firstImport ? (
+          <p
+            role="status"
+            className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
+          >
+            {pending.length === 0
+              ? `This file was already imported on ${formatDate(firstImport)}, so there's nothing left to import.`
+              : `This file was imported on ${formatDate(firstImport)} without finishing. Only the products it didn't save are imported.`}
+          </p>
+        ) : null}
         {notices.map((notice) => (
           <p
             key={notice}
@@ -343,7 +369,8 @@ export function ProductImport({ slug }: { slug: string }) {
 }
 
 function ImportPlanItem({ plan }: { plan: ImportPlan }) {
-  const hasErrors = plan.errors.length > 0;
+  const isImported = plan.importedAt !== null;
+  const hasErrors = !isImported && plan.errors.length > 0;
   return (
     <li className="flex flex-col gap-1.5 px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -354,16 +381,18 @@ function ImportPlanItem({ plan }: { plan: ImportPlan }) {
           variant={
             hasErrors
               ? "destructive"
-              : plan.action === "update"
+              : plan.action === "update" || isImported
                 ? "secondary"
                 : "outline"
           }
         >
-          {hasErrors
-            ? "Not imported"
-            : plan.action === "update"
-              ? "Update"
-              : "New"}
+          {isImported
+            ? "Already imported"
+            : hasErrors
+              ? "Not imported"
+              : plan.action === "update"
+                ? "Update"
+                : "New"}
         </Badge>
         <span className="text-xs text-muted-foreground">
           {plural(plan.input.variants.length, "variant", "variants")}
@@ -385,12 +414,12 @@ function ImportPlanItem({ plan }: { plan: ImportPlan }) {
           ))}
         </ul>
       ) : null}
-      {!hasErrors && plan.removedVariants.length > 0 ? (
+      {!hasErrors && !isImported && plan.removedVariants.length > 0 ? (
         <p className="text-sm text-muted-foreground">
           Removes {plan.removedVariants.join(", ")}, which the file leaves out.
         </p>
       ) : null}
-      {plan.warnings.map((warning) => (
+      {(isImported ? [] : plan.warnings).map((warning) => (
         <p key={warning} className="text-sm text-muted-foreground">
           {warning}
         </p>
