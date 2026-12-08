@@ -12,3 +12,5 @@ const messages = { ar, de, en, es } satisfies Record<Locale, typeof en>;
 export function getTranslator(locale: Locale) {
   return createTranslator({ locale, messages: messages[locale] });
 }
+
+export type Translator = ReturnType<typeof getTranslator>;

@@ -34,6 +34,8 @@ export interface StoreSortLabels {
 
 interface StoreCatalogProps {
   heading: string;
+  headingLevel?: 1 | 2;
+  description?: React.ReactNode;
   countLabel: string;
   items: StoreCatalogItem[];
   sortLabels: StoreSortLabels;
@@ -41,6 +43,8 @@ interface StoreCatalogProps {
 
 export function StoreCatalog({
   heading,
+  headingLevel = 2,
+  description,
   countLabel,
   items,
   sortLabels,
@@ -54,6 +58,7 @@ export function StoreCatalog({
     to: StoreSort;
   } | null>(null);
 
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   const sort = pending && pending.from === urlSort ? pending.to : urlSort;
   const showSort = items.length >= minProductsForSort;
   const sortedItems = showSort ? sortStoreProducts(items, sort) : items;
@@ -79,12 +84,12 @@ export function StoreCatalog({
     <div className="flex flex-col gap-5 md:gap-8">
       <div className="flex items-end justify-between gap-2 md:items-center md:gap-4">
         <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:justify-between md:gap-4">
-          <h2
+          <Heading
             id="catalog-heading"
             className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:flex-1 md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
           >
             {heading}
-          </h2>
+          </Heading>
           <span className="text-[13px]/5 text-(--s-soft) tabular-nums md:text-sm/5">
             {countLabel}
           </span>
@@ -134,6 +139,8 @@ export function StoreCatalog({
         ) : null}
       </div>
 
+      {description}
+
       <ul className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
         {sortedItems.map((item) => (
           <React.Fragment key={item.id}>{item.node}</React.Fragment>
@@ -145,22 +152,25 @@ export function StoreCatalog({
 
 export function StoreCatalogFallback({
   heading,
+  headingLevel = 2,
+  description,
   countLabel,
   items,
   sortLabels,
 }: StoreCatalogProps) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   const showSort = items.length >= minProductsForSort;
 
   return (
     <div className="flex flex-col gap-5 md:gap-8">
       <div className="flex items-end justify-between gap-2 md:items-center md:gap-4">
         <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:justify-between md:gap-4">
-          <h2
+          <Heading
             id="catalog-heading"
             className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:flex-1 md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
           >
             {heading}
-          </h2>
+          </Heading>
           <span className="text-[13px]/5 text-(--s-soft) tabular-nums md:text-sm/5">
             {countLabel}
           </span>
@@ -178,6 +188,8 @@ export function StoreCatalogFallback({
           </div>
         ) : null}
       </div>
+
+      {description}
 
       <ul className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
         {items.map((item) => (
