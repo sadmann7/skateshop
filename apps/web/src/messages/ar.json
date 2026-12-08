@@ -7,6 +7,8 @@
     "collectionEmpty": "لا يوجد شيء في هذه المجموعة حاليًا.",
     "skipToContent": "انتقل إلى المحتوى",
     "catalogTitle": "كل ما في المتجر",
+    "featuredTitle": "منتجات مميزة",
+    "announcementLabel": "إعلان",
     "productCountOne": "منتج واحد",
     "productCountMany": "{count} منتجات",
     "sortLabel": "ترتيب",
