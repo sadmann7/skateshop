@@ -95,5 +95,42 @@
     "live": "Der Bezahlvorgang ist ausgeschaltet, hier kann also nichts gekauft werden.",
     "checkoutBlocked": "Das ist ein Demo-Shop, er kann keine echten Zahlungen annehmen.",
     "stripeNotice": "Das ist ein Demo-Shop, es wird keine echte Bestellung aufgegeben. Bezahl mit der Testkarte 4242 4242 4242 4242, einem beliebigen Datum in der Zukunft und einer beliebigen Prüfnummer."
+  },
+  "orderEmails": {
+    "orderNumber": "Bestellung {number}",
+    "items": "Artikel",
+    "quantity": "Menge {count}",
+    "subtotal": "Zwischensumme",
+    "shipping": "Versand",
+    "total": "Gesamt",
+    "refunded": "Erstattet",
+    "shipTo": "Lieferadresse",
+    "tracking": "Sendungsnummer",
+    "newOrder": {
+      "subject": "Neue Bestellung {number} · {total}",
+      "heading": "Du hast eine neue Bestellung",
+      "intro": "{buyer} hat {total} für {count, plural, one {# Artikel} other {# Artikel}} bezahlt. Versende sie über dein Dashboard, sobald sie bereit ist.",
+      "unknownBuyer": "Ein Kunde",
+      "action": "Bestellung ansehen",
+      "footer": "Du erhältst diese E-Mail, weil dir {store} auf skateshop gehört."
+    },
+    "confirmation": {
+      "subject": "Deine Bestellung {number} bei {store}",
+      "heading": "Danke für deine Bestellung",
+      "intro": "Deine Zahlung ist eingegangen und {store} hat deine Bestellung. Wir melden uns wieder, sobald sie versandt ist."
+    },
+    "shipped": {
+      "subject": "Deine Bestellung {number} bei {store} ist unterwegs",
+      "heading": "Deine Bestellung ist unterwegs",
+      "intro": "{store} hat deine Bestellung versandt."
+    },
+    "refund": {
+      "subject": "{store} hat {amount} für Bestellung {number} erstattet",
+      "heading": "{amount} erstattet",
+      "intro": "{store} hat {amount} deiner Bestellung erstattet. Es kann 5 bis 10 Werktage dauern, bis du es auf deinem Kontoauszug siehst.",
+      "introFull": "{store} hat deine Bestellung vollständig erstattet. Es kann 5 bis 10 Werktage dauern, bis du es auf deinem Kontoauszug siehst."
+    },
+    "visitStore": "{store} besuchen",
+    "buyerFooter": "Du erhältst diese E-Mail, weil du bei {store} bestellt hast."
   }
 }

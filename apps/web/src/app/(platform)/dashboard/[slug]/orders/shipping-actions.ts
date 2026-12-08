@@ -2,9 +2,11 @@
 
 import { markOrderShipped } from "@skateshop/db/checkout";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import * as z from "zod";
 
 import { getDb } from "@/lib/db";
+import { deliverOrderEmails } from "@/lib/order-email-delivery";
 import { requireOwnerStore } from "@/lib/owner-store";
 
 export interface MarkShippedState {
@@ -47,6 +49,11 @@ export async function markOrderShippedAction(
     return { error: "Only a paid order can be marked shipped." };
   }
 
+  after(() =>
+    deliverOrderEmails({ storeId: store.id, orderId }).catch((error) => {
+      console.error("Could not send the shipped email", error);
+    }),
+  );
   revalidatePath(`/dashboard/${slug}/orders`, "layout");
   return { shippedAt: Date.now() };
 }
