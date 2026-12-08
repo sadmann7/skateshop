@@ -108,6 +108,8 @@ describe("product CSV round trip", () => {
         name: "Round Trip Wax",
         description: "Curb wax.",
         slug: "round-trip-wax",
+        seoTitle: "Curb wax for ledges",
+        seoDescription: "A bar of wax that makes ledges slide.",
         variants: [
           { name: "Default", sku: "RT-WAX", price: 799, inventory: 40 },
         ],
@@ -117,7 +119,7 @@ describe("product CSV round trip", () => {
             name: "Cera de ida y vuelta",
             description: "Cera para bordillos.",
             slug: "cera-de-ida-y-vuelta",
-            seoTitle: null,
+            seoTitle: "Cera para bordillos",
             seoDescription: null,
             variantNames: [null],
           },
