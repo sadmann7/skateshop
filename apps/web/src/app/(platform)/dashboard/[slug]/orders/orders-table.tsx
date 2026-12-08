@@ -70,7 +70,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
           header: ({ table }) => (
             <SelectPageCheckbox
               table={table}
-              label="Select all paid orders on this page"
+              label="Select all paid and shipped orders on this page"
             />
           ),
           cell: ({ row }) =>
@@ -173,7 +173,8 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
     columns,
     pageCount: result.pageCount,
     getRowId: (row) => row.id,
-    enableRowSelection: (row) => row.original.status === "paid",
+    enableRowSelection: (row) =>
+      row.original.status === "paid" || row.original.status === "fulfilled",
     shallow: false,
   });
 
@@ -185,6 +186,7 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
         className={denseTableClassName}
         actionBar={
           <OrdersActionBar
+            slug={slug}
             table={table}
             onShip={(orders) => {
               setShipping(orders);

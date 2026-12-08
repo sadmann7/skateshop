@@ -156,5 +156,18 @@
     },
     "visitStore": "زيارة {store}",
     "buyerFooter": "تصلك هذه الرسالة لأنك طلبت من {store}."
+  },
+  "packingSlip": {
+    "title": "قائمة التعبئة",
+    "orderNumber": "الطلب {number}",
+    "orderDate": "تاريخ الطلب",
+    "shipTo": "الشحن إلى",
+    "shippingMethod": "الشحن",
+    "item": "المنتج",
+    "quantity": "الكمية",
+    "price": "السعر",
+    "total": "الإجمالي",
+    "itemCount": "{count, plural, zero {# منتج} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
+    "thanks": "شكرًا لتسوقك من {store}."
   }
 }

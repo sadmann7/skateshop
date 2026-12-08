@@ -156,5 +156,18 @@
     },
     "visitStore": "Visitar {store}",
     "buyerFooter": "Recibes esto porque hiciste un pedido en {store}."
+  },
+  "packingSlip": {
+    "title": "Albarán",
+    "orderNumber": "Pedido {number}",
+    "orderDate": "Fecha del pedido",
+    "shipTo": "Enviar a",
+    "shippingMethod": "Envío",
+    "item": "Artículo",
+    "quantity": "Cant.",
+    "price": "Precio",
+    "total": "Total",
+    "itemCount": "{count, plural, one {# artículo} other {# artículos}}",
+    "thanks": "Gracias por comprar en {store}."
   }
 }

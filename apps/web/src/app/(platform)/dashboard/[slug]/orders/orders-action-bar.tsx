@@ -7,6 +7,7 @@ import {
   ActionBar,
   ActionBarClose,
   ActionBarItem,
+  ActionBarLink,
   ActionBarSelection,
   ActionBarSeparator,
 } from "@skateshop/ui/components/action-bar";
@@ -22,7 +23,7 @@ import {
 import { Input } from "@skateshop/ui/components/input";
 import { getVisibleSelectedRows } from "@skateshop/ui/lib/data-table-utils";
 import { Subscribe, type Table } from "@tanstack/react-table";
-import { TruckIcon } from "lucide-react";
+import { PrinterIcon, TruckIcon } from "lucide-react";
 import * as React from "react";
 
 import { formatOrderNumber } from "@/lib/orders";
@@ -60,6 +61,7 @@ export function deselectOrders(table: OrdersTable, ids: string[]) {
 }
 
 interface OrdersActionBarProps {
+  slug: string;
   table: OrdersTable;
   onShip: (orders: OrderRow[]) => void;
 }
@@ -75,8 +77,9 @@ export function OrdersActionBar(props: OrdersActionBarProps) {
   );
 }
 
-function OrdersActionBarContent({ table, onShip }: OrdersActionBarProps) {
+function OrdersActionBarContent({ slug, table, onShip }: OrdersActionBarProps) {
   const selected = getVisibleSelectedRows(table).map((row) => row.original);
+  const unshipped = selected.filter((order) => order.status === "paid");
   const clear = () =>
     deselectOrders(
       table,
@@ -90,10 +93,19 @@ function OrdersActionBarContent({ table, onShip }: OrdersActionBarProps) {
         <span className="font-normal text-muted-foreground">selected</span>
       </ActionBarSelection>
       <ActionBarSeparator />
-      <ActionBarItem onClick={() => onShip(selected)}>
+      <ActionBarItem
+        disabled={unshipped.length === 0}
+        onClick={() => onShip(unshipped)}
+      >
         <TruckIcon aria-hidden="true" />
         <span className="max-sm:sr-only">Mark shipped</span>
       </ActionBarItem>
+      <ActionBarLink
+        href={`/packing-slips/${slug}?orders=${selected.map((order) => order.id).join(",")}`}
+      >
+        <PrinterIcon aria-hidden="true" />
+        <span className="max-sm:sr-only">Packing slips</span>
+      </ActionBarLink>
       <ActionBarSeparator />
       <ActionBarClose onClick={clear} />
     </ActionBar>
