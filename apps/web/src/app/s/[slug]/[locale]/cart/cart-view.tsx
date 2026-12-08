@@ -315,6 +315,7 @@ export function CartView({
                 id={`${id}-email`}
                 name="email"
                 type="email"
+                dir="ltr"
                 inputMode="email"
                 autoComplete="email"
                 spellCheck={false}
@@ -327,7 +328,7 @@ export function CartView({
                   saveContact({ email: email.trim(), wantsReminder })
                 }
                 className={cn(
-                  "h-11 w-full rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6",
+                  "h-11 w-full rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 rtl:text-right text-(--s-foreground) transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6",
                   emailError
                     ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
                     : "shadow-[inset_0_0_0_1px_var(--s-control-line)] focus-visible:shadow-[inset_0_0_0_1px_var(--s-foreground)]",
