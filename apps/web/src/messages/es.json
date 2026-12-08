@@ -3,6 +3,8 @@
     "language": "Idioma",
     "menu": "Menú",
     "allProducts": "Todos los productos",
+    "collections": "Colecciones",
+    "collectionEmpty": "Por ahora no hay nada en esta colección.",
     "skipToContent": "Saltar al contenido",
     "catalogTitle": "Todo en la tienda",
     "productCountOne": "{count} producto",
@@ -12,6 +14,7 @@
     "sortNewest": "Más recientes",
     "sortPriceAsc": "Precio: de menor a mayor",
     "sortPriceDesc": "Precio: de mayor a menor",
+    "sortRelevance": "Más relevantes",
     "from": "Desde {price}",
     "fromLabel": "Desde",
     "lowStock": "Quedan {count}",
@@ -29,7 +32,18 @@
     "notFound": "Página no encontrada",
     "notFoundText": "Esta página no está en la tienda o ha cambiado de dirección.",
     "backToStore": "Volver a la tienda",
-    "runsOn": "Funciona con skateshop"
+    "runsOn": "Funciona con skateshop",
+    "search": "Buscar",
+    "searchLabel": "Buscar en la tienda",
+    "searchPlaceholder": "Buscar productos",
+    "searchTitle": "Buscar",
+    "searchResultsOne": "{count} resultado",
+    "searchResultsMany": "{count} resultados",
+    "searchResultsFor": "Resultados para «{query}»",
+    "searchNoResults": "Nada coincide con «{query}».",
+    "searchNoResultsHint": "Revisa la ortografía o prueba con menos palabras.",
+    "searchPrompt": "Escribe lo que buscas.",
+    "browseCollections": "O explora una colección"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",
@@ -37,11 +51,14 @@
     "failed": "No se pudo iniciar el pago. Inténtalo de nuevo en un momento.",
     "summary": "Resumen del pedido",
     "total": "Total",
+    "discount": "Descuento",
+    "tax": "Impuestos",
+    "taxIncluded": "Impuestos incluidos",
     "backToStore": "Volver a la tienda",
     "paid": {
       "title": "Gracias por tu pedido",
       "body": "El pago se completó y tu pedido está confirmado.",
-      "bodyWithEmail": "El pago se completó y tu pedido está confirmado. La tienda usará {email} para informarte sobre él."
+      "bodyWithEmail": "El pago se completó y tu pedido está confirmado. La tienda usará <ltr>{email}</ltr> para informarte sobre él."
     },
     "pending": {
       "title": "Tu pago se está procesando",
@@ -59,7 +76,7 @@
     "shipped": {
       "title": "Tu pedido está en camino",
       "body": "La tienda ha enviado tu pedido.",
-      "bodyWithTracking": "La tienda ha enviado tu pedido. Número de seguimiento: {tracking}."
+      "bodyWithTracking": "La tienda ha enviado tu pedido. Número de seguimiento: <ltr>{tracking}</ltr>."
     },
     "refunded": {
       "title": "Este pedido se reembolsó",
@@ -106,6 +123,9 @@
     "quantity": "Cant. {count}",
     "subtotal": "Subtotal",
     "shipping": "Envío",
+    "discount": "Descuento",
+    "tax": "Impuestos",
+    "taxIncluded": "Impuestos incluidos",
     "total": "Total",
     "refunded": "Reembolsado",
     "shipTo": "Enviar a",

@@ -10,6 +10,7 @@ import {
 import {
   getCheckoutOutcome,
   getPaymentIntentId,
+  getSessionDiscount,
   getShippingAddress,
   getShippingCost,
   isGoneStripeError,
@@ -18,7 +19,9 @@ import { getDb } from "@/lib/db";
 import { deliverOrderEmails } from "@/lib/order-email-delivery";
 import { getStripe } from "@/lib/stripe";
 
-const sessionExpand = { expand: ["shipping_cost.shipping_rate"] };
+const sessionExpand = {
+  expand: ["shipping_cost.shipping_rate", "discounts.promotion_code"],
+};
 
 export async function syncCheckoutSession(
   stripeAccountId: string,
@@ -47,6 +50,8 @@ async function settleCheckoutSession(
       shippingAddress: getShippingAddress(session),
       shippingTotal: getShippingCost(session).total,
       shippingRateName: getShippingCost(session).rateName,
+      discount: getSessionDiscount(session),
+      taxTotal: session.total_details?.amount_tax ?? 0,
     });
   } else if (outcome === "canceled") {
     await cancelOrder(await getDb(), stripeAccountId, session.id);

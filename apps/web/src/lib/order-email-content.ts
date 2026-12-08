@@ -11,6 +11,7 @@ import {
   getStoreBrandInitial,
   resolveAccentContrast,
 } from "./store-branding.ts";
+import { getTaxBehavior } from "./tax.ts";
 import { getStoreUrl } from "./tenancy.ts";
 
 export type EmailMessages = Record<Locale, typeof en>;
@@ -88,6 +89,13 @@ function getAddressLines(
   ].filter((line): line is string => Boolean(line));
 }
 
+export function splitIsolates(text: string) {
+  return text
+    .split(/\u2068([^\u2069]*)\u2069/)
+    .map((value, index) => ({ value, isIsolated: index % 2 === 1 }))
+    .filter((part) => part.value !== "");
+}
+
 export function getOrderEmailLocale(locale: string, fallback: Locale = "en") {
   return isLocale(locale) ? locale : fallback;
 }
@@ -130,13 +138,36 @@ export function getOrderEmailContent(
   ).toString();
 
   const totals: OrderEmailContent["totals"] = [];
-  if (order.shippingTotal > 0) {
+  if (
+    order.shippingTotal > 0 ||
+    order.discountTotal > 0 ||
+    order.taxTotal > 0
+  ) {
     totals.push({ label: t("subtotal"), value: price(order.subtotal) });
+  }
+  if (order.discountTotal > 0) {
+    totals.push({
+      label: order.discountCode
+        ? `${t("discount")} · ${isolate(order.discountCode)}`
+        : t("discount"),
+      value: `−${price(order.discountTotal)}`,
+    });
+  }
+  if (order.shippingTotal > 0) {
     totals.push({
       label: order.shippingRateName
-        ? `${t("shipping")} · ${order.shippingRateName}`
+        ? `${t("shipping")} · ${isolate(order.shippingRateName)}`
         : t("shipping"),
       value: price(order.shippingTotal),
+    });
+  }
+  if (order.taxTotal > 0) {
+    totals.push({
+      label:
+        getTaxBehavior(order.currency) === "inclusive"
+          ? t("taxIncluded")
+          : t("tax"),
+      value: price(order.taxTotal),
     });
   }
   totals.push({ label: t("total"), value: total, isStrong: true });

@@ -1,5 +1,6 @@
 "use client";
 
+import { getItemsRefundAmount } from "@skateshop/db/refund-amount";
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -54,6 +55,13 @@ interface OrderActionsProps {
   orderNumber: string;
   currency: string;
   refundableAmount: number;
+  totals: {
+    subtotal: number;
+    discountTotal: number;
+    shippingTotal: number;
+    taxTotal: number;
+    total: number;
+  };
   hasShipping: boolean;
   items: RefundableItem[];
   isShipped: boolean;
@@ -121,6 +129,7 @@ function RefundOrderDialog({
   orderNumber,
   currency,
   refundableAmount,
+  totals,
   hasShipping,
   items,
   isShipped,
@@ -137,9 +146,12 @@ function RefundOrderDialog({
 
   const itemsAmount = Math.min(
     refundableAmount,
-    items.reduce(
-      (sum, item) => sum + item.unitPrice * (quantities[item.id] ?? 0),
-      0,
+    getItemsRefundAmount(
+      items.reduce(
+        (sum, item) => sum + item.unitPrice * (quantities[item.id] ?? 0),
+        0,
+      ),
+      totals,
     ),
   );
   const amount = mode === "full" ? refundableAmount : itemsAmount;

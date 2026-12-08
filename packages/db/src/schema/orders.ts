@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { id, timestamps } from "./columns.ts";
+import { discountCodes } from "./discounts.ts";
 import { skateshop } from "./pg-schema.ts";
 import { variants } from "./products.ts";
 import { stores } from "./stores.ts";
@@ -55,6 +56,10 @@ export const orders = skateshop.table(
     shippingAddress: jsonb().$type<ShippingAddress>(),
     shippingTotal: integer().notNull().default(0),
     shippingRateName: text(),
+    discountCodeId: uuid(),
+    discountCode: text(),
+    discountTotal: integer().notNull().default(0),
+    taxTotal: integer().notNull().default(0),
     trackingNumber: text(),
     refundedAmount: integer().notNull().default(0),
     paidAt: timestamp({ withTimezone: true }),
@@ -75,6 +80,13 @@ export const orders = skateshop.table(
       "orders_shipping_refund_non_negative",
       sql`${table.shippingTotal} >= 0 and ${table.refundedAmount} >= 0`,
     ),
+    check("orders_discount_non_negative", sql`${table.discountTotal} >= 0`),
+    check("orders_tax_non_negative", sql`${table.taxTotal} >= 0`),
+    foreignKey({
+      name: "orders_discount_code_fk",
+      columns: [table.discountCodeId, table.storeId],
+      foreignColumns: [discountCodes.id, discountCodes.storeId],
+    }),
   ],
 );
 

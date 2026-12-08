@@ -14,6 +14,7 @@ import {
 import {
   type EmailMessages,
   getOrderEmailContent,
+  splitIsolates,
 } from "./order-email-content.ts";
 
 function readMessages(locale: string): EmailMessages["en"] {
@@ -69,6 +70,9 @@ function claimed(
       total: 47500,
       shippingTotal: 2500,
       shippingRateName: "Standard",
+      discountCode: null,
+      discountTotal: 0,
+      taxTotal: 0,
       shippingAddress: {
         name: "Layla Haddad",
         line1: "12 Marina Walk",
@@ -94,6 +98,12 @@ function claimed(
   } as ClaimedOrderEmail;
 }
 
+function isolated(text: string) {
+  return splitIsolates(text)
+    .filter((part) => part.isIsolated)
+    .map((part) => part.value);
+}
+
 describe("getOrderEmailContent", () => {
   test("writes the buyer's confirmation in the language they checked out in", () => {
     const english = getOrderEmailContent(claimed(), options);
@@ -114,6 +124,86 @@ describe("getOrderEmailContent", () => {
     );
     assert.equal(arabic.action.href, "https://rayo.skateshop.dev/");
     assert.match(arabic.totals.at(-1)?.value ?? "", /475\.00/);
+  });
+
+  test("marks each value in an Arabic sentence as one isolated part", () => {
+    const owner = getOrderEmailContent(
+      claimed({
+        kind: "new_order",
+        recipient: { email: "owner@example.com", locale: "ar" },
+        order: {
+          email: "buyer-ar+test@example.com",
+          shippingAddress: null,
+          shippingRateName: "Express (1-2 days)",
+          discountCode: "SPRING-20",
+          discountTotal: 1000,
+        },
+      }),
+      options,
+    );
+    const [buyer, total] = isolated(owner.intro);
+    assert.equal(buyer, "buyer-ar+test@example.com");
+    assert.match(total ?? "", /^AED\s475\.00$/);
+    assert.deepEqual(
+      owner.totals.slice(1, 3).map((row) => isolated(row.label)),
+      [["SPRING-20"], ["Express (1-2 days)"]],
+    );
+    assert.equal(
+      splitIsolates(owner.intro)
+        .map((part) => part.value)
+        .join(""),
+      owner.intro.replace(/[\u2068\u2069]/g, ""),
+    );
+
+    const english = getOrderEmailContent(claimed(), options);
+    assert.deepEqual(isolated(english.intro), []);
+  });
+
+  test("lists the discount between the subtotal and the total", () => {
+    const content = getOrderEmailContent(
+      claimed({
+        order: {
+          subtotal: 45000,
+          discountCode: "SPRING20",
+          discountTotal: 9000,
+          shippingTotal: 0,
+          total: 36000,
+        },
+      }),
+      options,
+    );
+    assert.deepEqual(
+      content.totals.map((row) => row.label),
+      ["Subtotal", "Discount · SPRING20", "Total"],
+    );
+    assert.match(content.totals[1]?.value ?? "", /^−.*90\.00/);
+  });
+
+  test("lists tax as added on top or as included, as the currency charges it", () => {
+    const added = getOrderEmailContent(
+      claimed({
+        order: {
+          currency: "usd",
+          subtotal: 45000,
+          shippingTotal: 0,
+          taxTotal: 3600,
+          total: 48600,
+        },
+      }),
+      options,
+    );
+    assert.deepEqual(
+      added.totals.map((row) => row.label),
+      ["Subtotal", "Tax", "Total"],
+    );
+    const included = getOrderEmailContent(
+      claimed({ order: { taxTotal: 2262 } }),
+      options,
+    );
+    assert.deepEqual(
+      included.totals.map((row) => row.label),
+      ["Subtotal", "Shipping · Standard", "Tax included", "Total"],
+    );
   });
 
   test("writes the city line the way the destination country does", () => {

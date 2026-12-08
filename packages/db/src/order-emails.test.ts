@@ -82,6 +82,8 @@ const payment = (sessionId: string) => ({
   shippingAddress: null,
   shippingTotal: 0,
   shippingRateName: null,
+  discount: null,
+  taxTotal: 0,
 });
 
 async function emailsOf(orderId: string) {

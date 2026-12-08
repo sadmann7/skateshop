@@ -3,6 +3,8 @@
     "language": "اللغة",
     "menu": "القائمة",
     "allProducts": "كل المنتجات",
+    "collections": "المجموعات",
+    "collectionEmpty": "لا يوجد شيء في هذه المجموعة حاليًا.",
     "skipToContent": "انتقل إلى المحتوى",
     "catalogTitle": "كل ما في المتجر",
     "productCountOne": "منتج واحد",
@@ -12,6 +14,7 @@
     "sortNewest": "الأحدث",
     "sortPriceAsc": "السعر: من الأقل إلى الأعلى",
     "sortPriceDesc": "السعر: من الأعلى إلى الأقل",
+    "sortRelevance": "الأكثر صلة",
     "from": "من {price}",
     "fromLabel": "من",
     "lowStock": "بقي {count}",
@@ -29,7 +32,18 @@
     "notFound": "الصفحة غير موجودة",
     "notFoundText": "هذه الصفحة غير موجودة في المتجر أو تغيّر عنوانها.",
     "backToStore": "العودة إلى المتجر",
-    "runsOn": "يعمل على skateshop"
+    "runsOn": "يعمل على skateshop",
+    "search": "بحث",
+    "searchLabel": "ابحث في المتجر",
+    "searchPlaceholder": "ابحث عن منتج",
+    "searchTitle": "البحث",
+    "searchResultsOne": "نتيجة واحدة",
+    "searchResultsMany": "{count} نتائج",
+    "searchResultsFor": "نتائج «{query}»",
+    "searchNoResults": "لا شيء يطابق «{query}».",
+    "searchNoResultsHint": "تحقّق من الإملاء أو جرّب كلمات أقل.",
+    "searchPrompt": "اكتب ما تبحث عنه.",
+    "browseCollections": "أو تصفّح مجموعة"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",
@@ -37,11 +51,14 @@
     "failed": "تعذّر بدء الدفع. حاول مرة أخرى بعد قليل.",
     "summary": "ملخص الطلب",
     "total": "الإجمالي",
+    "discount": "خصم",
+    "tax": "الضريبة",
+    "taxIncluded": "الضريبة المشمولة",
     "backToStore": "العودة إلى المتجر",
     "paid": {
       "title": "شكرًا لطلبك",
       "body": "تمت عملية الدفع وتم تأكيد طلبك.",
-      "bodyWithEmail": "تمت عملية الدفع وتم تأكيد طلبك. سيستخدم المتجر {email} لإبلاغك بأي تحديثات عنه."
+      "bodyWithEmail": "تمت عملية الدفع وتم تأكيد طلبك. سيستخدم المتجر <ltr>{email}</ltr> لإبلاغك بأي تحديثات عنه."
     },
     "pending": {
       "title": "جارٍ معالجة الدفع",
@@ -59,7 +76,7 @@
     "shipped": {
       "title": "طلبك في الطريق",
       "body": "شحن المتجر طلبك.",
-      "bodyWithTracking": "شحن المتجر طلبك. رقم التتبع: {tracking}."
+      "bodyWithTracking": "شحن المتجر طلبك. رقم التتبع: <ltr>{tracking}</ltr>."
     },
     "refunded": {
       "title": "تم رد مبلغ هذا الطلب",
@@ -106,6 +123,9 @@
     "quantity": "الكمية {count}",
     "subtotal": "المجموع الفرعي",
     "shipping": "الشحن",
+    "discount": "خصم",
+    "tax": "الضريبة",
+    "taxIncluded": "الضريبة المشمولة",
     "total": "الإجمالي",
     "refunded": "المبلغ المسترد",
     "shipTo": "الشحن إلى",

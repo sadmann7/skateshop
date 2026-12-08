@@ -17,6 +17,7 @@
   "dependencies": {
     "@clerk/backend": "^3.36.0",
     "@clerk/nextjs": "^7.11.0",
+    "@opencoredev/domain-sdk": "0.3.0",
     "@react-email/render": "^2.3.1",
     "@skateshop/db": "workspace:*",
     "@skateshop/ui": "workspace:*",
@@ -25,6 +26,7 @@
     "@tanstack/react-table": "^9.3.1",
     "@uploadthing/react": "7.3.3",
     "@uploadthing/shared": "7.1.10",
+    "@vercel/edge-config": "1.4.3",
     "@vercel/functions": "^3.12.1",
     "@vercel/speed-insights": "^2.1.1",
     "image-size": "2.0.2",
@@ -37,6 +39,7 @@
     "react-email": "^6.11.19",
     "resend": "^6.42.0",
     "stripe": "23.2.0",
+    "tldts": "^7.6.6",
     "uploadthing": "7.7.4",
     "use-intl": "^4.15.1",
     "zod": "^4.6.7"

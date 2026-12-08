@@ -53,7 +53,11 @@ async function inventoryOf(variantId: string) {
   return row.inventory;
 }
 
-async function paidOrder(sessionId: string) {
+async function paidOrder(
+  sessionId: string,
+  discountTotal = 0,
+  tax: { total: number; isAdded: boolean } = { total: 0, isAdded: false },
+) {
   const store = await getStoreBySlug(db, "kickflip");
   assert.ok(store);
   const [first, second] = await db
@@ -89,11 +93,15 @@ async function paidOrder(sessionId: string) {
   await markOrderPaid(db, account, {
     sessionId,
     email: "buyer@example.com",
-    total: 15000,
+    total: 15000 - discountTotal + (tax.isAdded ? tax.total : 0),
     stripePaymentIntentId: `pi_${sessionId}`,
     shippingAddress: null,
     shippingTotal: 0,
     shippingRateName: null,
+    discount: discountTotal
+      ? { code: "SPRING", discountCodeId: null, amount: discountTotal }
+      : null,
+    taxTotal: tax.total,
   });
   const order = await getOrderBySession(db, store.id, sessionId);
   assert.ok(order);
@@ -251,6 +259,41 @@ describe("createOrderRefund", () => {
       (await createOrderRefund(db, order.storeId, order.orderId, more)).status,
       "created",
     );
+  });
+
+  test("takes an item's share of the discount off its refund", async () => {
+    const order = await paidOrder("cs_refund_discounted", 3000);
+    const refund = await createOrderRefund(
+      db,
+      order.storeId,
+      order.orderId,
+      request({ items: [{ orderItemId: order.deck.id, quantity: 1 }] }),
+    );
+    assert.ok(refund.status === "created");
+    assert.equal(refund.refund.amount, 4800);
+  });
+
+  test("adds an item's share of tax charged on top of its price", async () => {
+    const added = await paidOrder("cs_refund_tax_added", 0, {
+      total: 1200,
+      isAdded: true,
+    });
+    const included = await paidOrder("cs_refund_tax_included", 0, {
+      total: 1200,
+      isAdded: false,
+    });
+    const refundDeck = async (order: typeof added) => {
+      const result = await createOrderRefund(
+        db,
+        order.storeId,
+        order.orderId,
+        request({ items: [{ orderItemId: order.deck.id, quantity: 1 }] }),
+      );
+      assert.ok(result.status === "created");
+      return result.refund.amount;
+    };
+    assert.equal(await refundDeck(added), 6480);
+    assert.equal(await refundDeck(included), 6000);
   });
 
   test("won't refund an amount other than the one the owner was shown", async () => {

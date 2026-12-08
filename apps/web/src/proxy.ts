@@ -5,58 +5,39 @@ import {
   NextResponse,
 } from "next/server";
 
-import {
-  getRootDomain,
-  getStorefrontPath,
-  getStorePathFromPathname,
-  getStoreSegment,
-  getStoreSlugFromHost,
-} from "@/lib/tenancy";
+import { getStoreSlugForDomain } from "@/lib/domain-routes";
+import { resolveStoreRoute, withoutTenantHeaders } from "@/lib/store-routing";
+import { getDeploymentHostnames, getRootDomain } from "@/lib/tenancy";
 
-const clerk = clerkMiddleware();
+const clerk = clerkMiddleware((_auth, request) => {
+  const headers = withoutTenantHeaders(request.headers);
+  return headers ? NextResponse.next({ request: { headers } }) : undefined;
+});
 
-const publicImagePrefix = "/images/";
+export default async function proxy(
+  request: NextRequest,
+  event: NextFetchEvent,
+) {
+  const route = await resolveStoreRoute({
+    host: request.headers.get("host") ?? "",
+    pathname: request.nextUrl.pathname,
+    rootDomain: getRootDomain(),
+    deploymentHostnames: getDeploymentHostnames(),
+    getStoreSlugForDomain,
+  });
 
-const staticFilePattern =
-  /\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)$/;
+  if (route.type === "platform") return clerk(request, event);
+  if (route.type === "not-found") {
+    return new NextResponse("Not found", { status: 404 });
+  }
 
-function rewrite(request: NextRequest, pathname: string) {
+  const headers = withoutTenantHeaders(request.headers);
+  const init = headers ? { request: { headers } } : undefined;
+  if (route.type === "static") return NextResponse.next(init);
+
   const url = request.nextUrl.clone();
-  url.pathname = pathname;
-  return NextResponse.rewrite(url);
-}
-
-export default function proxy(request: NextRequest, event: NextFetchEvent) {
-  const { pathname } = request.nextUrl;
-
-  const host = request.headers.get("host") ?? "";
-  const rootDomain = getRootDomain();
-  const slug = getStoreSlugFromHost(host, rootDomain);
-  if (slug) {
-    if (pathname.startsWith(publicImagePrefix)) return NextResponse.next();
-    const segment = getStoreSegment(slug, host, rootDomain);
-    if (pathname === "/favicon.ico") {
-      return rewrite(request, getStorefrontPath(segment, "/meta/icon"));
-    }
-    return rewrite(request, getStorefrontPath(segment, pathname));
-  }
-
-  if (pathname === "/favicon.ico") return NextResponse.next();
-
-  const storePath = getStorePathFromPathname(pathname);
-  if (storePath) {
-    return rewrite(
-      request,
-      getStorefrontPath(
-        getStoreSegment(storePath.slug, host, rootDomain),
-        storePath.pathname,
-      ),
-    );
-  }
-
-  if (staticFilePattern.test(pathname)) return NextResponse.next();
-
-  return clerk(request, event);
+  url.pathname = route.pathname;
+  return NextResponse.rewrite(url, init);
 }
 
 export const config = {

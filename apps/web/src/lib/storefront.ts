@@ -3,9 +3,12 @@ import {
   getProductStock,
   getStoreBySlug,
   getStoreCanAcceptPayments,
+  getStoreCollection,
   getStoreProduct,
   listProductStock,
+  listStoreCollections,
   listStoreProducts,
+  searchStoreProducts,
   type StorefrontStore,
 } from "@skateshop/db/storefront";
 import { cacheLife, cacheTag } from "next/cache";
@@ -15,7 +18,11 @@ import { cache } from "react";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
-import { defaultLocaleSegment, parseStoreSegment } from "@/lib/tenancy";
+import {
+  applyStoreDomain,
+  defaultLocaleSegment,
+  parseStoreSegment,
+} from "@/lib/tenancy";
 
 export interface Storefront {
   store: StorefrontStore;
@@ -44,11 +51,15 @@ export const getStorefront = cache(
     segment: string,
     localeSegment: string,
   ): Promise<Storefront | null> => {
-    const links = parseStoreSegment(segment);
-    if (!links || links.slug === placeholderStoreSlug) return null;
+    const segmentLinks = parseStoreSegment(segment);
+    if (!segmentLinks || segmentLinks.slug === placeholderStoreSlug) {
+      return null;
+    }
 
-    const store = await loadStore(links.slug);
+    const store = await loadStore(segmentLinks.slug);
     if (!store) return null;
+    const links = applyStoreDomain(segmentLinks, store.domain);
+    if (!links) return null;
 
     const locale =
       localeSegment === defaultLocaleSegment
@@ -77,33 +88,94 @@ export const getStorefront = cache(
   },
 );
 
+type ProductTile = Awaited<ReturnType<typeof listStoreProducts>>[number];
+
+function toCatalogProduct({
+  id,
+  name,
+  locale,
+  slug,
+  price,
+  hasMultiplePrices,
+  image,
+  createdAt,
+}: ProductTile) {
+  return {
+    id,
+    name,
+    locale,
+    slug,
+    price,
+    hasMultiplePrices,
+    image,
+    createdAt: createdAt.getTime(),
+  };
+}
+
+export type CatalogProduct = ReturnType<typeof toCatalogProduct>;
+
 export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
   "use cache";
   cacheLife("days");
   cacheTag(cacheTags.store(store.id));
 
   const products = await listStoreProducts(await getDb(), store, locale);
-  return products.map(
-    ({
-      id,
-      name,
-      locale: nameLocale,
-      slug,
-      price,
-      hasMultiplePrices,
-      image,
-      createdAt,
-    }) => ({
-      id,
-      name,
-      locale: nameLocale,
-      slug,
-      price,
-      hasMultiplePrices,
-      image,
-      createdAt: createdAt.getTime(),
-    }),
+  return products.map(toCatalogProduct);
+}
+
+export async function getStoreCollections(
+  store: StorefrontStore,
+  locale: Locale,
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  return listStoreCollections(await getDb(), store, locale);
+}
+
+export async function getStoreCollectionBySlug(
+  store: StorefrontStore,
+  locale: Locale,
+  slug: string,
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  const collection = await getStoreCollection(
+    await getDb(),
+    store,
+    locale,
+    slug,
   );
+  if (!collection) return null;
+  return { ...collection, products: collection.products.map(toCatalogProduct) };
+}
+
+export const maxSearchLength = 100;
+
+export function normalizeSearch(value: string | string[] | undefined) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return (raw ?? "").replace(/\s+/g, " ").trim().slice(0, maxSearchLength);
+}
+
+export async function searchStore(
+  store: StorefrontStore,
+  locale: Locale,
+  query: string,
+) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.store(store.id));
+
+  const products = await searchStoreProducts(
+    await getDb(),
+    store,
+    locale,
+    query,
+  );
+  return products.map(toCatalogProduct);
 }
 
 export async function getStoreProductBySlug(
@@ -165,3 +237,9 @@ export function mapLocalePaths(
 export function productPath(slug: string) {
   return `/${encodeURIComponent(slug)}`;
 }
+
+export function collectionPath(slug: string) {
+  return `/collections/${encodeURIComponent(slug)}`;
+}
+
+export const searchPath = "/search";

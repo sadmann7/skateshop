@@ -22,6 +22,17 @@ interface SeedProduct {
   }[];
 }
 
+interface SeedCollection {
+  translations: {
+    locale: string;
+    name: string;
+    description: string;
+    slug: string;
+  }[];
+  /** The products in the collection, in order, by their default-locale slug. */
+  products: string[];
+}
+
 interface SeedBuyer {
   email: string;
   locale: string;
@@ -31,6 +42,7 @@ interface SeedBuyer {
 interface SeedStore extends Omit<NewStore, "id" | "ownerId"> {
   slug: string;
   products: SeedProduct[];
+  collections: SeedCollection[];
   shippingRates: { name: string; amount: number }[];
   buyers: SeedBuyer[];
   orderCount: number;
@@ -607,6 +619,90 @@ export const demoStores: SeedStore[] = [
         ],
       },
     ],
+    collections: [
+      {
+        translations: [
+          {
+            locale: "en",
+            name: "Decks",
+            description: "Popsicle decks for street and park, plus completes.",
+            slug: "decks",
+          },
+          {
+            locale: "es",
+            name: "Tablas",
+            description: "Tablas popsicle para calle y parque, y completos.",
+            slug: "tablas",
+          },
+        ],
+        products: [
+          "classic-deck",
+          "pro-deck",
+          "mini-deck-75",
+          "cruiser-complete-22",
+        ],
+      },
+      {
+        translations: [
+          {
+            locale: "en",
+            name: "Wheels",
+            description: "Hard street wheels and soft cruiser wheels.",
+            slug: "wheels",
+          },
+          {
+            locale: "es",
+            name: "Ruedas",
+            description: "Ruedas duras de calle y ruedas blandas de cruiser.",
+            slug: "ruedas",
+          },
+        ],
+        products: ["street-wheels-52mm", "cruiser-wheels-60mm"],
+      },
+      {
+        translations: [
+          {
+            locale: "en",
+            name: "Trucks",
+            description: "Standard and hollow trucks in every width we stock.",
+            slug: "trucks",
+          },
+          {
+            locale: "es",
+            name: "Ejes",
+            description: "Ejes estándar y huecos en todos los anchos.",
+            slug: "ejes",
+          },
+        ],
+        products: ["standard-trucks", "hollow-trucks"],
+      },
+      {
+        translations: [
+          {
+            locale: "en",
+            name: "Hardware",
+            description:
+              "Bearings, bolts, grip tape and the tools to fit them.",
+            slug: "hardware",
+          },
+          {
+            locale: "es",
+            name: "Herrajes",
+            description:
+              "Rodamientos, tornillos, lija y las herramientas para montarlos.",
+            slug: "herrajes",
+          },
+        ],
+        products: [
+          "precision-bearings",
+          "hardware-set",
+          "riser-pads",
+          "skate-tool",
+          "grip-tape",
+          "clear-grip-tape",
+        ],
+      },
+    ],
     shippingRates: [
       { name: "Local pickup", amount: 0 },
       { name: "Standard (5–7 days)", amount: 599 },
@@ -983,6 +1079,77 @@ export const demoStores: SeedStore[] = [
             inventory: 0,
           },
         ],
+      },
+    ],
+    collections: [
+      {
+        translations: [
+          {
+            locale: "ar",
+            name: "ألواح",
+            description: "ألواح للشارع والكروزر.",
+            slug: "decks",
+          },
+          {
+            locale: "en",
+            name: "Decks",
+            description: "Decks for the street and for cruising.",
+            slug: "decks",
+          },
+        ],
+        products: ["لوح-البرق", "لوح-كروزر-27", "لوح-الصحراء"],
+      },
+      {
+        translations: [
+          {
+            locale: "ar",
+            name: "عجلات",
+            description: "عجلات صلبة للشارع.",
+            slug: "wheels",
+          },
+          {
+            locale: "en",
+            name: "Wheels",
+            description: "Hard wheels for the street.",
+            slug: "wheels",
+          },
+        ],
+        products: ["عجلات-الشارع-54"],
+      },
+      {
+        translations: [
+          {
+            locale: "ar",
+            name: "محاور",
+            description: "محاور قياسية لكل عرض.",
+            slug: "trucks",
+          },
+          {
+            locale: "en",
+            name: "Trucks",
+            description: "Standard trucks for every width.",
+            slug: "trucks",
+          },
+        ],
+        products: ["محاور-قياسية"],
+      },
+      {
+        translations: [
+          {
+            locale: "ar",
+            name: "قطع التركيب",
+            description: "محامل وشريط جريب وكل ما يلزم للتركيب.",
+            slug: "hardware",
+          },
+          {
+            locale: "en",
+            name: "Hardware",
+            description:
+              "Bearings, grip tape and everything to set up a board.",
+            slug: "hardware",
+          },
+        ],
+        products: ["محامل-سريعة", "شريط-الجريب"],
       },
     ],
     shippingRates: [

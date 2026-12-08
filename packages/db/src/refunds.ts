@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
+import { getItemsRefundAmount } from "./refund-amount.ts";
 import {
   orderItems,
   type OrderRefundItem,
@@ -61,6 +62,10 @@ export async function createOrderRefund(
         id: orders.id,
         status: orders.status,
         total: orders.total,
+        subtotal: orders.subtotal,
+        discountTotal: orders.discountTotal,
+        shippingTotal: orders.shippingTotal,
+        taxTotal: orders.taxTotal,
         refundedAmount: orders.refundedAmount,
         shippedAt: orders.shippedAt,
         stripeAccountId: orders.stripeAccountId,
@@ -177,7 +182,7 @@ export async function createOrderRefund(
         refundItems.push({ orderItemId, quantity });
         amount += item.unitPrice * quantity;
       }
-      amount = Math.min(amount, remainingAmount);
+      amount = Math.min(getItemsRefundAmount(amount, order), remainingAmount);
     }
     if (amount <= 0) return { status: "nothing" };
     if (

@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 
 import { maxProductImages } from "@skateshop/db/catalog";
+import { listOwnerCollections } from "@skateshop/db/collections";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
+import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
+import { ProductCollectionsField } from "../product-collections-field";
 import { ProductEditorSkeleton } from "../product-editor-skeleton";
 import { ProductForm } from "../product-form";
 
@@ -31,7 +34,11 @@ async function NewProductForm({
 }: Pick<PageProps<"/dashboard/[slug]/products/new">, "params">) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
-  const host = (await headers()).get("host") ?? "";
+  const db = await getDb();
+  const [host, collections] = await Promise.all([
+    headers().then((list) => list.get("host") ?? ""),
+    listOwnerCollections(db, store.id, store.defaultLocale),
+  ]);
 
   return (
     <ProductForm
@@ -40,6 +47,14 @@ async function NewProductForm({
       languages={getStoreLanguages(store)}
       currency={store.currency}
       maxImages={maxProductImages}
+      collections={
+        <ProductCollectionsField
+          storeSlug={store.slug}
+          productId={null}
+          collections={collections}
+          selectedIds={[]}
+        />
+      }
       storeUrlPreview={getStoreUrlPreview(
         getStoreUrl(store.slug, host, getRootDomain()),
         host,

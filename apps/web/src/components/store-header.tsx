@@ -1,10 +1,10 @@
 import { cn } from "@skateshop/ui/lib/utils";
+import { SearchIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import type { Locale } from "@/lib/locales";
-import type { Storefront } from "@/lib/storefront";
 
 import { CartLink } from "@/components/cart-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
@@ -12,16 +12,27 @@ import { StoreMobileMenu } from "@/components/store-mobile-menu";
 import { getCartCount } from "@/lib/cart-cookie";
 import { getTranslator } from "@/lib/i18n";
 import { getLanguageLinks } from "@/lib/language-links";
+import { getTextLanguage } from "@/lib/locales";
 import { getStoreBrandInitial, hasStoreAccent } from "@/lib/store-branding";
+import {
+  collectionPath,
+  getStoreCollections,
+  searchPath,
+  type Storefront,
+} from "@/lib/storefront";
 
 interface StoreHeaderProps {
   storefront: Storefront;
   alternates: Partial<Record<Locale, string>>;
 }
 
-export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
+export async function StoreHeader({
+  storefront,
+  alternates,
+}: StoreHeaderProps) {
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
+  const collections = await getStoreCollections(store, storefront.locale);
   const initial = getStoreBrandInitial(store);
   const hasAccent = hasStoreAccent(store.accentColor);
   const hasBrandTile = Boolean(store.logo) || hasAccent;
@@ -35,6 +46,16 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
             homeHref={storefront.href()}
             menuLabel={t("store.menu")}
             allProductsLabel={t("store.allProducts")}
+            collectionsLabel={t("store.collections")}
+            collections={collections.map((collection) => ({
+              id: collection.id,
+              name: collection.name,
+              href: storefront.href(collectionPath(collection.slug)),
+              textLanguage: getTextLanguage(
+                collection.locale,
+                storefront.locale,
+              ),
+            }))}
             languageLabel={t("store.language")}
             locale={storefront.locale}
             links={languageLinks}
@@ -88,7 +109,18 @@ export function StoreHeader({ storefront, alternates }: StoreHeaderProps) {
           </span>
         </Link>
 
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-1 md:gap-6">
+          <Link
+            href={storefront.href(searchPath)}
+            className="inline-flex h-11 min-w-11 items-center justify-center rounded-(--s-radius-button) text-(--s-foreground) transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) focus-visible:outline-none md:h-auto md:min-w-0 md:text-xs/5 md:text-(--s-body) rtl:md:text-[13px]/5"
+          >
+            <SearchIcon
+              aria-hidden="true"
+              strokeWidth={1.5}
+              className="size-5 md:hidden"
+            />
+            <span className="sr-only md:not-sr-only">{t("store.search")}</span>
+          </Link>
           <Suspense
             fallback={
               <CartLink

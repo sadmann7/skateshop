@@ -3,6 +3,8 @@
     "language": "Language",
     "menu": "Menu",
     "allProducts": "All products",
+    "collections": "Collections",
+    "collectionEmpty": "Nothing in this collection right now.",
     "skipToContent": "Skip to content",
     "catalogTitle": "Everything in the shop",
     "productCountOne": "{count} product",
@@ -12,6 +14,7 @@
     "sortNewest": "Newest",
     "sortPriceAsc": "Price: low to high",
     "sortPriceDesc": "Price: high to low",
+    "sortRelevance": "Best match",
     "from": "From {price}",
     "fromLabel": "From",
     "lowStock": "{count} left",
@@ -29,7 +32,18 @@
     "notFound": "Page not found",
     "notFoundText": "This page isn't in the store, or it has moved.",
     "backToStore": "Back to the store",
-    "runsOn": "Runs on skateshop"
+    "runsOn": "Runs on skateshop",
+    "search": "Search",
+    "searchLabel": "Search the shop",
+    "searchPlaceholder": "Search products",
+    "searchTitle": "Search",
+    "searchResultsOne": "{count} result",
+    "searchResultsMany": "{count} results",
+    "searchResultsFor": "Results for “{query}”",
+    "searchNoResults": "Nothing matches “{query}”.",
+    "searchNoResultsHint": "Check the spelling or try fewer words.",
+    "searchPrompt": "Type what you're looking for.",
+    "browseCollections": "Or browse a collection"
   },
   "checkout": {
     "soldOut": "This just sold out.",
@@ -37,11 +51,14 @@
     "failed": "Checkout couldn't start. Try again in a moment.",
     "summary": "Order summary",
     "total": "Total",
+    "discount": "Discount",
+    "tax": "Tax",
+    "taxIncluded": "Tax included",
     "backToStore": "Back to the store",
     "paid": {
       "title": "Thanks for your order",
       "body": "Your payment went through and your order is confirmed.",
-      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use {email} for updates about it."
+      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use <ltr>{email}</ltr> for updates about it."
     },
     "pending": {
       "title": "Your payment is processing",
@@ -59,7 +76,7 @@
     "shipped": {
       "title": "Your order is on its way",
       "body": "The store has shipped your order.",
-      "bodyWithTracking": "The store has shipped your order. Tracking number: {tracking}."
+      "bodyWithTracking": "The store has shipped your order. Tracking number: <ltr>{tracking}</ltr>."
     },
     "refunded": {
       "title": "This order was refunded",
@@ -106,6 +123,9 @@
     "quantity": "Qty {count}",
     "subtotal": "Subtotal",
     "shipping": "Shipping",
+    "discount": "Discount",
+    "tax": "Tax",
+    "taxIncluded": "Tax included",
     "total": "Total",
     "refunded": "Refunded",
     "shipTo": "Ship to",

@@ -27,8 +27,11 @@ import { isDemoCheckoutBlocked } from "@/lib/demo-store";
 import { getTranslator } from "@/lib/i18n";
 import { getStorefront } from "@/lib/storefront";
 import { getStripe, isStripeLiveMode } from "@/lib/stripe";
+import { defaultTaxCode } from "@/lib/tax";
 import {
+  getCustomDomainHostname,
   getDeploymentHostnames,
+  getDomainStoreSegment,
   getRootDomain,
   getStoreOrigin,
   getStoreSegment,
@@ -50,12 +53,22 @@ function getField(formData: FormData, name: string) {
 async function resolveStorefront(slug: string, localeSegment: string) {
   const host = (await headers()).get("host") ?? "";
   const rootDomain = getRootDomain();
-  const origin = getStoreOrigin(
+  const deploymentHostnames = getDeploymentHostnames();
+  const domainHostname = getCustomDomainHostname(
     host,
-    slug,
     rootDomain,
-    getDeploymentHostnames(),
+    deploymentHostnames,
   );
+  if (domainHostname) {
+    const storefront = await getStorefront(
+      getDomainStoreSegment(slug, host),
+      localeSegment,
+    );
+    if (storefront?.store.domain?.hostname !== domainHostname) return null;
+    return storefront.origin ? { origin: storefront.origin, storefront } : null;
+  }
+
+  const origin = getStoreOrigin(host, slug, rootDomain, deploymentHostnames);
   if (!origin) return null;
   const storefront = await getStorefront(
     getStoreSegment(slug, host, rootDomain),
@@ -179,6 +192,10 @@ export async function checkoutCart(
           : undefined,
         items,
         shippingRates,
+        allowPromotionCodes: store.hasDiscountCodes,
+        tax: store.isTaxEnabled
+          ? { taxCode: store.taxCode ?? defaultTaxCode }
+          : null,
         successUrl: new URL(storefront.href("/checkout"), origin).href,
         cancelUrl: new URL(
           `${storefront.href("/cart")}?checkout=canceled`,

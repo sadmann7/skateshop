@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  applyStoreDomain,
   decodeSegment,
+  getCustomDomainHostname,
+  getDomainStoreSegment,
   getStorefrontPath,
   getStoreOrigin,
   getStorePathFromPathname,
@@ -212,6 +215,8 @@ describe("parseStoreSegment", () => {
   test("links from the root on the store's subdomain", () => {
     assert.deepEqual(parseStoreSegment("kickflip--sub-3000", "localhost"), {
       slug: "kickflip",
+      form: "sub",
+      port: ":3000",
       basePath: "",
       canonicalBase: "",
       origin: "http://kickflip.localhost:3000",
@@ -221,12 +226,16 @@ describe("parseStoreSegment", () => {
   test("links through the store path with the subdomain as canonical", () => {
     assert.deepEqual(parseStoreSegment("kickflip--root", "skateshop.dev"), {
       slug: "kickflip",
+      form: "root",
+      port: "",
       basePath: "/s/kickflip",
       canonicalBase: "https://kickflip.skateshop.dev",
       origin: "https://skateshop.dev",
     });
     assert.deepEqual(parseStoreSegment("kickflip--path", "skateshop.dev"), {
       slug: "kickflip",
+      form: "path",
+      port: "",
       basePath: "/s/kickflip",
       canonicalBase: "/s/kickflip",
       origin: undefined,
@@ -240,5 +249,127 @@ describe("parseStoreSegment", () => {
       null,
     );
     assert.equal(parseStoreSegment("kickflip--other", "skateshop.dev"), null);
+  });
+});
+
+describe("getCustomDomainHostname", () => {
+  const deployments = ["skateshop-git-main.vercel.app"];
+
+  test("reads a host that isn't the platform's", () => {
+    assert.equal(
+      getCustomDomainHostname("shop.brand.com", "skateshop.dev", deployments),
+      "shop.brand.com",
+    );
+    assert.equal(
+      getCustomDomainHostname("Brand.com:3000", "localhost", []),
+      "brand.com",
+    );
+    assert.equal(
+      getCustomDomainHostname("shop.brand.com.", "skateshop.dev", deployments),
+      "shop.brand.com",
+    );
+    assert.equal(
+      getCustomDomainHostname("skateshop.dev.", "skateshop.dev", deployments),
+      null,
+    );
+  });
+
+  test("leaves the platform, its subdomains and bare addresses alone", () => {
+    for (const host of [
+      "skateshop.dev",
+      "www.skateshop.dev",
+      "kickflip.skateshop.dev",
+      "skateshop-git-main.vercel.app",
+      "skateshop-abc123-team.vercel.app",
+      "localhost:3000",
+      "127.0.0.1:3000",
+      "[::1]:3000",
+      "10.0.0.8",
+      "",
+      "bad host",
+    ]) {
+      assert.equal(
+        getCustomDomainHostname(host, "skateshop.dev", deployments),
+        null,
+        host,
+      );
+    }
+  });
+});
+
+describe("getDomainStoreSegment", () => {
+  test("marks a request on the store's own domain, with its port", () => {
+    assert.equal(
+      getDomainStoreSegment("kickflip", "shop.brand.com"),
+      "kickflip--domain",
+    );
+    assert.equal(
+      getDomainStoreSegment("kickflip", "shop.brand.test:3000"),
+      "kickflip--domain-3000",
+    );
+    assert.deepEqual(parseStoreSegment("kickflip--domain", "skateshop.dev"), {
+      slug: "kickflip",
+      form: "domain",
+      port: "",
+      basePath: "",
+      canonicalBase: "",
+      origin: undefined,
+    });
+  });
+});
+
+function links(segment: string) {
+  const parsed = parseStoreSegment(segment, "skateshop.dev");
+  assert.ok(parsed);
+  return parsed;
+}
+
+describe("applyStoreDomain", () => {
+  const verified = { hostname: "shop.brand.com", isVerified: true };
+  const pending = { hostname: "shop.brand.com", isVerified: false };
+
+  test("makes a verified domain canonical on every host", () => {
+    for (const segment of [
+      "kickflip--sub",
+      "kickflip--root",
+      "kickflip--path",
+      "kickflip--domain",
+    ]) {
+      assert.equal(
+        applyStoreDomain(links(segment), verified, "skateshop.dev")
+          ?.canonicalBase,
+        "https://shop.brand.com",
+        segment,
+      );
+    }
+    assert.deepEqual(
+      applyStoreDomain(links("kickflip--domain"), verified, "skateshop.dev"),
+      {
+        slug: "kickflip",
+        form: "domain",
+        port: "",
+        basePath: "",
+        canonicalBase: "https://shop.brand.com",
+        origin: "https://shop.brand.com",
+      },
+    );
+  });
+
+  test("keeps the platform's links until the domain verifies", () => {
+    assert.deepEqual(
+      applyStoreDomain(links("kickflip--sub"), pending, "skateshop.dev"),
+      links("kickflip--sub"),
+    );
+    assert.deepEqual(
+      applyStoreDomain(links("kickflip--path"), null, "skateshop.dev"),
+      links("kickflip--path"),
+    );
+  });
+
+  test("refuses to render on a domain the store no longer holds", () => {
+    assert.equal(
+      applyStoreDomain(links("kickflip--domain"), null, "skateshop.dev"),
+      null,
+    );
   });
 });

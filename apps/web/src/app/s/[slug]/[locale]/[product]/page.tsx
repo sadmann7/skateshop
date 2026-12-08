@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getTextLanguage } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
@@ -268,7 +268,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               id="more-products-heading"
               className="text-lg/6 font-semibold tracking-[-0.02em] text-(--s-foreground) rtl:tracking-normal"
             >
-              {t("store.moreFrom", { store: store.name })}
+              {t("store.moreFrom", { store: isolate(store.name) })}
             </h2>
             <ul className="grid grid-cols-2 gap-3">
               {moreProducts.map((item) => {
@@ -450,7 +450,7 @@ async function LiveShippingAccordion({
       {rates.length > 0 ? (
         rates.map((rate) => (
           <p key={rate.id}>
-            {rate.name} ·{" "}
+            <bdi>{rate.name}</bdi> ·{" "}
             <bdi dir="ltr">
               {rate.amount === 0
                 ? freeLabel
