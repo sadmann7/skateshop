@@ -22,6 +22,7 @@ export interface DashboardAccount {
   name: string;
   email: string;
   initials: string;
+  imageUrl?: string | null;
 }
 
 interface DashboardShellProps {
