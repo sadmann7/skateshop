@@ -225,7 +225,7 @@ export async function getStoreCustomerId(
   return customer?.id;
 }
 
-/** Loads one customer of a store from any of their paid order ids, with every order placed under their email and the addresses they shipped to. */
+/** Loads one customer of a store from any of their paid order ids, with their paid orders and the addresses they shipped to. */
 export async function getStoreCustomer(
   db: Database,
   storeId: string,
@@ -234,7 +234,7 @@ export async function getStoreCustomer(
   const customer = await findCustomer(db, storeId, customerId);
   if (!customer) return undefined;
 
-  const customerOrders = await db
+  const paid = await db
     .select({
       id: orders.id,
       status: orders.status,
@@ -248,21 +248,15 @@ export async function getStoreCustomer(
       createdAt: orders.createdAt,
     })
     .from(orders)
-    .where(
-      and(eq(orders.storeId, storeId), sql`${customerKey} = ${customer.key}`),
-    )
-    .orderBy(
-      sql`coalesce(${orders.paidAt}, ${orders.createdAt}) desc`,
-      desc(orders.id),
-    );
+    .where(paidOrdersOf(storeId, sql`${customerKey} = ${customer.key}`))
+    .orderBy(desc(orders.paidAt), desc(orders.id));
 
-  const paid = customerOrders.filter((order) => order.paidAt !== null);
   const latest = paid[0];
   if (!latest?.email) return undefined;
 
   const addresses = new Map<
     string,
-    { address: ShippingAddress; orderCount: number; lastUsedAt: Date }
+    { key: string; address: ShippingAddress; orderCount: number }
   >();
   for (const order of paid) {
     const address = order.shippingAddress;
@@ -282,11 +276,7 @@ export async function getStoreCustomer(
     if (entry) {
       entry.orderCount += 1;
     } else {
-      addresses.set(key, {
-        address,
-        orderCount: 1,
-        lastUsedAt: order.paidAt ?? order.createdAt,
-      });
+      addresses.set(key, { key, address, orderCount: 1 });
     }
   }
 
@@ -312,7 +302,7 @@ export async function getStoreCustomer(
     totalRefunded: paid.reduce((sum, order) => sum + order.refundedAmount, 0),
     firstOrderAt: paid.at(-1)?.paidAt ?? latest.paidAt,
     lastOrderAt: latest.paidAt,
-    orders: customerOrders.map((order) => ({
+    orders: paid.map((order) => ({
       id: order.id,
       status: order.status,
       currency: order.currency,

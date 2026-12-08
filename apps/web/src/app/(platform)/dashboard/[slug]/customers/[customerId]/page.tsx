@@ -154,35 +154,33 @@ async function CustomerDetail({ params }: Pick<CustomerPageProps, "params">) {
               </p>
             ) : (
               <ul className="grid gap-x-6 sm:grid-cols-2">
-                {customer.addresses.map(
-                  ({ address, orderCount, lastUsedAt }) => (
-                    <li
-                      key={`${address.line1}-${address.postalCode}-${lastUsedAt.toISOString()}`}
-                      className="flex flex-col gap-1 border-t border-border py-3 text-[0.8125rem] leading-4.5"
-                    >
-                      <address className="text-foreground not-italic">
-                        <bdi className="font-medium">{address.name}</bdi>
-                        <br />
-                        {address.line1}
-                        {address.line2 ? (
-                          <>
-                            <br />
-                            {address.line2}
-                          </>
-                        ) : null}
-                        <br />
-                        {formatCityLine(address)}
-                        <br />
-                        {getCountryName(address.country)}
-                      </address>
-                      <span className="text-xs leading-4 text-muted-foreground">
-                        {orderCount === 1
-                          ? "Used on 1 order"
-                          : `Used on ${orderCount} orders`}
-                      </span>
-                    </li>
-                  ),
-                )}
+                {customer.addresses.map(({ key, address, orderCount }) => (
+                  <li
+                    key={key}
+                    className="flex flex-col gap-1 border-t border-border py-3 text-[0.8125rem] leading-4.5"
+                  >
+                    <address className="text-foreground not-italic">
+                      <bdi className="font-medium">{address.name}</bdi>
+                      <br />
+                      {address.line1}
+                      {address.line2 ? (
+                        <>
+                          <br />
+                          {address.line2}
+                        </>
+                      ) : null}
+                      <br />
+                      {formatCityLine(address)}
+                      <br />
+                      {getCountryName(address.country)}
+                    </address>
+                    <span className="text-xs leading-4 text-muted-foreground">
+                      {orderCount === 1
+                        ? "Used on 1 order"
+                        : `Used on ${orderCount} orders`}
+                    </span>
+                  </li>
+                ))}
               </ul>
             )}
           </section>

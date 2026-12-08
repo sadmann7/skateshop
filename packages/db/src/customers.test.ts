@@ -172,7 +172,7 @@ describe("dashboard customers queries", async () => {
     assert.equal(customer.totalRefunded, 500);
     assert.deepEqual(
       customer.orders.map((order) => order.id),
-      [pending, secondPaid, firstPaid],
+      [secondPaid, firstPaid],
     );
     assert.deepEqual(
       customer.addresses.map((entry) => entry.address.country),
