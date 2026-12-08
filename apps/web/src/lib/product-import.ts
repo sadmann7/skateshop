@@ -34,6 +34,8 @@ export interface ImportVariant {
   price: number;
   /** Null when the file leaves stock out, so an update keeps the current stock. */
   inventory: number | null;
+  /** The stock when the file was exported, so an update saves the change since then instead of putting back stock sold after the export. */
+  exportedInventory: number | null;
   values: string[];
 }
 
@@ -47,7 +49,7 @@ export interface ImportProduct {
   options: { name: string; values: string[] }[];
   variants: ImportVariant[];
   images: string[];
-  /** Whether the file has option columns, since an update without them keeps the product's options and variants. */
+  /** Whether the product's rows name an option, since an update without them keeps the product's options and variants. */
   hasOptionColumns: boolean;
   /** Whether the file has a SKU column, since an update without one keeps the current SKUs. */
   hasSkuColumn: boolean;
@@ -65,6 +67,7 @@ const columnNames = {
   sku: ["variant sku", "sku"],
   price: ["variant price", "price"],
   inventory: ["variant inventory qty", "inventory", "stock", "quantity"],
+  exportedInventory: ["exported inventory qty"],
   image: ["image src", "image url", "image"],
   variantImage: ["variant image"],
   option1Name: ["option1 name"],
@@ -175,6 +178,12 @@ function getColumnIndexes(header: string[]) {
   return indexes;
 }
 
+/** Drops the quote that skateshop's and other exports put before text starting like a formula, so it reads back as written. */
+function readCell(cell: string) {
+  const text = cell.trim();
+  return /^'[=+\-@\t\r]/.test(text) ? text.slice(1) : text;
+}
+
 /** Reads products from a CSV in skateshop's or Shopify's product export format, grouping rows by handle and checking each one. */
 export function readProductImport(text: string, currency: string) {
   const [header, ...records] = parseCsv(text);
@@ -200,7 +209,10 @@ export function readProductImport(text: string, currency: string) {
     const values = Object.fromEntries(
       Object.keys(columnNames).map((column) => {
         const index = indexes[column as Column];
-        return [column, index === undefined ? "" : (cells[index] ?? "").trim()];
+        return [
+          column,
+          index === undefined ? "" : readCell(cells[index] ?? ""),
+        ];
       }),
     ) as ImportRow;
     const handle = (values.handle || toSlug(values.name)).toLowerCase();
@@ -304,6 +316,7 @@ function readProduct(
   const optionRow = rows.find(({ values }) =>
     optionColumns.some(([nameColumn]) => values[nameColumn]),
   )?.values;
+  const hasOptionColumns = context.hasOptionColumns && optionRow !== undefined;
   let optionFields = optionColumns.flatMap(([nameColumn, valueColumn]) => {
     const optionName = optionRow?.[nameColumn] ?? "";
     return optionName ? [{ name: optionName, valueColumn }] : [];
@@ -352,7 +365,7 @@ function readProduct(
     const combination = optionValues.join("\u0000").toLowerCase();
     if (
       seenCombinations.has(combination) &&
-      (optionNames.length > 0 || context.hasOptionColumns)
+      (optionNames.length > 0 || hasOptionColumns)
     ) {
       errors.push({
         row,
@@ -383,11 +396,19 @@ function readProduct(
       hasNegativeStock = true;
       warnings.push("Negative stock is imported as 0.");
     }
+    const exportedStock =
+      stock !== null && /^\d+$/.test(values.exportedInventory)
+        ? Number(values.exportedInventory)
+        : null;
     variants.push({
       row,
       sku,
       price: price ?? 0,
       inventory: stock === null ? null : Math.max(stock, 0),
+      exportedInventory:
+        exportedStock !== null && exportedStock <= maxInventory
+          ? exportedStock
+          : null,
       values: optionValues,
     });
   }
@@ -437,7 +458,7 @@ function readProduct(
     options,
     variants,
     images: imageUrls.slice(0, maxImportImages),
-    hasOptionColumns: context.hasOptionColumns,
+    hasOptionColumns,
     hasSkuColumn: context.hasSkuColumn,
     rows: rows.map(({ row }) => row),
     errors,
@@ -476,7 +497,7 @@ export interface ExistingProduct {
     name: string;
     values: { id: string; value: string }[];
   }[];
-  images: unknown[];
+  images: { url: string }[];
 }
 
 export interface ImportPlan {
@@ -614,7 +635,9 @@ function planUpdate(
       sku: product.hasSkuColumn ? variant.sku : (match?.sku ?? null),
       price: variant.price,
       inventory: variant.inventory ?? match?.inventory ?? 0,
-      loadedInventory: match?.inventory,
+      loadedInventory: match
+        ? (variant.exportedInventory ?? match.inventory)
+        : undefined,
       ...(product.options.length > 0
         ? {
             optionValues: getOptionValueIndexes(
@@ -693,7 +716,7 @@ function planKeptOptionsUpdate(
       sku: update && product.hasSkuColumn ? update.sku : item.sku,
       price: update?.price ?? item.price,
       inventory: update?.inventory ?? item.inventory,
-      loadedInventory: item.inventory,
+      loadedInventory: update?.exportedInventory ?? item.inventory,
       ...(options.length > 0
         ? {
             optionValues: existing.options.map((option) =>
@@ -760,7 +783,8 @@ export function planProductImport(
       ? planUpdate(product, existing, locale)
       : planKeptOptionsUpdate(product, existing, locale);
     const hasImages = existing.images.length > 0;
-    if (hasImages && product.images.length > 0) {
+    const ownImages = new Set(existing.images.map((image) => image.url));
+    if (hasImages && product.images.some((url) => !ownImages.has(url))) {
       warnings.push("Images aren't copied since the product already has some.");
     }
     return {
