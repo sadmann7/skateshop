@@ -11,32 +11,10 @@ import {
 
 import { id, timestamps } from "./columns.ts";
 import { skateshop } from "./pg-schema.ts";
+import { reservedStoreSlugs } from "./reserved-store-slugs.ts";
 import { users } from "./users.ts";
 
-export const reservedStoreSlugs = [
-  "accounts",
-  "admin",
-  "api",
-  "app",
-  "assets",
-  "auth",
-  "blog",
-  "cdn",
-  "clerk",
-  "clkmail",
-  "dashboard",
-  "docs",
-  "help",
-  "mail",
-  "new",
-  "preview",
-  "shop",
-  "static",
-  "status",
-  "store",
-  "support",
-  "www",
-];
+export { reservedStoreSlugs };
 
 const reservedStoreSlugList = sql.raw(
   reservedStoreSlugs.map((slug) => `'${slug}'`).join(", "),

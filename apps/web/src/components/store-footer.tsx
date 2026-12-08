@@ -1,17 +1,17 @@
 import type { Storefront } from "@/lib/storefront";
 
-import { LogoMark } from "@/components/logo-mark";
 import { getTranslator } from "@/lib/i18n";
 
 export function StoreFooter({ storefront }: { storefront: Storefront }) {
   const t = getTranslator(storefront.locale);
 
   return (
-    <footer className="border-t">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-[13px] text-muted-foreground sm:h-18 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-0">
-        <span className="wrap-anywhere">{storefront.store.name}</span>
-        <span className="inline-flex items-center gap-1.5">
-          <LogoMark className="size-3.5 text-muted-foreground [&_circle]:fill-current" />
+    <footer className="border-t border-(--s-line) bg-(--s-background)">
+      <div className="mx-auto flex max-w-360 flex-col gap-1.5 px-4 py-6 md:flex-row md:items-center md:justify-between md:gap-4 md:px-6 md:py-8 lg:px-12">
+        <span className="text-xs/4 font-medium tracking-[0.02em] wrap-anywhere text-(--s-foreground) uppercase md:text-xs/5 md:tracking-normal md:text-(--s-body) rtl:tracking-normal">
+          {storefront.store.name}
+        </span>
+        <span className="text-xs/4 text-(--s-soft) md:text-xs/5">
           {t("store.runsOn")}
         </span>
       </div>
