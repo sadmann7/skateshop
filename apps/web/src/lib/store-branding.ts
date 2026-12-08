@@ -208,7 +208,7 @@ export function describeAccent(contrast: AccentContrast) {
   const edges = getAccentEdges(contrast.hex);
   const text = `${contrast.tone === "dark" ? "Black" : "White"} text is easy to read on it.`;
   const pages = [
-    edges?.onLight ? "white" : null,
+    edges?.onLight ? "light" : null,
     edges?.onDark ? "dark" : null,
   ].filter(Boolean);
   if (pages.length === 0) return text;

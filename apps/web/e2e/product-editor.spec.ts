@@ -2,20 +2,23 @@ import { expect, type Locator, test } from "@playwright/test";
 import { placeholderOwnerId } from "@skateshop/db/seed";
 
 import {
+  createStoreWithProduct,
   getOwnerId,
   getPlatformUrl,
+  removeStore,
   setDemoStoreOwner,
-  setShippingRates,
   signInAsOwner,
 } from "./helpers";
 
 const store = "rayo";
 // Rayo's handles are Arabic, which the handle check rejects, so saving uses kickflip.
 const savingStore = "kickflip";
+const noticeStore = "product-notice-e2e";
 
 test.afterAll(async () => {
   await setDemoStoreOwner(store, placeholderOwnerId);
   await setDemoStoreOwner(savingStore, placeholderOwnerId);
+  await removeStore(noticeStore);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -200,8 +203,8 @@ test("leaving through a link with unsaved changes asks first", async ({
 test("a new product says it starts as a draft, how to publish it, and that shipping is free", async ({
   page,
 }) => {
-  await setShippingRates(store, []);
-  await page.reload();
+  await createStoreWithProduct(noticeStore, await getOwnerId(), ["en"]);
+  await page.goto(getPlatformUrl(`/dashboard/${noticeStore}/products/new`));
   await expect(
     page.getByText("Shipping is free for buyers until you add a rate in"),
   ).toBeVisible();
@@ -209,10 +212,10 @@ test("a new product says it starts as a draft, how to publish it, and that shipp
     page.getByText("Hidden from buyers until you set it to Active."),
   ).toBeVisible();
 
-  await page
+  const name = page
     .getByLabel("Name", { exact: true })
-    .filter({ visible: true })
-    .fill(`Riser pads ${Date.now()}`);
+    .filter({ visible: true });
+  await name.fill(`Riser pads ${Date.now()}`);
   await page.getByLabel("Price").fill("4.00");
   await page.getByRole("button", { name: "Create" }).click();
 
@@ -225,4 +228,13 @@ test("a new product says it starts as a draft, how to publish it, and that shipp
   await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
   await notice.getByRole("button", { name: "Dismiss" }).click();
   await expect(notice).toHaveCount(0);
+  await expect(name).toBeFocused();
+
+  await name.fill(`${await name.inputValue()} v2`);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").first()).toHaveText("Saved");
+  await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
+  await page.reload();
+  await expect(name).toHaveValue(/ v2$/);
+  await expect(page.getByText("Product created")).toHaveCount(0);
 });

@@ -168,7 +168,7 @@ describe("describeAccent", () => {
   test("tells sellers in plain words, without contrast ratios", () => {
     assert.equal(
       describeHex("#FF6B35"),
-      "Black text is easy to read on it. On white pages, buttons get a thin outline so they stand out.",
+      "Black text is easy to read on it. On light pages, buttons get a thin outline so they stand out.",
     );
     assert.equal(
       describeHex("#18181B"),

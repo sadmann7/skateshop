@@ -93,6 +93,7 @@ async function ProductEditor({
       storeUrlPreview={getStoreUrlPreview(storeUrl, host)}
       storeProductUrl={`${storeUrl}/${product.slug}`}
       hasShippingRates={hasShippingRates}
+      canAcceptPayments={store.canAcceptPayments}
       isJustCreated={created === "1"}
       archiveAction={setProductArchivedAction.bind(
         null,

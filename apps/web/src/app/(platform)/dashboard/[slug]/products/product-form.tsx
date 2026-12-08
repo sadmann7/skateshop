@@ -168,6 +168,7 @@ interface ProductFormProps {
   storeProductUrl?: string;
   collections?: ReactNode;
   hasShippingRates?: boolean;
+  canAcceptPayments?: boolean;
   isJustCreated?: boolean;
   archiveAction?: () => Promise<void>;
   restoreAction?: () => Promise<void>;
@@ -307,13 +308,24 @@ function getErrorLocale(key: string, defaultLocale: string) {
   return undefined;
 }
 
+const inlineLinkClassName =
+  "rounded-sm font-medium text-foreground underline decoration-1 underline-offset-2 transition-colors hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+
 function CreatedNotice({
   isActive,
+  hasStock,
+  canAcceptPayments,
+  storeSlug,
   storeProductUrl,
+  onShowStatus,
   onDismiss,
 }: {
   isActive: boolean;
+  hasStock: boolean;
+  canAcceptPayments: boolean;
+  storeSlug: string;
   storeProductUrl?: string;
+  onShowStatus: () => void;
   onDismiss: () => void;
 }) {
   return (
@@ -327,26 +339,49 @@ function CreatedNotice({
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[0.8125rem] leading-5">
         <p className="font-medium text-foreground">Product created</p>
-        <p className="text-muted-foreground">
-          {isActive ? (
-            <>
-              It&apos;s live in your store.{" "}
-              {storeProductUrl ? (
-                <a
-                  href={storeProductUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-sm font-medium text-foreground underline decoration-1 underline-offset-2 transition-colors hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        {isActive ? (
+          <p className="text-muted-foreground">
+            It&apos;s in your store now.{" "}
+            {!canAcceptPayments ? (
+              <>
+                Buyers can&apos;t order it until you{" "}
+                <Link
+                  href={`/dashboard/${storeSlug}/payments`}
+                  className={inlineLinkClassName}
                 >
-                  View in store
-                  <span className="sr-only"> (opens in a new tab)</span>
-                </a>
-              ) : null}
-            </>
-          ) : (
-            "It's saved as a draft, so buyers can't see it yet. When it's ready, set Status to Active and save."
-          )}
-        </p>
+                  set up payments
+                </Link>
+                .{" "}
+              </>
+            ) : !hasStock ? (
+              "It shows as sold out until you add stock. "
+            ) : null}
+            {storeProductUrl ? (
+              <a
+                href={storeProductUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={inlineLinkClassName}
+              >
+                View in store
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : null}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">
+            It&apos;s saved as a draft, so buyers can&apos;t see it yet. When
+            it&apos;s ready, set{" "}
+            <button
+              type="button"
+              onClick={onShowStatus}
+              className={inlineLinkClassName}
+            >
+              Status
+            </button>{" "}
+            to Active and save.
+          </p>
+        )}
       </div>
       <TooltipButton
         type="button"
@@ -375,6 +410,7 @@ export function ProductForm({
   storeProductUrl,
   collections,
   hasShippingRates = true,
+  canAcceptPayments = true,
   isJustCreated = false,
   archiveAction,
   restoreAction,
@@ -417,14 +453,14 @@ export function ProductForm({
     initialValues.seoDescription,
   );
   const [status, setStatus] = useState(initialValues.status);
-  const [isCreatedNoticeDismissed, setIsCreatedNoticeDismissed] =
-    useState(false);
+  const [isCreatedNoticeShown, setIsCreatedNoticeShown] =
+    useState(isJustCreated);
 
   useEffect(() => {
     if (!isJustCreated) return;
     const url = new URL(window.location.href);
     url.searchParams.delete("created");
-    window.history.replaceState(window.history.state, "", url);
+    window.history.replaceState(null, "", url);
   }, [isJustCreated]);
   const [state, formAction, isPending] = useActionState(
     async (previous: ProductFormState, formData: FormData) => {
@@ -1389,11 +1425,22 @@ export function ProductForm({
 
         <div className="mx-auto grid w-full max-w-5xl gap-8 pt-6 md:pt-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
           <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
-            {isJustCreated && !isCreatedNoticeDismissed && !state.savedAt ? (
+            {isCreatedNoticeShown && !state.savedAt ? (
               <CreatedNotice
                 isActive={savedValues.status === "active"}
+                hasStock={totalStock > 0}
+                canAcceptPayments={canAcceptPayments}
+                storeSlug={storeSlug}
                 storeProductUrl={storeProductUrl}
-                onDismiss={() => setIsCreatedNoticeDismissed(true)}
+                onShowStatus={() => {
+                  const trigger = document.getElementById(fieldId("status"));
+                  trigger?.scrollIntoView({ block: "center" });
+                  trigger?.focus({ preventScroll: true });
+                }}
+                onDismiss={() => {
+                  setIsCreatedNoticeShown(false);
+                  document.getElementById(fieldId("name"))?.focus();
+                }}
               />
             ) : null}
             {errors.form && (
@@ -1496,7 +1543,7 @@ export function ProductForm({
                     Shipping is free for buyers until you add a rate in{" "}
                     <Link
                       href={`/dashboard/${storeSlug}/shipping`}
-                      className="rounded-sm font-medium text-foreground underline decoration-1 underline-offset-2 transition-colors hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className={inlineLinkClassName}
                     >
                       Shipping
                     </Link>

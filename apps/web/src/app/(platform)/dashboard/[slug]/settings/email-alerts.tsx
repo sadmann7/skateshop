@@ -6,7 +6,7 @@ import { Switch } from "@skateshop/ui/components/switch";
 import { cn } from "@skateshop/ui/lib/utils";
 import { useActionState, useId, useState } from "react";
 
-import { describeLowStockAlert } from "@/lib/low-stock";
+import { describeLowStockAlert, maxLowStockLevel } from "@/lib/low-stock";
 
 import {
   type EmailAlertsState,
@@ -155,7 +155,7 @@ export function EmailAlerts({
                 type="number"
                 inputMode="numeric"
                 min={1}
-                max={10000}
+                max={maxLowStockLevel}
                 step={1}
                 required
                 value={threshold}
