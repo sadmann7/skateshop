@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { headers } from "next/headers";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { isLocale, type Locale } from "@/lib/locales";
@@ -9,6 +8,10 @@ import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { Skeleton } from "../skeleton";
+import {
+  StorefrontSubnavDesktop,
+  StorefrontSubnavMobile,
+} from "./storefront-subnav";
 import { StyleEditor } from "./style-editor";
 
 export const metadata: Metadata = { title: "Storefront" };
@@ -52,46 +55,13 @@ async function StorefrontEditor({ params }: { params: StorefrontParams }) {
 
   return (
     <>
-      <nav
-        aria-label="Storefront"
-        className="sticky top-0 hidden h-svh w-46 shrink-0 flex-col gap-0.5 border-e border-border bg-card px-3 py-4 xl:flex"
-      >
-        <p
-          aria-hidden="true"
-          className="px-2 pb-2 text-base/6 font-medium tracking-[-0.012em]"
-        >
-          Storefront
-        </p>
-        <Link
-          href={`/dashboard/${slug}/storefront`}
-          aria-current="page"
-          className="flex h-7 items-center rounded-md bg-secondary px-2 text-[13px]/7 font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          Style
-        </Link>
-        <a
-          href={storeUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 truncate border-t border-border px-2 py-2.5 text-xs/4 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          {storeHost} ↗
-        </a>
-      </nav>
+      <StorefrontSubnavDesktop
+        slug={slug}
+        storeUrl={storeUrl}
+        storeHost={storeHost}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex flex-col gap-3 px-4 pt-5 pb-1 lg:sr-only">
-          <h1 className="text-xl/7 font-medium tracking-[-0.012em]">
-            Storefront
-          </h1>
-          <div className="flex gap-1.5 overflow-x-auto">
-            <span
-              aria-current="page"
-              className="flex h-7 shrink-0 items-center rounded-full bg-secondary px-2.5 text-xs/7 font-medium whitespace-nowrap shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
-            >
-              Style
-            </span>
-          </div>
-        </div>
+        <StorefrontSubnavMobile slug={slug} />
         <StyleEditor
           slug={slug}
           storePath={`/s/${store.slug}`}

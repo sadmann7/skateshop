@@ -4,11 +4,7 @@ import {
   countProductImages,
   maxProductImages,
 } from "@skateshop/db/catalog";
-import {
-  getOwnerStore,
-  setStoreCoverImage,
-  setStoreLogo,
-} from "@skateshop/db/dashboard";
+import { getOwnerStore, setStoreLogo } from "@skateshop/db/dashboard";
 import { revalidateTag } from "next/cache";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError, UTApi } from "uploadthing/server";
@@ -17,6 +13,7 @@ import { z } from "zod";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { readImageSize } from "@/lib/product-images";
+import { signSectionImageUpload } from "@/lib/section-image-proof";
 
 const f = createUploadthing();
 
@@ -152,7 +149,7 @@ export const uploadRouter = {
       revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
       return { url: file.ufsUrl, error: null };
     }),
-  storeCover: f({
+  sectionImage: f({
     "image/jpeg": coverRoute,
     "image/png": coverRoute,
     "image/webp": coverRoute,
@@ -163,20 +160,13 @@ export const uploadRouter = {
       const store = await requireUploadStore(input.storeSlug);
       return { storeId: store.id };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
-      const result = await setStoreCoverImage(await getDb(), metadata.storeId, {
-        key: file.key,
+    .onUploadComplete(({ metadata, file }) => {
+      return {
         url: file.ufsUrl,
-      });
-      if (!result) {
-        await deleteUploadthingFile(file.key);
-        return { url: null, error: "not-found" as const };
-      }
-      if (result.previousKey && result.previousKey !== file.key) {
-        await deleteUploadthingFile(result.previousKey);
-      }
-      revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
-      return { url: file.ufsUrl, error: null };
+        key: file.key,
+        proof: signSectionImageUpload(metadata.storeId, file.ufsUrl, file.key),
+        error: null,
+      };
     }),
 } satisfies FileRouter;
 

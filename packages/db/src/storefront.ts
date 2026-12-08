@@ -187,6 +187,18 @@ export async function listStoreProducts(
   return tiles.sort((a, b) => collator.compare(a.name, b.name));
 }
 
+/** Lists a store's active products matching the given IDs, in that order. */
+export async function listStoreProductsByIds(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+  productIds: string[],
+) {
+  if (productIds.length === 0) return [];
+  const tiles = await loadProductTiles(db, store, locale, productIds);
+  return inIdOrder(tiles, productIds);
+}
+
 /** Lists a store's collections that hold an active product, in the store's order, named in a locale or the store's default locale. */
 export async function listStoreCollections(
   db: Database,
