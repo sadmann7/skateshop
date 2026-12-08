@@ -134,7 +134,7 @@ async function loadProductTiles(
         columns: { locale: true, name: true, slug: true },
         orderBy: [asc(productTranslations.locale)],
       },
-      variants: { columns: { price: true, inventory: true } },
+      variants: { columns: { id: true, price: true, inventory: true } },
       images: { columns: imageColumns, orderBy: imageOrder, limit: 1 },
     },
   });
@@ -161,6 +161,7 @@ async function loadProductTiles(
         slug: translation.slug,
         price: Math.min(...prices),
         hasMultiplePrices: new Set(prices).size > 1,
+        singleVariantId: row.variants.length === 1 ? row.variants[0]!.id : null,
         stock,
         isSoldOut: stock === 0,
         image: row.images[0] ?? null,
@@ -443,7 +444,14 @@ export async function getStoreProduct(
     where: eq(products.id, match.productId),
     with: {
       translations: {
-        columns: { locale: true, name: true, description: true, slug: true },
+        columns: {
+          locale: true,
+          name: true,
+          description: true,
+          slug: true,
+          seoTitle: true,
+          seoDescription: true,
+        },
         orderBy: [asc(productTranslations.locale)],
       },
       variants: {
@@ -504,6 +512,8 @@ export async function getStoreProduct(
         : translation.locale,
     slug: translation.slug,
     slugs,
+    seoTitle: translation.seoTitle,
+    seoDescription: translation.seoDescription,
     variants: product.variants.map(({ translations, ...variant }) => ({
       ...variant,
       name: pickVariantName({ name: variant.name, translations }, locale),

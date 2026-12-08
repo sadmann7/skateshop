@@ -17,6 +17,7 @@ import { formatPrice } from "@/lib/format";
 import { formatOrderNumber, getOrderStatusLabel } from "@/lib/orders";
 
 import { denseTableClassName } from "../dense-table";
+import { ExportMenu } from "../export-menu";
 import { useTimeZoneCookie } from "../use-time-zone-cookie";
 import { OrderDate } from "./order-date";
 import { SelectPageCheckbox, SelectRowCheckbox } from "./order-select";
@@ -198,7 +199,16 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
         <DataTableToolbar
           table={table}
           globalFilterPlaceholder="Search order or email..."
-        />
+        >
+          <ExportMenu
+            href={`/dashboard/${slug}/orders/export`}
+            config={ordersTableConfig}
+            options={[
+              { label: "One row per order" },
+              { label: "One row per line item", params: { rows: "items" } },
+            ]}
+          />
+        </DataTableToolbar>
         <p
           ref={noticeRef}
           role="status"

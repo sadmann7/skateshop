@@ -13,8 +13,7 @@ import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getTextLanguage } from "@/lib/locales";
-import { ogSize } from "@/lib/og";
-import { hasStoreAccent } from "@/lib/store-branding";
+import { getProductMetadata } from "@/lib/product-metadata";
 import {
   getLiveProductStock,
   getLiveProductStocks,
@@ -27,6 +26,7 @@ import {
 import { decodeSegment } from "@/lib/tenancy";
 
 import { BuyForm, type BuyFormProps } from "./buy-form";
+import { getBuyFormProps, withLiveStock } from "./buy-form-props";
 import { ProductGallery } from "./product-gallery";
 import {
   ProductPriceDisplay,
@@ -75,28 +75,15 @@ export async function generateMetadata({
     `/meta/product/${encodeURIComponent(product.slug)}/og`,
   );
 
-  return {
-    title: product.name,
-    description: product.description,
+  return getProductMetadata(product, {
+    storeName: storefront.store.name,
+    ogImageUrl: ogUrl,
     alternates: getAlternates(
       mapLocalePaths(localePaths, storefront.canonicalHref),
       storefront.locale,
       storefront.store.defaultLocale,
     ),
-    openGraph: {
-      siteName: storefront.store.name,
-      title: product.name,
-      description: product.description ?? undefined,
-      type: "website",
-      images: { url: ogUrl, ...ogSize, alt: product.name },
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: product.name,
-      description: product.description ?? undefined,
-      images: [ogUrl],
-    },
-  };
+  });
 }
 
 export const instant = false;
@@ -118,49 +105,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
-  const hasAccent = hasStoreAccent(store.accentColor);
   const allProducts = await getStoreProducts(store, storefront.locale);
   const moreProducts = allProducts
     .filter((item) => item.id !== product.id)
     .slice(0, 2);
 
-  const formattedVariants = product.variants.map((variant) => ({
-    id: variant.id,
-    name: variant.name,
-    price: formatPrice(variant.price, store.currency, storefront.locale),
-    stock: 0,
-    isSoldOut: false,
-  }));
-
-  const buyForm = {
-    slug: store.slug,
-    locale: storefront.locale,
-    productName: product.name,
-    cartHref: storefront.href("/cart"),
-    hasAccent,
-    canAcceptPayments: store.canAcceptPayments,
-    variants: formattedVariants,
-    labels: {
-      options:
-        product.optionNames.length > 0
-          ? product.optionNames.join(" / ")
-          : t("store.variants"),
-      addToCart: t("cart.add"),
-      adding: t("cart.adding"),
-      soldOut: t("store.soldOut"),
-      variantSoldOut: t("store.variantSoldOut", { variant: "{variant}" }),
-      variantsSoldOut: t("store.variantsSoldOut", { variants: "{variants}" }),
-      added: t("cart.added"),
-      viewCart: t("cart.view"),
-      inStock: t("store.inStock", { count: "{count}" }),
-    },
-    errors: {
-      soldOut: t("checkout.soldOut"),
-      limit: t("cart.limit"),
-      full: t("cart.full"),
-      unavailable: t("checkout.unavailable"),
-    },
-  } satisfies BuyFormProps;
+  const buyForm = getBuyFormProps(storefront, product, t);
+  const formattedVariants = buyForm.variants;
 
   return (
     <>
@@ -377,25 +328,10 @@ interface LiveBuyFormProps extends BuyFormProps {
   productId: string;
 }
 
-async function LiveBuyForm({
-  storeId,
-  productId,
-  variants,
-  ...props
-}: LiveBuyFormProps) {
+async function LiveBuyForm({ storeId, productId, ...props }: LiveBuyFormProps) {
   const stock = await getLiveProductStock(storeId, productId);
 
-  return (
-    <BuyForm
-      {...props}
-      canAcceptPayments={stock.canAcceptPayments}
-      variants={variants.map((variant) => ({
-        ...variant,
-        stock: stock.inventory[variant.id] ?? 0,
-        isSoldOut: (stock.inventory[variant.id] ?? 0) < 1,
-      }))}
-    />
-  );
+  return <BuyForm {...withLiveStock(props, stock)} />;
 }
 
 interface ShippingAccordionProps {

@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 
 import {
   checkoutExpiresInSeconds,
+  getCheckoutBranding,
   getCheckoutOutcome,
   getCheckoutSessionParams,
   getPaymentIntentId,
@@ -339,5 +340,107 @@ describe("isGoneStripeError", () => {
     assert.equal(isGoneStripeError(stripeError("resource_missing")), true);
     assert.equal(isGoneStripeError(stripeError("rate_limit")), false);
     assert.equal(isGoneStripeError(new Error("network")), false);
+  });
+});
+
+describe("getCheckoutBranding", () => {
+  test("shows the store's name, logo and accent on Checkout", () => {
+    const session = getCheckoutSessionParams({
+      orderId: "order_1",
+      currency: "usd",
+      country: "us",
+      locale: "en",
+      branding: {
+        name: "Rayo",
+        logoFile: "file_logo",
+        accentColor: "#1d4ed8",
+        colorMode: "system",
+      },
+      items: [],
+      shippingRates: [],
+      allowPromotionCodes: false,
+      tax: null,
+      successUrl: "https://rayo.skateshop.dev/checkout",
+      cancelUrl: "https://rayo.skateshop.dev/cart",
+      now,
+    });
+    assert.deepEqual(session.branding_settings, {
+      display_name: "Rayo",
+      logo: { type: "file", file: "file_logo" },
+      button_color: "#1D4ED8",
+      background_color: "#FAFAFA",
+    });
+  });
+
+  test("leaves Stripe's branding alone when the store sets none", () => {
+    assert.equal(params("en").branding_settings, undefined);
+    assert.deepEqual(
+      getCheckoutBranding({
+        name: "  ",
+        logoFile: null,
+        accentColor: null,
+        colorMode: "dark",
+      }),
+      {},
+    );
+  });
+
+  test("matches the background to a dark store", () => {
+    assert.equal(
+      getCheckoutBranding({
+        name: "Rayo",
+        logoFile: "file_logo",
+        accentColor: null,
+        colorMode: "dark",
+      }).background_color,
+      "#0A0A0A",
+    );
+  });
+
+  test("skips an accent the pay button would vanish into", () => {
+    for (const [accentColor, colorMode] of [
+      ["#18181B", "dark"],
+      ["#FFEE88", "light"],
+    ] as const) {
+      assert.equal(
+        getCheckoutBranding({
+          name: "Rayo",
+          logoFile: null,
+          accentColor,
+          colorMode,
+        }).button_color,
+        undefined,
+      );
+    }
+    assert.equal(
+      getCheckoutBranding({
+        name: "Rayo",
+        logoFile: null,
+        accentColor: "#FFC800",
+        colorMode: "light",
+      }).button_color,
+      "#FFC800",
+    );
+  });
+
+  test("skips an accent Stripe's button text can't be read on", () => {
+    assert.equal(
+      getCheckoutBranding({
+        name: "Rayo",
+        logoFile: null,
+        accentColor: "#FFEE88",
+        colorMode: "dark",
+      }).button_color,
+      "#FFEE88",
+    );
+    assert.equal(
+      getCheckoutBranding({
+        name: "Rayo",
+        logoFile: null,
+        accentColor: "#777777",
+        colorMode: "light",
+      }).button_color,
+      undefined,
+    );
   });
 });

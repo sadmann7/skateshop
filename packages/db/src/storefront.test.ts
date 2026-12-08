@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
@@ -95,6 +95,21 @@ describe("listStoreProducts", () => {
     assert.deepEqual(
       list.map((product) => product.slug),
       ["ejes-estandar", "lija", "ruedas-de-calle-52mm", "tabla-clasica"],
+    );
+  });
+
+  test("gives the variant of a single-variant product and none for a product with options", async () => {
+    const store = await storeBySlug("kickflip");
+    const list = await listStoreProducts(db, store, "en");
+    const grip = await getStoreProduct(db, store, "en", "grip-tape");
+
+    assert.equal(
+      list.find((product) => product.slug === "grip-tape")?.singleVariantId,
+      grip?.variants[0]?.id,
+    );
+    assert.equal(
+      list.find((product) => product.slug === "classic-deck")?.singleVariantId,
+      null,
     );
   });
 
@@ -201,6 +216,36 @@ describe("product images on the storefront", () => {
 });
 
 describe("getStoreProduct", () => {
+  test("returns the search title and description of the locale it shows", async (t) => {
+    const store = await storeBySlug("kickflip");
+    const before = await getStoreProduct(db, store, "es", "tabla-clasica");
+    assert.ok(before);
+    assert.equal(before.seoTitle, null);
+    assert.equal(before.seoDescription, null);
+
+    await db
+      .update(productTranslations)
+      .set({ seoTitle: "Tabla de arce", seoDescription: "Siete capas." })
+      .where(
+        and(
+          eq(productTranslations.productId, before.id),
+          eq(productTranslations.locale, "es"),
+        ),
+      );
+    t.after(() =>
+      db
+        .update(productTranslations)
+        .set({ seoTitle: null, seoDescription: null })
+        .where(eq(productTranslations.productId, before.id)),
+    );
+
+    const spanish = await getStoreProduct(db, store, "es", "tabla-clasica");
+    const english = await getStoreProduct(db, store, "en", "classic-deck");
+    assert.equal(spanish?.seoTitle, "Tabla de arce");
+    assert.equal(spanish?.seoDescription, "Siete capas.");
+    assert.equal(english?.seoTitle, null);
+  });
+
   test("finds a product by its slug in the locale", async () => {
     const store = await storeBySlug("kickflip");
     const product = await getStoreProduct(db, store, "es", "tabla-clasica");

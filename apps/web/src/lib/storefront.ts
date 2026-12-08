@@ -97,6 +97,7 @@ function toCatalogProduct({
   slug,
   price,
   hasMultiplePrices,
+  singleVariantId,
   image,
   createdAt,
 }: ProductTile) {
@@ -107,6 +108,7 @@ function toCatalogProduct({
     slug,
     price,
     hasMultiplePrices,
+    singleVariantId,
     image,
     createdAt: createdAt.getTime(),
   };
@@ -205,10 +207,10 @@ export const getLiveProductStocks = cache(async (storeId: string) => {
   return new Map(rows.map((row) => [row.id, row.stock]));
 });
 
-export async function getLiveCanAcceptPayments(storeId: string) {
+export const getLiveCanAcceptPayments = cache(async (storeId: string) => {
   await connection();
   return getStoreCanAcceptPayments(await getDb(), storeId);
-}
+});
 
 export const getLiveProductStock = cache(
   async (storeId: string, productId: string) => {
