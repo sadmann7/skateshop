@@ -129,18 +129,19 @@ export async function loadCheckoutLogoFile(
 ) {
   if (!logoUrl || !URL.canParse(logoUrl)) return null;
   if (new URL(logoUrl).protocol !== "https:") return null;
-  try {
-    // The logo is optional, so a slow upload never holds up the buyer.
-    return await Promise.race([
-      getCheckoutLogoFile(stripeAccountId, logoUrl),
-      new Promise<null>((resolve) => {
-        setTimeout(resolve, checkoutLogoDeadlineMs, null);
-      }),
-    ]);
-  } catch (error) {
-    console.error("Could not upload a store logo to Stripe", error);
-    return null;
-  }
+  const upload = getCheckoutLogoFile(stripeAccountId, logoUrl).catch(
+    (error: unknown) => {
+      console.error("Could not upload a store logo to Stripe", error);
+      return null;
+    },
+  );
+  // The logo is optional, so a slow upload never holds up the buyer.
+  return Promise.race([
+    upload,
+    new Promise<null>((resolve) => {
+      setTimeout(resolve, checkoutLogoDeadlineMs, null);
+    }),
+  ]);
 }
 
 export async function copyReceiptBranding(
