@@ -229,7 +229,7 @@
     "google": "Continuar con Google",
     "or": "o",
     "email": "Correo electrónico",
-    "emailPlaceholder": "tu@ejemplo.com",
+    "emailPlaceholder": "tu@example.com",
     "password": "Contraseña",
     "newPasswordHint": "Usa al menos 8 caracteres.",
     "showPassword": "Mostrar contraseña",
