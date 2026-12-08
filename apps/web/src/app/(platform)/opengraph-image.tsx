@@ -6,11 +6,10 @@ import {
   loadOgFonts,
   ogSize,
 } from "@/lib/og";
+import { landingSupportingLine } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
 
 const headline = "A store of your own.";
-const supportingLine =
-  "On its own address, in the languages its buyers read, and paid straight into its own Stripe account.";
 const storeName = "Kickflip Supply";
 const storeHeadline = "Decks pressed for street.";
 const storeProducts = [
@@ -22,7 +21,7 @@ const productText = storeProducts
   .map((product) => `${product.name}${product.price}`)
   .join("");
 
-export const alt = `Skateshop. ${headline} ${supportingLine}`;
+export const alt = `Skateshop. ${headline} ${landingSupportingLine}`;
 export const size = ogSize;
 export const contentType = "image/png";
 
@@ -34,7 +33,7 @@ function getDisplayDomain() {
 export default async function Image() {
   const address = `kickflip.${getDisplayDomain()}`;
   const loadedFonts = await loadOgFonts([
-    [fonts.regular, `${headline}${supportingLine}${productText}`],
+    [fonts.regular, `${headline}${landingSupportingLine}${productText}`],
     [fonts.medium, `skateshop${storeName}${storeHeadline}K${productText}`],
     [fonts.mono, address],
   ]);
@@ -104,7 +103,7 @@ export default async function Image() {
               color: colors.mutedForeground,
             }}
           >
-            {supportingLine}
+            {landingSupportingLine}
           </div>
         </div>
       </div>

@@ -24,7 +24,7 @@ import {
 } from "@/components/landing/money-previews";
 import { StoreLink } from "@/components/landing/store-link";
 import { StorePreview } from "@/components/landing/store-preview";
-import { demoStoreSlug } from "@/lib/site";
+import { demoStoreSlug, landingSupportingLine } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
 
 const stack = [
@@ -120,8 +120,7 @@ export default function Page() {
             A store of your own
           </h1>
           <p className="mt-5 max-w-130 text-base/6 tracking-[-0.01em] text-pretty text-muted-foreground sm:text-lg/7">
-            On its own address, in the languages its buyers read, and paid
-            straight into its own Stripe account.
+            {landingSupportingLine}
           </p>
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <OpenStoreButton />
