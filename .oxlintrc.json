@@ -133,6 +133,13 @@
         "skateshop/comment-style": "off",
         "skateshop/no-low-value-comments": "off"
       }
+    },
+    {
+      "files": ["packages/ui/src/hooks/use-data-grid.ts"],
+      "rules": {
+        "react/memo-dependencies": "off",
+        "react/refs": "off"
+      }
     }
   ]
 }

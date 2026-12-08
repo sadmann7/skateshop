@@ -2,6 +2,7 @@
 
 import { cn } from "@skateshop/ui/lib/utils";
 import {
+  BoxesIcon,
   CreditCardIcon,
   LayersIcon,
   LayoutGridIcon,
@@ -50,6 +51,14 @@ export function getStoreNavItems(
       icon: PackageIcon,
       isExact: false,
       count: counts.productCount,
+      hasSetupBadge: false,
+    },
+    {
+      href: `/dashboard/${slug}/inventory`,
+      label: "Inventory",
+      icon: BoxesIcon,
+      isExact: false,
+      count: 0,
       hasSetupBadge: false,
     },
     {
