@@ -15,6 +15,7 @@
     "./domains": "./src/domains.ts",
     "./exports": "./src/exports.ts",
     "./inventory": "./src/inventory.ts",
+    "./navigation": "./src/navigation.ts",
     "./order-emails": "./src/order-emails.ts",
     "./order-events": "./src/order-events.ts",
     "./order-status": "./src/order-status.ts",
@@ -32,6 +33,7 @@
     "./seed": "./src/seed.ts",
     "./shipping": "./src/shipping.ts",
     "./store-alerts": "./src/store-alerts.ts",
+    "./testing": "./src/testing.ts",
     "./storefront": "./src/storefront.ts",
     "./stripe-account": "./src/stripe-account.ts",
     "./users": "./src/users.ts"

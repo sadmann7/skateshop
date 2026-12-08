@@ -61,9 +61,9 @@ export interface ProductTranslationInput {
   name: string;
   description: string | null;
   slug: string;
-  /** The title search results and link previews show in this locale, or null to use the name. */
+  /** The title search results and link previews show in this locale, null to use the name, or left out to keep the current one. */
   seoTitle?: string | null;
-  /** The summary search results and link previews show in this locale, or null to use the description. */
+  /** The summary search results and link previews show in this locale, null to use the description, or left out to keep the current one. */
   seoDescription?: string | null;
   /** The name of each variant in this locale, in the order of the product's variants, or null to show the default name. Ignored when the product has options, since its variants are named after their values. */
   variantNames: (string | null)[];
@@ -79,9 +79,9 @@ export interface ProductInput {
   name: string;
   description: string | null;
   slug: string;
-  /** The title search results and link previews show, or null to use the name. */
+  /** The title search results and link previews show, null to use the name, or left out to keep the current one. */
   seoTitle?: string | null;
-  /** The summary search results and link previews show, or null to use the description. */
+  /** The summary search results and link previews show, null to use the description, or left out to keep the current one. */
   seoDescription?: string | null;
   variants: ProductVariantInput[];
   /** The product's options, such as size or color, whose values name its variants. */
@@ -175,13 +175,12 @@ export interface ListOwnerProductsOptions extends TablePageInput<OwnerProductSor
   statuses?: Product["status"][];
 }
 
-/** Lists one page of a store's products, named in the given locale, with search, status filter and sorting done in the database. */
-export async function listOwnerProducts(
+/** Builds the products list's search, status filter and sorting, for the list and the CSV export. */
+export function getOwnerProductsQuery(
   db: Database,
   storeId: string,
-  options: ListOwnerProductsOptions,
+  options: Omit<ListOwnerProductsOptions, "page" | "perPage">,
 ) {
-  const paging = getTablePaging(options, 10);
   const localized = alias(productTranslations, "localized_translation");
   const fallback = db
     .selectDistinctOn([productTranslations.productId], {
@@ -252,6 +251,36 @@ export async function listOwnerProducts(
       : [desc(products.updatedAt)]),
     asc(products.id),
   ];
+
+  return {
+    localized,
+    fallback,
+    stats,
+    name,
+    inventory,
+    where,
+    orderBy,
+    withJoins,
+  };
+}
+
+/** Lists one page of a store's products, named in the given locale, with search, status filter and sorting done in the database. */
+export async function listOwnerProducts(
+  db: Database,
+  storeId: string,
+  options: ListOwnerProductsOptions,
+) {
+  const paging = getTablePaging(options, 10);
+  const {
+    localized,
+    fallback,
+    stats,
+    name,
+    inventory,
+    where,
+    orderBy,
+    withJoins,
+  } = getOwnerProductsQuery(db, storeId, options);
 
   const [[totalRow], statusRows] = await Promise.all([
     withJoins(db.select({ count: count() }).from(products).$dynamic()).where(
@@ -435,6 +464,18 @@ export type OwnerProduct = NonNullable<
   Awaited<ReturnType<typeof getOwnerProduct>>
 >;
 
+function getSearchFields(input: {
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+}) {
+  return {
+    ...(input.seoTitle === undefined ? {} : { seoTitle: input.seoTitle }),
+    ...(input.seoDescription === undefined
+      ? {}
+      : { seoDescription: input.seoDescription }),
+  };
+}
+
 /** Creates a product, or updates the one with the given ID, with its translation in one locale, its full list of variants, and any translations into other locales. */
 export async function saveProduct(
   db: Database,
@@ -465,8 +506,7 @@ export async function saveProduct(
         name: input.name,
         description: input.description,
         slug: input.slug,
-        seoTitle: input.seoTitle ?? null,
-        seoDescription: input.seoDescription ?? null,
+        ...getSearchFields(input),
       };
       await tx
         .insert(productTranslations)
@@ -674,8 +714,7 @@ async function saveTranslation(
       name: translation.name,
       description: translation.description,
       slug: translation.slug,
-      seoTitle: translation.seoTitle ?? null,
-      seoDescription: translation.seoDescription ?? null,
+      ...getSearchFields(translation),
     };
     await tx
       .insert(productTranslations)

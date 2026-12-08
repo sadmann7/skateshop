@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test",
     "test:e2e": "node --env-file-if-exists=.env.local scripts/run-e2e.ts",
+    "users:prune-test": "node --env-file-if-exists=.env.local scripts/prune-clerk-test-users.ts",
     "users:sync": "node --env-file-if-exists=.env.local scripts/sync-clerk-users.ts",
     "webhooks:clerk": "pnpm dlx clerk@4.6.0 webhooks listen --forward-to http://localhost:${PORT:-3000}/api/webhooks/clerk",
     "webhooks:stripe": "node --env-file-if-exists=.env.local scripts/listen-stripe-webhooks.ts"
@@ -39,6 +40,7 @@
     "react-email": "^6.11.19",
     "recharts": "3.8.0",
     "resend": "^6.42.0",
+    "sanitize-html": "^2.18.2",
     "stripe": "23.2.0",
     "tldts": "^7.6.6",
     "uploadthing": "7.7.4",
@@ -53,6 +55,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/sanitize-html": "^2.16.2",
     "typescript": "^6.0.3"
   }
 }

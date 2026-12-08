@@ -2,7 +2,11 @@ import type { Frame, Page } from "@playwright/test";
 
 import { createClerkClient } from "@clerk/backend";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
-import { addProductImage, saveProduct } from "@skateshop/db/catalog";
+import {
+  addProductImage,
+  type ProductInput,
+  saveProduct,
+} from "@skateshop/db/catalog";
 import {
   getCheckoutStore,
   getOrderBySession,
@@ -105,6 +109,17 @@ export async function createStoreWithProduct(
     });
     if (!product.productId) throw new Error("Could not create a product.");
     return { storeId: store.id, productId: product.productId };
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function addStoreProduct(storeId: string, input: ProductInput) {
+  const db = createE2eDb();
+  try {
+    const product = await saveProduct(db, storeId, null, input);
+    if (!product.productId) throw new Error("Could not create a product.");
+    return product.productId;
   } finally {
     await db.$client.end();
   }

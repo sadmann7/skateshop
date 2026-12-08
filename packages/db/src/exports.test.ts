@@ -2,8 +2,13 @@ import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
+import { saveProduct } from "./catalog.ts";
 import { getOwnerStore } from "./dashboard.ts";
-import { exportStoreCustomers, exportStoreOrders } from "./exports.ts";
+import {
+  exportStoreCustomers,
+  exportStoreOrders,
+  exportStoreProducts,
+} from "./exports.ts";
 import { orderItems, orders, variants } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -256,6 +261,104 @@ describe("exportStoreCustomers", () => {
       "c@moving.export.test",
       "b@moving.export.test",
       "a@moving.export.test",
+    ]);
+  });
+});
+
+describe("exportStoreProducts", () => {
+  test("reads the store's products matching the list's filters, in the list's order, with options, variants and images", async () => {
+    for (const [name, status] of [
+      ["Export Board B", "active"],
+      ["Export Board A", "draft"],
+      ["Export Board C", "archived"],
+    ] as const) {
+      const saved = await saveProduct(db, kickflip.id, null, {
+        status,
+        locale: "en",
+        name,
+        description: `${name} description`,
+        slug: name.toLowerCase().replaceAll(" ", "-"),
+        options: [
+          { name: "Width", values: [{ value: "8.0" }, { value: "8.5" }] },
+        ],
+        variants: [
+          {
+            name: "8.5",
+            sku: null,
+            price: 6000,
+            inventory: 2,
+            optionValues: [1],
+          },
+          {
+            name: "8.0",
+            sku: `${name}-80`,
+            price: 5500,
+            inventory: 1,
+            optionValues: [0],
+          },
+        ],
+      });
+      assert.ok(saved.productId);
+    }
+    await saveProduct(db, rayo.id, null, {
+      status: "active",
+      locale: "en",
+      name: "Export Board Elsewhere",
+      description: null,
+      slug: "export-board-elsewhere",
+      variants: [{ name: "Default", sku: null, price: 100, inventory: 0 }],
+    });
+
+    const batches = await collect(
+      exportStoreProducts(
+        db,
+        kickflip.id,
+        {
+          locale: "en",
+          name: "export board",
+          statuses: ["active", "draft"],
+          sorting: [{ id: "name", desc: false }],
+        },
+        1,
+      ),
+    );
+
+    assert.equal(batches.length, 2);
+    assert.deepEqual(batches.flat(), [
+      {
+        status: "draft",
+        slug: "export-board-a",
+        name: "Export Board A",
+        description: "Export Board A description",
+        options: ["Width"],
+        variants: [
+          { sku: null, price: 6000, inventory: 2, values: ["8.5"] },
+          {
+            sku: "Export Board A-80",
+            price: 5500,
+            inventory: 1,
+            values: ["8.0"],
+          },
+        ],
+        images: [],
+      },
+      {
+        status: "active",
+        slug: "export-board-b",
+        name: "Export Board B",
+        description: "Export Board B description",
+        options: ["Width"],
+        variants: [
+          { sku: null, price: 6000, inventory: 2, values: ["8.5"] },
+          {
+            sku: "Export Board B-80",
+            price: 5500,
+            inventory: 1,
+            values: ["8.0"],
+          },
+        ],
+        images: [],
+      },
     ]);
   });
 });

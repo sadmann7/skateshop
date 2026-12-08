@@ -3,12 +3,25 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Database } from "./index.ts";
 
 import {
+  getOwnerProductsQuery,
+  type ListOwnerProductsOptions,
+} from "./catalog.ts";
+import {
   getStoreCustomersByKey,
   getStoreCustomersQuery,
   type ListStoreCustomersOptions,
 } from "./customers.ts";
 import { getStoreOrdersQuery, type ListStoreOrdersOptions } from "./orders.ts";
-import { orderItems, orders, variants } from "./schema/index.ts";
+import {
+  orderItems,
+  orders,
+  productImages,
+  productOptions,
+  productOptionValues,
+  products,
+  productTranslations,
+  variants,
+} from "./schema/index.ts";
 
 export type ExportStoreOrdersOptions = Omit<
   ListStoreOrdersOptions,
@@ -142,3 +155,113 @@ export type StoreCustomerExport = Omit<
   Awaited<ReturnType<typeof getStoreCustomersByKey>>[number],
   "key"
 >;
+
+export type ExportStoreProductsOptions = Omit<
+  ListOwnerProductsOptions,
+  "page" | "perPage"
+>;
+
+/** Reads every product of a store that matches the products list's filters, in the list's order, a batch at a time with options, variants and images. */
+export async function* exportStoreProducts(
+  db: Database,
+  storeId: string,
+  options: ExportStoreProductsOptions,
+  batchSize = 200,
+) {
+  const { where, orderBy, withJoins } = getOwnerProductsQuery(
+    db,
+    storeId,
+    options,
+  );
+  const ids = await withJoins(
+    db.select({ id: products.id }).from(products).$dynamic(),
+  )
+    .where(where)
+    .orderBy(...orderBy);
+
+  for (let start = 0; start < ids.length; start += batchSize) {
+    yield await loadProductBatch(
+      db,
+      storeId,
+      ids.slice(start, start + batchSize).map((row) => row.id),
+      options.locale,
+    );
+  }
+}
+
+async function loadProductBatch(
+  db: Database,
+  storeId: string,
+  ids: string[],
+  locale: string,
+) {
+  const rows = await db.query.products.findMany({
+    columns: { id: true, status: true },
+    where: and(eq(products.storeId, storeId), inArray(products.id, ids)),
+    with: {
+      translations: {
+        columns: { locale: true, name: true, description: true, slug: true },
+        orderBy: [asc(productTranslations.locale)],
+      },
+      options: {
+        columns: { name: true },
+        orderBy: [asc(productOptions.position)],
+        with: {
+          values: {
+            columns: { id: true, value: true },
+            orderBy: [asc(productOptionValues.position)],
+          },
+        },
+      },
+      variants: {
+        columns: { sku: true, price: true, inventory: true },
+        orderBy: [asc(variants.position)],
+        with: { optionValues: { columns: { valueId: true } } },
+      },
+      images: {
+        columns: { url: true },
+        orderBy: [asc(productImages.position), asc(productImages.createdAt)],
+      },
+    },
+  });
+
+  const productById = new Map(
+    rows.map((product) => {
+      const translation =
+        product.translations.find((item) => item.locale === locale) ??
+        product.translations[0];
+      return [
+        product.id,
+        {
+          status: product.status,
+          slug: translation?.slug ?? "",
+          name: translation?.name ?? "",
+          description: translation?.description ?? null,
+          options: product.options.map((option) => option.name),
+          variants: product.variants.map((variant) => ({
+            sku: variant.sku,
+            price: variant.price,
+            inventory: variant.inventory,
+            values: product.options.map(
+              (option) =>
+                option.values.find((value) =>
+                  variant.optionValues.some(
+                    (item) => item.valueId === value.id,
+                  ),
+                )?.value ?? "",
+            ),
+          })),
+          images: product.images.map((image) => image.url),
+        },
+      ];
+    }),
+  );
+  return ids.flatMap((id) => {
+    const product = productById.get(id);
+    return product ? [product] : [];
+  });
+}
+
+export type StoreProductExport = Awaited<
+  ReturnType<typeof loadProductBatch>
+>[number];

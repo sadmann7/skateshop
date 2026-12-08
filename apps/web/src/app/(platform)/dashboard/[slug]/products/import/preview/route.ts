@@ -5,6 +5,7 @@ import { findProductImportMatches } from "@skateshop/db/product-import";
 
 import { getDb } from "@/lib/db";
 import {
+  decodeImportFile,
   type ExistingProduct,
   type ImportPreview,
   maxImportBytes,
@@ -48,10 +49,9 @@ export async function POST(
     );
   }
 
-  const { products, errors } = readProductImport(
-    await file.text(),
-    store.currency,
-  );
+  const decoded = decodeImportFile(new Uint8Array(await file.arrayBuffer()));
+  if ("error" in decoded) return preview({ error: decoded.error }, 400);
+  const { products, errors } = readProductImport(decoded.text, store.currency);
   if (products.length === 0) {
     return preview(
       {
@@ -90,6 +90,7 @@ export async function POST(
 
   return preview({
     fileErrors: errors,
+    notices: decoded.notices,
     plans: planProductImport(
       products,
       matches,
