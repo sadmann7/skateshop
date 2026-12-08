@@ -68,6 +68,7 @@ interface SettingsFormProps {
   languages: LanguageOption[];
   missingTranslations: MissingTranslationSummary[];
   appearance?: ReactNode;
+  receipts?: ReactNode;
   domains?: ReactNode;
   tax?: ReactNode;
   initialValues: {
@@ -104,6 +105,7 @@ export function SettingsForm({
   languages,
   missingTranslations,
   appearance,
+  receipts,
   domains,
   tax,
   initialValues,
@@ -502,6 +504,8 @@ export function SettingsForm({
         </form>
 
         {appearance}
+
+        {receipts}
 
         {tax}
 

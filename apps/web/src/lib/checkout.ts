@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 
 import type { Locale } from "@/lib/locales";
 
+import { hasStoreAccent, normalizeHexColor } from "./store-branding.ts";
 import { getTaxBehavior, shippingTaxCode } from "./tax.ts";
 
 const checkoutLocales: Partial<
@@ -12,12 +13,38 @@ const checkoutLocales: Partial<
 
 export const checkoutExpiresInSeconds = 31 * 60;
 
+export interface CheckoutBranding {
+  name: string;
+  logo: string | null;
+  accentColor: string | null;
+}
+
+export function getCheckoutBranding(
+  store: CheckoutBranding,
+): Stripe.Checkout.SessionCreateParams.BrandingSettings {
+  const name = store.name.trim();
+  const logo =
+    store.logo && URL.canParse(store.logo) ? new URL(store.logo) : null;
+  const accent =
+    store.accentColor && hasStoreAccent(store.accentColor)
+      ? normalizeHexColor(store.accentColor)
+      : null;
+  return {
+    ...(name ? { display_name: name } : {}),
+    ...(logo?.protocol === "https:"
+      ? { logo: { type: "url", url: logo.href } }
+      : {}),
+    ...(accent ? { button_color: accent } : {}),
+  };
+}
+
 export function getCheckoutSessionParams(checkout: {
   orderId: string;
   currency: string;
   country: string;
   locale: Locale;
   notice?: string;
+  branding?: CheckoutBranding;
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
   allowPromotionCodes: boolean;
@@ -28,6 +55,9 @@ export function getCheckoutSessionParams(checkout: {
 }): Stripe.Checkout.SessionCreateParams {
   const { tax } = checkout;
   const taxBehavior = tax ? getTaxBehavior(checkout.currency) : undefined;
+  const branding = checkout.branding
+    ? getCheckoutBranding(checkout.branding)
+    : {};
   return {
     mode: "payment",
     client_reference_id: checkout.orderId,
@@ -71,6 +101,9 @@ export function getCheckoutSessionParams(checkout: {
     locale: checkoutLocales[checkout.locale] ?? "auto",
     ...(checkout.notice
       ? { custom_text: { submit: { message: checkout.notice } } }
+      : {}),
+    ...(Object.keys(branding).length > 0
+      ? { branding_settings: branding }
       : {}),
     expires_at:
       Math.floor(checkout.now.getTime() / 1000) + checkoutExpiresInSeconds,

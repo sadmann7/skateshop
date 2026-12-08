@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 
 import {
   checkoutExpiresInSeconds,
+  getCheckoutBranding,
   getCheckoutOutcome,
   getCheckoutSessionParams,
   getPaymentIntentId,
@@ -339,5 +340,63 @@ describe("isGoneStripeError", () => {
     assert.equal(isGoneStripeError(stripeError("resource_missing")), true);
     assert.equal(isGoneStripeError(stripeError("rate_limit")), false);
     assert.equal(isGoneStripeError(new Error("network")), false);
+  });
+});
+
+describe("getCheckoutBranding", () => {
+  test("shows the store's name, logo and accent on Checkout", () => {
+    const session = getCheckoutSessionParams({
+      orderId: "order_1",
+      currency: "usd",
+      country: "us",
+      locale: "en",
+      branding: {
+        name: "Rayo",
+        logo: "https://app.ufs.sh/f/logo.png",
+        accentColor: "#1d4ed8",
+      },
+      items: [],
+      shippingRates: [],
+      allowPromotionCodes: false,
+      tax: null,
+      successUrl: "https://rayo.skateshop.dev/checkout",
+      cancelUrl: "https://rayo.skateshop.dev/cart",
+      now,
+    });
+    assert.deepEqual(session.branding_settings, {
+      display_name: "Rayo",
+      logo: { type: "url", url: "https://app.ufs.sh/f/logo.png" },
+      button_color: "#1D4ED8",
+    });
+  });
+
+  test("leaves Stripe's branding alone when the store sets none", () => {
+    assert.equal(params("en").branding_settings, undefined);
+    assert.deepEqual(
+      getCheckoutBranding({ name: "  ", logo: null, accentColor: null }),
+      {},
+    );
+  });
+
+  test("skips an accent Stripe's button text can't be read on", () => {
+    assert.equal(
+      getCheckoutBranding({ name: "Rayo", logo: null, accentColor: "#FFEE88" })
+        .button_color,
+      "#FFEE88",
+    );
+    assert.equal(
+      getCheckoutBranding({ name: "Rayo", logo: null, accentColor: "#777777" })
+        .button_color,
+      undefined,
+    );
+  });
+
+  test("skips a logo Stripe can't fetch", () => {
+    for (const logo of ["/logo.png", "http://app.ufs.sh/f/logo.png", "nope"]) {
+      assert.equal(
+        getCheckoutBranding({ name: "Rayo", logo, accentColor: null }).logo,
+        undefined,
+      );
+    }
   });
 });

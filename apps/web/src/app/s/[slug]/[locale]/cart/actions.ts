@@ -190,6 +190,7 @@ export async function checkoutCart(
         notice: store.isDemo
           ? getTranslator(storefront.locale)("demo.stripeNotice")
           : undefined,
+        branding: storefront.store,
         items,
         shippingRates,
         allowPromotionCodes: store.hasDiscountCodes,
