@@ -11,6 +11,7 @@ import {
 import { ChevronsUpDownIcon } from "lucide-react";
 
 import type { DashboardAccount } from "./dashboard-shell";
+
 import { ThemeToggle } from "./theme-toggle";
 
 interface AccountMenuProps {
