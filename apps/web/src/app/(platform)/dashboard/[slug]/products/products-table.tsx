@@ -16,6 +16,7 @@ import * as React from "react";
 import { formatPrice } from "@/lib/format";
 
 import { denseTableClassName } from "../dense-table";
+import { ExportMenu } from "../export-menu";
 import { OrderDate } from "../orders/order-date";
 import {
   productsTableConfig,
@@ -168,7 +169,13 @@ function ProductsTableContent({ slug, currency, result }: ProductsTableProps) {
       table={table}
       className={denseTableClassName}
     >
-      <DataTableToolbar table={table} />
+      <DataTableToolbar table={table}>
+        <ExportMenu
+          href={`/dashboard/${slug}/products/export`}
+          config={productsTableConfig}
+          options={[{ label: "Products" }]}
+        />
+      </DataTableToolbar>
     </DataTable>
   );
 }

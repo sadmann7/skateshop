@@ -591,7 +591,7 @@ export function SettingsForm({
 
       <aside
         aria-label="Store"
-        className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
+        className="border-t border-border pt-6 lg:sticky lg:top-7 lg:self-start lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
       >
         <dl className="flex flex-col gap-5 text-[0.8125rem] leading-4.5">
           <div className="flex flex-col gap-1.5">
