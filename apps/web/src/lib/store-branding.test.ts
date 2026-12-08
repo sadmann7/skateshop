@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 
 import {
   cleanLocalizedTextMap,
+  getAccentEdges,
   getStoreCoverText,
   getStoreThemeStyle,
   hasStoreAccent,
@@ -142,5 +143,16 @@ describe("cleanLocalizedTextMap", () => {
       { en: "Hello world" },
     );
     assert.equal(cleanLocalizedTextMap({ en: "   " }, ["en"], 80), null);
+  });
+});
+
+describe("getAccentEdges", () => {
+  test("reports the low contrast that earns an accent its edge", () => {
+    assert.deepEqual(getAccentEdges("#FFC800"), { onLight: 1.5, onDark: null });
+    assert.deepEqual(getAccentEdges("#18181B"), { onLight: null, onDark: 1.1 });
+    assert.deepEqual(getAccentEdges("#15803D"), {
+      onLight: null,
+      onDark: null,
+    });
   });
 });

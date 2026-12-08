@@ -1,5 +1,5 @@
 {
-  "id": "40e7acaf-bd31-4c3e-9848-402a96affe1f",
+  "id": "74a34350-24f0-43c7-9fb4-12f953ac04cc",
   "prevId": "0eaa7c86-48cc-4b50-b7e4-08ad47b9adde",
   "version": "7",
   "dialect": "postgresql",
@@ -826,119 +826,6 @@
         "order_emails_amount_non_negative": {
           "name": "order_emails_amount_non_negative",
           "value": "coalesce(\"skateshop\".\"order_emails\".\"amount\", 0) >= 0 and coalesce(\"skateshop\".\"order_emails\".\"refunded_total\", 0) >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "skateshop.order_events": {
-      "name": "order_events",
-      "schema": "skateshop",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "order_event_kind",
-          "typeSchema": "skateshop",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor": {
-          "name": "actor",
-          "type": "order_event_actor",
-          "typeSchema": "skateshop",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "order_events_order_id_created_at_index": {
-          "name": "order_events_order_id_created_at_index",
-          "columns": [
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "order_events_user_id_users_id_fk": {
-          "name": "order_events_user_id_users_id_fk",
-          "tableFrom": "order_events",
-          "tableTo": "users",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "order_events_order_fk": {
-          "name": "order_events_order_fk",
-          "tableFrom": "order_events",
-          "tableTo": "orders",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["order_id", "store_id"],
-          "columnsTo": ["id", "store_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "order_events_note_body": {
-          "name": "order_events_note_body",
-          "value": "\"skateshop\".\"order_events\".\"kind\" <> 'note' or length(\"skateshop\".\"order_events\".\"body\") between 1 and 2000"
         }
       },
       "isRLSEnabled": false
@@ -2613,6 +2500,43 @@
           "primaryKey": false,
           "notNull": false
         },
+        "style": {
+          "name": "style",
+          "type": "store_style",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'plain'"
+        },
+        "color_mode": {
+          "name": "color_mode",
+          "type": "store_color_mode",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'system'"
+        },
+        "accent_strength": {
+          "name": "accent_strength",
+          "type": "store_accent_strength",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "heading_font": {
+          "name": "heading_font",
+          "type": "store_heading_font",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "body_font": {
+          "name": "body_font",
+          "type": "store_body_font",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": false
+        },
         "cover_image": {
           "name": "cover_image",
           "type": "text",
@@ -2835,23 +2759,6 @@
         "order_refunded"
       ]
     },
-    "skateshop.order_event_actor": {
-      "name": "order_event_actor",
-      "schema": "skateshop",
-      "values": ["buyer", "stripe", "owner"]
-    },
-    "skateshop.order_event_kind": {
-      "name": "order_event_kind",
-      "schema": "skateshop",
-      "values": [
-        "placed",
-        "paid",
-        "expired",
-        "shipped",
-        "tracking_updated",
-        "note"
-      ]
-    },
     "skateshop.order_refund_source": {
       "name": "order_refund_source",
       "schema": "skateshop",
@@ -2871,6 +2778,31 @@
       "name": "product_status",
       "schema": "skateshop",
       "values": ["draft", "active", "archived"]
+    },
+    "skateshop.store_accent_strength": {
+      "name": "store_accent_strength",
+      "schema": "skateshop",
+      "values": ["subtle", "standard", "bold", "tint"]
+    },
+    "skateshop.store_body_font": {
+      "name": "store_body_font",
+      "schema": "skateshop",
+      "values": ["geist", "newsreader", "geist_mono"]
+    },
+    "skateshop.store_color_mode": {
+      "name": "store_color_mode",
+      "schema": "skateshop",
+      "values": ["system", "light", "dark"]
+    },
+    "skateshop.store_heading_font": {
+      "name": "store_heading_font",
+      "schema": "skateshop",
+      "values": ["geist", "instrument_serif", "geist_mono", "archivo"]
+    },
+    "skateshop.store_style": {
+      "name": "store_style",
+      "schema": "skateshop",
+      "values": ["plain", "workshop", "zine", "soft"]
     }
   },
   "schemas": {

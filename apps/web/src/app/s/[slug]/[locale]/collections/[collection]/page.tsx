@@ -147,7 +147,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               <h1
                 id="catalog-heading"
                 {...getTextLanguage(collection.locale, storefront.locale)}
-                className="text-[22px]/7 font-medium tracking-[-0.03em] text-(--s-foreground) md:text-[32px]/10 md:font-semibold md:tracking-normal rtl:font-semibold rtl:tracking-normal rtl:md:text-[30px]/11"
+                className="s-heading text-[22px]/7 text-(--s-foreground) md:text-[32px]/10 rtl:md:text-[30px]/11"
               >
                 {collection.name}
               </h1>
