@@ -119,7 +119,14 @@ export function ProductImport({ slug }: { slug: string }) {
     return (
       <div className="flex flex-col gap-3">
         <FileInput
-          accept={[".csv", "text/csv"]}
+          accept={[
+            ".csv",
+            ".tsv",
+            ".txt",
+            "text/csv",
+            "text/tab-separated-values",
+            "text/plain",
+          ]}
           maxSize={maxImportBytes}
           disabled={step.isChecking}
           onValueChange={(_, details) => {
@@ -172,7 +179,7 @@ export function ProductImport({ slug }: { slug: string }) {
   }
 
   if (step.name === "preview") {
-    const { plans, fileErrors } = step.preview;
+    const { plans, fileErrors, notices } = step.preview;
     const ready = plans.filter((plan) => plan.errors.length === 0);
     const created = ready.filter((plan) => plan.action === "create").length;
     const updated = ready.length - created;
@@ -215,6 +222,15 @@ export function ProductImport({ slug }: { slug: string }) {
             </Button>
           </div>
         </div>
+        {notices.map((notice) => (
+          <p
+            key={notice}
+            role="status"
+            className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
+          >
+            {notice}
+          </p>
+        ))}
         {fileErrors.length > 0 ? (
           <ul className="flex flex-col gap-1 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {fileErrors.map((issue) => (

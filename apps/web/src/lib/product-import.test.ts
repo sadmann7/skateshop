@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  decodeImportFile,
   type ExistingProduct,
   htmlToText,
   planProductImport,
@@ -648,5 +649,75 @@ describe("readProductImport formula escapes", () => {
     assert.equal(products[1]?.name, "'Tis Deck");
     assert.equal(products[1]?.description, "- dash");
     assert.equal(products[2]?.name, "'-) Grip");
+  });
+});
+
+describe("decodeImportFile", () => {
+  test("reads a Windows-1252 file, as Excel on Windows saves it, and says so", () => {
+    const bytes = new Uint8Array([
+      ...new TextEncoder().encode("Handle,Title,Price\r\ncafe-deck,Caf"),
+      0xe9,
+      ...new TextEncoder().encode(" Ni"),
+      0xf1,
+      ...new TextEncoder().encode("o Deck "),
+      0x96,
+      0x20,
+      0xdc,
+      ...new TextEncoder().encode("ber,49.99\r\n"),
+    ]);
+    const decoded = decodeImportFile(bytes);
+    assert.ok("text" in decoded);
+    assert.match(decoded.text, /Café Niño Deck – Über/);
+    assert.equal(decoded.notices.length, 1);
+    const { products } = readProductImport(decoded.text, "usd");
+    assert.equal(products[0]?.name, "Café Niño Deck – Über");
+  });
+
+  test("reads UTF-8 and UTF-16 without a notice", () => {
+    const utf8 = decodeImportFile(
+      new TextEncoder().encode("\ufeffHandle,Title\nnino,Niño"),
+    );
+    assert.deepEqual(utf8, {
+      text: "Handle,Title\nnino,Niño",
+      notices: [],
+    });
+
+    const text = "Handle\tTitle\nnino\tNiño";
+    const utf16 = new Uint8Array(2 + text.length * 2);
+    utf16.set([0xff, 0xfe]);
+    for (let index = 0; index < text.length; index += 1) {
+      utf16[2 + index * 2] = text.charCodeAt(index);
+    }
+    assert.deepEqual(decodeImportFile(utf16), { text, notices: [] });
+  });
+
+  test("reads text with a stray control character", () => {
+    const decoded = decodeImportFile(
+      new TextEncoder().encode("Handle,Title,Price\nits,It\u0092s great,9\n"),
+    );
+    assert.ok("text" in decoded);
+    assert.equal(decoded.notices.length, 0);
+  });
+
+  test("refuses a file that isn't text", () => {
+    const jpeg = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
+    ]);
+    const decoded = decodeImportFile(jpeg);
+    assert.ok("error" in decoded);
+    assert.match(decoded.error, /isn't a CSV/);
+  });
+});
+
+describe("readProductImport delimiters", () => {
+  test("reads a semicolon-separated file with decimal commas", () => {
+    const { products, errors } = readProductImport(
+      "Handle;Title;Price;Stock\nsemi-deck;Semi Deck;49,99;3\n",
+      "eur",
+    );
+    assert.deepEqual(errors, []);
+    assert.equal(products[0]?.name, "Semi Deck");
+    assert.equal(products[0]?.variants[0]?.price, 4999);
+    assert.equal(products[0]?.variants[0]?.inventory, 3);
   });
 });
