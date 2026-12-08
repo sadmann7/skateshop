@@ -217,9 +217,23 @@ describe("order emails", () => {
     const order = await placeOrder("cs_email_ship", "ar");
     await markOrderPaid(db, "acct_rayo", payment("cs_email_ship"));
 
-    assert.ok(await markOrderShipped(db, order.storeId, order.orderId, null));
     assert.ok(
-      await markOrderShipped(db, order.storeId, order.orderId, "1Z999"),
+      await markOrderShipped(
+        db,
+        order.storeId,
+        order.orderId,
+        null,
+        "user_test",
+      ),
+    );
+    assert.ok(
+      await markOrderShipped(
+        db,
+        order.storeId,
+        order.orderId,
+        "1Z999",
+        "user_test",
+      ),
     );
     const shipped = (await emailsOf(order.orderId)).filter(
       (email) => email.kind === "order_shipped",

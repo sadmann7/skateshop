@@ -12,6 +12,7 @@
     "./discounts": "./src/discounts.ts",
     "./domains": "./src/domains.ts",
     "./order-emails": "./src/order-emails.ts",
+    "./order-events": "./src/order-events.ts",
     "./orders": "./src/orders.ts",
     "./refund-amount": "./src/refund-amount.ts",
     "./refunds": "./src/refunds.ts",

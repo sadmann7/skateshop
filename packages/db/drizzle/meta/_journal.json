@@ -169,6 +169,13 @@
       "when": 1796739150388,
       "tag": "0023_product_options",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796741418401,
+      "tag": "0024_order_events",
+      "breakpoints": true
     }
   ]
 }

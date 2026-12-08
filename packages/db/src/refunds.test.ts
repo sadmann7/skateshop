@@ -626,7 +626,7 @@ describe("cancelling", () => {
     const deckStock = await inventoryOf(order.deck.variantId);
     const ask = request({ cancel: true });
     await createOrderRefund(db, order.storeId, order.orderId, ask);
-    await markOrderShipped(db, order.storeId, order.orderId, null);
+    await markOrderShipped(db, order.storeId, order.orderId, null, "user_test");
 
     assert.equal(
       await sync(order.paymentIntentId, [
@@ -650,7 +650,7 @@ describe("cancelling", () => {
 
   test("won't cancel a shipped order", async () => {
     const order = await paidOrder("cs_cancel_shipped");
-    await markOrderShipped(db, order.storeId, order.orderId, null);
+    await markOrderShipped(db, order.storeId, order.orderId, null, "user_test");
     assert.equal(
       (
         await createOrderRefund(

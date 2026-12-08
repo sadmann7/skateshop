@@ -8,8 +8,10 @@ import {
   type OrderRefundItem,
   orderRefunds,
   orders,
+  users,
   variants,
 } from "./schema/index.ts";
+import { userDisplayName } from "./users.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -294,7 +296,7 @@ export async function setOrderRefundStripeId(
     );
 }
 
-/** Lists an order's refunds that went through or are still in flight, oldest first. */
+/** Lists an order's refunds that went through or are still in flight, oldest first, with the name of who made each one from the dashboard. */
 export async function listOrderRefunds(
   db: Database,
   storeId: string,
@@ -313,8 +315,10 @@ export async function listOrderRefunds(
       stripeRefundId: orderRefunds.stripeRefundId,
       appliedAt: orderRefunds.appliedAt,
       createdAt: orderRefunds.createdAt,
+      createdByName: userDisplayName,
     })
     .from(orderRefunds)
+    .leftJoin(users, eq(users.id, orderRefunds.createdBy))
     .where(
       and(
         eq(orderRefunds.orderId, orderId),
