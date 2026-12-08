@@ -9,11 +9,8 @@ import {
 import { getRootDomain } from "@/lib/tenancy";
 
 const headline = "A store of your own.";
-const points = [
-  "On its own address",
-  "In the languages its buyers read",
-  "Paid into its own Stripe account",
-];
+const supportingLine =
+  "On its own address, in the languages its buyers read, and paid straight into its own Stripe account.";
 const storeName = "Kickflip Supply";
 const storeHeadline = "Decks pressed for street.";
 const storeProducts = [
@@ -25,7 +22,7 @@ const productText = storeProducts
   .map((product) => `${product.name}${product.price}`)
   .join("");
 
-export const alt = `Skateshop. ${headline} On its own address, in the languages its buyers read, and paid into its own Stripe account.`;
+export const alt = `Skateshop. ${headline} ${supportingLine}`;
 export const size = ogSize;
 export const contentType = "image/png";
 
@@ -37,7 +34,7 @@ function getDisplayDomain() {
 export default async function Image() {
   const address = `kickflip.${getDisplayDomain()}`;
   const loadedFonts = await loadOgFonts([
-    [fonts.regular, `${headline}${points.join("")}${productText}`],
+    [fonts.regular, `${headline}${supportingLine}${productText}`],
     [fonts.medium, `skateshop${storeName}${storeHeadline}K${productText}`],
     [fonts.mono, address],
   ]);
@@ -100,17 +97,14 @@ export default async function Image() {
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              gap: 8,
+              maxWidth: 500,
               fontSize: 28,
-              lineHeight: 1.25,
+              lineHeight: 1.3,
               letterSpacing: -0.5,
               color: colors.mutedForeground,
             }}
           >
-            {points.map((point) => (
-              <span key={point}>{point}</span>
-            ))}
+            {supportingLine}
           </div>
         </div>
       </div>
