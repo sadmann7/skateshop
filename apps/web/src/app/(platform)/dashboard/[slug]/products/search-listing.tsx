@@ -16,6 +16,20 @@ import {
   getProductSearchTitle,
 } from "@/lib/product-metadata";
 
+interface TextLanguage {
+  lang: string;
+  dir?: string;
+}
+
+interface SearchListingFallback {
+  name: string;
+  description: string;
+  seoTitle: string;
+  seoDescription: string;
+  titleLanguage: TextLanguage;
+  descriptionLanguage: TextLanguage;
+}
+
 interface SearchListingFieldsProps {
   id: (field: "seoTitle" | "seoDescription") => string;
   name: (field: "seoTitle" | "seoDescription") => string;
@@ -24,8 +38,7 @@ interface SearchListingFieldsProps {
   dir?: string;
   storeName: string;
   url: string;
-  productName: string;
-  description: string;
+  fallback: SearchListingFallback;
   seoTitle: string;
   seoDescription: string;
   errors: { seoTitle?: string; seoDescription?: string };
@@ -42,8 +55,7 @@ export function SearchListingFields({
   dir,
   storeName,
   url,
-  productName,
-  description,
+  fallback,
   seoTitle,
   seoDescription,
   errors,
@@ -52,15 +64,23 @@ export function SearchListingFields({
   onSeoDescriptionChange,
 }: SearchListingFieldsProps) {
   const fallbackTitle = getProductSearchTitle(
-    { name: productName || "Product name", seoTitle: null },
+    {
+      name: fallback.name || "Product name",
+      seoTitle: fallback.seoTitle.trim() || null,
+    },
     storeName,
   );
-  const fallbackDescription = description.trim() || null;
-  const previewTitle = seoTitle.trim() || fallbackTitle;
-  const previewDescription = getProductSearchDescription({
-    description: fallbackDescription,
-    seoDescription: seoDescription.trim() || null,
+  const fallbackDescription = getProductSearchDescription({
+    description: fallback.description.trim() || null,
+    seoDescription: fallback.seoDescription.trim() || null,
   });
+  const typedTitle = seoTitle.trim();
+  const typedDescription = seoDescription.trim();
+  const titleLanguage = typedTitle ? { lang, dir } : fallback.titleLanguage;
+  const descriptionLanguage = typedDescription
+    ? { lang, dir }
+    : fallback.descriptionLanguage;
+  const previewDescription = typedDescription || fallbackDescription;
   const suffix = languageLabel ? ` in ${languageLabel}` : "";
 
   return (
@@ -96,15 +116,15 @@ export function SearchListingFields({
           </div>
         </div>
         <p
-          lang={lang}
-          dir={dir}
+          lang={titleLanguage.lang}
+          dir={titleLanguage.dir}
           className="truncate pt-1 text-lg leading-6.5 text-cobalt"
         >
-          {previewTitle}
+          {typedTitle || fallbackTitle}
         </p>
         <p
-          lang={previewDescription ? lang : undefined}
-          dir={previewDescription ? dir : undefined}
+          lang={previewDescription ? descriptionLanguage.lang : undefined}
+          dir={previewDescription ? descriptionLanguage.dir : undefined}
           className={cn(
             "line-clamp-2 text-[0.8125rem] leading-5",
             previewDescription

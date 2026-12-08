@@ -658,6 +658,10 @@ export function ProductForm({
   }
 
   const fieldId = (field: string) => `${formId}-${field}`;
+  const defaultText = {
+    lang: defaultLocale,
+    dir: defaultLanguage?.direction,
+  };
   const variantFieldId = (index: number, part: string) =>
     `${formId}-variant-${index}-${part}`;
 
@@ -717,8 +721,14 @@ export function ProductForm({
         dir={defaultLanguage?.direction}
         storeName={storeName}
         url={`${storeUrlPreview}/${handle.value || "classic-popsicle-deck"}`}
-        productName={name}
-        description={description}
+        fallback={{
+          name,
+          description,
+          seoTitle: "",
+          seoDescription: "",
+          titleLanguage: defaultText,
+          descriptionLanguage: defaultText,
+        }}
         seoTitle={seoTitle}
         seoDescription={seoDescription}
         errors={{
@@ -800,6 +810,7 @@ export function ProductForm({
         : null) ?? errors[field("slug")];
     const translatedSlug = translation?.handle.value ?? "";
     const showsDefaultText = item.direction === defaultLanguage?.direction;
+    const translatedText = { lang: item.locale, dir: item.direction };
 
     return (
       <FieldGroup>
@@ -929,8 +940,27 @@ export function ProductForm({
           dir={item.direction}
           storeName={storeName}
           url={`${storeUrlPreview}/${item.locale}/${translatedSlug || handle.value || "classic-popsicle-deck"}`}
-          productName={translation?.name || name}
-          description={translation?.description || description}
+          fallback={
+            translation?.name
+              ? {
+                  name: translation.name,
+                  description: translation.description || description,
+                  seoTitle: "",
+                  seoDescription: "",
+                  titleLanguage: translatedText,
+                  descriptionLanguage: translation.description
+                    ? translatedText
+                    : defaultText,
+                }
+              : {
+                  name,
+                  description,
+                  seoTitle,
+                  seoDescription,
+                  titleLanguage: defaultText,
+                  descriptionLanguage: defaultText,
+                }
+          }
           seoTitle={translation?.seoTitle ?? ""}
           seoDescription={translation?.seoDescription ?? ""}
           errors={{
