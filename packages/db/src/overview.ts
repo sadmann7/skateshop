@@ -8,12 +8,18 @@ import {
   inArray,
   lt,
   lte,
+  or,
   sql,
 } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { dayMs, getLast30Days } from "./sales-window.ts";
+import {
+  defaultSalesRange,
+  getLast30Days,
+  getSalesWindow,
+  type SalesRange,
+} from "./sales-window.ts";
 import {
   orderItems,
   orders,
@@ -24,14 +30,11 @@ import {
 
 export interface StoreOverviewOptions {
   now?: Date;
+  range?: SalesRange;
   lowStockThreshold?: number;
 }
 
-function utcDayKey(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-/** Loads 30-day sales, daily chart buckets, recent orders, low-stock variants and missing translations for one store. */
+/** Loads net sales and orders over a range and the one before it, recent orders, low-stock variants and missing translations for one store. */
 export async function getStoreOverview(
   db: Database,
   store: { id: string; defaultLocale: string; locales: string[] },
@@ -40,27 +43,29 @@ export async function getStoreOverview(
   const now = options.now ?? new Date();
   const lowStockThreshold = options.lowStockThreshold ?? 5;
 
-  const { start: last30Start, end: tomorrowStart } = getLast30Days(now);
-  const prev30Start = new Date(last30Start.getTime() - 30 * dayMs);
+  const range = options.range ?? defaultSalesRange;
+  const salesWindow = getSalesWindow(range, now);
+  const last30 = getLast30Days(now);
 
   const paidStatuses = ["paid", "fulfilled"] as const;
   const orderDateExpr = sql`coalesce(${orders.paidAt}, ${orders.createdAt})`;
-  const utcDayExpr = sql<string>`to_char((${orderDateExpr} at time zone 'UTC'), 'YYYY-MM-DD')`;
-  const paid30Where = and(
-    eq(orders.storeId, store.id),
-    inArray(orders.status, [...paidStatuses]),
-    gte(orderDateExpr, last30Start),
-    lt(orderDateExpr, tomorrowStart),
-  );
+  const bucketExpr = sql<string>`to_char((${orderDateExpr} at time zone 'UTC'), ${sql.raw(salesWindow.unit === "month" ? "'YYYY-MM'" : "'YYYY-MM-DD'")})`;
+  const paidBetween = (start: Date, end: Date) =>
+    and(
+      eq(orders.storeId, store.id),
+      inArray(orders.status, [...paidStatuses]),
+      gte(orderDateExpr, start),
+      lt(orderDateExpr, end),
+    );
+  const paidInRangeWhere = paidBetween(salesWindow.start, salesWindow.end);
 
   const [
     [productRow],
     [activeProductRow],
     [totalPaidRow],
     [pendingRow],
-    [prev30Row],
-    dailySalesRows,
-    [paid30ItemsRow],
+    bucketRows,
+    [itemsRow],
     recentOrderRows,
     lowStockRows,
     [lowStockCountRow],
@@ -91,26 +96,18 @@ export async function getStoreOverview(
       .where(and(eq(orders.storeId, store.id), eq(orders.status, "pending"))),
     db
       .select({
-        total: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
-      })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.storeId, store.id),
-          inArray(orders.status, [...paidStatuses]),
-          gte(orderDateExpr, prev30Start),
-          lt(orderDateExpr, last30Start),
-        ),
-      ),
-    db
-      .select({
-        day: utcDayExpr,
+        bucket: bucketExpr,
         orders: count(),
         total: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
       })
       .from(orders)
-      .where(paid30Where)
-      .groupBy(utcDayExpr),
+      .where(
+        or(
+          paidInRangeWhere,
+          paidBetween(salesWindow.previousStart, salesWindow.previousEnd),
+        ),
+      )
+      .groupBy(bucketExpr),
     db
       .select({
         quantity: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::double precision`,
@@ -123,7 +120,7 @@ export async function getStoreOverview(
           eq(orders.storeId, orderItems.storeId),
         ),
       )
-      .where(and(eq(orderItems.storeId, store.id), paid30Where)),
+      .where(and(eq(orderItems.storeId, store.id), paidInRangeWhere)),
     db
       .select({
         id: orders.id,
@@ -249,7 +246,7 @@ export async function getStoreOverview(
           .where(
             and(
               eq(orderItems.storeId, store.id),
-              paid30Where,
+              paidBetween(last30.start, last30.end),
               inArray(orderItems.variantId, lowStockVariantIds),
             ),
           )
@@ -272,23 +269,29 @@ export async function getStoreOverview(
         }),
   ]);
 
-  const dailyTotals = new Map<string, number>();
-  let sales30d = 0;
-  let orders30d = 0;
-  for (const row of dailySalesRows) {
-    sales30d += row.total;
-    orders30d += row.orders;
-    dailyTotals.set(row.day, row.total);
-  }
-
-  const dailySales = Array.from({ length: 30 }, (_, index) => {
-    const day = new Date(last30Start.getTime() + index * dayMs);
-    const key = utcDayKey(day);
+  const rowsByBucket = new Map(bucketRows.map((row) => [row.bucket, row]));
+  const series = salesWindow.buckets.map((bucket) => {
+    const current = rowsByBucket.get(bucket.key);
+    const previous = rowsByBucket.get(bucket.previousKey);
     return {
-      date: key,
-      total: dailyTotals.get(key) ?? 0,
+      key: bucket.key,
+      previousKey: bucket.previousKey,
+      sales: current?.total ?? 0,
+      orders: current?.orders ?? 0,
+      previousSales: previous?.total ?? 0,
+      previousOrders: previous?.orders ?? 0,
     };
   });
+  let sales = 0;
+  let orderCount = 0;
+  let previousSales = 0;
+  let previousOrders = 0;
+  for (const point of series) {
+    sales += point.sales;
+    orderCount += point.orders;
+    previousSales += point.previousSales;
+    previousOrders += point.previousOrders;
+  }
 
   const recentLabelsByOrder = new Map<string, string[]>();
   for (const item of recentItemRows) {
@@ -340,12 +343,15 @@ export async function getStoreOverview(
     productCount: productRow?.count ?? 0,
     activeProductCount: activeProductRow?.count ?? 0,
     totalPaidOrders: totalPaidRow?.count ?? 0,
-    sales30d,
-    salesPrev30d: prev30Row?.total ?? 0,
-    orders30d,
+    range,
+    unit: salesWindow.unit,
+    sales,
+    previousSales,
+    orders: orderCount,
+    previousOrders,
     pendingOrders: pendingRow?.count ?? 0,
-    items30d: paid30ItemsRow?.quantity ?? 0,
-    dailySales,
+    items: itemsRow?.quantity ?? 0,
+    series,
     recentOrders: recentOrderRows.map((row) => ({
       ...row,
       itemSummary: recentLabelsByOrder.get(row.id)?.join(", ") ?? "",

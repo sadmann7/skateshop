@@ -21,6 +21,7 @@
     "./search": "./src/search.ts",
     "./reserved-store-slugs": "./src/schema/reserved-store-slugs.ts",
     "./overview": "./src/overview.ts",
+    "./sales-window": "./src/sales-window.ts",
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",
     "./shipping": "./src/shipping.ts",
