@@ -1,15 +1,26 @@
 import type { Metadata } from "next";
 
 import { auth } from "@clerk/nextjs/server";
-import { listOwnerStores, maxStoresPerOwner } from "@skateshop/db/dashboard";
+import {
+  getOwnerStoresActivity,
+  listOwnerStores,
+  maxStoresPerOwner,
+} from "@skateshop/db/dashboard";
 import { Button } from "@skateshop/ui/components/button";
 import { ExternalLinkIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 
+import { Sparkline } from "@/components/sparkline";
 import { getDb } from "@/lib/db";
+import { formatPrice } from "@/lib/format";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+
+import {
+  StoredPaymentStatus,
+  StorePaymentStatus,
+} from "./store-payment-status";
 
 export const metadata: Metadata = { title: "Your stores" };
 
@@ -17,9 +28,14 @@ const getStores = cache(async () => {
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn();
 
-  const stores = await listOwnerStores(await getDb(), userId);
-  const host = (await headers()).get("host") ?? "";
-  return { stores, host };
+  const db = await getDb();
+  const [stores, activity, requestHeaders] = await Promise.all([
+    listOwnerStores(db, userId),
+    getOwnerStoresActivity(db, userId),
+    headers(),
+  ]);
+  const host = requestHeaders.get("host") ?? "";
+  return { stores, activity, host };
 });
 
 export default function DashboardPage() {
@@ -61,7 +77,9 @@ async function StoreCount() {
 
   return (
     <p className="text-sm leading-4.5 text-muted-foreground">
-      {stores.length} of {maxStoresPerOwner} stores
+      <bdi>
+        {stores.length} of {maxStoresPerOwner} stores
+      </bdi>
     </p>
   );
 }
@@ -74,7 +92,7 @@ async function NewStoreAction() {
 }
 
 async function StoreList() {
-  const { stores, host } = await getStores();
+  const { stores, activity, host } = await getStores();
 
   return (
     <>
@@ -82,6 +100,8 @@ async function StoreList() {
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {stores.map((store) => {
             const storeUrl = getStoreUrl(store.slug, host, getRootDomain());
+            const storeActivity = activity.get(store.id);
+            const toShip = storeActivity?.toShip ?? 0;
 
             return (
               <li
@@ -108,29 +128,56 @@ async function StoreList() {
                     />
                   </a>
                 </div>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                  <span className="inline-flex h-5.5 w-max items-center gap-1.5 rounded-full px-2 text-xs leading-4 font-medium whitespace-nowrap text-soft-foreground ring-1 ring-border ring-inset">
-                    <span
-                      aria-hidden="true"
-                      className={
-                        store.canAcceptPayments
-                          ? "size-1.5 rounded-full bg-success"
-                          : "size-1.5 rounded-full bg-warning"
-                      }
-                    />
-                    {store.canAcceptPayments
-                      ? "Taking payments"
-                      : "Payments not set up"}
-                  </span>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      render={<Link href={`/dashboard/${store.slug}`} />}
-                    >
-                      Open store
-                    </Button>
+                <div className="flex items-end justify-between gap-4">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="text-[0.8125rem] leading-4 text-muted-foreground">
+                      Net sales, 30 days
+                    </span>
+                    <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+                      {formatPrice(
+                        storeActivity?.sales ?? 0,
+                        store.currency,
+                        "en",
+                      )}
+                    </span>
                   </div>
+                  <Sparkline
+                    values={storeActivity?.daily ?? []}
+                    className="h-9 w-28 shrink-0"
+                  />
+                </div>
+                <div className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                    <Suspense
+                      fallback={
+                        <StoredPaymentStatus
+                          canAcceptPayments={store.canAcceptPayments}
+                        />
+                      }
+                    >
+                      <StorePaymentStatus
+                        stripeAccountId={store.stripeAccountId}
+                        currency={store.currency}
+                        canAcceptPayments={store.canAcceptPayments}
+                      />
+                    </Suspense>
+                    {toShip > 0 ? (
+                      <Link
+                        href={`/dashboard/${store.slug}/orders?status=paid`}
+                        className="rounded-sm text-xs leading-4 font-medium text-foreground hover:underline hover:underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        <bdi>{toShip} to ship</bdi>
+                      </Link>
+                    ) : null}
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    render={<Link href={`/dashboard/${store.slug}`} />}
+                  >
+                    Open store
+                  </Button>
                 </div>
               </li>
             );
