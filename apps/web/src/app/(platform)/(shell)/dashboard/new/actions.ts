@@ -2,15 +2,18 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { createStore } from "@skateshop/db/dashboard";
+import { consumeRateLimit } from "@skateshop/db/rate-limits";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { type NewStoreErrors, parseNewStore } from "@/lib/new-store";
+import { formatRetryAfter, storeCreationLimit } from "@/lib/rate-limit";
 
 export interface CreateStoreState {
   errors?: NewStoreErrors;
+  formError?: string;
 }
 
 export async function createStoreAction(
@@ -23,7 +26,19 @@ export async function createStoreAction(
   const { store, errors } = parseNewStore(formData);
   if (!store) return { errors };
 
-  const result = await createStore(await getDb(), {
+  const db = await getDb();
+  const rateLimit = await consumeRateLimit(
+    db,
+    `store-create:${userId}`,
+    storeCreationLimit,
+  );
+  if (!rateLimit.isAllowed) {
+    return {
+      formError: `You've created several stores in a short time. Try again in ${formatRetryAfter(rateLimit.retryAfterSeconds)}.`,
+    };
+  }
+
+  const result = await createStore(db, {
     ...store,
     ownerId: userId,
   });

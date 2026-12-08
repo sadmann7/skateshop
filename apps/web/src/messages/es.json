@@ -48,6 +48,7 @@
   "checkout": {
     "soldOut": "Se acaba de agotar.",
     "unavailable": "Esta tienda no acepta pedidos en este momento.",
+    "busy": "Se iniciaron demasiados pagos desde aquí. Inténtalo de nuevo en unos minutos.",
     "failed": "No se pudo iniciar el pago. Inténtalo de nuevo en un momento.",
     "summary": "Resumen del pedido",
     "total": "Total",
