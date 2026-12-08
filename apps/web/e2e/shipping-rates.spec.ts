@@ -20,12 +20,15 @@ test("an owner edits a shipping rate in place", async ({ page }) => {
   test.setTimeout(120_000);
   const ownerId = await getOwnerId();
   await setDemoStoreOwner(store, ownerId);
-  await setShippingRates(store, [{ name: "Standard", amount: 599 }]);
+  await setShippingRates(store, [
+    { name: "Standard", amount: 599 },
+    { name: "Courier", amount: 899 },
+  ]);
   await signInAsOwner(page, ownerId);
   await page.goto(getPlatformUrl(`/dashboard/${store}/shipping`));
 
   const rates = page.getByRole("list");
-  await expect(rates.getByRole("listitem")).toHaveCount(1);
+  await expect(rates.getByRole("listitem")).toHaveCount(2);
   await page.getByRole("button", { name: "Edit Standard" }).click();
 
   const name = page.getByLabel("Name").first();
@@ -43,18 +46,19 @@ test("an owner edits a shipping rate in place", async ({ page }) => {
   await expect(
     page.getByText("Enter a price, such as 4.99 or 0."),
   ).toBeVisible();
+  await expect(page.getByLabel("Price (USD)").first()).toBeFocused();
 
   await page.getByLabel("Name").first().fill("Express");
   await page.getByLabel("Price (USD)").first().fill("12.50");
   await page.getByRole("button", { name: "Save" }).click();
 
-  await expect(rates.getByRole("listitem")).toHaveCount(1);
-  await expect(rates).toContainText("Express");
+  await expect(rates.getByRole("listitem")).toHaveCount(2);
+  await expect(rates.getByRole("listitem").last()).toContainText("Express");
   await expect(rates).toContainText("$12.50");
   await expect(
     page.getByRole("button", { name: "Edit Express" }),
   ).toBeFocused();
   await expect(
     page.getByRole("complementary", { name: "Checkout" }),
-  ).toContainText("Cheapest: $12.50");
+  ).toContainText("Cheapest: $8.99");
 });

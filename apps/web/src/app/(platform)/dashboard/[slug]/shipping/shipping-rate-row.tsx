@@ -3,7 +3,14 @@
 import { Button } from "@skateshop/ui/components/button";
 import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
-import { useActionState, useId, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { formatPriceInput } from "@/lib/product-form";
 
@@ -56,7 +63,9 @@ export function ShippingRateRow({
   return (
     <li className="flex min-h-11 items-center justify-between gap-3 px-4 py-1.5">
       <span className="flex min-w-0 items-baseline gap-3 text-[0.8125rem] leading-4.5">
-        <bdi className="truncate font-medium text-foreground">{rate.name}</bdi>
+        <bdi title={rate.name} className="truncate font-medium text-foreground">
+          {rate.name}
+        </bdi>
         <span className="shrink-0 text-muted-foreground tabular-nums">
           {price}
         </span>
@@ -102,7 +111,7 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
         previous,
         formData,
       );
-      if (next.savedAt) onClose();
+      if (next.savedAt) startTransition(onClose);
       return next;
     },
     {},
@@ -112,6 +121,15 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
   const id = useId();
   const hasFocusedName = useRef(false);
   const errors = state.errors ?? {};
+
+  useEffect(() => {
+    const invalid = state.errors?.name
+      ? "name"
+      : state.errors?.amount
+        ? "amount"
+        : null;
+    if (invalid) document.getElementById(`${id}-${invalid}`)?.focus();
+  }, [state, id]);
 
   return (
     <form
@@ -128,7 +146,7 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
       }}
       className="flex flex-col gap-3"
     >
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
         <Field data-invalid={errors.name ? true : undefined}>
           <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
           <Input
@@ -184,7 +202,16 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
         >
           {isPending ? "Saving…" : "Save"}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-disabled={isPending || undefined}
+          className="aria-disabled:opacity-60"
+          onClick={() => {
+            if (!isPending) onClose();
+          }}
+        >
           Cancel
         </Button>
       </div>
