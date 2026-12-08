@@ -184,6 +184,33 @@ describe("store domains", () => {
     await releaseStoreDomain(db, kickflip, id);
   });
 
+  test("gives a store's owner its domain only while verified", async () => {
+    const ownerId = "user_domain_links";
+    await createStore(db, {
+      name: "Linked",
+      slug: "linked-shop",
+      country: "us",
+      currency: "usd",
+      locales: ["en"],
+      defaultLocale: "en",
+      ownerId,
+    });
+    const ownerStore = () => getOwnerStore(db, ownerId, "linked-shop");
+    const store = await ownerStore();
+    assert.ok(store);
+    assert.equal(store.verifiedDomain, null);
+
+    const claimed = await claimStoreDomain(db, store.id, "linked.example");
+    assert.ok(claimed.domain);
+    assert.equal((await ownerStore())?.verifiedDomain, null);
+
+    await setStoreDomainVerified(db, store.id, claimed.domain.id, true);
+    assert.equal((await ownerStore())?.verifiedDomain, "linked.example");
+
+    await releaseStoreDomain(db, store.id, claimed.domain.id);
+    assert.equal((await ownerStore())?.verifiedDomain, null);
+  });
+
   test("frees an archived store's domain for another store", async () => {
     const ownerId = "user_domain_archive";
     await createStore(db, {

@@ -7,7 +7,11 @@ import {
 
 import { getStoreSlugForDomain } from "@/lib/domain-routes";
 import { resolveStoreRoute, withoutTenantHeaders } from "@/lib/store-routing";
-import { getDeploymentHostnames, getRootDomain } from "@/lib/tenancy";
+import {
+  getDeploymentHostnames,
+  getRootDomain,
+  isStorePathRedirectEnabled,
+} from "@/lib/tenancy";
 
 const clerk = clerkMiddleware((_auth, request) => {
   const headers = withoutTenantHeaders(request.headers);
@@ -21,12 +25,17 @@ export default async function proxy(
   const route = await resolveStoreRoute({
     host: request.headers.get("host") ?? "",
     pathname: request.nextUrl.pathname,
+    search: request.nextUrl.search,
     rootDomain: getRootDomain(),
     deploymentHostnames: getDeploymentHostnames(),
+    isStorePathRedirected: isStorePathRedirectEnabled(),
     getStoreSlugForDomain,
   });
 
   if (route.type === "platform") return clerk(request, event);
+  if (route.type === "redirect") {
+    return NextResponse.redirect(route.url, 308);
+  }
   if (route.type === "not-found") {
     return new NextResponse("Not found", { status: 404 });
   }

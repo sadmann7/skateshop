@@ -57,7 +57,7 @@ async function NewProductForm({
         />
       }
       storeUrlPreview={getStoreUrlPreview(
-        getStoreUrl(store.slug, host, getRootDomain()),
+        getStoreUrl(store, host, getRootDomain()),
         host,
       )}
       initialValues={{

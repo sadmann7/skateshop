@@ -125,7 +125,17 @@ describe("getSlugError", () => {
   });
 
   test("refuses reserved, malformed and empty slugs", () => {
-    for (const slug of ["", "ab", "-ab", "a--b", "Kick", "api", "clerk"]) {
+    for (const slug of [
+      "",
+      "ab",
+      "-ab",
+      "a--b",
+      "Kick",
+      "api",
+      "clerk",
+      "webmail",
+      "staging",
+    ]) {
       assert.ok(getSlugError(slug), slug);
     }
   });

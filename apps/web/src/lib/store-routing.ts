@@ -1,3 +1,5 @@
+import { reservedStoreSlugs } from "@skateshop/db/reserved-store-slugs";
+
 import {
   getCustomDomainHostname,
   getDomainStoreSegment,
@@ -5,13 +7,20 @@ import {
   getStorePathFromPathname,
   getStoreSegment,
   getStoreSlugFromHost,
+  getPreviewStoreOrigin,
+  getStoreSubdomainOrigin,
+  isRootHostname,
 } from "./tenancy.ts";
 
 export type StoreRoute =
   | { type: "store"; pathname: string }
+  | { type: "redirect"; url: string }
   | { type: "static" }
   | { type: "platform" }
   | { type: "not-found" };
+
+const storeSlugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const reservedSlugs = new Set(reservedStoreSlugs);
 
 const publicImagePrefix = "/images/";
 
@@ -29,17 +38,47 @@ function storeHostRoute(segment: string, pathname: string): StoreRoute {
   return { type: "store", pathname: getStorefrontPath(segment, pathname) };
 }
 
+function getStorePathOrigin(
+  host: string,
+  slug: string,
+  rootDomain: string,
+  deploymentHostnames: string[],
+  isStorePathRedirected: boolean,
+) {
+  let url: URL;
+  try {
+    url = new URL(`http://${host}`);
+  } catch {
+    return null;
+  }
+  if (!storeSlugPattern.test(slug) || reservedSlugs.has(slug)) return null;
+
+  if (isRootHostname(url.hostname, rootDomain)) {
+    if (!isStorePathRedirected) return null;
+    const port = url.port ? `:${url.port}` : "";
+    return getStoreSubdomainOrigin(slug, rootDomain, port);
+  }
+  if (url.hostname.endsWith(".vercel.app")) {
+    return getPreviewStoreOrigin(slug, [url.hostname, ...deploymentHostnames]);
+  }
+  return null;
+}
+
 export async function resolveStoreRoute({
   host,
   pathname,
+  search = "",
   rootDomain,
   deploymentHostnames,
+  isStorePathRedirected = false,
   getStoreSlugForDomain,
 }: {
   host: string;
   pathname: string;
+  search?: string;
   rootDomain: string;
   deploymentHostnames: string[];
+  isStorePathRedirected?: boolean;
   getStoreSlugForDomain: (hostname: string) => Promise<string | null>;
 }): Promise<StoreRoute> {
   const slug = getStoreSlugFromHost(host, rootDomain);
@@ -62,6 +101,19 @@ export async function resolveStoreRoute({
 
   const storePath = getStorePathFromPathname(pathname);
   if (storePath) {
+    const origin = getStorePathOrigin(
+      host,
+      storePath.slug,
+      rootDomain,
+      deploymentHostnames,
+      isStorePathRedirected,
+    );
+    if (origin) {
+      return {
+        type: "redirect",
+        url: `${origin}${storePath.pathname}${search}`,
+      };
+    }
     return {
       type: "store",
       pathname: getStorefrontPath(
