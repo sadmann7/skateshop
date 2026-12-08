@@ -1,6 +1,12 @@
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
-import { connectDemoStore, setShippingRates } from "./helpers";
+import {
+  connectDemoStore,
+  getDemoStoreProduct,
+  getStoreVariants,
+  setShippingRates,
+  setVariantInventory,
+} from "./helpers";
 
 const store = "/s/kickflip";
 
@@ -66,6 +72,126 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
   await expect(
     page.getByRole("banner").getByRole("link", { name: /^السلة/ }),
   ).toHaveAccessibleName("السلة");
+});
+
+function productCard(page: Page, name: string) {
+  return page.getByRole("listitem").filter({
+    has: page.getByRole("link", {
+      name: new RegExp(`^(Sold out |\\d+ left )?${name} `),
+    }),
+  });
+}
+
+test("a buyer adds a single-variant product and an optioned product from the product list", async ({
+  page,
+}) => {
+  await page.goto(store);
+  const gripTape = productCard(page, "Grip Tape").getByRole("button");
+  const deckOptions = page.getByRole("button", {
+    name: "Choose options Classic Deck",
+  });
+  await expect(gripTape).toHaveAccessibleName("Add to cart Grip Tape");
+  await expect(gripTape).toHaveCSS("opacity", "0");
+  await productCard(page, "Grip Tape").hover();
+  await expect(gripTape).toHaveCSS("opacity", "1");
+
+  await gripTape.click();
+  await expect(gripTape).toHaveText(/^Added/);
+  await expect(cartLink(page)).toHaveAccessibleName("Cart 1");
+
+  await deckOptions.click();
+  const quickView = page.getByRole("dialog", { name: "Classic Deck" });
+  await expect(quickView).toHaveAttribute("data-presentation", "dialog");
+  await expect(quickView.getByText("12 in stock")).toBeVisible();
+  await quickView.getByRole("radio", { name: '8.25"' }).check();
+  await expect(quickView.getByText("20 in stock")).toBeVisible();
+  await quickView.getByRole("button", { name: "Add to cart" }).click();
+  await expect(quickView.getByRole("status")).toContainText(
+    "Added to your cart.",
+  );
+  await expect(cartLink(page)).toHaveAccessibleName("Cart 2");
+  await page.keyboard.press("Escape");
+  await expect(quickView).toBeHidden();
+  await expect(deckOptions).toBeFocused();
+
+  await cartLink(page).click();
+  await expect(
+    page.getByRole("textbox", { name: "Quantity, Grip Tape Standard" }),
+  ).toHaveValue("1");
+  await expect(
+    page.getByRole("textbox", { name: 'Quantity, Classic Deck 8.25"' }),
+  ).toHaveValue("1");
+  await expect(
+    page.getByRole("textbox", { name: 'Quantity, Classic Deck 8.0"' }),
+  ).toHaveCount(0);
+});
+
+test("a sold-out product shows no add button on the product list", async ({
+  page,
+}) => {
+  const { storeId } = await getDemoStoreProduct("kickflip");
+  const variant = (await getStoreVariants(storeId)).find(
+    (row) => row.name === "Standard",
+  );
+  if (!variant) throw new Error("Grip Tape's variant was not found.");
+  await setVariantInventory(variant.id, 0);
+  try {
+    await page.goto(store);
+    const card = productCard(page, "Grip Tape");
+    await expect(card.getByText("Sold out").first()).toBeVisible();
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await expect(
+      productCard(page, "Classic Deck").getByRole("button"),
+    ).toBeVisible();
+  } finally {
+    await setVariantInventory(variant.id, variant.inventory);
+  }
+});
+
+test.describe("on a phone", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test("a buyer sees the card buttons without hovering and picks options in a sheet", async ({
+    page,
+  }) => {
+    await page.goto(store);
+    const gripTape = productCard(page, "Grip Tape").getByRole("button");
+    await gripTape.scrollIntoViewIfNeeded();
+    await expect(gripTape).toHaveCSS("opacity", "1");
+    await gripTape.tap();
+    await expect(gripTape).toHaveText(/^Added/);
+    await expect(cartLink(page)).toHaveAccessibleName("Cart 1");
+
+    const wheelsOptions = page.getByRole("button", {
+      name: "Choose options Street Wheels 52mm",
+    });
+    await wheelsOptions.scrollIntoViewIfNeeded();
+    await expect(wheelsOptions).toHaveCSS("opacity", "1");
+    await wheelsOptions.tap();
+    const quickView = page.getByRole("dialog", { name: "Street Wheels 52mm" });
+    await expect(quickView).toHaveAttribute("data-presentation", "sheet");
+    const hardness = quickView.getByRole("radio", { name: "101A" });
+    const addButton = quickView.getByRole("button", { name: "Add to cart" });
+    await expect(addButton).toBeInViewport({ ratio: 1 });
+    await hardness.tap();
+    await addButton.tap();
+    await expect(quickView.getByRole("status")).toContainText(
+      "Added to your cart.",
+    );
+    await expect(cartLink(page)).toHaveAccessibleName("Cart 2");
+
+    await page.goto(`${store}/cart`);
+    await expect(
+      page.getByRole("textbox", { name: "Quantity, Grip Tape Standard" }),
+    ).toHaveValue("1");
+    await expect(
+      page.getByRole("textbox", { name: "Quantity, Street Wheels 52mm 101A" }),
+    ).toHaveValue("1");
+  });
 });
 
 test("a buyer checks out a cart of several items in one Stripe Checkout Session", async ({

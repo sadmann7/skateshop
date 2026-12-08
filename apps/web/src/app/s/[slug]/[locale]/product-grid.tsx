@@ -2,7 +2,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { type ComponentProps, Suspense } from "react";
+import { type ComponentProps, type ReactNode, Suspense } from "react";
 
 import type { Translator } from "@/lib/i18n";
 
@@ -10,12 +10,16 @@ import { formatPrice } from "@/lib/format";
 import { getTextLanguage } from "@/lib/locales";
 import {
   type CatalogProduct,
+  getLiveCanAcceptPayments,
   getLiveProductStocks,
   productPath,
   type Storefront,
 } from "@/lib/storefront";
 
 import type { StoreCatalogItem, StoreSortLabels } from "./store-catalog";
+
+import { QuickAddButton } from "./quick-add-button";
+import { QuickView } from "./quick-view";
 
 const lowStockThreshold = 5;
 
@@ -41,8 +45,27 @@ export function getCatalogItems(
   t: Translator,
 ): StoreCatalogItem[] {
   const { store } = storefront;
+  const quickAddLabels = {
+    add: t("cart.add"),
+    adding: t("cart.adding"),
+    added: t("cart.addedShort"),
+    addedStatus: t("cart.added"),
+  };
+  const quickAddErrors = {
+    soldOut: t("checkout.soldOut"),
+    limit: t("cart.limit"),
+    full: t("cart.full"),
+    unavailable: t("checkout.unavailable"),
+  };
+  const quickViewLabels = {
+    trigger: t("store.chooseOptions"),
+    close: t("store.closeQuickView"),
+    details: t("store.viewDetails"),
+    error: t("store.quickViewError"),
+  };
 
   return products.map((product) => {
+    const productLanguage = getTextLanguage(product.locale, storefront.locale);
     const formattedPrice = formatPrice(
       product.price,
       store.currency,
@@ -54,11 +77,11 @@ export function getCatalogItems(
       price: product.price,
       createdAt: product.createdAt,
       node: (
-        <li>
+        <li className="group relative">
           <Link
             href={storefront.href(productPath(product.slug))}
             prefetch
-            className="group flex h-full flex-col gap-2.5 rounded-(--s-radius-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-4 focus-visible:ring-offset-(--s-background) focus-visible:outline-none md:gap-3"
+            className="flex h-full flex-col gap-2.5 rounded-(--s-radius-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-4 focus-visible:ring-offset-(--s-background) focus-visible:outline-none md:gap-3"
           >
             <div className="relative flex aspect-4/5 items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile) shadow-(--s-tile-shadow-phone) transition-[box-shadow,background-color] duration-150 group-hover:bg-(--s-tile-hover) group-hover:shadow-(--s-tile-shadow-hover) md:shadow-(--s-tile-shadow)">
               {product.image ? (
@@ -95,7 +118,7 @@ export function getCatalogItems(
 
             <div className="flex flex-col gap-0.5 text-sm/5 md:flex-row md:items-baseline md:justify-between md:gap-3 md:text-base/6">
               <span
-                {...getTextLanguage(product.locale, storefront.locale)}
+                {...productLanguage}
                 className="min-w-0 truncate text-(--s-foreground) transition-colors duration-150 md:text-(--s-body) md:group-hover:text-(--s-foreground)"
               >
                 {product.name}
@@ -119,6 +142,30 @@ export function getCatalogItems(
               </Suspense>
             </div>
           </Link>
+          <Suspense>
+            <LiveProductCardAction storeId={store.id} productId={product.id}>
+              {product.singleVariantId ? (
+                <QuickAddButton
+                  slug={store.slug}
+                  locale={storefront.locale}
+                  variantId={product.singleVariantId}
+                  productName={product.name}
+                  labels={quickAddLabels}
+                  errors={quickAddErrors}
+                />
+              ) : (
+                <QuickView
+                  dataUrl={storefront.href(
+                    `/meta/product/${encodeURIComponent(product.slug)}/quick-view`,
+                  )}
+                  productName={product.name}
+                  productLanguage={productLanguage}
+                  image={product.image}
+                  labels={quickViewLabels}
+                />
+              )}
+            </LiveProductCardAction>
+          </Suspense>
         </li>
       ),
     };
@@ -160,6 +207,30 @@ async function LiveProductPrice({
     return <ProductPrice {...props} />;
 
   return <span className="shrink-0 text-(--s-soft)">{soldOut}</span>;
+}
+
+interface LiveProductCardActionProps {
+  storeId: string;
+  productId: string;
+  children: ReactNode;
+}
+
+async function LiveProductCardAction({
+  storeId,
+  productId,
+  children,
+}: LiveProductCardActionProps) {
+  const [stocks, canAcceptPayments] = await Promise.all([
+    getLiveProductStocks(storeId),
+    getLiveCanAcceptPayments(storeId),
+  ]);
+  if (!canAcceptPayments || (stocks.get(productId) ?? 0) < 1) return null;
+
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-4/5 flex-col justify-end p-2.5 md:p-3">
+      <div className="pointer-events-auto">{children}</div>
+    </div>
+  );
 }
 
 interface ProductTileOverlayProps {

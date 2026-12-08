@@ -9,10 +9,11 @@ import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 import * as React from "react";
 
-import { useCartCount } from "@/components/cart-provider";
 import { isolate } from "@/lib/format";
 
-import { addToCart, type AddToCartState } from "../cart/actions";
+import type { AddToCartState } from "../cart/actions";
+
+import { useAddToCart } from "../use-add-to-cart";
 import { useProductSelection } from "./product-selection";
 
 interface BuyFormVariant {
@@ -45,6 +46,7 @@ export interface BuyFormProps {
   >;
   errors: Record<Extract<AddToCartState, { error: unknown }>["error"], string>;
   isLoading?: boolean;
+  hasStickyBar?: boolean;
 }
 
 export function BuyForm({
@@ -58,16 +60,10 @@ export function BuyForm({
   labels,
   errors,
   isLoading = false,
+  hasStickyBar = true,
 }: BuyFormProps) {
-  const { addPendingCount } = useCartCount();
   const { selectedVariantId, onSelectVariant } = useProductSelection();
-  const [state, formAction, isPending] = React.useActionState(
-    (previous: AddToCartState | null, formData: FormData) => {
-      addPendingCount(1);
-      return addToCart(previous, formData);
-    },
-    null,
-  );
+  const [state, formAction, isPending] = useAddToCart();
   const formId = React.useId();
   const labelId = React.useId();
   const ctaRef = React.useRef<HTMLDivElement>(null);
@@ -110,7 +106,7 @@ export function BuyForm({
 
   React.useEffect(() => {
     const target = ctaRef.current;
-    if (!target || !canBuy) {
+    if (!target || !canBuy || !hasStickyBar) {
       setIsStickyVisible(false);
       return;
     }
@@ -125,7 +121,7 @@ export function BuyForm({
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [canBuy]);
+  }, [canBuy, hasStickyBar]);
 
   const primaryButtonStyle = hasAccent
     ? {

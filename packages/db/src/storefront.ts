@@ -134,7 +134,7 @@ async function loadProductTiles(
         columns: { locale: true, name: true, slug: true },
         orderBy: [asc(productTranslations.locale)],
       },
-      variants: { columns: { price: true, inventory: true } },
+      variants: { columns: { id: true, price: true, inventory: true } },
       images: { columns: imageColumns, orderBy: imageOrder, limit: 1 },
     },
   });
@@ -161,6 +161,7 @@ async function loadProductTiles(
         slug: translation.slug,
         price: Math.min(...prices),
         hasMultiplePrices: new Set(prices).size > 1,
+        singleVariantId: row.variants.length === 1 ? row.variants[0]!.id : null,
         stock,
         isSoldOut: stock === 0,
         image: row.images[0] ?? null,

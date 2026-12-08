@@ -98,6 +98,21 @@ describe("listStoreProducts", () => {
     );
   });
 
+  test("gives the variant of a single-variant product and none for a product with options", async () => {
+    const store = await storeBySlug("kickflip");
+    const list = await listStoreProducts(db, store, "en");
+    const grip = await getStoreProduct(db, store, "en", "grip-tape");
+
+    assert.equal(
+      list.find((product) => product.slug === "grip-tape")?.singleVariantId,
+      grip?.variants[0]?.id,
+    );
+    assert.equal(
+      list.find((product) => product.slug === "classic-deck")?.singleVariantId,
+      null,
+    );
+  });
+
   test("starts at the cheapest variant and only sells out when every variant has", async (t) => {
     const store = await storeBySlug("kickflip");
     const deck = (await listStoreProducts(db, store, "en")).find(
