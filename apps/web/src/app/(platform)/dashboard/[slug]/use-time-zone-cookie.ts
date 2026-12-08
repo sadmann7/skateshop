@@ -10,7 +10,17 @@ export function useTimeZoneCookie(timeZone: string, dateParam?: string) {
 
   React.useEffect(() => {
     const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (browserTimeZone === timeZone) return;
+    const cookieValue = document.cookie
+      .split("; ")
+      .find((cookie) => cookie.startsWith(`${timeZoneCookie}=`))
+      ?.slice(timeZoneCookie.length + 1);
+    // The server can resolve the same zone to an older alias, so the cookie is compared too.
+    if (
+      browserTimeZone === timeZone ||
+      (cookieValue && decodeURIComponent(cookieValue) === browserTimeZone)
+    ) {
+      return;
+    }
     document.cookie = `${timeZoneCookie}=${encodeURIComponent(browserTimeZone)}; path=/dashboard; max-age=31536000; samesite=lax`;
     if (
       dateParam === undefined ||

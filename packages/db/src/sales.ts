@@ -2,6 +2,7 @@ import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
+import { soldOrderStatuses } from "./sales-window.ts";
 import {
   orders,
   productTranslations,
@@ -10,8 +11,7 @@ import {
   variantTranslations,
 } from "./schema/index.ts";
 
-/** Statuses of an order that counts as a sale, paid and not canceled, which every dashboard page and export counts the same way. */
-export const soldOrderStatuses = ["paid", "fulfilled", "refunded"] as const;
+export { soldOrderStatuses };
 
 /** When an order happened for every date filter and chart: when it was paid, or else when it was created. */
 export const orderDate = sql<Date>`coalesce(${orders.paidAt}, ${orders.createdAt})`;
@@ -29,15 +29,21 @@ export function soldOrdersOf(storeId: string, start?: Date, end?: Date) {
   );
 }
 
-/** Groups the order date into the day or month it falls on in a time zone, as YYYY-MM-DD or YYYY-MM. */
-export function orderDateBucket(unit: "day" | "month", timeZone: string) {
-  const zone = /^[\w+\-/]+$/.test(timeZone) ? timeZone : "UTC";
-  const format = unit === "month" ? "YYYY-MM" : "YYYY-MM-DD";
+/** Names the bucket of a sales window each order date falls in, by the bucket start times the window already computed in the owner's time zone. */
+export function orderDateBucket(window: {
+  edges: { start: Date; key: string | null }[];
+}) {
+  const thresholds = window.edges.map((edge) => edge.start.getTime() / 1000);
+  const keys = window.edges
+    .slice(0, -1)
+    .map((edge) =>
+      edge.key === null ? "null" : `'${edge.key.replace(/[^\d-]/g, "")}'`,
+    );
   // Inlined rather than bound, since a bound value in select and group by is two parameters Postgres can't match.
-  return sql<string>`to_char((${orderDate} at time zone ${sql.raw(`'${zone}'`)}), ${sql.raw(`'${format}'`)})`;
+  return sql<string>`(array[${sql.raw(keys.join(","))}]::text[])[width_bucket(extract(epoch from ${orderDate})::double precision, array[${sql.raw(thresholds.join(","))}]::double precision[])]`;
 }
 
-/** Loads the product and variant names of a store's variants in the store's default language, for naming order items the same way whatever language the buyer used. */
+/** Loads the product and variant names of a store's variants in the store's default language, for naming items of orders placed in another language. */
 export async function loadStoreItemNames(
   db: Database,
   storeId: string,
@@ -46,15 +52,13 @@ export async function loadStoreItemNames(
   const ids = [
     ...new Set(variantIds.filter((id): id is string => id !== null)),
   ];
-  const names = new Map<
-    string,
-    { productName: string | null; variantName: string }
-  >();
+  const names: StoreItemNames = { defaultLocale: null, byVariant: new Map() };
   if (ids.length === 0) return names;
 
   const rows = await db
     .select({
       id: variants.id,
+      defaultLocale: stores.defaultLocale,
       productName: productTranslations.name,
       variantName: sql<string>`coalesce(${variantTranslations.name}, ${variants.name})`,
     })
@@ -78,7 +82,8 @@ export async function loadStoreItemNames(
     )
     .where(and(eq(variants.storeId, storeId), inArray(variants.id, ids)));
   for (const row of rows) {
-    names.set(row.id, {
+    names.defaultLocale = row.defaultLocale;
+    names.byVariant.set(row.id, {
       productName: row.productName,
       variantName: row.variantName,
     });
@@ -86,12 +91,21 @@ export async function loadStoreItemNames(
   return names;
 }
 
-/** Names an order item in the store's default language from loaded names, falling back to the name it was ordered under. */
+interface StoreItemNames {
+  defaultLocale: string | null;
+  byVariant: Map<string, { productName: string | null; variantName: string }>;
+}
+
+/** Names an order item in the store's default language when its order was placed in another language, or a null locale for an item across orders, and keeps the name it was ordered under otherwise. */
 export function getStoreItemName(
-  names: Map<string, { productName: string | null; variantName: string }>,
+  names: StoreItemNames,
   item: { variantId: string | null; productName: string; variantName: string },
+  locale: string | null,
 ) {
-  const name = item.variantId ? names.get(item.variantId) : undefined;
+  const name =
+    item.variantId && locale !== names.defaultLocale
+      ? names.byVariant.get(item.variantId)
+      : undefined;
   return {
     productName: name?.productName ?? item.productName,
     variantName: name?.variantName ?? item.variantName,

@@ -53,7 +53,7 @@ export async function getStoreAnalytics(
   const timeZone = options.timeZone ?? "UTC";
   const salesWindow = getSalesWindow(range, now, timeZone);
 
-  const bucketExpr = orderDateBucket(salesWindow.unit, timeZone);
+  const bucketExpr = orderDateBucket(salesWindow);
   const soldBetween = (start: Date, end: Date) =>
     soldOrdersOf(store.id, start, end);
   const inRange = soldBetween(salesWindow.start, salesWindow.end);
@@ -252,7 +252,11 @@ export async function getStoreAnalytics(
   const productVariants: RankedRow[] = variantRows
     .filter((row) => row.units > 0)
     .map((row) => {
-      const { productName, variantName } = getStoreItemName(itemNames, row);
+      const { productName, variantName } = getStoreItemName(
+        itemNames,
+        row,
+        null,
+      );
       return {
         key: row.variantId ?? `name:${row.productName} ${row.variantName}`,
         name: productName,

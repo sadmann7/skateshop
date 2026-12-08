@@ -43,7 +43,7 @@ export async function getStoreOverview(
   const salesWindow = getSalesWindow(range, now, timeZone);
   const last30 = getSalesWindow("30d", now, timeZone);
 
-  const bucketExpr = orderDateBucket(salesWindow.unit, timeZone);
+  const bucketExpr = orderDateBucket(salesWindow);
   const paidBetween = (start: Date, end: Date) =>
     soldOrdersOf(store.id, start, end);
   const paidInRangeWhere = paidBetween(salesWindow.start, salesWindow.end);
@@ -198,11 +198,19 @@ export async function getStoreOverview(
       : db
           .select({
             orderId: orderItems.orderId,
+            locale: orders.locale,
             variantId: orderItems.variantId,
             productName: orderItems.productName,
             variantName: orderItems.variantName,
           })
           .from(orderItems)
+          .innerJoin(
+            orders,
+            and(
+              eq(orders.id, orderItems.orderId),
+              eq(orders.storeId, orderItems.storeId),
+            ),
+          )
           .where(
             and(
               eq(orderItems.storeId, store.id),
@@ -290,7 +298,11 @@ export async function getStoreOverview(
   const recentLabelsByOrder = new Map<string, string[]>();
   for (const item of recentItemRows) {
     const labels = recentLabelsByOrder.get(item.orderId) ?? [];
-    const { productName, variantName } = getStoreItemName(itemNames, item);
+    const { productName, variantName } = getStoreItemName(
+      itemNames,
+      item,
+      item.locale,
+    );
     labels.push(
       variantName && variantName !== "Default"
         ? `${productName} ${variantName}`

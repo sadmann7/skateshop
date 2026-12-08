@@ -2,6 +2,7 @@ import {
   defaultSalesRange,
   type SalesRange,
   salesRanges,
+  soldOrderStatuses,
 } from "@skateshop/db/sales-window";
 import { parseAsStringLiteral } from "nuqs/server";
 
@@ -57,7 +58,7 @@ export function getCurrentPeriod(range: SalesRange) {
 }
 
 export function getOrdersHref(slug: string, firstDay: string, lastDay: string) {
-  return `/dashboard/${slug}/orders?date=${firstDay},${lastDay}`;
+  return `/dashboard/${slug}/orders?date=${firstDay},${lastDay}&status=${soldOrderStatuses.join(",")}`;
 }
 
 const dayFormatter = new Intl.DateTimeFormat("en-US", {

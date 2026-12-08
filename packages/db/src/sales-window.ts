@@ -6,6 +6,9 @@ export const salesRanges = ["7d", "30d", "90d", "12m", "last-month"] as const;
 
 export type SalesRange = (typeof salesRanges)[number];
 
+/** Statuses of an order that counts as a sale, paid and not canceled, which every dashboard page and export counts the same way. */
+export const soldOrderStatuses = ["paid", "fulfilled", "refunded"] as const;
+
 export const defaultSalesRange: SalesRange = "30d";
 
 function addUtcMonths(utcMidnight: number, months: number) {
@@ -44,6 +47,8 @@ export interface SalesWindow {
   /** Last calendar day of the window, as YYYY-MM-DD. */
   lastDay: string;
   buckets: SalesBucket[];
+  /** Where each bucket of the window and the one before starts, in order, with the window's end last; a null key marks a gap or the end. */
+  edges: { start: Date; key: string | null }[];
 }
 
 /** Returns the window of a sales range in a time zone and the equally long one right before it, split into day or month buckets. */
@@ -55,6 +60,27 @@ export function getSalesWindow(
   const today = getCalendarDay(now, timeZone);
   const startOf = (utcMidnight: number) =>
     new Date(getDayStart(utcMidnight, timeZone));
+  const getEdges = (
+    previous: number[],
+    previousEnd: number,
+    current: number[],
+    end: number,
+    toKey: (day: number) => string,
+  ) => {
+    const edges: { start: Date; key: string | null }[] = [];
+    const add = (day: number, key: string | null) => {
+      const start = startOf(day);
+      const last = edges.at(-1);
+      if (last && last.start.getTime() >= start.getTime()) last.key = key;
+      else edges.push({ start, key });
+    };
+    for (const day of previous) add(day, toKey(day));
+    add(previousEnd, null);
+    for (const day of current) add(day, toKey(day));
+    add(end, null);
+    return edges;
+  };
+  const monthKey = (day: number) => dayKey(day).slice(0, 7);
 
   if (range === "12m") {
     const first = getMonthStart(today, -11);
@@ -75,6 +101,15 @@ export function getSalesWindow(
       firstDay: dayKey(first),
       lastDay: dayKey(today),
       buckets,
+      edges: getEdges(
+        Array.from({ length: 12 }, (_, index) =>
+          getMonthStart(first, index - 12),
+        ),
+        addUtcMonths(today + dayMs, -12),
+        Array.from({ length: 12 }, (_, index) => getMonthStart(first, index)),
+        today + dayMs,
+        monthKey,
+      ),
     };
   }
 
@@ -99,6 +134,16 @@ export function getSalesWindow(
       firstDay: dayKey(first),
       lastDay: dayKey(next - dayMs),
       buckets,
+      edges: getEdges(
+        Array.from(
+          { length: previousDays },
+          (_, index) => previousFirst + index * dayMs,
+        ),
+        first,
+        Array.from({ length: days }, (_, index) => first + index * dayMs),
+        next,
+        dayKey,
+      ),
     };
   }
 
@@ -119,5 +164,12 @@ export function getSalesWindow(
     firstDay: dayKey(first),
     lastDay: dayKey(today),
     buckets,
+    edges: getEdges(
+      Array.from({ length: days }, (_, index) => first - span + index * dayMs),
+      first,
+      Array.from({ length: days }, (_, index) => first + index * dayMs),
+      today + dayMs,
+      dayKey,
+    ),
   };
 }

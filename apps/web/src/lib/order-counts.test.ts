@@ -141,6 +141,7 @@ describe("order counts", () => {
       { orders: list.sales.count, net: list.sales.total },
       expected,
     );
+    assert.equal(list.filteredTotal, expected.orders);
     assert.equal(
       list.counts.paid + list.counts.fulfilled + list.counts.refunded,
       expected.orders,

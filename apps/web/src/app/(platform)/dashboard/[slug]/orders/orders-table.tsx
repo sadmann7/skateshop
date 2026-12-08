@@ -216,7 +216,7 @@ function OrdersTableContent({
             note={
               isStatusFiltered
                 ? "Orders with the statuses you filtered."
-                : "Paid, shipped and refunded orders. Filter by status to include others."
+                : "Paid, fulfilled and refunded orders. Filter by status to include others."
             }
           />
         </DataTableToolbar>

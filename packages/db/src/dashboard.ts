@@ -83,7 +83,7 @@ export async function getOwnerStoresActivity(
   options: { now?: Date } = {},
 ) {
   const salesWindow = getSalesWindow("30d", options.now ?? new Date());
-  const dayExpr = orderDateBucket("day", "UTC");
+  const dayExpr = orderDateBucket(salesWindow);
   const ownedStore = and(
     eq(stores.id, orders.storeId),
     eq(stores.ownerId, ownerId),

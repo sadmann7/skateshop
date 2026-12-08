@@ -341,8 +341,10 @@ export async function getStoreOrder(
       id: item.id,
       productName: item.productName,
       variantName: item.variantName,
-      storeProductName: getStoreItemName(itemNames, item).productName,
-      storeVariantName: getStoreItemName(itemNames, item).variantName,
+      storeProductName: getStoreItemName(itemNames, item, order.locale)
+        .productName,
+      storeVariantName: getStoreItemName(itemNames, item, order.locale)
+        .variantName,
       sku: item.sku ?? null,
       unitPrice: item.unitPrice,
       quantity: item.quantity,

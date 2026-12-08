@@ -84,6 +84,7 @@ async function loadOrderBatch(db: Database, storeId: string, ids: string[]) {
     db
       .select({
         orderId: orderItems.orderId,
+        locale: orders.locale,
         variantId: orderItems.variantId,
         productName: orderItems.productName,
         variantName: orderItems.variantName,
@@ -93,6 +94,13 @@ async function loadOrderBatch(db: Database, storeId: string, ids: string[]) {
         refundedQuantity: orderItems.refundedQuantity,
       })
       .from(orderItems)
+      .innerJoin(
+        orders,
+        and(
+          eq(orders.id, orderItems.orderId),
+          eq(orders.storeId, orderItems.storeId),
+        ),
+      )
       .leftJoin(
         variants,
         and(
@@ -112,10 +120,10 @@ async function loadOrderBatch(db: Database, storeId: string, ids: string[]) {
   );
 
   const itemsByOrder = new Map<string, StoreOrderExportItem[]>();
-  for (const { variantId, ...row } of itemRows) {
+  for (const { variantId, locale, ...row } of itemRows) {
     const item = {
       ...row,
-      ...getStoreItemName(itemNames, { ...row, variantId }),
+      ...getStoreItemName(itemNames, { ...row, variantId }, locale),
     };
     const items = itemsByOrder.get(item.orderId);
     if (items) items.push(item);
