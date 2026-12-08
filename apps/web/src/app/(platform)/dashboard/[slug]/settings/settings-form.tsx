@@ -127,6 +127,7 @@ export function SettingsForm({
 
   const errors = state.errors ?? {};
   const hasLanguagesError = Boolean(errors.locales || errors.defaultLocale);
+  const firstLanguageSwitchId = `settings-locale-${languages[0]?.value}`;
 
   const isGeneralDirty =
     name.trim() !== initialValues.name.trim() ||
@@ -168,14 +169,14 @@ export function SettingsForm({
       name: "settings-name",
       description: "settings-description",
       country: "settings-country",
-      locales: `settings-locale-${languages[0]?.value}`,
-      defaultLocale: `settings-locale-${languages[0]?.value}`,
+      locales: firstLanguageSwitchId,
+      defaultLocale: firstLanguageSwitchId,
     };
     const invalid = (Object.keys(fieldIds) as (keyof typeof fieldIds)[]).find(
       (field) => state.errors?.[field],
     );
     if (invalid) document.getElementById(fieldIds[invalid])?.focus();
-  }, [state, languages]);
+  }, [state, firstLanguageSwitchId]);
 
   useLeaveGuard(isDirty);
 
@@ -329,7 +330,6 @@ export function SettingsForm({
             <input type="hidden" name="defaultLocale" value={defaultLocale} />
 
             <ul
-              id="settings-languages"
               aria-labelledby="settings-languages-heading"
               className="divide-y divide-border"
             >
@@ -358,7 +358,7 @@ export function SettingsForm({
                       >
                         {language.nativeLabel}
                       </label>
-                      <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
+                      <span className="flex min-h-4.5 min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
                         {hasEnglishName ? (
                           <span className="truncate">{language.label}</span>
                         ) : null}
@@ -401,7 +401,11 @@ export function SettingsForm({
                     ) : null}
                     <Switch
                       id={switchId}
-                      aria-invalid={hasLanguagesError || undefined}
+                      aria-invalid={
+                        (hasLanguagesError &&
+                          switchId === firstLanguageSwitchId) ||
+                        undefined
+                      }
                       aria-describedby={describedBy(
                         isDefault && "settings-languages-default-hint",
                         errors.locales && "settings-locales-error",
