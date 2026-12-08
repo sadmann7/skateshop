@@ -157,18 +157,19 @@ async function CheckoutSummary({
               ))}
             </ul>
             {order.discountTotal > 0 ? (
-              <div className="flex items-baseline justify-between gap-4 border-t pt-4">
-                <span className="flex flex-col">
-                  <span className="font-medium">{t("checkout.discount")}</span>
+              <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
+                <span className="min-w-0 text-(--s-soft)">
+                  {t("checkout.discount")}
                   {order.discountCode ? (
-                    <bdi className="text-sm text-muted-foreground">
-                      {order.discountCode}
-                    </bdi>
+                    <>
+                      {" · "}
+                      <bdi>{order.discountCode}</bdi>
+                    </>
                   ) : null}
                 </span>
-                <bdi dir="ltr" className="tabular-nums">
-                  −{price(order.discountTotal)}
-                </bdi>
+                <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                  <bdi dir="ltr">−{price(order.discountTotal)}</bdi>
+                </span>
               </div>
             ) : null}
             {order.shippingTotal > 0 || order.shippingRateName ? (
