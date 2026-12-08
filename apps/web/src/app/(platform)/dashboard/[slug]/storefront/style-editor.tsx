@@ -22,6 +22,7 @@ import {
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectItemIcon,
   SelectTrigger,
@@ -330,20 +331,25 @@ export function StyleEditor({
                 </ChoiceTrigger>
                 <SelectContent
                   alignItemWithTrigger={false}
-                  className="rounded-lg p-1"
+                  className="rounded-lg"
                 >
-                  <SelectItem value={defaultOption} className="h-8 rounded-md">
-                    Style default
-                  </SelectItem>
-                  {storeAccentStrengths.map((strength) => (
+                  <SelectGroup>
                     <SelectItem
-                      key={strength}
-                      value={strength}
+                      value={defaultOption}
                       className="h-8 rounded-md"
                     >
-                      {strengthOptions[strength]}
+                      Style default
                     </SelectItem>
-                  ))}
+                    {storeAccentStrengths.map((strength) => (
+                      <SelectItem
+                        key={strength}
+                        value={strength}
+                        className="h-8 rounded-md"
+                      >
+                        {strengthOptions[strength]}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
             </ChoiceField>
@@ -749,31 +755,33 @@ function FontSelect<Font extends string>({
       <SelectContent
         alignItemWithTrigger={false}
         sideOffset={4}
-        className="rounded-lg p-1 dark:bg-popover"
+        className="rounded-lg dark:bg-popover"
       >
-        {rows.map((row) => (
-          <SelectItem
-            key={row.value}
-            value={row.value}
-            label={row.name}
-            className="h-10 gap-2.5 rounded-md ps-2 pe-8 data-selected:bg-secondary"
-          >
-            <SelectItemIcon
-              className={cn(
-                "w-7 text-lg/6 text-foreground",
-                row.sampleClassName,
-              )}
+        <SelectGroup>
+          {rows.map((row) => (
+            <SelectItem
+              key={row.value}
+              value={row.value}
+              label={row.name}
+              className="h-10 gap-2.5 rounded-md ps-2 pe-8 data-selected:bg-secondary"
             >
-              Aa
-            </SelectItemIcon>
-            <div className="flex flex-1 flex-col">
-              <span className="text-[13px]/4.5 font-medium">{row.name}</span>
-              <span className="text-xs/4 text-muted-foreground">
-                {row.kind}
-              </span>
-            </div>
-          </SelectItem>
-        ))}
+              <SelectItemIcon
+                className={cn(
+                  "w-7 text-lg/6 text-foreground",
+                  row.sampleClassName,
+                )}
+              >
+                Aa
+              </SelectItemIcon>
+              <div className="flex flex-1 flex-col">
+                <span className="text-[13px]/4.5 font-medium">{row.name}</span>
+                <span className="text-xs/4 text-muted-foreground">
+                  {row.kind}
+                </span>
+              </div>
+            </SelectItem>
+          ))}
+        </SelectGroup>
       </SelectContent>
     </Select>
   );
