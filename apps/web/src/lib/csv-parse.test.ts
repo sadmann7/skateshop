@@ -21,10 +21,23 @@ describe("parseCsv", () => {
 });
 
 describe("detectDelimiter", () => {
-  test("picks a semicolon or tab only when the first line has no comma", () => {
-    assert.equal(detectDelimiter("Handle,Title;x\n"), ",");
-    assert.equal(detectDelimiter("Handle;Title;Price\nsemi;Semi;49,99"), ";");
-    assert.equal(detectDelimiter("Handle\tTitle\n"), "\t");
-    assert.equal(detectDelimiter("Handle\n"), ",");
+  test("picks the delimiter the header uses most outside quotes", () => {
+    assert.equal(detectDelimiter("Handle,Title,Price\n").delimiter, ",");
+    assert.equal(
+      detectDelimiter('Handle;Title;Price;"Notes, internal"\n').delimiter,
+      ";",
+    );
+    assert.equal(
+      detectDelimiter("Handle\tTitle\tPrice, USD\n").delimiter,
+      "\t",
+    );
+    assert.equal(detectDelimiter("Handle\n").delimiter, ",");
+  });
+
+  test("follows Excel's sep= line and leaves it out of the text", () => {
+    assert.deepEqual(detectDelimiter("sep=;\r\nHandle;Title\n"), {
+      delimiter: ";",
+      body: "Handle;Title\n",
+    });
   });
 });

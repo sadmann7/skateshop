@@ -218,6 +218,7 @@ export function ProductImport({ slug }: { slug: string }) {
         {notices.map((notice) => (
           <p
             key={notice}
+            role="status"
             className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
           >
             {notice}

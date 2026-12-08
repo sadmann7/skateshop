@@ -511,6 +511,14 @@ describe("decodeImportFile", () => {
     assert.deepEqual(decodeImportFile(utf16), { text, notices: [] });
   });
 
+  test("reads text with a stray control character", () => {
+    const decoded = decodeImportFile(
+      new TextEncoder().encode("Handle,Title,Price\nits,It\u0092s great,9\n"),
+    );
+    assert.ok("text" in decoded);
+    assert.equal(decoded.notices.length, 0);
+  });
+
   test("refuses a file that isn't text", () => {
     const jpeg = new Uint8Array([
       0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,

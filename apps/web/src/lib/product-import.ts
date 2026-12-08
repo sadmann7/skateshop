@@ -175,21 +175,10 @@ function getColumnIndexes(header: string[]) {
   return indexes;
 }
 
-function hasControlCharacters(text: string) {
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index);
-    const isLineSpace = code === 0x09 || code === 0x0a || code === 0x0d;
-    if ((code < 0x20 && !isLineSpace) || (code >= 0x7f && code <= 0x9f)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 const notCsvError =
   "This file isn't a CSV. Save or download the spreadsheet as CSV and choose that file.";
 
-/** Turns an uploaded file into text, reading UTF-8 and UTF-16, and Windows-1252 as Excel on Windows saves CSVs, and refusing files that aren't text. */
+/** Turns an uploaded file into text, reading UTF-8 and UTF-16, and Windows-1252 as Excel on Windows saves CSVs, and refusing binary files, which have null bytes that text doesn't. */
 export function decodeImportFile(
   bytes: Uint8Array,
 ): { text: string; notices: string[] } | { error: string } {
@@ -202,6 +191,8 @@ export function decodeImportFile(
     text = new TextDecoder(bytes[0] === 0xff ? "utf-16le" : "utf-16be").decode(
       bytes,
     );
+  } else if (bytes.includes(0)) {
+    return { error: notCsvError };
   } else {
     try {
       text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -212,13 +203,14 @@ export function decodeImportFile(
       );
     }
   }
-  if (hasControlCharacters(text)) return { error: notCsvError };
+
   return { text, notices };
 }
 
 /** Reads products from a CSV in skateshop's or Shopify's product export format, grouping rows by handle and checking each one. */
 export function readProductImport(text: string, currency: string) {
-  const [header, ...records] = parseCsv(text, detectDelimiter(text));
+  const { delimiter, body } = detectDelimiter(text);
+  const [header, ...records] = parseCsv(body, delimiter);
   if (!header) {
     return {
       products: [],
