@@ -98,10 +98,17 @@ async function ShippingRates({
             <dt className="text-xs leading-4 text-muted-foreground">
               At checkout
             </dt>
-            <dd className="font-medium text-foreground">
-              {cheapest
-                ? `${rates.length} ${rates.length === 1 ? "rate" : "rates"}, from ${formatRate(cheapest.amount)}`
-                : "Free shipping"}
+            <dd className="flex flex-col gap-1">
+              <span className="font-medium text-foreground">
+                {cheapest
+                  ? `${rates.length} ${rates.length === 1 ? "rate" : "rates"}`
+                  : "Free shipping"}
+              </span>
+              {cheapest ? (
+                <span className="text-muted-foreground">
+                  Cheapest: {formatRate(cheapest.amount)}
+                </span>
+              ) : null}
             </dd>
           </div>
           <div className="flex flex-col gap-1.5">
