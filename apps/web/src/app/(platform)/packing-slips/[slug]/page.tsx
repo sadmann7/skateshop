@@ -55,7 +55,7 @@ export default async function PackingSlipsPage({
 
   const showPrices = cookieStore.get(hidePricesCookie)?.value !== "1";
   const rootDomain = getRootDomain();
-  const storeHost = getStoreUrl(store.slug, rootDomain, rootDomain).replace(
+  const storeHost = getStoreUrl(store, rootDomain, rootDomain).replace(
     /^https?:\/\//,
     "",
   );

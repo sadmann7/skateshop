@@ -38,7 +38,7 @@ async function NewCollectionForm({
       collectionId={null}
       languages={getStoreLanguages(store)}
       storeUrlPreview={getStoreUrlPreview(
-        getStoreUrl(store.slug, host, getRootDomain()),
+        getStoreUrl(store, host, getRootDomain()),
         host,
       )}
       initialValues={{ name: "", slug: "", description: "", translations: {} }}
