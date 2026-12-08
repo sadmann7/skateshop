@@ -10,6 +10,7 @@ import {
   countOwnerStores,
   createStore,
   getOwnerStore,
+  getOwnerStoresActivity,
   getStoreSidebarCounts,
   listMissingStoreTranslations,
   listOwnerStores,
@@ -56,6 +57,29 @@ async function getOwnerProductOfVariant(variantId: string, locale: string) {
   return product?.variants.find((item) => item.id === variantId);
 }
 
+function activityOrder(
+  storeId: string,
+  key: string,
+  status: "paid" | "fulfilled" | "pending",
+  paidAt: Date,
+  total: number,
+  refundedAmount = 0,
+) {
+  return {
+    storeId,
+    status,
+    locale: "en",
+    currency: "usd",
+    subtotal: total,
+    total,
+    refundedAmount,
+    stripeAccountId: "acct_activity",
+    stripeCheckoutSessionId: `cs_activity_${key}`,
+    paidAt: status === "pending" ? null : paidAt,
+    createdAt: paidAt,
+  };
+}
+
 describe("owner stores", () => {
   test("lists only the stores a user owns", async () => {
     await ensureUser(db, "user_other");
@@ -69,6 +93,105 @@ describe("owner stores", () => {
       (store) => store.slug,
     );
     assert.deepEqual(slugs, ["kickflip", "rayo"]);
+  });
+
+  test("sums each owned store's 30-day net sales by day and its orders waiting to ship", async () => {
+    await ensureUser(db, "user_activity");
+    const [storeOne, storeTwo, archived] = await db
+      .insert(stores)
+      .values([
+        {
+          slug: "activity-one",
+          name: "Activity One",
+          ownerId: "user_activity",
+        },
+        {
+          slug: "activity-two",
+          name: "Activity Two",
+          ownerId: "user_activity",
+        },
+        {
+          slug: "activity-gone",
+          name: "Activity Gone",
+          ownerId: "user_activity",
+          archivedAt: new Date("2026-12-01T00:00:00Z"),
+        },
+      ])
+      .returning({ id: stores.id });
+    const [other] = await db
+      .select({ id: stores.id })
+      .from(stores)
+      .where(eq(stores.slug, "other-shop"));
+    assert.ok(storeOne && storeTwo && archived && other);
+    const now = new Date("2026-12-06T15:00:00Z");
+    await db
+      .insert(orders)
+      .values([
+        activityOrder(
+          storeOne.id,
+          "1",
+          "paid",
+          new Date("2026-12-06T10:00:00Z"),
+          5000,
+        ),
+        activityOrder(
+          storeOne.id,
+          "2",
+          "fulfilled",
+          new Date("2026-12-06T11:00:00Z"),
+          3000,
+          1000,
+        ),
+        activityOrder(
+          storeOne.id,
+          "3",
+          "fulfilled",
+          new Date("2026-11-07T00:00:00Z"),
+          2000,
+        ),
+        activityOrder(
+          storeOne.id,
+          "4",
+          "fulfilled",
+          new Date("2026-11-06T23:59:00Z"),
+          9000,
+        ),
+        activityOrder(
+          storeOne.id,
+          "5",
+          "pending",
+          new Date("2026-12-06T12:00:00Z"),
+          7000,
+        ),
+        activityOrder(
+          other.id,
+          "6",
+          "paid",
+          new Date("2026-12-06T10:00:00Z"),
+          4000,
+        ),
+        activityOrder(
+          archived.id,
+          "7",
+          "paid",
+          new Date("2026-12-06T10:00:00Z"),
+          4000,
+        ),
+      ]);
+
+    const activity = await getOwnerStoresActivity(db, "user_activity", {
+      now,
+    });
+    const activityOne = activity.get(storeOne.id);
+    assert.ok(activityOne);
+    assert.equal(activityOne.daily.length, 30);
+    assert.equal(activityOne.daily[0], 2000);
+    assert.equal(activityOne.daily.at(-1), 7000);
+    assert.equal(activityOne.sales, 9000);
+    assert.equal(activityOne.toShip, 1);
+    assert.equal(activity.has(other.id), false);
+    assert.equal(activity.has(storeTwo.id), false);
+    assert.equal(activity.has(archived.id), false);
   });
 
   test("won't load another owner's store", async () => {

@@ -1,7 +1,19 @@
-import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  sql,
+} from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
+import { getSalesWindow } from "./sales-window.ts";
 import {
   collections,
   type NewStore,
@@ -51,6 +63,74 @@ export async function listOwnerStores(db: Database, ownerId: string) {
     .from(stores)
     .where(and(eq(stores.ownerId, ownerId), isNull(stores.archivedAt)))
     .orderBy(asc(stores.name));
+}
+
+/** Loads 30-day daily net sales and the paid orders waiting to ship for every active store a user owns, in one pass. */
+export async function getOwnerStoresActivity(
+  db: Database,
+  ownerId: string,
+  options: { now?: Date } = {},
+) {
+  const salesWindow = getSalesWindow("30d", options.now ?? new Date());
+  const orderDateExpr = sql`coalesce(${orders.paidAt}, ${orders.createdAt})`;
+  const dayExpr = sql<string>`to_char((${orderDateExpr} at time zone 'UTC'), 'YYYY-MM-DD')`;
+  const ownedStore = and(
+    eq(stores.id, orders.storeId),
+    eq(stores.ownerId, ownerId),
+    isNull(stores.archivedAt),
+  );
+
+  const [salesRows, toShipRows] = await Promise.all([
+    db
+      .select({
+        storeId: orders.storeId,
+        day: dayExpr,
+        net: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
+      })
+      .from(orders)
+      .innerJoin(stores, ownedStore)
+      .where(
+        and(
+          inArray(orders.status, ["paid", "fulfilled"]),
+          gte(orderDateExpr, salesWindow.start),
+          lt(orderDateExpr, salesWindow.end),
+        ),
+      )
+      .groupBy(orders.storeId, dayExpr),
+    db
+      .select({ storeId: orders.storeId, count: count() })
+      .from(orders)
+      .innerJoin(stores, ownedStore)
+      .where(eq(orders.status, "paid"))
+      .groupBy(orders.storeId),
+  ]);
+
+  const salesByStoreDay = new Map(
+    salesRows.map((row) => [`${row.storeId}:${row.day}`, row.net]),
+  );
+  const storeIds = new Set([
+    ...salesRows.map((row) => row.storeId),
+    ...toShipRows.map((row) => row.storeId),
+  ]);
+  const toShipByStore = new Map(
+    toShipRows.map((row) => [row.storeId, row.count]),
+  );
+
+  return new Map(
+    [...storeIds].map((storeId) => {
+      const daily = salesWindow.buckets.map(
+        (bucket) => salesByStoreDay.get(`${storeId}:${bucket.key}`) ?? 0,
+      );
+      return [
+        storeId,
+        {
+          sales: daily.reduce((sum, value) => sum + value, 0),
+          daily,
+          toShip: toShipByStore.get(storeId) ?? 0,
+        },
+      ];
+    }),
+  );
 }
 
 /** Loads one active store by its slug, only when the user owns it. */
