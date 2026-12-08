@@ -318,7 +318,10 @@ describe("planProductImport", () => {
         ],
       },
     ],
-    images: [{ url: "https://utfs.io/f/street-wheels.jpg" }],
+    images: [
+      { url: "https://utfs.io/f/street-wheels.jpg" },
+      { url: "/images/seed/wheels.webp" },
+    ],
   };
 
   test("updates the product a handle matches, keeping its IDs, URL and loaded stock", () => {
@@ -561,6 +564,12 @@ describe("planProductImport", () => {
       2,
     );
 
+    const again = plan(
+      "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,5,3\n",
+    );
+    assert.equal(again?.inventory, 5);
+    assert.equal(again?.loadedInventory, 5);
+
     const withoutColumn = plan(
       "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,8\n",
     );
@@ -569,7 +578,7 @@ describe("planProductImport", () => {
 
   test("stays quiet about images when the file lists the product's own", () => {
     const { products } = readProductImport(
-      "Handle,Title,Variant SKU,Variant Price,Image Src\nstreet-wheels,Street Wheels,WHL-52-99,30,https://utfs.io/f/street-wheels.jpg\n",
+      "Handle,Title,Variant SKU,Variant Price,Image Src\nstreet-wheels,Street Wheels,WHL-52-99,30,https://utfs.io/f/street-wheels.jpg\nstreet-wheels,,,,https://shop.test/images/seed/wheels.webp\n",
       "usd",
     );
     const [plan] = planProductImport(

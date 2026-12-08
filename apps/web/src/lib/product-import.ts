@@ -636,7 +636,7 @@ function planUpdate(
       price: variant.price,
       inventory: variant.inventory ?? match?.inventory ?? 0,
       loadedInventory: match
-        ? (variant.exportedInventory ?? match.inventory)
+        ? getLoadedInventory(variant, match.inventory)
         : undefined,
       ...(product.options.length > 0
         ? {
@@ -716,7 +716,7 @@ function planKeptOptionsUpdate(
       sku: update && product.hasSkuColumn ? update.sku : item.sku,
       price: update?.price ?? item.price,
       inventory: update?.inventory ?? item.inventory,
-      loadedInventory: update?.exportedInventory ?? item.inventory,
+      loadedInventory: getLoadedInventory(update, item.inventory),
       ...(options.length > 0
         ? {
             optionValues: existing.options.map((option) =>
@@ -742,6 +742,28 @@ function planKeptOptionsUpdate(
     variants,
   };
   return { input, errors, removed: [] };
+}
+
+/** Takes the file's exported stock as loaded when stock moved since the export, so a save keeps the sales made after it, and today's stock when the file already matches it, so running a file again changes nothing. */
+function getLoadedInventory(
+  variant: ImportVariant | undefined,
+  current: number,
+) {
+  return variant?.exportedInventory !== null &&
+    variant?.exportedInventory !== undefined &&
+    variant.inventory !== current
+    ? variant.exportedInventory
+    : current;
+}
+
+function isOwnImage(url: string, existing: ExistingProduct) {
+  const link = URL.parse(url);
+  return existing.images.some(
+    (image) =>
+      image.url === url ||
+      (image.url.startsWith("/") &&
+        link?.pathname + (link?.search ?? "") === image.url),
+  );
 }
 
 /** Decides for each read product whether to create it or update the product its handle or SKUs match, keeping existing variant and option IDs. */
@@ -783,9 +805,19 @@ export function planProductImport(
       ? planUpdate(product, existing, locale)
       : planKeptOptionsUpdate(product, existing, locale);
     const hasImages = existing.images.length > 0;
-    const ownImages = new Set(existing.images.map((image) => image.url));
-    if (hasImages && product.images.some((url) => !ownImages.has(url))) {
+    if (hasImages && product.images.some((url) => !isOwnImage(url, existing))) {
       warnings.push("Images aren't copied since the product already has some.");
+    }
+    const hasStockMoved = update.input.variants.some(
+      (variant) =>
+        variant.loadedInventory !== undefined &&
+        variant.loadedInventory !==
+          existing.variants.find((item) => item.id === variant.id)?.inventory,
+    );
+    if (hasStockMoved) {
+      warnings.push(
+        "Stock changed since this file was exported, so its stock changes are added to today's stock.",
+      );
     }
     return {
       handle: product.handle,
