@@ -48,6 +48,13 @@ test("the command menu opens from the keyboard and jumps to pages, products and 
   await page.keyboard.press("ControlOrMeta+k");
   await expect(commandMenu(page)).toBeVisible();
   await expect(searchField(page)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Tab");
+  await expect(commandMenu(page).getByRole("option").first()).not.toBeFocused();
+  await expect(
+    commandMenu(page).locator('[data-slot="command-item"]:focus'),
+  ).toHaveCount(0);
+  await searchField(page).focus();
   await expect(
     commandMenu(page).getByRole("option", { name: /^Products/ }),
   ).toHaveAttribute("aria-keyshortcuts", "P");

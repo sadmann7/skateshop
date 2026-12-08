@@ -30,12 +30,15 @@ import {
   CheckIcon,
   LayoutListIcon,
   LinkIcon,
+  MonitorIcon,
+  MoonIcon,
   PackageIcon,
   PlusIcon,
   ReceiptIcon,
   RepeatIcon,
   RotateCwIcon,
   SearchIcon,
+  SunIcon,
   SunMoonIcon,
 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -72,9 +75,9 @@ const pageShortcuts: Record<string, string> = {
 };
 
 const themes = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "System" },
+  { value: "light", label: "Light", icon: SunIcon },
+  { value: "dark", label: "Dark", icon: MoonIcon },
+  { value: "system", label: "System", icon: MonitorIcon },
 ];
 
 const pageLabels: Record<string, string> = {
@@ -198,6 +201,7 @@ export function CommandMenu(props: CommandMenuProps) {
         <DialogBackdrop className="bg-black/20 dark:bg-black/50" />
         <DialogContent
           ref={content}
+          initialFocus='[data-slot="command-input"]'
           className="fixed inset-x-0 top-3 mx-auto flex w-[calc(100%-1.5rem)] max-w-160 origin-top flex-col overflow-hidden rounded-xl bg-popover shadow-edge-popover transition-[opacity,scale] duration-100 ease-[cubic-bezier(.25,.46,.45,.94)] data-ending-style:scale-98 data-starting-style:scale-98 sm:top-[12svh]"
         >
           <DialogTitle className="sr-only">Command menu</DialogTitle>
@@ -225,6 +229,9 @@ function CommandMenuContent({
 }: CommandMenuContentProps) {
   const { theme, setTheme } = useTheme();
   const [pages, setPages] = useState<string[]>([]);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
   const slug = currentStore.slug;
   const search = useAsyncOptions<SearchResult>(
     (query, { signal }) => loadSearchResults(slug, query, signal),
@@ -249,10 +256,13 @@ function CommandMenuContent({
     try {
       const shareUrl = new URL(storeUrl, window.location.origin).href;
       await navigator.clipboard.writeText(shareUrl);
+      setCopyStatus("copied");
       onAnnounce("Store link copied");
     } catch {
+      setCopyStatus("failed");
       onAnnounce("Couldn't copy the store link");
     }
+    await new Promise((resolve) => window.setTimeout(resolve, 600));
     close();
   }
 
@@ -313,7 +323,7 @@ function CommandMenuContent({
                   value={item.href}
                   label={item.label}
                   shortcut={shortcut}
-                  render={<Link href={item.href} />}
+                  render={<Link href={item.href} tabIndex={-1} />}
                   onSelect={close}
                 >
                   <CommandItemIcon>
@@ -331,7 +341,9 @@ function CommandMenuContent({
               value="add-product"
               label="Add product"
               keywords={["new", "create"]}
-              render={<Link href={`/dashboard/${slug}/products/new`} />}
+              render={
+                <Link href={`/dashboard/${slug}/products/new`} tabIndex={-1} />
+              }
               onSelect={close}
             >
               <CommandItemIcon>
@@ -343,7 +355,12 @@ function CommandMenuContent({
               value="add-collection"
               label="Add collection"
               keywords={["new", "create"]}
-              render={<Link href={`/dashboard/${slug}/collections/new`} />}
+              render={
+                <Link
+                  href={`/dashboard/${slug}/collections/new`}
+                  tabIndex={-1}
+                />
+              }
               onSelect={close}
             >
               <CommandItemIcon>
@@ -355,7 +372,14 @@ function CommandMenuContent({
               value="view-store"
               label="View store"
               keywords={["open", "storefront", "visit"]}
-              render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
+              render={
+                <a
+                  href={storeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  tabIndex={-1}
+                />
+              }
               onSelect={close}
             >
               <CommandItemIcon>
@@ -370,9 +394,13 @@ function CommandMenuContent({
               onSelect={copyStoreLink}
             >
               <CommandItemIcon>
-                <LinkIcon />
+                {copyStatus === "copied" ? <CheckIcon /> : <LinkIcon />}
               </CommandItemIcon>
-              Copy store link
+              {copyStatus === "copied"
+                ? "Link copied"
+                : copyStatus === "failed"
+                  ? "Couldn't copy link"
+                  : "Copy store link"}
             </CommandItem>
             <CommandItem
               value="switch-store"
@@ -406,7 +434,10 @@ function CommandMenuContent({
                   value={`${resultPrefix}product:${product.id}`}
                   label={product.name}
                   render={
-                    <Link href={`/dashboard/${slug}/products/${product.id}`} />
+                    <Link
+                      href={`/dashboard/${slug}/products/${product.id}`}
+                      tabIndex={-1}
+                    />
                   }
                   onSelect={close}
                 >
@@ -417,10 +448,10 @@ function CommandMenuContent({
                       width={20}
                       height={20}
                       sizes="20px"
-                      className="size-5 shrink-0 rounded-sm object-cover ring-1 ring-border"
+                      className="-mx-0.5 size-5 shrink-0 rounded-sm object-cover ring-1 ring-border"
                     />
                   ) : (
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
+                    <span className="-mx-0.5 flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-muted-foreground">
                       <PackageIcon aria-hidden="true" className="size-3" />
                     </span>
                   )}
@@ -445,7 +476,10 @@ function CommandMenuContent({
                   value={`${resultPrefix}order:${order.id}`}
                   label={formatOrderNumber(order.id)}
                   render={
-                    <Link href={`/dashboard/${slug}/orders/${order.id}`} />
+                    <Link
+                      href={`/dashboard/${slug}/orders/${order.id}`}
+                      tabIndex={-1}
+                    />
                   }
                   onSelect={close}
                 >
@@ -494,10 +528,16 @@ function CommandMenuContent({
                 key={store.id}
                 value={`store:${store.slug}`}
                 label={store.name}
-                render={<Link href={`/dashboard/${store.slug}`} />}
+                render={
+                  <Link href={`/dashboard/${store.slug}`} tabIndex={-1} />
+                }
                 onSelect={close}
               >
-                <StoreTile name={store.name} size="sm" className="size-5" />
+                <StoreTile
+                  name={store.name}
+                  size="sm"
+                  className="-mx-0.5 size-5"
+                />
                 <span className="min-w-0 flex-1 truncate">{store.name}</span>
                 {isCurrent ? (
                   <>
@@ -512,7 +552,7 @@ function CommandMenuContent({
             <CommandItem
               value="create-store"
               label="Create a store"
-              render={<Link href="/dashboard/new" />}
+              render={<Link href="/dashboard/new" tabIndex={-1} />}
               onSelect={close}
             >
               <CommandItemIcon>
@@ -524,7 +564,7 @@ function CommandMenuContent({
           <CommandItem
             value="all-stores"
             label="All stores"
-            render={<Link href="/dashboard" />}
+            render={<Link href="/dashboard" tabIndex={-1} />}
             onSelect={close}
           >
             <CommandItemIcon>
@@ -544,6 +584,9 @@ function CommandMenuContent({
                 close();
               }}
             >
+              <CommandItemIcon>
+                <option.icon />
+              </CommandItemIcon>
               <span className="flex-1">{option.label}</span>
               {(theme ?? "system") === option.value ? (
                 <>

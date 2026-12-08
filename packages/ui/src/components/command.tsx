@@ -38,7 +38,7 @@ function CommandInput({
       />
       <CommandPrimitive.CommandInput
         className={cn(
-          "h-full w-full min-w-0 bg-transparent text-[0.9375rem] leading-5 tracking-[-0.011em] text-foreground outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
+          "h-full w-full min-w-0 bg-transparent text-base leading-5 tracking-[-0.011em] text-foreground outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:text-[0.9375rem]",
           className,
         )}
         {...props}
@@ -154,7 +154,7 @@ function CommandShortcut({
   return (
     <CommandPrimitive.CommandShortcut
       className={cn(
-        "ms-auto flex shrink-0 items-center gap-1 font-sans text-xs text-muted-foreground",
+        "ms-auto flex shrink-0 items-center gap-1 font-sans text-xs text-muted-foreground pointer-coarse:hidden",
         className,
       )}
       {...props}
