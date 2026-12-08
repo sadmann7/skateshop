@@ -17,6 +17,7 @@
     "./order-emails": "./src/order-emails.ts",
     "./order-events": "./src/order-events.ts",
     "./orders": "./src/orders.ts",
+    "./product-import": "./src/product-import.ts",
     "./refund-amount": "./src/refund-amount.ts",
     "./refunds": "./src/refunds.ts",
     "./search": "./src/search.ts",
