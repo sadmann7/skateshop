@@ -312,7 +312,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
     return () => {
       isWaiting = false;
     };
-  }, [step.name]);
+  }, [step]);
 
   const identifierLine = (
     <>
