@@ -11,6 +11,7 @@
     "./discounts": "./src/discounts.ts",
     "./order-emails": "./src/order-emails.ts",
     "./orders": "./src/orders.ts",
+    "./refund-amount": "./src/refund-amount.ts",
     "./refunds": "./src/refunds.ts",
     "./reserved-store-slugs": "./src/schema/reserved-store-slugs.ts",
     "./overview": "./src/overview.ts",
