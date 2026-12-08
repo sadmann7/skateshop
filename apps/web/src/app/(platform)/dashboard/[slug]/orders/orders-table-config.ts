@@ -60,7 +60,7 @@ export function getOrdersListOptions(
   return options;
 }
 
-function getDateRange(
+export function getDateRange(
   operator: string,
   value: string | string[],
   timeZone: string,

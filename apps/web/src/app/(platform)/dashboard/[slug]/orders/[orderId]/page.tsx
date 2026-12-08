@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { getStoreCustomerId } from "@skateshop/db/customers";
 import {
   listOrderTimeline,
   maxOrderNoteLength,
@@ -103,10 +104,11 @@ async function OrderDetail({
   if (!isOrderId(orderId)) notFound();
 
   const db = await getDb();
-  const [order, refunds, timeline] = await Promise.all([
+  const [order, refunds, timeline, customerId] = await Promise.all([
     getStoreOrder(db, store.id, orderId),
     listOrderRefunds(db, store.id, orderId),
     listOrderTimeline(db, store.id, orderId),
+    getStoreCustomerId(db, store.id, orderId),
   ]);
   if (!order) notFound();
 
@@ -592,6 +594,14 @@ async function OrderDetail({
                 <span className="text-muted-foreground">
                   Bought in {boughtLanguage}
                 </span>
+                {customerId ? (
+                  <Link
+                    href={`/dashboard/${store.slug}/customers/${customerId}`}
+                    className="w-max rounded-sm pt-1 text-foreground underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    View customer
+                  </Link>
+                ) : null}
               </dd>
             </div>
             <div className="flex flex-col gap-1.5">
