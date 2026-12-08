@@ -110,6 +110,7 @@ import {
 import { type ProductFormState, saveProductAction } from "./actions";
 import { describeRejectedImages, uploadProductImages } from "./product-images";
 import { ProductOptions } from "./product-options";
+import { SearchListingFields } from "./search-listing";
 
 export interface ProductFormVariant {
   key: string;
@@ -128,6 +129,8 @@ export interface ProductFormTranslation {
   name: string;
   slug: string;
   description: string;
+  seoTitle: string;
+  seoDescription: string;
 }
 
 export interface ProductFormValues {
@@ -135,6 +138,8 @@ export interface ProductFormValues {
   name: string;
   slug: string;
   description: string;
+  seoTitle: string;
+  seoDescription: string;
   variants: ProductFormVariant[];
   options: OptionDraft[];
   translations: Partial<Record<string, ProductFormTranslation>>;
@@ -144,10 +149,13 @@ interface TranslationState {
   name: string;
   handle: ProductHandle;
   description: string;
+  seoTitle: string;
+  seoDescription: string;
 }
 
 interface ProductFormProps {
   storeSlug: string;
+  storeName: string;
   productId: string | null;
   currency: string;
   storeUrlPreview: string;
@@ -203,6 +211,8 @@ function getValuesKey(values: ProductFormValues) {
     values.name,
     values.slug,
     values.description,
+    values.seoTitle,
+    values.seoDescription,
     values.status,
     values.variants.map((variant) => [
       variant.key,
@@ -226,13 +236,19 @@ function getValuesKey(values: ProductFormValues) {
     Object.entries(values.translations)
       .filter(
         ([, translation]) =>
-          translation?.name || translation?.slug || translation?.description,
+          translation?.name ||
+          translation?.slug ||
+          translation?.description ||
+          translation?.seoTitle ||
+          translation?.seoDescription,
       )
       .map(([locale, translation]) => [
         locale,
         translation?.name,
         translation?.slug,
         translation?.description,
+        translation?.seoTitle,
+        translation?.seoDescription,
       ]),
   ]);
 }
@@ -246,6 +262,8 @@ function toTranslationStates(
       translation && {
         name: translation.name,
         description: translation.description,
+        seoTitle: translation.seoTitle,
+        seoDescription: translation.seoDescription,
         handle: {
           value: translation.slug,
           isEdited: Boolean(translation.slug),
@@ -265,6 +283,8 @@ function fromTranslationStates(
         name: translation.name,
         slug: translation.handle.value,
         description: translation.description,
+        seoTitle: translation.seoTitle,
+        seoDescription: translation.seoDescription,
       },
     ]),
   );
@@ -273,12 +293,20 @@ function fromTranslationStates(
 function getErrorLocale(key: string, defaultLocale: string) {
   const [field, locale] = key.split(".");
   if (field === "translations") return locale;
-  if (field === "name" || field === "description") return defaultLocale;
+  if (
+    field === "name" ||
+    field === "description" ||
+    field === "seoTitle" ||
+    field === "seoDescription"
+  ) {
+    return defaultLocale;
+  }
   return undefined;
 }
 
 export function ProductForm({
   storeSlug,
+  storeName,
   productId,
   currency,
   storeUrlPreview,
@@ -325,6 +353,10 @@ export function ProductForm({
   const [isHandleTouched, setIsHandleTouched] = useState(false);
   const [touchedHandles, setTouchedHandles] = useState<string[]>([]);
   const [description, setDescription] = useState(initialValues.description);
+  const [seoTitle, setSeoTitle] = useState(initialValues.seoTitle);
+  const [seoDescription, setSeoDescription] = useState(
+    initialValues.seoDescription,
+  );
   const [status, setStatus] = useState(initialValues.status);
   const [state, formAction, isPending] = useActionState(
     async (previous: ProductFormState, formData: FormData) => {
@@ -395,6 +427,8 @@ export function ProductForm({
         name,
         slug: handle.value,
         description,
+        seoTitle,
+        seoDescription,
         status,
         variants: variants.map(applySaved),
         options: savedOptions,
@@ -421,6 +455,8 @@ export function ProductForm({
       name,
       slug: handle.value,
       description,
+      seoTitle,
+      seoDescription,
       status,
       variants,
       options,
@@ -506,6 +542,8 @@ export function ProductForm({
       const translation = current[locale] ?? {
         name: "",
         description: "",
+        seoTitle: "",
+        seoDescription: "",
         handle: { value: "", isEdited: false },
       };
       return {
@@ -543,6 +581,8 @@ export function ProductForm({
     setIsHandleTouched(false);
     setTouchedHandles([]);
     setDescription(savedValues.description);
+    setSeoTitle(savedValues.seoTitle);
+    setSeoDescription(savedValues.seoDescription);
     setStatus(savedValues.status);
     setVariants(savedValues.variants);
     setOptions(savedValues.options);
@@ -669,6 +709,26 @@ export function ProductForm({
           {errors.description}
         </FieldError>
       </Field>
+
+      <SearchListingFields
+        id={fieldId}
+        name={(field) => field}
+        lang={defaultLocale}
+        dir={defaultLanguage?.direction}
+        storeName={storeName}
+        url={`${storeUrlPreview}/${handle.value || "classic-popsicle-deck"}`}
+        productName={name}
+        description={description}
+        seoTitle={seoTitle}
+        seoDescription={seoDescription}
+        errors={{
+          seoTitle: errors.seoTitle,
+          seoDescription: errors.seoDescription,
+        }}
+        showsPlaceholders
+        onSeoTitleChange={setSeoTitle}
+        onSeoDescriptionChange={setSeoDescription}
+      />
     </FieldGroup>
   );
 
@@ -860,6 +920,31 @@ export function ProductForm({
             {slugError}
           </FieldError>
         </Field>
+
+        <SearchListingFields
+          id={(part) => fieldId(field(part))}
+          name={field}
+          languageLabel={item.label}
+          lang={item.locale}
+          dir={item.direction}
+          storeName={storeName}
+          url={`${storeUrlPreview}/${item.locale}/${translatedSlug || handle.value || "classic-popsicle-deck"}`}
+          productName={translation?.name || name}
+          description={translation?.description || description}
+          seoTitle={translation?.seoTitle ?? ""}
+          seoDescription={translation?.seoDescription ?? ""}
+          errors={{
+            seoTitle: errors[field("seoTitle")],
+            seoDescription: errors[field("seoDescription")],
+          }}
+          showsPlaceholders={showsDefaultText}
+          onSeoTitleChange={(value) =>
+            updateTranslation(item.locale, () => ({ seoTitle: value }))
+          }
+          onSeoDescriptionChange={(value) =>
+            updateTranslation(item.locale, () => ({ seoDescription: value }))
+          }
+        />
 
         {hasOptions ? (
           <FieldSet>

@@ -104,6 +104,8 @@ describe("parseProductForm", () => {
         name: "Street Truck",
         description: null,
         slug: "street-truck",
+        seoTitle: null,
+        seoDescription: null,
         variants: [
           {
             id: undefined,
@@ -195,6 +197,8 @@ describe("parseProductForm translations", () => {
         name: "Eje de calle",
         description: null,
         slug: "eje-de-calle",
+        seoTitle: null,
+        seoDescription: null,
         variantNames: ["Ancho 139", null],
         optionNames: [],
         optionValues: [],
@@ -233,6 +237,71 @@ describe("parseProductForm translations", () => {
         ...base,
         [translationField("es", "name"), ""],
         [translationField("es", "description"), "Forjado."],
+      ]),
+      options,
+    );
+    assert.deepEqual(result.errors, {
+      [translationField("es", "name")]:
+        "Add a name, or clear this language's fields.",
+    });
+  });
+});
+
+describe("parseProductForm search fields", () => {
+  const options = {
+    currency: "usd",
+    locale: "en",
+    translationLocales: ["en", "es"],
+  };
+  const base: [string, string][] = [
+    ["name", "Street Truck"],
+    ["slug", "street-truck"],
+    ["status", "active"],
+    ...variant("139", "24.99"),
+  ];
+
+  test("reads the search title and description in each locale", () => {
+    const result = parseProductForm(
+      formData([
+        ...base,
+        ["seoTitle", " Street Truck for park and street "],
+        ["seoDescription", ""],
+        [translationField("es", "name"), "Eje de calle"],
+        [translationField("es", "seoTitle"), ""],
+        [translationField("es", "seoDescription"), "Forjado y ligero."],
+      ]),
+      options,
+    );
+    assert.equal(result.product?.seoTitle, "Street Truck for park and street");
+    assert.equal(result.product?.seoDescription, null);
+    assert.equal(result.product?.translations?.[0]?.seoTitle, null);
+    assert.equal(
+      result.product?.translations?.[0]?.seoDescription,
+      "Forjado y ligero.",
+    );
+  });
+
+  test("refuses text past the longest it keeps", () => {
+    const result = parseProductForm(
+      formData([
+        ...base,
+        ["seoTitle", "a".repeat(121)],
+        ["seoDescription", "a".repeat(321)],
+      ]),
+      options,
+    );
+    assert.deepEqual(result.errors, {
+      seoTitle: "Keep the search title to 120 characters.",
+      seoDescription: "Keep the search description to 320 characters.",
+    });
+  });
+
+  test("asks for a name when only the search fields of a locale are filled", () => {
+    const result = parseProductForm(
+      formData([
+        ...base,
+        [translationField("es", "name"), ""],
+        [translationField("es", "seoTitle"), "Eje de calle"],
       ]),
       options,
     );
