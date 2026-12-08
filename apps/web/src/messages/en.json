@@ -255,7 +255,7 @@
       "passwordIncorrect": "That password is incorrect. Try again, or use another method.",
       "passwordPwned": "This password has shown up in a data breach. Choose a different one.",
       "passwordTooLong": "This password is too long.",
-      "passwordTooShort": "Use at least 8 characters.",
+      "passwordTooShort": "This password is too short.",
       "passwordWeak": "Choose a stronger password.",
       "required": "Fill in this field.",
       "tooManyRequests": "Too many attempts. Wait a moment and try again.",

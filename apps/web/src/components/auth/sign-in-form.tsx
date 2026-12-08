@@ -57,6 +57,24 @@ const signedInCodes = new Set([
   "identifier_already_signed_in",
 ]);
 
+function getFirstFactors(signIn: {
+  supportedFirstFactors: { strategy: string }[] | null;
+}) {
+  const strategies = new Set(
+    (signIn.supportedFirstFactors ?? []).map((factor) => factor.strategy),
+  );
+  return firstFactorOrder.filter((strategy) => strategies.has(strategy));
+}
+
+function getSecondFactors(signIn: {
+  supportedSecondFactors: { strategy: string }[] | null;
+}) {
+  const strategies = new Set(
+    (signIn.supportedSecondFactors ?? []).map((factor) => factor.strategy),
+  );
+  return secondFactorOrder.filter((strategy) => strategies.has(strategy));
+}
+
 function onSubmit(handler: (form: HTMLFormElement) => Promise<void>) {
   return (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,18 +94,8 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
 
   const isPending = !isLoaded || fetchStatus === "fetching";
   const identifier = signIn.identifier ?? "";
-  const firstFactorStrategies = new Set<string>(
-    (signIn.supportedFirstFactors ?? []).map((factor) => factor.strategy),
-  );
-  const firstFactors = firstFactorOrder.filter((strategy) =>
-    firstFactorStrategies.has(strategy),
-  );
-  const secondFactorStrategies = new Set<string>(
-    (signIn.supportedSecondFactors ?? []).map((factor) => factor.strategy),
-  );
-  const secondFactors = secondFactorOrder.filter((strategy) =>
-    secondFactorStrategies.has(strategy),
-  );
+  const firstFactors = getFirstFactors(signIn);
+  const secondFactors = getSecondFactors(signIn);
 
   function goTo(next: Step) {
     setError(null);
@@ -132,7 +140,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
     return true;
   }
 
-  async function startFirstFactor(strategy = firstFactors[0]) {
+  async function startFirstFactor(strategy = getFirstFactors(signIn)[0]) {
     if (strategy === "password") return goTo({ name: "password" });
     if (strategy === "email_code") {
       await sendEmailCode();
@@ -149,7 +157,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
     return { error: null };
   }
 
-  async function startSecondFactor(strategy = secondFactors[0]) {
+  async function startSecondFactor(strategy = getSecondFactors(signIn)[0]) {
     if (!strategy) return goTo({ name: "unsupported" });
     const { error } = await sendSecondFactorCode(strategy);
     if (error) return fail(error);

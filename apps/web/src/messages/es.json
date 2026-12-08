@@ -255,7 +255,7 @@
       "passwordIncorrect": "Esa contraseña no es correcta. Inténtalo de nuevo o usa otro método.",
       "passwordPwned": "Esta contraseña ha aparecido en una filtración de datos. Elige otra.",
       "passwordTooLong": "Esta contraseña es demasiado larga.",
-      "passwordTooShort": "Usa al menos 8 caracteres.",
+      "passwordTooShort": "Esta contraseña es demasiado corta.",
       "passwordWeak": "Elige una contraseña más segura.",
       "required": "Rellena este campo.",
       "tooManyRequests": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
