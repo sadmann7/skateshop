@@ -61,7 +61,7 @@ export default async function CheckoutPage({
         fallback={
           <main
             id={MAIN_CONTENT_ID}
-            className="mx-auto min-h-96 max-w-2xl"
+            className="mx-auto min-h-96 w-full max-w-164 bg-(--s-background)"
             aria-busy="true"
           />
         }
@@ -111,14 +111,15 @@ async function CheckoutSummary({
       )}
       <main
         id={MAIN_CONTENT_ID}
-        className="mx-auto flex max-w-2xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16"
+        className="mx-auto flex w-full max-w-140 flex-1 flex-col gap-3.5 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:gap-6 lg:px-12 lg:pt-24 lg:pb-30"
       >
-        <div className="flex flex-col gap-4">
-          <StatusIcon status={status} />
-          <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-balance font-stretch-expanded sm:text-4xl">
+        <StatusIcon status={status} />
+
+        <div className="flex flex-col gap-2">
+          <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-balance text-(--s-foreground) lg:text-[32px]/10 lg:tracking-normal rtl:tracking-normal">
             {t(`checkout.${status}.title`)}
           </h1>
-          <p className="max-w-prose text-lg text-pretty text-muted-foreground">
+          <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
             {status === "paid" && order.email
               ? t("checkout.paid.bodyWithEmail", {
                   email: `\u2068${order.email}\u2069`,
@@ -130,57 +131,61 @@ async function CheckoutSummary({
                 : t(`checkout.${status}.body`)}
           </p>
         </div>
+
         {status === "canceled" ? null : (
           <section
             aria-labelledby="order-summary"
-            className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:p-6"
+            className="flex flex-col rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 pt-1 pb-3 shadow-(--s-panel-ring) lg:px-6 lg:py-2"
           >
-            <h2 id="order-summary" className="font-semibold">
+            <h2 id="order-summary" className="sr-only">
               {t("checkout.summary")}
             </h2>
-            <ul className="flex flex-col divide-y">
+            <ul className="flex flex-col divide-y divide-(--s-line)">
               {order.items.map((item) => (
                 <li
                   key={`${item.productName}-${item.variantName}`}
-                  className="flex items-baseline justify-between gap-4 py-3 first:pt-0"
+                  className="flex items-baseline justify-between gap-3 py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5"
                 >
-                  <span className="flex flex-col">
-                    <bdi className="font-medium">{item.productName}</bdi>
-                    <span className="text-sm text-muted-foreground">
-                      <bdi>{item.variantName}</bdi>
-                      {item.quantity > 1 ? ` × ${item.quantity}` : null}
-                    </span>
+                  <span className="min-w-0 text-(--s-body)">
+                    <bdi>{item.productName}</bdi>
+                    {" / "}
+                    <bdi dir="ltr">{item.variantName}</bdi>
+                    {` × ${item.quantity}`}
                   </span>
-                  <span className="tabular-nums">
-                    {price(item.unitPrice * item.quantity)}
+                  <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                    <bdi dir="ltr">{price(item.unitPrice * item.quantity)}</bdi>
                   </span>
                 </li>
               ))}
             </ul>
             {order.shippingTotal > 0 || order.shippingRateName ? (
-              <div className="flex items-baseline justify-between gap-4 border-t pt-4">
-                <span className="flex flex-col">
-                  <span className="font-medium">{t("checkout.shipping")}</span>
+              <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
+                <span className="min-w-0 text-(--s-soft)">
+                  {t("checkout.shipping")}
                   {order.shippingRateName ? (
-                    <bdi className="text-sm text-muted-foreground">
-                      {order.shippingRateName}
-                    </bdi>
+                    <>
+                      {" · "}
+                      <bdi>{order.shippingRateName}</bdi>
+                    </>
                   ) : null}
                 </span>
-                <span className="tabular-nums">
-                  {price(order.shippingTotal)}
+                <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                  <bdi dir="ltr">{price(order.shippingTotal)}</bdi>
                 </span>
               </div>
             ) : null}
-            <div className="flex items-baseline justify-between gap-4 border-t-2 border-foreground pt-4 text-lg font-bold">
-              <span>{t("checkout.total")}</span>
-              <span className="tabular-nums">{price(order.total)}</span>
+            <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) pt-3 text-sm/5 font-semibold text-(--s-foreground) lg:py-3 lg:text-base/6">
+              <span className="lg:font-medium">{t("checkout.total")}</span>
+              <span className="text-[15px]/5 font-semibold tabular-nums lg:text-base/6">
+                <bdi dir="ltr">{price(order.total)}</bdi>
+              </span>
             </div>
           </section>
         )}
+
         <Link
           href={storefront.href()}
-          className="self-start text-sm font-medium underline underline-offset-4"
+          className="self-start text-sm/5 font-medium text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body) lg:font-normal"
         >
           {t("checkout.backToStore")}
         </Link>
@@ -201,25 +206,46 @@ function StatusIcon({
     | "refunded";
 }) {
   if (status === "shipped") {
-    return <TruckIcon aria-hidden="true" className="size-10 text-success" />;
+    return (
+      <TruckIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className="size-6 text-(--s-success) lg:size-8"
+      />
+    );
   }
   if (status === "refunded" || status === "storeCanceled") {
     return (
       <RotateCcwIcon
         aria-hidden="true"
-        className="size-10 text-muted-foreground"
+        strokeWidth={1.5}
+        className="size-6 text-(--s-soft) lg:size-8"
       />
     );
   }
   if (status === "paid") {
     return (
-      <CircleCheckIcon aria-hidden="true" className="size-10 text-success" />
+      <CircleCheckIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className="size-6 text-(--s-success) lg:size-8"
+      />
     );
   }
   if (status === "pending") {
-    return <ClockIcon aria-hidden="true" className="size-10 text-warning" />;
+    return (
+      <ClockIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className="size-6 text-(--s-warning) lg:size-8"
+      />
+    );
   }
   return (
-    <CircleXIcon aria-hidden="true" className="size-10 text-muted-foreground" />
+    <CircleXIcon
+      aria-hidden="true"
+      strokeWidth={1.5}
+      className="size-6 text-(--s-soft) lg:size-8"
+    />
   );
 }

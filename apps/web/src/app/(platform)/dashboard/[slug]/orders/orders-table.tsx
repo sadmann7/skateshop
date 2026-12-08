@@ -18,6 +18,7 @@ import { formatPrice } from "@/lib/format";
 import { formatOrderNumber, getOrderStatusLabel } from "@/lib/orders";
 import { timeZoneCookie } from "@/lib/time-zone";
 
+import { denseTableClassName } from "../dense-table";
 import { OrderDate } from "./order-date";
 import { OrderStatusPill } from "./order-status-pill";
 import { ordersTableConfig, orderStatuses } from "./orders-table-config";
@@ -158,7 +159,11 @@ function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
   });
 
   return (
-    <DataTable aria-label="Orders" table={table}>
+    <DataTable
+      aria-label="Orders"
+      table={table}
+      className={denseTableClassName}
+    >
       <DataTableToolbar
         table={table}
         globalFilterPlaceholder="Search order or email..."

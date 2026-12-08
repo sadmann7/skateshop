@@ -49,23 +49,32 @@ export default function OrderDetailPage({
           aria-busy="true"
           className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
         >
-          <div className="flex flex-col gap-1.5">
-            <nav
-              aria-label="Breadcrumb"
-              className="flex items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
-            >
-              <Link
-                href="../orders"
-                className="transition-colors hover:text-foreground"
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-4">
+              <nav
+                aria-label="Breadcrumb"
+                className="flex items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
               >
-                Orders
-              </Link>
-              <span aria-hidden="true">/</span>
-            </nav>
-            <Skeleton className="h-7.5 w-40" />
-            <Skeleton className="h-4.5 w-56" />
+                <Link
+                  href="../orders"
+                  className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  Orders
+                </Link>
+                <span aria-hidden="true">/</span>
+              </nav>
+              <Skeleton className="h-8 w-32 rounded-md" />
+            </div>
+            <div className="flex flex-col items-start gap-1">
+              <Skeleton className="mb-1 h-5.5 w-16 rounded-full lg:hidden" />
+              <Skeleton className="h-7 w-36" />
+              <Skeleton className="h-4.5 w-56" />
+            </div>
           </div>
-          <Skeleton className="h-96 rounded-xl" />
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
+            <Skeleton className="h-96 rounded-xl lg:me-10" />
+            <Skeleton className="h-72 rounded-xl max-lg:hidden" />
+          </div>
         </main>
       }
     >
@@ -135,7 +144,7 @@ async function OrderDetail({
     label: string;
     note?: string | null;
     time: Date;
-    tone: "success" | "muted" | "info";
+    tone: "success" | "done" | "muted" | "info";
   }[] = [];
 
   for (const refund of shownRefunds) {
@@ -184,14 +193,14 @@ async function OrderDetail({
         ? `Shipped · tracking ${order.trackingNumber}`
         : "Shipped",
       time: order.shippedAt,
-      tone: "success",
+      tone: "done",
     });
   } else if (order.status === "fulfilled") {
     history.push({
       id: "fulfilled",
       label: "Order fulfilled",
       time: order.updatedAt,
-      tone: "success",
+      tone: "done",
     });
   }
   if (isPaid) {
@@ -224,78 +233,87 @@ async function OrderDetail({
       order.shippingAddress.country)
     : null;
 
+  const sectionHeading =
+    "flex h-7.5 items-center text-[0.8125rem] font-medium text-foreground";
+  const money = (amount: number) => formatPrice(amount, order.currency, "en");
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4">
           <nav
             aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
+            className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
           >
             <Link
               href={`/dashboard/${store.slug}/orders`}
-              className="transition-colors hover:text-foreground"
+              className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
               Orders
             </Link>
             <span aria-hidden="true">/</span>
           </nav>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-mono text-2xl leading-7.5 font-semibold tracking-[-0.03em] text-foreground">
-              {formatOrderNumber(order.id)}
-            </h1>
-            <OrderStatusPill status={order.status} />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <OrderActions
+              slug={store.slug}
+              orderId={order.id}
+              orderNumber={formatOrderNumber(order.id)}
+              currency={order.currency}
+              refundableAmount={refundableAmount}
+              hasShipping={order.shippingTotal > 0}
+              items={order.items.map((item) => ({
+                id: item.id,
+                name: itemNames.get(item.id) ?? item.productName,
+                unitPrice: item.unitPrice,
+                remaining: Math.max(
+                  0,
+                  item.quantity -
+                    item.refundedQuantity -
+                    (pendingQuantity.get(item.id) ?? 0),
+                ),
+              }))}
+              isShipped={order.shippedAt !== null}
+              canCancel={
+                order.status === "paid" &&
+                order.shippedAt === null &&
+                refundableAmount > 0
+              }
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              render={
+                <a href={stripeUrl} target="_blank" rel="noopener noreferrer" />
+              }
+            >
+              View in Stripe
+              <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+            </Button>
           </div>
-          <p className="text-sm leading-4.5 text-muted-foreground">
-            <OrderDate
-              date={order.paidAt ?? order.createdAt}
-              now={now}
-              withTime
-            />{" "}
-            · bought in {boughtLanguage}
-          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <OrderActions
-            slug={store.slug}
-            orderId={order.id}
-            orderNumber={formatOrderNumber(order.id)}
-            currency={order.currency}
-            refundableAmount={refundableAmount}
-            hasShipping={order.shippingTotal > 0}
-            items={order.items.map((item) => ({
-              id: item.id,
-              name: itemNames.get(item.id) ?? item.productName,
-              unitPrice: item.unitPrice,
-              remaining: Math.max(
-                0,
-                item.quantity -
-                  item.refundedQuantity -
-                  (pendingQuantity.get(item.id) ?? 0),
-              ),
-            }))}
-            isShipped={order.shippedAt !== null}
-            canCancel={
-              order.status === "paid" &&
-              order.shippedAt === null &&
-              refundableAmount > 0
-            }
+        <div className="flex flex-col items-start gap-1">
+          <h1 className="font-mono text-xl leading-7 font-medium tracking-[-0.02em] text-foreground">
+            {formatOrderNumber(order.id)}
+          </h1>
+          <OrderStatusPill
+            status={order.status}
+            className="order-first mb-1 lg:hidden"
           />
-          <Button
-            size="sm"
-            variant="outline"
-            render={
-              <a href={stripeUrl} target="_blank" rel="noopener noreferrer" />
-            }
-          >
-            View in Stripe
-            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-          </Button>
+          <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
+            {totalQuantity === 1 ? "1 item" : `${totalQuantity} items`} ·{" "}
+            {money(order.total)}
+            {order.shippingAddress?.name ? (
+              <>
+                {" "}
+                · <bdi>{order.shippingAddress.name}</bdi>
+              </>
+            ) : null}
+          </p>
         </div>
       </div>
 
-      <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-10">
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-8">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
+        <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
           {canShip ? (
             <ShipOrderForm
               slug={store.slug}
@@ -304,42 +322,40 @@ async function OrderDetail({
               trackingNumber={order.trackingNumber}
             />
           ) : null}
+
           <section aria-labelledby="order-items-heading">
-            <h2
-              id="order-items-heading"
-              className="pb-3 text-base leading-5 font-medium text-foreground"
-            >
+            <h2 id="order-items-heading" className={sectionHeading}>
               Items
             </h2>
             <ul className="flex flex-col">
               {order.items.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center gap-3.5 border-t border-border py-3"
+                  className="flex items-center gap-3 border-t border-border py-2"
                 >
-                  <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+                  <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
                     {item.image ? (
                       <Image
                         src={item.image.url}
                         alt={item.image.alt ?? item.productName}
-                        width={48}
-                        height={48}
+                        width={36}
+                        height={36}
                         className="size-full object-cover"
                       />
                     ) : (
-                      <PackageIcon aria-hidden="true" className="size-5" />
+                      <PackageIcon aria-hidden="true" className="size-4" />
                     )}
                   </div>
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-sm leading-4.5 text-foreground">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[0.8125rem] leading-4.5 font-medium text-foreground">
                       {item.productName}
-                      {item.variantName ? ` · ${item.variantName}` : ""}
+                      {item.variantName ? (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          · {item.variantName}
+                        </span>
+                      ) : null}
                     </span>
-                    {item.sku ? (
-                      <span className="font-mono text-xs leading-4 text-muted-foreground">
-                        {item.sku}
-                      </span>
-                    ) : null}
                     {item.refundedQuantity > 0 ? (
                       <span className="text-xs leading-4 text-muted-foreground">
                         {item.refundedQuantity === item.quantity
@@ -347,37 +363,33 @@ async function OrderDetail({
                           : `${item.refundedQuantity} of ${item.quantity} refunded`}
                       </span>
                     ) : null}
-                    <span className="font-mono text-xs leading-4 text-muted-foreground tabular-nums sm:hidden">
-                      {item.quantity} ×{" "}
-                      {formatPrice(item.unitPrice, order.currency, "en")}
+                    <span className="flex min-w-0 gap-1.5 font-mono text-xs leading-4 text-muted-foreground">
+                      {item.sku ? (
+                        <span className="min-w-0 truncate">{item.sku} ·</span>
+                      ) : null}
+                      <span className="shrink-0 tabular-nums">
+                        {item.quantity} × {money(item.unitPrice)}
+                      </span>
                     </span>
                   </div>
-                  <span className="hidden font-mono text-[0.8125rem] leading-4 whitespace-nowrap text-muted-foreground tabular-nums sm:inline">
-                    {item.quantity} ×{" "}
-                    {formatPrice(item.unitPrice, order.currency, "en")}
-                  </span>
-                  <span className="min-w-20 text-end font-mono text-[0.8125rem] leading-4 whitespace-nowrap text-foreground tabular-nums">
-                    {formatPrice(
-                      item.unitPrice * item.quantity,
-                      order.currency,
-                      "en",
-                    )}
+                  <span className="text-end font-mono text-[0.8125rem] leading-4 whitespace-nowrap text-foreground tabular-nums">
+                    {money(item.unitPrice * item.quantity)}
                   </span>
                 </li>
               ))}
             </ul>
-            <dl className="flex flex-col gap-2 border-t border-border pt-3.5 text-sm">
+            <dl className="flex flex-col border-t border-border pt-1.5 text-[0.8125rem]">
               {order.subtotal !== order.total ? (
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex h-7.5 items-center justify-between gap-4">
                   <dt className="text-muted-foreground">Subtotal</dt>
-                  <dd className="font-mono text-[0.8125rem] text-foreground tabular-nums">
-                    {formatPrice(order.subtotal, order.currency, "en")}
+                  <dd className="font-mono text-foreground tabular-nums">
+                    {money(order.subtotal)}
                   </dd>
                 </div>
               ) : null}
               {order.shippingTotal > 0 ? (
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-muted-foreground">
+                <div className="flex h-7.5 items-center justify-between gap-4">
+                  <dt className="min-w-0 truncate text-muted-foreground">
                     {order.shippingRateName ? (
                       <>
                         Shipping · <bdi>{order.shippingRateName}</bdi>
@@ -386,45 +398,41 @@ async function OrderDetail({
                       "Shipping"
                     )}
                   </dt>
-                  <dd className="font-mono text-[0.8125rem] text-foreground tabular-nums">
-                    {formatPrice(order.shippingTotal, order.currency, "en")}
+                  <dd className="font-mono text-foreground tabular-nums">
+                    {money(order.shippingTotal)}
                   </dd>
                 </div>
               ) : null}
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-[0.9375rem] font-medium text-foreground">
+              <div className="flex h-7.5 items-center justify-between gap-4">
+                <dt className="font-medium text-foreground">
                   {isPaid ? "Paid by the customer" : "Order total"}
                 </dt>
-                <dd className="font-mono text-sm font-medium text-foreground tabular-nums">
-                  {formatPrice(order.total, order.currency, "en")}
+                <dd className="font-mono font-medium text-foreground tabular-nums">
+                  {money(order.total)}
                 </dd>
               </div>
               {order.refundedAmount > 0 ? (
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex h-7.5 items-center justify-between gap-4">
                   <dt className="text-muted-foreground">Refunded</dt>
-                  <dd className="font-mono text-[0.8125rem] text-muted-foreground tabular-nums">
-                    −{formatPrice(order.refundedAmount, order.currency, "en")}
+                  <dd className="font-mono text-muted-foreground tabular-nums">
+                    −{money(order.refundedAmount)}
                   </dd>
                 </div>
               ) : null}
               {order.applicationFee > 0 ? (
                 <>
-                  <div className="flex items-baseline justify-between gap-4">
+                  <div className="flex h-7.5 items-center justify-between gap-4">
                     <dt className="text-muted-foreground">Platform fee</dt>
-                    <dd className="font-mono text-[0.8125rem] text-muted-foreground tabular-nums">
-                      −{formatPrice(order.applicationFee, order.currency, "en")}
+                    <dd className="font-mono text-muted-foreground tabular-nums">
+                      −{money(order.applicationFee)}
                     </dd>
                   </div>
-                  <div className="flex items-baseline justify-between gap-4">
+                  <div className="flex h-7.5 items-center justify-between gap-4">
                     <dt className="text-muted-foreground">
                       After platform fee
                     </dt>
-                    <dd className="font-mono text-[0.8125rem] text-foreground tabular-nums">
-                      {formatPrice(
-                        Math.max(0, order.total - order.applicationFee),
-                        order.currency,
-                        "en",
-                      )}
+                    <dd className="font-mono text-foreground tabular-nums">
+                      {money(Math.max(0, order.total - order.applicationFee))}
                     </dd>
                   </div>
                 </>
@@ -433,28 +441,30 @@ async function OrderDetail({
           </section>
 
           <section aria-labelledby="order-history-heading">
-            <h2
-              id="order-history-heading"
-              className="pb-3.5 text-base leading-5 font-medium text-foreground"
-            >
+            <h2 id="order-history-heading" className={sectionHeading}>
               History
             </h2>
-            <ol className="flex flex-col gap-3">
+            <ol className="flex flex-col">
               {history.map((event) => (
-                <li key={event.id} className="flex items-baseline gap-3">
+                <li
+                  key={event.id}
+                  className="flex min-h-7.5 items-baseline gap-3 py-1.5"
+                >
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "size-2 shrink-0 -translate-y-px rounded-full",
+                      "size-1.5 shrink-0 -translate-y-px rounded-full",
                       event.tone === "success"
                         ? "bg-success"
-                        : event.tone === "info"
-                          ? "bg-ring"
-                          : "bg-muted-foreground",
+                        : event.tone === "done"
+                          ? "bg-cobalt"
+                          : event.tone === "info"
+                            ? "bg-ring"
+                            : "bg-muted-foreground",
                     )}
                   />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-sm leading-4.5 wrap-anywhere text-foreground">
+                    <span className="text-[0.8125rem] leading-4.5 wrap-anywhere text-foreground">
                       {event.label}
                     </span>
                     {event.note ? (
@@ -472,67 +482,127 @@ async function OrderDetail({
           </section>
         </div>
 
-        <aside className="flex w-full flex-col gap-5 lg:w-65 lg:shrink-0">
-          <section className="flex flex-col gap-1.5">
-            <h2 className="text-sm leading-4.5 font-medium text-foreground">
-              Customer
-            </h2>
-            {order.shippingAddress?.name ? (
-              <p className="text-sm leading-4.5 text-foreground">
-                {order.shippingAddress.name}
-              </p>
+        <aside
+          aria-label="Order details"
+          className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
+        >
+          <dl className="flex flex-col gap-5 text-[0.8125rem] leading-4.5">
+            <div className="flex flex-col gap-1.5 max-lg:hidden">
+              <dt className="text-xs leading-4 text-muted-foreground">
+                Status
+              </dt>
+              <dd>
+                <OrderStatusPill status={order.status} />
+              </dd>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <dt className="text-xs leading-4 text-muted-foreground">
+                {isPaid ? "Paid" : "Started"}
+              </dt>
+              <dd className="font-medium text-foreground">
+                <OrderDate
+                  date={order.paidAt ?? order.createdAt}
+                  now={now}
+                  withTime
+                />
+              </dd>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <dt className="text-xs leading-4 text-muted-foreground">
+                Customer
+              </dt>
+              <dd className="flex flex-col gap-0.5">
+                {order.shippingAddress?.name ? (
+                  <bdi className="font-medium text-foreground">
+                    {order.shippingAddress.name}
+                  </bdi>
+                ) : null}
+                <span className="break-all text-muted-foreground">
+                  {order.email ?? "No email recorded"}
+                </span>
+                <span className="text-muted-foreground">
+                  Bought in {boughtLanguage}
+                </span>
+              </dd>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <dt className="text-xs leading-4 text-muted-foreground">
+                Ship to
+              </dt>
+              <dd>
+                {order.shippingAddress ? (
+                  <address className="text-foreground not-italic">
+                    {order.shippingAddress.line1}
+                    {order.shippingAddress.line2 ? (
+                      <>
+                        <br />
+                        {order.shippingAddress.line2}
+                      </>
+                    ) : null}
+                    <br />
+                    {formatCityLine(order.shippingAddress)}
+                    {shippingCountry ? (
+                      <>
+                        <br />
+                        {shippingCountry}
+                      </>
+                    ) : null}
+                  </address>
+                ) : null}
+                {order.shippingAddress ? (
+                  <p className="pt-1 text-xs leading-4 text-muted-foreground">
+                    Collected by Stripe Checkout
+                  </p>
+                ) : (
+                  <span className="text-muted-foreground">
+                    No shipping address recorded.
+                  </span>
+                )}
+              </dd>
+            </div>
+            {order.shippingRateName ? (
+              <div className="flex flex-col gap-1.5">
+                <dt className="text-xs leading-4 text-muted-foreground">
+                  Shipping
+                </dt>
+                <dd className="flex flex-col gap-0.5">
+                  <bdi className="font-medium text-foreground">
+                    {order.shippingRateName}
+                  </bdi>
+                  {order.trackingNumber ? (
+                    <span className="font-mono text-xs leading-4 break-all text-muted-foreground">
+                      {order.trackingNumber}
+                    </span>
+                  ) : null}
+                </dd>
+              </div>
             ) : null}
-            <p className="text-sm leading-4.5 break-all text-muted-foreground">
-              {order.email ?? "No email recorded"}
-            </p>
-          </section>
-
-          <section className="flex flex-col gap-1.5 border-t border-border pt-5">
-            <h2 className="text-sm leading-4.5 font-medium text-foreground">
-              Ship to
-            </h2>
-            {order.shippingAddress ? (
-              <>
-                <address className="text-sm leading-5 text-muted-foreground not-italic">
-                  {order.shippingAddress.line1}
-                  {order.shippingAddress.line2 ? (
-                    <>
-                      <br />
-                      {order.shippingAddress.line2}
-                    </>
-                  ) : null}
-                  <br />
-                  {formatCityLine(order.shippingAddress)}
-                  {shippingCountry ? (
-                    <>
-                      <br />
-                      {shippingCountry}
-                    </>
-                  ) : null}
-                </address>
-                <p className="pt-1 text-xs leading-4 text-muted-foreground">
-                  Collected by Stripe Checkout
-                </p>
-              </>
-            ) : (
-              <p className="text-sm leading-4.5 text-muted-foreground">
-                No shipping address recorded.
-              </p>
-            )}
-          </section>
-
-          <section className="flex flex-col gap-1.5 border-t border-border pt-5">
-            <h2 className="text-sm leading-4.5 font-medium text-foreground">
-              Payment
-            </h2>
-            <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-              {isPaid
-                ? "Paid through Stripe Checkout. Refunds made here or in your Stripe Dashboard both show on this order."
-                : order.status === "pending"
-                  ? "Waiting for the buyer to pay in Stripe Checkout."
-                  : "Not paid. The checkout expired."}
-            </p>
-          </section>
+            <div className="flex flex-col gap-1.5">
+              <dt className="text-xs leading-4 text-muted-foreground">
+                Payment
+              </dt>
+              <dd className="text-muted-foreground">
+                {isPaid ? (
+                  <>
+                    Paid through Stripe Checkout. Refunds made here or in your{" "}
+                    <a
+                      href={stripeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-sm text-foreground underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      Stripe Dashboard
+                    </a>{" "}
+                    both show on this order.
+                  </>
+                ) : order.status === "pending" ? (
+                  "Waiting for the buyer to pay in Stripe Checkout."
+                ) : (
+                  "Not paid. The checkout expired."
+                )}
+              </dd>
+            </div>
+          </dl>
         </aside>
       </div>
     </main>

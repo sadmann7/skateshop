@@ -29,9 +29,12 @@ export const maxStoreCoverBytes = 4 * 1024 * 1024;
 export const maxCoverHeadlineLength = 80;
 export const maxCoverTaglineLength = 160;
 export const minAccentContrast = 4.5;
+export const minAccentEdgeContrast = 3;
 
 const darkInk = "#0A0A0A";
 const lightInk = "#FFFFFF";
+const lightAccentEdge = "inset 0 0 0 1px rgb(0 0 0 / 12%)";
+const darkAccentEdge = "inset 0 0 0 1px rgb(255 255 255 / 14%)";
 const hexPattern = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 function parseHexRgb(hex: string): [number, number, number] | null {
@@ -67,6 +70,7 @@ function contrastBetween(l1: number, l2: number) {
 
 const darkInkLuminance = toRelativeLuminance([10, 10, 10]);
 const lightInkLuminance = 1;
+const darkGroundLuminance = toRelativeLuminance([9, 9, 11]);
 
 export function normalizeHexColor(value: string): string | null {
   const trimmed = value.trim();
@@ -149,6 +153,12 @@ export function resolveAccentContrast(value: string): AccentContrast | null {
   };
 }
 
+export function hasStoreAccent(accentColor: string | null | undefined) {
+  return Boolean(
+    accentColor && resolveAccentContrast(accentColor)?.isAccessible,
+  );
+}
+
 export function getStoreThemeStyle(accentColor: string | null | undefined) {
   const contrast = accentColor ? resolveAccentContrast(accentColor) : null;
   if (!contrast?.isAccessible) {
@@ -157,9 +167,22 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
       "--store-accent-foreground": defaultStoreAccentForeground,
     } as Record<string, string>;
   }
+  const rgb = parseHexRgb(contrast.hex);
+  const luminance = rgb ? toRelativeLuminance(rgb) : darkInkLuminance;
+  const lightEdge =
+    contrastBetween(luminance, lightInkLuminance) < minAccentEdgeContrast
+      ? lightAccentEdge
+      : "none";
+  const darkEdge =
+    contrastBetween(luminance, darkGroundLuminance) < minAccentEdgeContrast
+      ? darkAccentEdge
+      : "none";
+
   return {
     "--store-accent": contrast.hex,
     "--store-accent-foreground": contrast.foreground,
+    "--store-accent-edge-light": lightEdge,
+    "--store-accent-edge-dark": darkEdge,
   } as Record<string, string>;
 }
 
