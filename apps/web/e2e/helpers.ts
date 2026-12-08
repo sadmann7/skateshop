@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { createClerkClient } from "@clerk/backend";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
-import { saveProduct } from "@skateshop/db/catalog";
+import { addProductImage, saveProduct } from "@skateshop/db/catalog";
 import {
   getCheckoutStore,
   getOrderBySession,
@@ -101,6 +101,39 @@ export async function createStoreWithProduct(
     });
     if (!product.productId) throw new Error("Could not create a product.");
     return { storeId: store.id, productId: product.productId };
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function addProductImages(
+  storeId: string,
+  productId: string,
+  urls: string[],
+) {
+  const db = createE2eDb();
+  try {
+    for (const url of urls) {
+      await addProductImage(db, storeId, productId, {
+        key: `e2e/${productId}/${url}`,
+        url,
+        width: 1200,
+        height: 1200,
+      });
+    }
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getProductStatus(productId: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{ status: string }>(
+      "select status from skateshop.products where id = $1",
+      [productId],
+    );
+    return result.rows[0]?.status;
   } finally {
     await db.$client.end();
   }

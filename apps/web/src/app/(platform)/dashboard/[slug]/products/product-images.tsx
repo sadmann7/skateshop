@@ -172,7 +172,7 @@ export function ProductImages({
   const router = useRouter();
   const id = useId();
   const [optimisticImages, setOptimisticImages] = useOptimistic(images);
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -346,6 +346,7 @@ export function ProductImages({
       {optimisticImages.length > 0 && (
         <Sortable
           aria-label="Product images"
+          aria-busy={isPending || undefined}
           orientation="grid"
           value={imageIds}
           onValueChange={reorder}
@@ -382,6 +383,7 @@ export function ProductImages({
                       alt=""
                       fill
                       draggable={false}
+                      loading={index === 0 ? "eager" : undefined}
                       sizes={
                         index === 0
                           ? "(min-width: 640px) 320px, 66vw"
@@ -529,6 +531,7 @@ export function ProductImages({
 
       <Dialog
         open={editing !== undefined}
+        container={editing ? document.body : undefined}
         onOpenChange={(isOpen) => {
           if (!isOpen) setEditingId(null);
         }}
