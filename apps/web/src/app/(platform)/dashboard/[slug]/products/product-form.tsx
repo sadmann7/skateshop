@@ -404,7 +404,7 @@ export function ProductForm({
         : "";
 
   useShortcut("mod+s", () => formRef.current?.requestSubmit(), {
-    when: () => !isPending,
+    when: () => !isPending && !isArchiving,
     description: isNew ? "Create product" : "Save product",
   });
 
@@ -450,10 +450,7 @@ export function ProductForm({
           ? `${formId}-variant-${index}-${part}`
           : `${formId}-${field}`;
     const target = document.getElementById(id);
-    const element =
-      (field === "status"
-        ? target?.querySelector<HTMLElement>("[role=radio][aria-checked=true]")
-        : target) ?? document.getElementById(`${formId}-variants`);
+    const element = target ?? document.getElementById(`${formId}-variants`);
     element?.focus();
   }, [state, formId]);
 
@@ -847,7 +844,7 @@ export function ProductForm({
         ref={formRef}
         action={formAction}
         onSubmit={(event) => {
-          if (isSavingRef.current) event.preventDefault();
+          if (isSavingRef.current || isArchiving) event.preventDefault();
           isSavingRef.current = true;
         }}
         aria-labelledby={fieldId("title")}
@@ -911,7 +908,7 @@ export function ProductForm({
             <Button
               type="submit"
               size="sm"
-              disabled={isPending}
+              disabled={isPending || isArchiving}
               aria-keyshortcuts={saveHint.ariaKeyshortcuts}
               className="relative"
             >
@@ -974,7 +971,10 @@ export function ProductForm({
                     <MenuSeparator />
                   ) : null}
                   {canArchive ? (
-                    <MenuItem onSelect={() => setIsArchiveOpen(true)}>
+                    <MenuItem
+                      disabled={isPending || isArchiving}
+                      onSelect={() => setIsArchiveOpen(true)}
+                    >
                       <ArchiveIcon
                         aria-hidden="true"
                         className="text-muted-foreground"
@@ -983,7 +983,10 @@ export function ProductForm({
                     </MenuItem>
                   ) : null}
                   {canUnarchive ? (
-                    <MenuItem onSelect={() => setArchived(false)}>
+                    <MenuItem
+                      disabled={isPending || isArchiving}
+                      onSelect={() => setArchived(false)}
+                    >
                       <ArchiveRestoreIcon
                         aria-hidden="true"
                         className="text-muted-foreground"
@@ -1337,7 +1340,7 @@ export function ProductForm({
                           type="button"
                           variant="outline"
                           size="sm"
-                          disabled={isArchiving}
+                          disabled={isPending || isArchiving}
                           onClick={() => setArchived(false)}
                         >
                           <ArchiveRestoreIcon aria-hidden="true" />
@@ -1464,7 +1467,7 @@ export function ProductForm({
                   >
                     <span className="sr-only">Store link: </span>
                     {storeUrlPreview}/<wbr />
-                    <span className="inline-block text-foreground">
+                    <span className="text-foreground">
                       {handle.value || "classic-popsicle-deck"}
                     </span>
                   </p>
@@ -1506,7 +1509,7 @@ export function ProductForm({
                   type="button"
                   variant="outline"
                   size="sm"
-                  disabled={isArchiving}
+                  disabled={isPending || isArchiving}
                 />
               }
             >
@@ -1516,7 +1519,7 @@ export function ProductForm({
               type="button"
               variant="destructive"
               size="sm"
-              disabled={isArchiving}
+              disabled={isPending || isArchiving}
               onClick={() => setArchived(true)}
             >
               {isArchiving ? "Archiving…" : "Archive product"}

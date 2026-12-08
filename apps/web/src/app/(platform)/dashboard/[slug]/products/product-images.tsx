@@ -367,7 +367,6 @@ export function ProductImages({
                   value={image.id}
                   className={cn(
                     "group/tile relative aspect-square overflow-hidden rounded-lg bg-muted ring-1 ring-border select-none ring-inset data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring",
-                    index === 0 && "col-span-2 row-span-2",
                     isSelected && "ring-2 ring-foreground",
                   )}
                 >
@@ -384,11 +383,7 @@ export function ProductImages({
                       fill
                       draggable={false}
                       loading={index === 0 ? "eager" : undefined}
-                      sizes={
-                        index === 0
-                          ? "(min-width: 640px) 320px, 66vw"
-                          : "(min-width: 640px) 160px, 33vw"
-                      }
+                      sizes="(min-width: 640px) 160px, 33vw"
                       className="object-cover"
                     />
                   </button>
@@ -403,6 +398,14 @@ export function ProductImages({
                   >
                     {image.alt ? "ALT" : "No alt"}
                   </span>
+                  {index === 0 ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-e-1.5 bottom-1.5 rounded-full bg-black/60 px-1.5 text-[0.6875rem] leading-4.5 font-medium text-white"
+                    >
+                      Main
+                    </span>
+                  ) : null}
                   <Checkbox
                     aria-label={`Select ${name}`}
                     checked={isSelected}

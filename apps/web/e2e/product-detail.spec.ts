@@ -18,11 +18,13 @@ const images = [
 ];
 
 let productId = "";
+let storeId = "";
 
 test.beforeEach(async ({ page }) => {
   const ownerId = await getOwnerId();
   const created = await createStoreWithProduct(slug, ownerId, ["en"]);
   productId = created.productId;
+  storeId = created.storeId;
   await addProductImages(created.storeId, productId, images);
   await signInAsOwner(page, ownerId);
   await page.goto(getPlatformUrl(`/dashboard/${slug}/products/${productId}`));
@@ -39,7 +41,7 @@ function getImageOrder(page: Page) {
     .evaluateAll((elements) =>
       elements.map((element) => {
         const src = element.getAttribute("src") ?? "";
-        return decodeURIComponent(src).match(/classic-deck-\d/)?.[0];
+        return decodeURIComponent(src).match(/kickflip\/([\w-]+)\.webp/)?.[1];
       }),
     );
 }
@@ -73,6 +75,46 @@ test("the keyboard moves an image and the order stays after a reload", async ({
   await expect
     .poll(() => getImageOrder(page))
     .toEqual(["classic-deck-3", "classic-deck-1", "classic-deck-2"]);
+});
+
+test("ArrowDown moves an image to the tile right under it", async ({
+  page,
+}) => {
+  await addProductImages(storeId, productId, [
+    "/images/seed/kickflip/pro-deck-1.webp",
+    "/images/seed/kickflip/pro-deck-2.webp",
+    "/images/seed/kickflip/pro-deck-3.webp",
+    "/images/seed/kickflip/mini-deck-75-1.webp",
+  ]);
+  await page.reload();
+  const list = page.getByRole("list", { name: "Product images" });
+  const tops = await list
+    .getByRole("listitem")
+    .evaluateAll((items) => items.map((item) => item.getBoundingClientRect()));
+  const columns = tops.filter((rect) => rect.top === tops[0]?.top).length;
+
+  const handle = page.getByRole("button", { name: "Reorder image 2" });
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+
+  const moved = page.getByRole("button", {
+    name: `Reorder image ${columns + 2}`,
+  });
+  await expect(moved).toBeFocused();
+  await expect(list).not.toHaveAttribute("aria-busy", "true");
+  const [before, after] = await Promise.all([
+    list.getByRole("listitem").nth(1).boundingBox(),
+    list
+      .getByRole("listitem")
+      .nth(columns + 1)
+      .boundingBox(),
+  ]);
+  expect(after?.x).toBe(before?.x);
+  await expect
+    .poll(async () => (await getImageOrder(page))[columns + 1])
+    .toBe("classic-deck-2");
 });
 
 test("Escape puts a picked up image back", async ({ page }) => {

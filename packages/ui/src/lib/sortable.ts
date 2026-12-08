@@ -5,6 +5,7 @@ import {
   definePrimitive,
   type ReorderDraft,
   type ReorderMessage,
+  reorderMessage,
   type ReorderOrientation,
   type ReorderReason,
 } from "@ui-sdk/core";
@@ -64,7 +65,7 @@ export const sortable = definePrimitive({
         label: (key) => context.options().getItemLabel?.(key),
         message: (message) => {
           const getMessage = context.options().getMessage;
-          return getMessage ? getMessage(message) : defaultMessage(message);
+          return getMessage ? getMessage(message) : reorderMessage(message);
         },
         set: (value, details) => change("value", value, details),
       }),
@@ -108,13 +109,3 @@ export const sortable = definePrimitive({
     }),
   }),
 });
-
-function defaultMessage({ type, label, position, total }: ReorderMessage) {
-  if (type === "grab") {
-    return `Picked up ${label}, position ${position} of ${total}. Use the arrow keys to move it, Space to drop it, or Escape to cancel.`;
-  }
-  if (type === "move") return `${label}, position ${position} of ${total}.`;
-  if (type === "drop")
-    return `Dropped ${label} at position ${position} of ${total}.`;
-  return `${label} put back at position ${position} of ${total}.`;
-}
