@@ -132,6 +132,12 @@ async function CustomerDetail({ params }: Pick<CustomerPageProps, "params">) {
                       now={now}
                     />
                   </span>
+                  {order.refundedAmount > 0 && order.status !== "refunded" ? (
+                    <span className="ms-auto font-mono text-xs leading-4 whitespace-nowrap text-muted-foreground tabular-nums max-sm:hidden">
+                      −{formatPrice(order.refundedAmount, order.currency, "en")}{" "}
+                      refunded
+                    </span>
+                  ) : null}
                   <span className="ms-auto text-end font-mono text-[0.8125rem] leading-4 whitespace-nowrap text-foreground tabular-nums">
                     {formatPrice(order.total, order.currency, "en")}
                   </span>
@@ -205,9 +211,7 @@ async function CustomerDetail({ params }: Pick<CustomerPageProps, "params">) {
                 </span>
                 <span className="text-muted-foreground">
                   {orderCount}
-                  {customer.orderCount > 0
-                    ? ` · ${money(Math.round(customer.totalSpent / customer.orderCount))} average`
-                    : null}
+                  {` · ${money(Math.round(customer.totalSpent / customer.orderCount))} average`}
                 </span>
                 {customer.totalRefunded > 0 ? (
                   <span className="text-muted-foreground">

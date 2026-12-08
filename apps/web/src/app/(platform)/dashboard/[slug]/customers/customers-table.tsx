@@ -72,7 +72,7 @@ function CustomersTableContent({
               className="flex min-w-0 items-baseline gap-2 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
             >
               {row.original.name ? (
-                <bdi className="shrink-0 truncate font-medium text-foreground">
+                <bdi className="max-w-2/3 min-w-0 shrink-0 truncate font-medium text-foreground">
                   {row.original.name}
                 </bdi>
               ) : null}
