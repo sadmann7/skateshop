@@ -127,6 +127,7 @@ describe("readProductImport", () => {
           sku: "WHL-52-99",
           price: 3400,
           inventory: 12,
+          exportedInventory: null,
           values: ["52mm", "99A"],
         },
         {
@@ -134,6 +135,7 @@ describe("readProductImport", () => {
           sku: "WHL-54-99",
           price: 3600,
           inventory: 0,
+          exportedInventory: null,
           values: ["54mm", "99A"],
         },
       ],
@@ -170,6 +172,7 @@ describe("readProductImport", () => {
       sku: "DECK-1",
       price: 4999,
       inventory: null,
+      exportedInventory: null,
       values: [],
     });
   });
@@ -316,7 +319,10 @@ describe("planProductImport", () => {
         ],
       },
     ],
-    images: [{}],
+    images: [
+      { url: "https://utfs.io/f/street-wheels.jpg" },
+      { url: "/images/seed/wheels.webp" },
+    ],
   };
 
   test("updates the product a handle matches, keeping its IDs, URL and loaded stock", () => {
@@ -469,6 +475,180 @@ describe("planProductImport", () => {
     assert.deepEqual(plan?.errors, [
       { row: 2, message: "SKU WHL-52-99 belongs to another product." },
     ]);
+  });
+
+  test("updates a product without options by SKU from a file that has option columns", () => {
+    const deck: ExistingProduct = {
+      id: "88888888-8888-4888-8888-888888888888",
+      status: "active",
+      name: "Classic Deck",
+      description: null,
+      slug: "classic-deck",
+      variants: [
+        {
+          id: "99999999-9999-4999-8999-999999999991",
+          name: '8.0"',
+          sku: "DECK-80",
+          price: 5999,
+          inventory: 12,
+          optionValueIds: [],
+          isOrdered: true,
+        },
+        {
+          id: "99999999-9999-4999-8999-999999999992",
+          name: '8.25"',
+          sku: "DECK-825",
+          price: 5999,
+          inventory: 8,
+          optionValueIds: [],
+          isOrdered: false,
+        },
+      ],
+      options: [],
+      images: [],
+    };
+    const { products, errors } = readProductImport(
+      toCsv(shopifyHeader, [
+        shopifyRow({
+          Handle: "classic-deck",
+          Title: "Classic Deck",
+          "Variant SKU": "DECK-80",
+          "Variant Price": "59.99",
+        }),
+        shopifyRow({
+          Handle: "classic-deck",
+          "Variant SKU": "DECK-825",
+          "Variant Price": "61.99",
+        }),
+      ]),
+      "usd",
+    );
+    assert.deepEqual(errors, []);
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map([["classic-deck", deck.id]]), bySku: new Map() },
+      new Map([[deck.id, deck]]),
+      "en",
+    );
+    assert.deepEqual(plan?.errors, []);
+    assert.deepEqual(plan?.input.options, []);
+    assert.deepEqual(
+      plan?.input.variants.map(({ id, name, price }) => ({ id, name, price })),
+      [
+        { id: deck.variants[0]?.id, name: '8.0"', price: 5999 },
+        { id: deck.variants[1]?.id, name: '8.25"', price: 6199 },
+      ],
+    );
+  });
+
+  test("saves the stock change since the export, keeping sales made after it", () => {
+    const plan = (csv: string) =>
+      planProductImport(
+        readProductImport(csv, "usd").products,
+        { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
+        new Map([[existing.id, existing]]),
+        "en",
+      )[0]?.input.variants.find((variant) => variant.sku === "WHL-52-99");
+
+    const unchanged = plan(
+      "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,8,8\n",
+    );
+    assert.equal(existing.variants[0]?.inventory, 5);
+    assert.equal(unchanged?.inventory, 8);
+    assert.equal(unchanged?.loadedInventory, 8);
+
+    const restocked = plan(
+      "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,10,8\n",
+    );
+    assert.equal(
+      (restocked?.inventory ?? 0) - (restocked?.loadedInventory ?? 0),
+      2,
+    );
+
+    const again = plan(
+      "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,5,3\n",
+    );
+    assert.equal(again?.inventory, 5);
+    assert.equal(again?.loadedInventory, 5);
+
+    const lowered = plan(
+      "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,0,8\n",
+    );
+    assert.equal(lowered?.inventory, 0);
+    assert.equal(lowered?.loadedInventory, 5);
+
+    const warningsFor = (csv: string) =>
+      planProductImport(
+        readProductImport(csv, "usd").products,
+        { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
+        new Map([[existing.id, existing]]),
+        "en",
+      )[0]?.warnings ?? [];
+    assert.equal(
+      warningsFor(
+        "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,10,8\n",
+      ).filter((warning) => warning.startsWith("Stock changed")).length,
+      1,
+    );
+    assert.equal(
+      warningsFor(
+        "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,8,8\n",
+      ).filter((warning) => warning.startsWith("Stock changed")).length,
+      0,
+    );
+
+    const withoutColumn = plan(
+      "Handle,Title,Variant SKU,Variant Price,Variant Inventory Qty\nstreet-wheels,Street Wheels,WHL-52-99,30,8\n",
+    );
+    assert.equal(withoutColumn?.loadedInventory, 5);
+  });
+
+  test("saves a new variant's own stock, ignoring its exported stock", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Option1 Name,Option1 Value,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,size,52MM,WHL-52-99,30,5,5\nstreet-wheels,,,60mm,WHL-60,32,7,3\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
+      new Map([[existing.id, existing]]),
+      "en",
+    );
+    const added = plan?.input.variants.find(
+      (variant) => variant.sku === "WHL-60",
+    );
+    assert.equal(added?.id, undefined);
+    assert.equal(added?.inventory, 7);
+    assert.equal(added?.loadedInventory, undefined);
+  });
+
+  test("stays quiet about images when the file lists the product's own", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Variant SKU,Variant Price,Image Src\nstreet-wheels,Street Wheels,WHL-52-99,30,https://utfs.io/f/street-wheels.jpg\nstreet-wheels,,,,https://shop.test/images/seed/wheels.webp\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
+      new Map([[existing.id, existing]]),
+      "en",
+    );
+    assert.deepEqual(plan?.warnings, []);
+    assert.deepEqual(plan?.images, []);
+  });
+});
+
+describe("readProductImport formula escapes", () => {
+  test("drops the quote an export puts before text that starts like a formula", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Body (HTML),Price\nplus-grip,'+1 Grip,'=not a formula,9\nquote-deck,'Tis Deck,'- dash,9\nwink-grip,''-) Grip,,9\n",
+      "usd",
+    );
+    assert.equal(products[0]?.name, "+1 Grip");
+    assert.equal(products[0]?.description, "=not a formula");
+    assert.equal(products[1]?.name, "'Tis Deck");
+    assert.equal(products[1]?.description, "- dash");
+    assert.equal(products[2]?.name, "'-) Grip");
   });
 });
 
