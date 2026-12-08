@@ -6,7 +6,7 @@ import type {
 
 import { z } from "zod";
 
-import { parseCsv } from "./csv-parse.ts";
+import { detectDelimiter, parseCsv } from "./csv-parse.ts";
 import {
   getProductSlugError,
   maxInventory,
@@ -184,13 +184,46 @@ function readCell(cell: string) {
   return /^'+[=+\-@\t\r]/.test(text) ? text.slice(1) : text;
 }
 
+const notCsvError =
+  "This file isn't a CSV. Save or download the spreadsheet as CSV and choose that file.";
+
+/** Turns an uploaded file into text, reading UTF-8 and UTF-16, and Windows-1252 as Excel on Windows saves CSVs, and refusing binary files, which have null bytes that text doesn't. */
+export function decodeImportFile(
+  bytes: Uint8Array,
+): { text: string; notices: string[] } | { error: string } {
+  const notices: string[] = [];
+  let text: string;
+  if (
+    (bytes[0] === 0xff && bytes[1] === 0xfe) ||
+    (bytes[0] === 0xfe && bytes[1] === 0xff)
+  ) {
+    text = new TextDecoder(bytes[0] === 0xff ? "utf-16le" : "utf-16be").decode(
+      bytes,
+    );
+  } else if (bytes.includes(0)) {
+    return { error: notCsvError };
+  } else {
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder("windows-1252").decode(bytes);
+      notices.push(
+        "This file was read as a CSV saved by Excel on Windows. Check that accented letters look right.",
+      );
+    }
+  }
+
+  return { text, notices };
+}
+
 /** Reads products from a CSV in skateshop's or Shopify's product export format, grouping rows by handle and checking each one. */
 export function readProductImport(text: string, currency: string) {
-  const [header, ...records] = parseCsv(text);
+  const { delimiter, body } = detectDelimiter(text);
+  const [header, ...records] = parseCsv(body, delimiter);
   if (!header) {
     return {
       products: [],
-      errors: [{ row: 1, message: "The file is empty." }],
+      errors: [{ row: 1, message: "This file is empty." }],
     };
   }
 
@@ -468,7 +501,12 @@ function readProduct(
 
 export type ImportPreview =
   | { error: string; fileErrors?: undefined; plans?: undefined }
-  | { error?: undefined; fileErrors: ImportIssue[]; plans: ImportPlan[] };
+  | {
+      error?: undefined;
+      fileErrors: ImportIssue[];
+      notices: string[];
+      plans: ImportPlan[];
+    };
 
 export interface ImportMatches {
   /** Product IDs by any of their slugs. */
