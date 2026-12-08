@@ -46,6 +46,23 @@ export async function addShippingRate(
   });
 }
 
+/** Renames or reprices one of a store's shipping rates. */
+export async function updateShippingRate(
+  db: Database,
+  storeId: string,
+  rateId: string,
+  rate: { name: string; amount: number },
+) {
+  const updated = await db
+    .update(shippingRates)
+    .set(rate)
+    .where(
+      and(eq(shippingRates.id, rateId), eq(shippingRates.storeId, storeId)),
+    )
+    .returning({ id: shippingRates.id });
+  return updated.length > 0;
+}
+
 /** Removes one of a store's shipping rates. */
 export async function removeShippingRate(
   db: Database,

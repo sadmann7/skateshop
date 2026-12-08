@@ -1,4 +1,5 @@
 import "@skateshop/ui/globals.css";
+import "./storefront.css";
 import type { Metadata } from "next";
 
 import { SkipNav } from "@skateshop/ui/components/skip-nav";
@@ -11,7 +12,7 @@ import { DemoStoreBanner } from "@/components/demo-store-banner";
 import { StoreFooter } from "@/components/store-footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { getCurrentStorefront } from "@/lib/current-storefront";
-import { fontArabic, fontMono, fontSans } from "@/lib/fonts";
+import { fontArabic, fontMono, fontStore } from "@/lib/fonts";
 import { getTranslator } from "@/lib/i18n";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
@@ -63,7 +64,8 @@ export default async function StoreLayout({
       suppressHydrationWarning
       className={cn(
         "font-sans antialiased",
-        storefront.locale === "ar" ? fontArabic.variable : fontSans.variable,
+        fontStore.variable,
+        storefront.locale === "ar" && fontArabic.variable,
         fontMono.variable,
       )}
     >

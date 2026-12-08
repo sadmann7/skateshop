@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
 import { FileUploadRow } from "@/components/file-upload-status";
+import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { getLanguageName } from "@/lib/format";
 import { getDirection, type Locale } from "@/lib/locales";
 import {
@@ -183,6 +184,8 @@ export function StoreAppearanceForm({
     hasTaglineDiff ||
     hasCoverModeDiff;
 
+  useLeaveGuard(hasUnsavedChanges && !isPending);
+
   async function uploadLogo(file: File) {
     setError("");
     setStatus("");
@@ -293,8 +296,8 @@ export function StoreAppearanceForm({
     if (contrast && !contrast.isAccessible) {
       setError(
         contrast.suggestion
-          ? `That color fails 4.5:1 contrast. Try ${contrast.suggestion}.`
-          : "Choose an accent color with at least 4.5:1 contrast.",
+          ? `That color is hard to read with black or white text. Try ${contrast.suggestion}.`
+          : "Choose an accent color that's easy to read with black or white text.",
       );
       return;
     }
@@ -329,10 +332,10 @@ export function StoreAppearanceForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card"
+      className="divide-y divide-border overflow-clip rounded-xl border border-border bg-card"
     >
       <div className="px-5 py-4">
-        <h2 className="text-sm leading-4.5 font-semibold text-foreground">
+        <h2 className="text-sm leading-4.5 font-medium text-foreground">
           Appearance
         </h2>
         <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
@@ -497,8 +500,11 @@ export function StoreAppearanceForm({
             </span>
           ) : contrast?.isAccessible ? (
             <>
-              <span className="inline-flex h-5.5 items-center rounded-md bg-success/15 px-2 text-xs font-medium text-success tabular-nums">
-                AA {contrast.ratio.toFixed(1)}:1
+              <span
+                title={`${contrast.ratio.toFixed(1)}:1 contrast`}
+                className="inline-flex h-5.5 items-center rounded-md bg-success/15 px-2 text-xs font-medium text-success"
+              >
+                Easy to read
               </span>
               <span className="text-muted-foreground">
                 {contrast.tone === "dark"
@@ -508,11 +514,14 @@ export function StoreAppearanceForm({
             </>
           ) : contrast ? (
             <>
-              <span className="inline-flex h-5.5 items-center rounded-md bg-destructive/15 px-2 text-xs font-medium text-destructive tabular-nums">
-                {contrast.ratio.toFixed(1)}:1
+              <span
+                title={`${contrast.ratio.toFixed(1)}:1 contrast`}
+                className="inline-flex h-5.5 items-center rounded-md bg-destructive/15 px-2 text-xs font-medium text-destructive"
+              >
+                Hard to read
               </span>
               <span className="text-muted-foreground">
-                Fails 4.5:1 with black and white text.
+                Neither black nor white text stands out on it.
               </span>
               {contrast.suggestion ? (
                 <button
@@ -756,7 +765,12 @@ export function StoreAppearanceForm({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-4",
+          hasUnsavedChanges && "sticky bottom-0 z-10",
+        )}
+      >
         <div className="min-w-0 text-[13px]">
           {error ? (
             <p role="alert" className="text-destructive">

@@ -12,6 +12,7 @@ import * as React from "react";
 import { useCartCount } from "@/components/cart-provider";
 
 import { addToCart, type AddToCartState } from "../cart/actions";
+import { useProductSelection } from "./product-selection";
 
 interface BuyFormVariant {
   id: string;
@@ -24,11 +25,21 @@ interface BuyFormVariant {
 export interface BuyFormProps {
   slug: string;
   locale: string;
+  productName: string;
   cartHref: string;
+  hasAccent: boolean;
   variants: BuyFormVariant[];
   canAcceptPayments: boolean;
   labels: Record<
-    "options" | "addToCart" | "soldOut" | "added" | "viewCart" | "inStock",
+    | "options"
+    | "addToCart"
+    | "adding"
+    | "soldOut"
+    | "variantSoldOut"
+    | "variantsSoldOut"
+    | "added"
+    | "viewCart"
+    | "inStock",
     string
   >;
   errors: Record<Extract<AddToCartState, { error: unknown }>["error"], string>;
@@ -38,7 +49,9 @@ export interface BuyFormProps {
 export function BuyForm({
   slug,
   locale,
+  productName,
   cartHref,
+  hasAccent,
   variants,
   canAcceptPayments,
   labels,
@@ -46,6 +59,7 @@ export function BuyForm({
   isLoading = false,
 }: BuyFormProps) {
   const { addPendingCount } = useCartCount();
+  const { selectedVariantId, onSelectVariant } = useProductSelection();
   const [state, formAction, isPending] = React.useActionState(
     (previous: AddToCartState | null, formData: FormData) => {
       addPendingCount(1);
@@ -53,134 +67,251 @@ export function BuyForm({
     },
     null,
   );
+  const formId = React.useId();
   const labelId = React.useId();
-  const firstAvailable = variants.find((variant) => !variant.isSoldOut);
-  const [variantId, setVariantId] = React.useState(
-    firstAvailable?.id ?? variants[0]?.id ?? null,
-  );
+  const ctaRef = React.useRef<HTMLDivElement>(null);
+  const [isStickyVisible, setIsStickyVisible] = React.useState(false);
 
+  const firstAvailable = variants.find((variant) => !variant.isSoldOut);
   const selected =
-    variants.find((variant) => variant.id === variantId) ??
+    variants.find(
+      (variant) => variant.id === selectedVariantId && !variant.isSoldOut,
+    ) ??
     firstAvailable ??
     variants[0];
+  const activeVariantId = selected?.id ?? null;
+
   const stockLabel =
     selected && !selected.isSoldOut && !isLoading
       ? labels.inStock.replace("{count}", String(selected.stock))
       : null;
 
+  const soldOutVariants = isLoading
+    ? []
+    : variants.filter((variant) => variant.isSoldOut);
+  const soldOutNote =
+    firstAvailable && soldOutVariants.length > 0
+      ? soldOutVariants.length === 1
+        ? labels.variantSoldOut.replace("{variant}", soldOutVariants[0]!.name)
+        : labels.variantsSoldOut.replace(
+            "{variants}",
+            new Intl.ListFormat(locale, {
+              style: "long",
+              type: "conjunction",
+            }).format(soldOutVariants.map((variant) => variant.name)),
+          )
+      : null;
+
+  const canBuy = !isLoading && canAcceptPayments && Boolean(firstAvailable);
+
+  React.useEffect(() => {
+    const target = ctaRef.current;
+    if (!target || !canBuy) {
+      setIsStickyVisible(false);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        setIsStickyVisible(!entry.isIntersecting);
+      },
+      { rootMargin: "-56px 0px 0px 0px", threshold: 0 },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [canBuy]);
+
+  const primaryButtonStyle = hasAccent
+    ? {
+        backgroundColor: "var(--store-accent)",
+        color: "var(--store-accent-foreground)",
+        boxShadow: "var(--s-accent-edge)",
+      }
+    : undefined;
+
+  const primaryButtonClassName = cn(
+    "rounded-(--s-radius-button) border-0 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background)",
+    hasAccent
+      ? "hover:brightness-95"
+      : isPending
+        ? "bg-(--s-action-hover) text-(--s-action-foreground)"
+        : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
+  );
+
   return (
-    <form action={formAction} className="flex flex-col gap-5">
-      <input type="hidden" name="slug" value={slug} />
-      <input type="hidden" name="locale" value={locale} />
+    <>
+      <form
+        id={formId}
+        action={formAction}
+        className="flex flex-col gap-4 lg:gap-6"
+      >
+        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="locale" value={locale} />
 
-      {selected ? (
-        <p className="text-xl sm:text-[22px]">
-          <bdi dir="ltr" className="font-mono font-medium tabular-nums">
-            {selected.price}
-          </bdi>
-        </p>
-      ) : null}
-
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <span id={labelId} className="text-sm font-medium">
-            {labels.options}
-          </span>
-          {stockLabel ? (
-            <span className="text-[13px] text-muted-foreground tabular-nums">
-              {stockLabel}
-            </span>
-          ) : null}
-        </div>
-        <RadioGroup
-          name="variantId"
-          aria-labelledby={labelId}
-          value={variantId}
-          onValueChange={setVariantId}
-          required
-          disabled={isLoading}
-          className="flex w-auto flex-wrap gap-2"
-        >
-          {variants.map((variant) => (
-            <label
-              key={variant.id}
+        {isLoading ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex gap-2">
+              {variants.slice(0, 3).map((variant) => (
+                <div
+                  key={variant.id}
+                  className="h-10 flex-1 rounded-(--s-radius-button) bg-(--s-tile) motion-safe:animate-pulse"
+                />
+              ))}
+            </div>
+            <Button
+              type="button"
+              disabled
+              style={primaryButtonStyle}
               className={cn(
-                "relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-                variant.isSoldOut
-                  ? "cursor-not-allowed border-dashed text-muted-foreground"
-                  : "bg-card hover:border-foreground/40 has-data-checked:border-2 has-data-checked:border-foreground",
+                primaryButtonClassName,
+                "h-12 w-full text-[15px]/5 opacity-40 lg:h-10 lg:text-base/6",
               )}
             >
-              <RadioGroupItem
-                value={variant.id}
-                disabled={variant.isSoldOut}
-                className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
-              />
-              <bdi
-                dir="ltr"
-                className={cn(
-                  "font-mono font-medium",
-                  variant.isSoldOut && "line-through",
-                )}
-              >
-                {variant.name}
-              </bdi>
-              {variant.isSoldOut ? (
-                <span className="text-xs text-muted-foreground">
-                  {labels.soldOut}
+              {labels.addToCart}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2 lg:gap-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <span
+                  id={labelId}
+                  className="text-[13px]/5 font-medium text-(--s-body) lg:text-sm/5 lg:font-normal"
+                >
+                  {labels.options}
                 </span>
-              ) : null}
-            </label>
-          ))}
-        </RadioGroup>
-      </div>
+                {stockLabel ? (
+                  <span className="text-[13px]/5 text-(--s-soft) tabular-nums lg:text-sm/5">
+                    {stockLabel}
+                  </span>
+                ) : null}
+              </div>
 
-      {!firstAvailable ? (
-        <p className="text-sm text-muted-foreground">{labels.soldOut}</p>
-      ) : canAcceptPayments ? (
-        <div className="flex flex-col gap-2.5 pt-1">
+              <RadioGroup
+                name="variantId"
+                aria-labelledby={labelId}
+                value={activeVariantId}
+                onValueChange={onSelectVariant}
+                required
+                className="flex w-auto flex-wrap gap-2"
+              >
+                {variants.map((variant) => (
+                  <label
+                    key={variant.id}
+                    className={cn(
+                      "relative inline-flex h-10 min-w-16 flex-1 cursor-pointer items-center justify-center rounded-(--s-radius-button) px-2.5 text-sm/5 transition-[box-shadow,background-color,color] duration-150 has-focus-visible:ring-2 has-focus-visible:ring-(--s-ring) has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-(--s-background)",
+                      variant.isSoldOut
+                        ? "cursor-not-allowed border border-dashed border-(--s-control-line) text-(--s-disabled-foreground) line-through"
+                        : "bg-(--s-background) text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] hover:text-(--s-foreground) hover:shadow-[inset_0_0_0_1px_var(--s-foreground)] has-data-checked:font-medium has-data-checked:text-(--s-foreground) has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] lg:text-(--s-body) lg:shadow-[inset_0_0_0_1px_var(--s-line)] lg:hover:shadow-[inset_0_0_0_1px_var(--s-foreground)] lg:has-data-checked:bg-(--s-subtle) lg:has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] dark:lg:has-data-checked:bg-(--s-tile)",
+                    )}
+                  >
+                    <RadioGroupItem
+                      value={variant.id}
+                      disabled={variant.isSoldOut}
+                      className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
+                    />
+                    <bdi dir="ltr">{variant.name}</bdi>
+                  </label>
+                ))}
+              </RadioGroup>
+
+              {soldOutNote ? (
+                <p className="text-xs/4 text-(--s-soft)">{soldOutNote}</p>
+              ) : null}
+            </div>
+
+            {!canAcceptPayments ? (
+              <p className="rounded-(--s-radius-button) bg-(--s-subtle) px-3 py-2.5 text-sm/5 text-(--s-body) shadow-[inset_0_0_0_1px_var(--s-line)]">
+                {errors.unavailable}
+              </p>
+            ) : !firstAvailable ? (
+              <Button
+                type="button"
+                disabled
+                className="h-12 w-full rounded-(--s-radius-button) border-0 bg-(--s-tile) text-[15px]/5 font-medium text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)] lg:h-10 lg:text-base/6"
+              >
+                {labels.soldOut}
+              </Button>
+            ) : (
+              <div ref={ctaRef}>
+                <Button
+                  type="submit"
+                  disabled={isPending || !selected || selected.isSoldOut}
+                  style={primaryButtonStyle}
+                  className={cn(
+                    primaryButtonClassName,
+                    "h-12 w-full text-[15px]/5 lg:h-10 lg:text-base/6",
+                  )}
+                >
+                  {isPending ? labels.adding : labels.addToCart}
+                </Button>
+              </div>
+            )}
+
+            <p role="status" className="text-sm/5 text-(--s-body) empty:hidden">
+              {state && "status" in state ? (
+                <>
+                  {labels.added}{" "}
+                  <Link
+                    href={cartHref}
+                    className="text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
+                  >
+                    {labels.viewCart}
+                  </Link>
+                </>
+              ) : null}
+            </p>
+            {state && "error" in state ? (
+              <p role="alert" className="text-sm/5 text-(--s-error)">
+                {errors[state.error]}
+              </p>
+            ) : null}
+          </>
+        )}
+      </form>
+
+      {canBuy && isStickyVisible && selected ? (
+        <div
+          data-sticky-buy-bar=""
+          className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-between gap-3 border-t border-(--s-line) bg-(--s-background) px-4 shadow-(--s-sticky-bar-shadow) lg:hidden"
+        >
+          <div className="flex min-w-0 flex-col">
+            <span className="text-lg/6 font-medium tracking-[-0.02em] text-(--s-foreground) tabular-nums rtl:tracking-normal">
+              <bdi dir="ltr">{selected.price}</bdi>
+            </span>
+            {state && "error" in state ? (
+              <span className="truncate text-xs/4 text-(--s-error)">
+                {errors[state.error]}
+              </span>
+            ) : state && "status" in state ? (
+              <Link
+                href={cartHref}
+                className="self-start truncate text-xs/4 text-(--s-foreground) underline underline-offset-4"
+              >
+                {labels.viewCart}
+              </Link>
+            ) : (
+              <span className="truncate text-xs/4 text-(--s-soft)">
+                {productName} · <bdi dir="ltr">{selected.name}</bdi>
+              </span>
+            )}
+          </div>
           <Button
             type="submit"
-            size="lg"
-            disabled={isLoading || isPending || !selected || selected.isSoldOut}
-            style={{
-              backgroundColor: "var(--store-accent)",
-              color: "var(--store-accent-foreground)",
-            }}
-            className="h-11 w-full gap-1.5 rounded-[10px] px-5 text-[15px] font-semibold hover:opacity-90 sm:h-12"
+            form={formId}
+            disabled={isPending || selected.isSoldOut}
+            style={primaryButtonStyle}
+            className={cn(
+              primaryButtonClassName,
+              "h-11 shrink-0 px-5 text-[15px]/5",
+            )}
           >
-            <span>{labels.addToCart}</span>
-            {selected ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <bdi dir="ltr" className="font-mono tabular-nums">
-                  {selected.price}
-                </bdi>
-              </>
-            ) : null}
+            {isPending ? labels.adding : labels.addToCart}
           </Button>
         </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">{errors.unavailable}</p>
-      )}
-      <p role="status" className="text-sm empty:-mt-4">
-        {state && "status" in state ? (
-          <>
-            {labels.added}{" "}
-            <Link
-              href={cartHref}
-              className="font-medium underline underline-offset-4"
-            >
-              {labels.viewCart}
-            </Link>
-          </>
-        ) : null}
-      </p>
-      {state && "error" in state ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errors[state.error]}
-        </p>
       ) : null}
-    </form>
+    </>
   );
 }
