@@ -24,9 +24,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@skateshop/ui/components/select";
+import { Switch } from "@skateshop/ui/components/switch";
 import { Textarea } from "@skateshop/ui/components/textarea";
 import { cn } from "@skateshop/ui/lib/utils";
-import { ArrowUpRightIcon, CheckIcon, PlusIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useActionState, useEffect, useState } from "react";
 
@@ -124,9 +125,6 @@ export function SettingsForm({
   );
 
   const errors = state.errors ?? {};
-  const chosenLanguages = languages.filter((language) =>
-    chosenLocales.includes(language.value),
-  );
 
   const isGeneralDirty =
     name.trim() !== initialValues.name.trim() ||
@@ -168,27 +166,24 @@ export function SettingsForm({
       name: "settings-name",
       description: "settings-description",
       country: "settings-country",
-      locales: `settings-locale-${languages[0]?.value}`,
-      defaultLocale: "settings-default-locale",
+      locales: "settings-languages",
+      defaultLocale: "settings-languages",
     };
     const invalid = (Object.keys(fieldIds) as (keyof typeof fieldIds)[]).find(
       (field) => state.errors?.[field],
     );
     if (invalid) document.getElementById(fieldIds[invalid])?.focus();
-  }, [state, languages]);
+  }, [state]);
 
   useLeaveGuard(isDirty);
 
   function toggleLocale(locale: string) {
-    const isEnabled = chosenLocales.includes(locale);
-    if (isEnabled) {
-      if (chosenLocales.length <= 1) return;
-      const next = chosenLocales.filter((value) => value !== locale);
-      setChosenLocales(next);
-      if (defaultLocale === locale && next[0]) setDefaultLocale(next[0]);
-      return;
-    }
-    setChosenLocales([...chosenLocales, locale]);
+    if (locale === defaultLocale) return;
+    setChosenLocales(
+      chosenLocales.includes(locale)
+        ? chosenLocales.filter((value) => value !== locale)
+        : [...chosenLocales, locale],
+    );
   }
 
   return (
@@ -310,142 +305,129 @@ export function SettingsForm({
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-border bg-card">
+          <section
+            aria-labelledby="settings-languages-heading"
+            className="overflow-hidden rounded-xl border border-border bg-card"
+          >
             <div className="border-b border-border px-5 py-4">
-              <h2 className="text-sm leading-4.5 font-medium text-foreground">
+              <h2
+                id="settings-languages-heading"
+                className="text-sm leading-4.5 font-medium text-foreground"
+              >
                 Languages
               </h2>
               <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
-                The default has no prefix. Others live at{" "}
-                <span dir="ltr" className="font-mono text-xs">
-                  {storeHost}/
-                  {[...chosenLanguages, ...languages].find(
-                    (language) => language.value !== defaultLocale,
-                  )?.value ?? "es"}
-                </span>{" "}
-                and so on.
+                Shoppers switch between these from the store's menu. The default
+                lives at the root, the others under their own path.
               </p>
             </div>
 
-            <div className="flex flex-col gap-4 p-5">
-              <fieldset className="flex flex-col gap-2">
-                <legend className="sr-only">Enabled languages</legend>
-                {chosenLocales.map((locale) => (
-                  <input
-                    key={locale}
-                    type="hidden"
-                    name="locales"
-                    value={locale}
-                  />
-                ))}
-                <div className="flex flex-wrap gap-2">
-                  {languages.map((language) => {
-                    const isEnabled = chosenLocales.includes(language.value);
-                    const isDefault = defaultLocale === language.value;
-                    const isOnlyEnabled =
-                      isEnabled && chosenLocales.length === 1;
+            {chosenLocales.map((locale) => (
+              <input key={locale} type="hidden" name="locales" value={locale} />
+            ))}
+            <input type="hidden" name="defaultLocale" value={defaultLocale} />
 
-                    return (
-                      <button
-                        key={language.value}
-                        id={`settings-locale-${language.value}`}
-                        type="button"
-                        aria-pressed={isEnabled}
-                        aria-disabled={isOnlyEnabled || undefined}
-                        aria-invalid={errors.locales ? true : undefined}
-                        aria-describedby={describedBy(
-                          errors.locales && "settings-locales-error",
-                        )}
-                        onClick={() => toggleLocale(language.value)}
+            <ul
+              id="settings-languages"
+              tabIndex={-1}
+              aria-labelledby="settings-languages-heading"
+              aria-describedby={describedBy(
+                errors.locales && "settings-locales-error",
+                errors.defaultLocale && "settings-default-locale-error",
+              )}
+              className="divide-y divide-border outline-none"
+            >
+              {languages.map((language) => {
+                const isEnabled = chosenLocales.includes(language.value);
+                const isDefault = defaultLocale === language.value;
+                const nameId = `settings-locale-${language.value}-name`;
+                const hasEnglishName = language.label !== language.nativeLabel;
+
+                return (
+                  <li
+                    key={language.value}
+                    className="flex items-center gap-3 px-5 py-3"
+                  >
+                    <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                      <span
+                        id={nameId}
+                        lang={language.value}
+                        dir="auto"
                         className={cn(
-                          "inline-flex h-8 items-center gap-2 rounded-lg border px-2.5 text-sm leading-4.5 transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                          "max-w-full truncate text-sm leading-4.5 font-medium",
                           isEnabled
-                            ? "border-foreground bg-card text-foreground"
-                            : "border-dashed border-input bg-card text-soft-foreground hover:border-foreground/40 hover:text-foreground",
-                          isOnlyEnabled && "cursor-default",
+                            ? "text-foreground"
+                            : "text-muted-foreground",
                         )}
                       >
+                        {language.nativeLabel}
+                      </span>
+                      <span className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
+                        {hasEnglishName ? (
+                          <span className="truncate">{language.label}</span>
+                        ) : null}
+                        {hasEnglishName && isEnabled ? (
+                          <span aria-hidden="true">·</span>
+                        ) : null}
                         {isEnabled ? (
-                          <CheckIcon aria-hidden="true" className="size-3.5" />
-                        ) : (
-                          <PlusIcon
-                            aria-hidden="true"
-                            className="size-3.5 text-muted-foreground"
-                          />
-                        )}
-                        <span lang={language.value}>
-                          {language.nativeLabel}
-                        </span>
-                        {isDefault ? (
                           <span
-                            aria-hidden="true"
-                            className="rounded-[5px] bg-foreground px-1.5 py-px text-[0.6875rem] leading-3.5 font-medium text-background"
-                          >
-                            Default
-                          </span>
-                        ) : isEnabled ? (
-                          <span
-                            aria-hidden="true"
                             dir="ltr"
-                            className="font-mono text-xs leading-4 text-muted-foreground"
+                            className="font-mono text-xs text-foreground/80"
                           >
-                            /{language.value}
+                            {isDefault ? "/" : `/${language.value}`}
                           </span>
                         ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
+                      </span>
+                    </div>
+                    {isDefault ? (
+                      <span className="inline-flex h-6 shrink-0 items-center rounded-md bg-muted px-2 text-xs leading-4 font-medium text-foreground">
+                        Default
+                      </span>
+                    ) : isEnabled ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        className="shrink-0 text-muted-foreground hover:text-foreground"
+                        aria-describedby={nameId}
+                        onClick={(event) => {
+                          setDefaultLocale(language.value);
+                          event.currentTarget.closest("ul")?.focus();
+                        }}
+                      >
+                        Make default
+                      </Button>
+                    ) : null}
+                    <Switch
+                      id={`settings-locale-${language.value}`}
+                      aria-labelledby={nameId}
+                      aria-describedby={
+                        isDefault
+                          ? "settings-languages-default-hint"
+                          : undefined
+                      }
+                      checked={isEnabled}
+                      disabled={isDefault}
+                      onCheckedChange={() => toggleLocale(language.value)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+
+            {errors.locales || errors.defaultLocale ? (
+              <div className="flex flex-col gap-1 border-t border-border px-5 py-3">
                 <FieldError id="settings-locales-error">
                   {errors.locales}
                 </FieldError>
-              </fieldset>
+                <FieldError id="settings-default-locale-error">
+                  {errors.defaultLocale}
+                </FieldError>
+              </div>
+            ) : null}
 
-              {chosenLanguages.length > 1 ? (
-                <Field data-invalid={errors.defaultLocale ? true : undefined}>
-                  <FieldLabel htmlFor="settings-default-locale">
-                    Default language
-                  </FieldLabel>
-                  <Select
-                    name="defaultLocale"
-                    required
-                    value={defaultLocale}
-                    items={chosenLanguages}
-                    onValueChange={(value) => {
-                      if (typeof value === "string") setDefaultLocale(value);
-                    }}
-                  >
-                    <SelectTrigger
-                      id="settings-default-locale"
-                      className="w-full sm:max-w-xs"
-                      aria-invalid={errors.defaultLocale ? true : undefined}
-                      aria-describedby={describedBy(
-                        errors.defaultLocale && "settings-default-locale-error",
-                      )}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {chosenLanguages.map((language) => (
-                        <SelectItem key={language.value} value={language.value}>
-                          {language.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError id="settings-default-locale-error">
-                    {errors.defaultLocale}
-                  </FieldError>
-                </Field>
-              ) : (
-                <input
-                  type="hidden"
-                  name="defaultLocale"
-                  value={defaultLocale}
-                />
-              )}
-
-              {primaryMissing ? (
+            {primaryMissing ? (
+              <div className="border-t border-border px-5 py-4">
                 <div className="flex items-start gap-2.5 rounded-[10px] bg-warning/14 px-3 py-2.5 text-[0.8125rem] leading-4.5 text-foreground">
                   <span
                     aria-hidden="true"
@@ -463,8 +445,16 @@ export function SettingsForm({
                     </Link>
                   </p>
                 </div>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
+
+            <p
+              id="settings-languages-default-hint"
+              className="border-t border-border px-5 py-3 text-xs leading-4 text-muted-foreground"
+            >
+              The default can't be turned off. Make another language the default
+              first.
+            </p>
           </section>
 
           <div
