@@ -31,7 +31,7 @@ const statusCopy: Record<
   { label: string; description: string; dot: string }
 > = {
   ready: {
-    label: "Set up in Stripe",
+    label: "Ready in Stripe",
     description: "Stripe Tax has your business address and a registration.",
     dot: "bg-success",
   },

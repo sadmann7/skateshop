@@ -38,7 +38,7 @@ test("an owner turns on tax and the buyer pays it in Stripe Checkout", async ({
   const tax = page.locator("form").filter({
     has: page.getByRole("heading", { name: "Tax", exact: true }),
   });
-  await expect(tax.getByText("Set up in Stripe")).toBeVisible({
+  await expect(tax.getByText("Ready in Stripe")).toBeVisible({
     timeout: 30_000,
   });
   await tax.getByRole("switch", { name: "Charge tax at checkout" }).click();
