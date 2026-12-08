@@ -1,3 +1,4 @@
+import { listShippingRates } from "@skateshop/db/shipping";
 import {
   getProductStock,
   getStoreBySlug,
@@ -137,10 +138,17 @@ export async function getLiveCanAcceptPayments(storeId: string) {
   return getStoreCanAcceptPayments(await getDb(), storeId);
 }
 
-export async function getLiveProductStock(storeId: string, productId: string) {
+export const getLiveProductStock = cache(
+  async (storeId: string, productId: string) => {
+    await connection();
+    return getProductStock(await getDb(), storeId, productId);
+  },
+);
+
+export const getLiveShippingRates = cache(async (storeId: string) => {
   await connection();
-  return getProductStock(await getDb(), storeId, productId);
-}
+  return listShippingRates(await getDb(), storeId);
+});
 
 export function mapLocalePaths(
   paths: Partial<Record<Locale, string>>,
