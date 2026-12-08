@@ -211,6 +211,13 @@
       "when": 1796759083689,
       "tag": "0029_store_email_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796761470430,
+      "tag": "0030_store_navigation",
+      "breakpoints": true
     }
   ]
 }

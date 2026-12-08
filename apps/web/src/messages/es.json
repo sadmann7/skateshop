@@ -48,7 +48,11 @@
     "searchNoResults": "Nada coincide con «{query}».",
     "searchNoResultsHint": "Revisa la ortografía o prueba con menos palabras.",
     "searchPrompt": "Escribe lo que buscas.",
-    "browseCollections": "O explora una colección"
+    "browseCollections": "O explora una colección",
+    "navigation": "Navegación de la tienda",
+    "closeMenu": "Cerrar menú",
+    "breadcrumb": "Ruta de navegación",
+    "pricesIn": "Precios en {currency}"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",

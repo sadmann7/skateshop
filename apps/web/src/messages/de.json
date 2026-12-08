@@ -48,7 +48,11 @@
     "searchNoResults": "Nichts passt zu „{query}“.",
     "searchNoResultsHint": "Prüf die Schreibweise oder versuch es mit weniger Wörtern.",
     "searchPrompt": "Gib ein, wonach du suchst.",
-    "browseCollections": "Oder stöbere in einer Kollektion"
+    "browseCollections": "Oder stöbere in einer Kollektion",
+    "navigation": "Shop-Navigation",
+    "closeMenu": "Menü schließen",
+    "breadcrumb": "Brotkrümel",
+    "pricesIn": "Preise in {currency}"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",

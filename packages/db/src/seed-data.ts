@@ -1,3 +1,4 @@
+import type { SocialPlatform } from "./navigation.ts";
 import type { NewStore, ShippingAddress } from "./schema/index.ts";
 
 import { type SeedImage, seedImages } from "./seed-images.ts";
@@ -33,6 +34,37 @@ interface SeedCollection {
   products: string[];
 }
 
+interface SeedPage {
+  translations: {
+    locale: string;
+    title: string;
+    slug: string;
+    body: string;
+  }[];
+}
+
+type SeedLinkTarget =
+  | { kind: "path"; path: string }
+  | { kind: "page"; slug: string }
+  | { kind: "collection"; slug: string };
+
+interface SeedNavLink {
+  label: string;
+  target: SeedLinkTarget;
+}
+
+interface SeedNavigation {
+  header: SeedNavLink[];
+  footerColumns: {
+    heading: string;
+    links: SeedNavLink[];
+  }[];
+  social: {
+    platform: SocialPlatform;
+    url: string;
+  }[];
+}
+
 interface SeedBuyer {
   email: string;
   locale: string;
@@ -43,6 +75,8 @@ interface SeedStore extends Omit<NewStore, "id" | "ownerId"> {
   slug: string;
   products: SeedProduct[];
   collections: SeedCollection[];
+  pages?: SeedPage[];
+  navigation?: SeedNavigation;
   shippingRates: { name: string; amount: number }[];
   buyers: SeedBuyer[];
   orderCount: number;
@@ -708,6 +742,88 @@ export const demoStores: SeedStore[] = [
       { name: "Standard (5–7 days)", amount: 599 },
       { name: "Express (1–2 days)", amount: 1899 },
     ],
+    pages: [
+      {
+        translations: [
+          {
+            locale: "en",
+            title: "About",
+            slug: "about",
+            body: "<p>Kickflip Supply is an independent skate shop in Columbus, Ohio. Every deck we stock is pressed from seven-ply North American maple and tested on local ledges.</p><h2>Visit the shop</h2><p>Stop by for grip jobs, bearing swaps and local pickup Monday through Saturday.</p>",
+          },
+          {
+            locale: "es",
+            title: "Nosotros",
+            slug: "nosotros",
+            body: "<p>Kickflip Supply es una tienda independiente de skate en Columbus, Ohio. Cada tabla está prensada en arce norteamericano de siete capas.</p><h2>Visita la tienda</h2><p>Pasa de lunes a sábado para colocar lija, cambiar rodamientos o recoger tu pedido.</p>",
+          },
+        ],
+      },
+      {
+        translations: [
+          {
+            locale: "en",
+            title: "Shipping",
+            slug: "shipping",
+            body: "<p>Orders ship from Columbus, Ohio within two working days.</p><h2>Rates</h2><table><tbody><tr><td>United States</td><td>$8, free over $75</td></tr><tr><td>Canada</td><td>$18</td></tr><tr><td>Everywhere else</td><td>$32</td></tr></tbody></table><p>You’ll get a tracking link by email when your order leaves.</p>",
+          },
+          {
+            locale: "es",
+            title: "Envíos",
+            slug: "envios",
+            body: "<p>Los pedidos salen desde Columbus, Ohio en un plazo de dos días hábiles.</p><h2>Tarifas</h2><table><tbody><tr><td>Estados Unidos</td><td>$8, gratis desde $75</td></tr><tr><td>Canadá</td><td>$18</td></tr><tr><td>Resto del mundo</td><td>$32</td></tr></tbody></table><p>Recibirás un enlace de seguimiento por correo cuando salga tu pedido.</p>",
+          },
+        ],
+      },
+      {
+        translations: [
+          {
+            locale: "en",
+            title: "Returns",
+            slug: "returns",
+            body: "<p>Unused decks, wheels and hardware can be returned within 30 days of delivery for a full refund.</p><h2>How to start a return</h2><p>Reply to your order confirmation email with your order number and we’ll send a prepaid label.</p>",
+          },
+          {
+            locale: "es",
+            title: "Devoluciones",
+            slug: "devoluciones",
+            body: "<p>Puedes devolver tablas, ruedas y herrajes sin usar en un plazo de 30 días desde la entrega.</p><h2>Cómo iniciar una devolución</h2><p>Responde a tu correo de confirmación con el número de pedido y te enviaremos una etiqueta.</p>",
+          },
+        ],
+      },
+    ],
+    navigation: {
+      header: [
+        { label: "Shop all", target: { kind: "path", path: "/" } },
+        { label: "About", target: { kind: "page", slug: "about" } },
+        { label: "Shipping", target: { kind: "page", slug: "shipping" } },
+      ],
+      footerColumns: [
+        {
+          heading: "Shop",
+          links: [
+            { label: "All products", target: { kind: "path", path: "/" } },
+            { label: "Decks", target: { kind: "collection", slug: "decks" } },
+            { label: "Wheels", target: { kind: "collection", slug: "wheels" } },
+          ],
+        },
+        {
+          heading: "Help",
+          links: [
+            { label: "Shipping", target: { kind: "page", slug: "shipping" } },
+            { label: "Returns", target: { kind: "page", slug: "returns" } },
+          ],
+        },
+        {
+          heading: "Store",
+          links: [{ label: "About", target: { kind: "page", slug: "about" } }],
+        },
+      ],
+      social: [
+        { platform: "instagram", url: "https://instagram.com/kickflipsupply" },
+        { platform: "youtube", url: "https://youtube.com/@kickflipsupply" },
+      ],
+    },
     buyers: [
       buyer(
         "maya.chen",
@@ -1156,6 +1272,65 @@ export const demoStores: SeedStore[] = [
       { name: "توصيل داخل دبي", amount: 1500 },
       { name: "شحن لكل الإمارات", amount: 3000 },
     ],
+    pages: [
+      {
+        translations: [
+          {
+            locale: "ar",
+            title: "الشحن",
+            slug: "shipping",
+            body: "<p>نجهّز الطلبات ونشحنها من دبي خلال يومي عمل.</p><h2>الأسعار</h2><table><tbody><tr><td>داخل دبي</td><td>15 د.إ</td></tr><tr><td>باقي الإمارات</td><td>30 د.إ</td></tr></tbody></table><p>ستصلك رسالة برقم التتبّع فور خروج الطلب.</p>",
+          },
+          {
+            locale: "en",
+            title: "Shipping",
+            slug: "shipping-en",
+            body: "<p>Orders ship from Dubai within two working days.</p><h2>Rates</h2><table><tbody><tr><td>Dubai</td><td>AED 15</td></tr><tr><td>Rest of UAE</td><td>AED 30</td></tr></tbody></table><p>You’ll get a tracking link by email when your order leaves.</p>",
+          },
+        ],
+      },
+      {
+        translations: [
+          {
+            locale: "ar",
+            title: "عن المتجر",
+            slug: "about",
+            body: "<p>رايو متجر تزلّج مستقل في دبي للألواح والعجلات وقطع التزلّج المختارة بعناية.</p>",
+          },
+          {
+            locale: "en",
+            title: "About",
+            slug: "about-en",
+            body: "<p>Rayo Skate is an independent skate shop in Dubai stocking decks, wheels and hardware.</p>",
+          },
+        ],
+      },
+    ],
+    navigation: {
+      header: [
+        { label: "كل المنتجات", target: { kind: "path", path: "/" } },
+        { label: "عن المتجر", target: { kind: "page", slug: "about" } },
+        { label: "الشحن", target: { kind: "page", slug: "shipping" } },
+      ],
+      footerColumns: [
+        {
+          heading: "المتجر",
+          links: [
+            { label: "كل المنتجات", target: { kind: "path", path: "/" } },
+            { label: "عن المتجر", target: { kind: "page", slug: "about" } },
+          ],
+        },
+        {
+          heading: "المساعدة",
+          links: [
+            { label: "الشحن", target: { kind: "page", slug: "shipping" } },
+          ],
+        },
+      ],
+      social: [
+        { platform: "instagram", url: "https://instagram.com/rayoskate" },
+      ],
+    },
     buyers: [
       buyer(
         "omar.haddad",

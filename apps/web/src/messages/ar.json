@@ -48,7 +48,11 @@
     "searchNoResults": "لا شيء يطابق «{query}».",
     "searchNoResultsHint": "تحقّق من الإملاء أو جرّب كلمات أقل.",
     "searchPrompt": "اكتب ما تبحث عنه.",
-    "browseCollections": "أو تصفّح مجموعة"
+    "browseCollections": "أو تصفّح مجموعة",
+    "navigation": "تنقل المتجر",
+    "closeMenu": "إغلاق القائمة",
+    "breadcrumb": "مسار التنقل",
+    "pricesIn": "الأسعار بـ {currency}"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",

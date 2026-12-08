@@ -4,6 +4,7 @@ import { Stripe } from "stripe";
 import { getDemoStripeAccountId, getUnpooledDatabaseUrl } from "./env.ts";
 import { createDb, type Database } from "./index.ts";
 import { assertLocalDatabase } from "./local-database.ts";
+import { socialPlatformMeta } from "./navigation.ts";
 import {
   collections,
   collectionTranslations,
@@ -14,6 +15,9 @@ import {
   products,
   productTranslations,
   shippingRates,
+  storeLinks,
+  storePages,
+  storePageTranslations,
   stores,
   variants,
   variantTranslations,
@@ -113,6 +117,8 @@ export async function seed(
       const {
         products: storeProducts,
         collections: storeCollections,
+        pages: storePagesData = [],
+        navigation: storeNavigationData,
         shippingRates: storeRates,
         buyers,
         orderCount,
@@ -144,6 +150,8 @@ export async function seed(
       };
       const orderVariants: Parameters<typeof buildDemoOrders>[1] = [];
       const productIds = new Map<string, string>();
+      const collectionIds = new Map<string, string>();
+      const pageIds = new Map<string, string>();
 
       for (const product of storeProducts) {
         if (isMinimal && product.isShowcase) continue;
@@ -275,10 +283,113 @@ export async function seed(
             })),
           );
         }
+        collectionIds.set(defaultSlug, collectionId);
         summary.collections += 1;
       }
 
       if (!isMinimal) {
+        for (const [position, page] of storePagesData.entries()) {
+          const defaultSlug = page.translations.find(
+            (translation) => translation.locale === summary.defaultLocale,
+          )?.slug;
+          if (!defaultSlug) continue;
+          const pageId = seedId(`${storeValues.slug}:page:${defaultSlug}`);
+          await tx.insert(storePages).values({ id: pageId, storeId, position });
+          await tx.insert(storePageTranslations).values(
+            page.translations.map((translation) => ({
+              ...translation,
+              pageId,
+              storeId,
+            })),
+          );
+          pageIds.set(defaultSlug, pageId);
+        }
+
+        if (storeNavigationData) {
+          const linkRows: (typeof storeLinks.$inferInsert)[] = [];
+          function buildRow(
+            placement: "header" | "footer",
+            groupName: string | null,
+            groupPosition: number,
+            position: number,
+            item: NonNullable<typeof storeNavigationData>["header"][number],
+          ) {
+            const key = `${storeValues.slug}:link:${placement}:${groupPosition}:${position}`;
+            if (item.target.kind === "page") {
+              const pageId = pageIds.get(item.target.slug);
+              if (!pageId) return;
+              linkRows.push({
+                id: seedId(key),
+                storeId,
+                placement,
+                groupName,
+                groupPosition,
+                position,
+                label: item.label,
+                targetKind: "page",
+                pageId,
+              });
+            } else if (item.target.kind === "collection") {
+              const collectionId = collectionIds.get(item.target.slug);
+              if (!collectionId) return;
+              linkRows.push({
+                id: seedId(key),
+                storeId,
+                placement,
+                groupName,
+                groupPosition,
+                position,
+                label: item.label,
+                targetKind: "collection",
+                collectionId,
+              });
+            } else {
+              linkRows.push({
+                id: seedId(key),
+                storeId,
+                placement,
+                groupName,
+                groupPosition,
+                position,
+                label: item.label,
+                targetKind: "path",
+                url: item.target.path,
+              });
+            }
+          }
+
+          for (const [position, item] of storeNavigationData.header.entries()) {
+            buildRow("header", null, 0, position, item);
+          }
+          for (const [
+            groupPosition,
+            column,
+          ] of storeNavigationData.footerColumns.entries()) {
+            for (const [position, item] of column.links.entries()) {
+              buildRow("footer", column.heading, groupPosition, position, item);
+            }
+          }
+          for (const [
+            position,
+            social,
+          ] of storeNavigationData.social.entries()) {
+            linkRows.push({
+              id: seedId(`${storeValues.slug}:social:${social.platform}`),
+              storeId,
+              placement: "social",
+              groupName: social.platform,
+              groupPosition: 0,
+              position,
+              label: socialPlatformMeta[social.platform].label,
+              targetKind: "url",
+              url: social.url,
+            });
+          }
+          if (linkRows.length > 0) {
+            await tx.insert(storeLinks).values(linkRows);
+          }
+        }
+
         if (storeRates.length > 0) {
           await tx.insert(shippingRates).values(
             storeRates.map((rate, position) => ({

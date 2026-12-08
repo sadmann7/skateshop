@@ -4,10 +4,13 @@ import {
   getStoreBySlug,
   getStoreCanAcceptPayments,
   getStoreCollection,
+  getStoreNavigation,
+  getStorePage,
   getStoreProduct,
   listProductStock,
   listStoreCollections,
   listStoreProducts,
+  listStoreSitemapEntries,
   searchStoreProducts,
   type StorefrontStore,
 } from "@skateshop/db/storefront";
@@ -244,4 +247,40 @@ export function collectionPath(slug: string) {
   return `/collections/${encodeURIComponent(slug)}`;
 }
 
+export function pagePath(slug: string) {
+  return `/pages/${encodeURIComponent(slug)}`;
+}
+
 export const searchPath = "/search";
+
+export async function getStoreNavigationData(
+  store: StorefrontStore,
+  locale: Locale,
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  const navigation = await getStoreNavigation(await getDb(), store, locale);
+  return { ...navigation, year: new Date().getUTCFullYear() };
+}
+
+export async function getStorePageBySlug(
+  store: StorefrontStore,
+  locale: Locale,
+  slug: string,
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  return getStorePage(await getDb(), store, locale, slug);
+}
+
+export async function getStoreSitemapData(store: StorefrontStore) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(cacheTags.store(store.id));
+
+  return listStoreSitemapEntries(await getDb(), store);
+}

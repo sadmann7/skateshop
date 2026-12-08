@@ -48,7 +48,11 @@
     "searchNoResults": "Nothing matches “{query}”.",
     "searchNoResultsHint": "Check the spelling or try fewer words.",
     "searchPrompt": "Type what you're looking for.",
-    "browseCollections": "Or browse a collection"
+    "browseCollections": "Or browse a collection",
+    "navigation": "Store navigation",
+    "closeMenu": "Close menu",
+    "breadcrumb": "Breadcrumb",
+    "pricesIn": "Prices in {currency}"
   },
   "checkout": {
     "soldOut": "This just sold out.",

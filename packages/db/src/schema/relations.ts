@@ -6,6 +6,7 @@ import {
   productCollections,
 } from "./collections.ts";
 import { storeDomains } from "./domains.ts";
+import { storeLinks, storePages, storePageTranslations } from "./navigation.ts";
 import { orderItems, orders } from "./orders.ts";
 import {
   productImages,
@@ -32,6 +33,8 @@ export const storesRelations = relations(stores, ({ one, many }) => ({
   collections: many(collections),
   orders: many(orders),
   domains: many(storeDomains),
+  pages: many(storePages),
+  links: many(storeLinks),
 }));
 
 export const storeDomainsRelations = relations(storeDomains, ({ one }) => ({
@@ -189,3 +192,41 @@ export const productCollectionsRelations = relations(
     }),
   }),
 );
+
+export const storePagesRelations = relations(storePages, ({ one, many }) => ({
+  store: one(stores, {
+    fields: [storePages.storeId],
+    references: [stores.id],
+  }),
+  translations: many(storePageTranslations),
+  links: many(storeLinks),
+}));
+
+export const storePageTranslationsRelations = relations(
+  storePageTranslations,
+  ({ one }) => ({
+    page: one(storePages, {
+      fields: [storePageTranslations.pageId],
+      references: [storePages.id],
+    }),
+  }),
+);
+
+export const storeLinksRelations = relations(storeLinks, ({ one }) => ({
+  store: one(stores, {
+    fields: [storeLinks.storeId],
+    references: [stores.id],
+  }),
+  page: one(storePages, {
+    fields: [storeLinks.pageId],
+    references: [storePages.id],
+  }),
+  product: one(products, {
+    fields: [storeLinks.productId],
+    references: [products.id],
+  }),
+  collection: one(collections, {
+    fields: [storeLinks.collectionId],
+    references: [collections.id],
+  }),
+}));
