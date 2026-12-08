@@ -111,3 +111,19 @@ export function isStoreHeadingFont(value: unknown): value is StoreHeadingFont {
 export function isStoreBodyFont(value: unknown): value is StoreBodyFont {
   return storeBodyFonts.includes(value as StoreBodyFont);
 }
+
+export function getStoreStyleAttributes(
+  resolved: ResolvedStoreStyle,
+  hasAccent: boolean,
+) {
+  return {
+    "data-style": resolved.style,
+    "data-heading-font": resolved.headingFont,
+    "data-body-font": resolved.bodyFont,
+    "data-accent": hasAccent ? resolved.accentStrength : "none",
+  };
+}
+
+export function getStoreForcedTheme(colorMode: StoreColorMode) {
+  return colorMode === "system" ? undefined : colorMode;
+}

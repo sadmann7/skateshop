@@ -65,7 +65,7 @@ export default async function CartPage({
             className="mx-auto grid w-full max-w-360 items-start gap-4 bg-(--s-background) px-4 pt-6 pb-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-16 lg:px-12 lg:pt-14 lg:pb-24"
           >
             <div className="flex flex-col gap-4 lg:gap-6">
-              <h1 className="text-[28px]/8.5 font-semibold tracking-[-0.03em] text-(--s-foreground) lg:text-[32px]/10 lg:tracking-normal rtl:tracking-normal">
+              <h1 className="s-heading text-[28px]/8.5 text-(--s-foreground) lg:text-[32px]/10">
                 {t("cart.title")}
               </h1>
               <div className="h-60 rounded-(--s-radius-tile) bg-(--s-tile) motion-safe:animate-pulse" />
