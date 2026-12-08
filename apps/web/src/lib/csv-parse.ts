@@ -1,5 +1,14 @@
+/** Picks the separator from the first line: a comma, or a semicolon or tab when the line has no comma, as Excel writes in some regions or when saving as text. */
+export function detectDelimiter(text: string) {
+  const [firstLine = ""] = text.split(/\r?\n/, 1);
+  if (firstLine.includes(",")) return ",";
+  if (firstLine.includes(";")) return ";";
+  if (firstLine.includes("\t")) return "\t";
+  return ",";
+}
+
 /** Splits CSV text into records numbered as a spreadsheet numbers its rows, following RFC 4180 quoting, skipping blank records. */
-export function parseCsv(text: string) {
+export function parseCsv(text: string, delimiter = ",") {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -19,7 +28,7 @@ export function parseCsv(text: string) {
       }
     } else if (char === '"' && field === "") {
       isQuoted = true;
-    } else if (char === ",") {
+    } else if (char === delimiter) {
       row.push(field);
       field = "";
     } else if (char === "\n" || char === "\r") {

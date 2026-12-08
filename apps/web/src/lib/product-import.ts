@@ -6,7 +6,7 @@ import type {
 
 import { z } from "zod";
 
-import { parseCsv } from "./csv-parse.ts";
+import { detectDelimiter, parseCsv } from "./csv-parse.ts";
 import {
   getProductSlugError,
   maxInventory,
@@ -175,9 +175,50 @@ function getColumnIndexes(header: string[]) {
   return indexes;
 }
 
+function hasControlCharacters(text: string) {
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    const isLineSpace = code === 0x09 || code === 0x0a || code === 0x0d;
+    if ((code < 0x20 && !isLineSpace) || (code >= 0x7f && code <= 0x9f)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const notCsvError =
+  "This file isn't a CSV. Save or download the spreadsheet as CSV and choose that file.";
+
+/** Turns an uploaded file into text, reading UTF-8 and UTF-16, and Windows-1252 as Excel on Windows saves CSVs, and refusing files that aren't text. */
+export function decodeImportFile(
+  bytes: Uint8Array,
+): { text: string; notices: string[] } | { error: string } {
+  const notices: string[] = [];
+  let text: string;
+  if (
+    (bytes[0] === 0xff && bytes[1] === 0xfe) ||
+    (bytes[0] === 0xfe && bytes[1] === 0xff)
+  ) {
+    text = new TextDecoder(bytes[0] === 0xff ? "utf-16le" : "utf-16be").decode(
+      bytes,
+    );
+  } else {
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder("windows-1252").decode(bytes);
+      notices.push(
+        "This file isn't saved as UTF-8, so it was read as Windows-1252, as Excel on Windows saves CSVs. Check that accented letters look right.",
+      );
+    }
+  }
+  if (hasControlCharacters(text)) return { error: notCsvError };
+  return { text, notices };
+}
+
 /** Reads products from a CSV in skateshop's or Shopify's product export format, grouping rows by handle and checking each one. */
 export function readProductImport(text: string, currency: string) {
-  const [header, ...records] = parseCsv(text);
+  const [header, ...records] = parseCsv(text, detectDelimiter(text));
   if (!header) {
     return {
       products: [],
@@ -447,7 +488,12 @@ function readProduct(
 
 export type ImportPreview =
   | { error: string; fileErrors?: undefined; plans?: undefined }
-  | { error?: undefined; fileErrors: ImportIssue[]; plans: ImportPlan[] };
+  | {
+      error?: undefined;
+      fileErrors: ImportIssue[];
+      notices: string[];
+      plans: ImportPlan[];
+    };
 
 export interface ImportMatches {
   /** Product IDs by any of their slugs. */
