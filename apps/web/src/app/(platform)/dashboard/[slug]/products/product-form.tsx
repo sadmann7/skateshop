@@ -941,14 +941,14 @@ export function ProductForm({
           storeName={storeName}
           url={`${storeUrlPreview}/${item.locale}/${translatedSlug || handle.value || "classic-popsicle-deck"}`}
           fallback={
-            translation?.name
+            translation?.name.trim()
               ? {
                   name: translation.name,
-                  description: translation.description || description,
+                  description: translation.description.trim() || description,
                   seoTitle: "",
                   seoDescription: "",
                   titleLanguage: translatedText,
-                  descriptionLanguage: translation.description
+                  descriptionLanguage: translation.description.trim()
                     ? translatedText
                     : defaultText,
                 }
