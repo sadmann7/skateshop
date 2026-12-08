@@ -24,6 +24,7 @@ import {
 import {
   canRemindAbandonedCarts,
   getCheckoutSessionParams,
+  isMarketingConsentError,
 } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isDemoCheckoutBlocked } from "@/lib/demo-store";
@@ -182,9 +183,8 @@ export async function checkoutCart(
   const shippingRates = await listShippingRates(db, store.id);
   const stripe = getStripe();
 
-  let session;
-  try {
-    session = await stripe.checkout.sessions.create(
+  const createSession = (askMarketingConsent: boolean, keySuffix = "") =>
+    stripe.checkout.sessions.create(
       getCheckoutSessionParams({
         orderId,
         currency: store.currency,
@@ -196,7 +196,7 @@ export async function checkoutCart(
         items,
         shippingRates,
         allowPromotionCodes: store.hasDiscountCodes,
-        askMarketingConsent: canRemindAbandonedCarts(store),
+        askMarketingConsent,
         tax: store.isTaxEnabled
           ? { taxCode: store.taxCode ?? defaultTaxCode }
           : null,
@@ -207,7 +207,23 @@ export async function checkoutCart(
         ).href,
         now: new Date(),
       }),
-      { stripeAccount, idempotencyKey: `checkout-${orderId}` },
+      { stripeAccount, idempotencyKey: `checkout-${orderId}${keySuffix}` },
+    );
+
+  let session;
+  try {
+    const askMarketingConsent = canRemindAbandonedCarts(store);
+    session = await createSession(askMarketingConsent).catch(
+      (error: unknown) => {
+        if (!askMarketingConsent || !isMarketingConsentError(error)) {
+          throw error;
+        }
+        console.warn(
+          "A store asks for marketing consent before accepting Stripe's terms for it",
+          error,
+        );
+        return createSession(false, "-without-consent");
+      },
     );
   } catch (error) {
     console.error("Could not create a Stripe Checkout Session", error);

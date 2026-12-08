@@ -14,6 +14,7 @@ import {
   getShippingAddress,
   getShippingCost,
   isGoneStripeError,
+  isMarketingConsentError,
 } from "./checkout.ts";
 
 const now = new Date("2026-12-05T12:00:00Z");
@@ -423,6 +424,30 @@ describe("canRemindAbandonedCarts", () => {
         country: "us",
         hasAbandonedCartReminders: false,
       }),
+      false,
+    );
+  });
+});
+
+describe("isMarketingConsentError", () => {
+  test("spots Stripe refusing the consent field, and nothing else", () => {
+    const refused = Object.assign(
+      new Error(
+        "To set `consent_collection.promotions`, please visit https://dashboard.stripe.com/settings/checkout to agree to the Terms of Service.",
+      ),
+      { type: "StripeInvalidRequestError" },
+    );
+    assert.equal(isMarketingConsentError(refused), true);
+    assert.equal(
+      isMarketingConsentError(
+        Object.assign(new Error("No such price"), {
+          type: "StripeInvalidRequestError",
+        }),
+      ),
+      false,
+    );
+    assert.equal(
+      isMarketingConsentError(new Error("consent_collection")),
       false,
     );
   });

@@ -21,6 +21,8 @@ interface EmailAlertsProps {
 }
 
 const defaultThreshold = "5";
+const stripeCheckoutSettingsUrl =
+  "https://dashboard.stripe.com/settings/checkout";
 
 export function EmailAlerts({
   slug,
@@ -75,9 +77,24 @@ export function EmailAlerts({
               id={`${id}-reminders-description`}
               className="text-[0.8125rem] leading-4.5 text-muted-foreground"
             >
-              {canRemind
-                ? "Checkout asks buyers if they want marketing emails. Those who say yes and don't pay get one reminder with a link back to their cart."
-                : "Stripe asks buyers for consent to marketing emails only for stores in the US, so reminders aren't available for your store."}
+              {canRemind ? (
+                <>
+                  Checkout asks buyers if they want marketing emails. Those who
+                  say yes and don&apos;t pay get one reminder with a link back
+                  to their cart. Stripe asks only after you{" "}
+                  <a
+                    href={stripeCheckoutSettingsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
+                    accept its terms for promotional emails
+                  </a>
+                  .
+                </>
+              ) : (
+                "Stripe asks buyers for consent to marketing emails only for stores in the US, so reminders aren't available for your store."
+              )}
             </p>
           </div>
           <input

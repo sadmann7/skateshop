@@ -108,6 +108,16 @@ export function canRemindAbandonedCarts(store: {
   return store.hasAbandonedCartReminders && store.country === "us";
 }
 
+// Stripe refuses the consent field until the account accepts its terms for promotional emails in the Dashboard.
+export function isMarketingConsentError(error: unknown) {
+  return (
+    error instanceof Error &&
+    "type" in error &&
+    error.type === "StripeInvalidRequestError" &&
+    error.message.includes("consent_collection")
+  );
+}
+
 export function getAbandonedCartEmail(
   session: Pick<
     Stripe.Checkout.Session,
