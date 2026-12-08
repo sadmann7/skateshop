@@ -1,6 +1,6 @@
 "use client";
 
-import { useClerk } from "@clerk/nextjs";
+import { useClerk, useUser } from "@clerk/nextjs";
 import {
   Menu,
   MenuContent,
@@ -8,7 +8,16 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@skateshop/ui/components/menu";
-import { ChevronsUpDownIcon } from "lucide-react";
+import {
+  ChevronsUpDownIcon,
+  LogOutIcon,
+  StoreIcon,
+  UserIcon,
+} from "lucide-react";
+import Link from "next/link";
+
+import { AccountAvatar } from "@/components/account-avatar";
+import { getAccountSummary, hasDistinctAccountEmail } from "@/lib/account";
 
 import type { DashboardAccount } from "./dashboard-shell";
 
@@ -20,24 +29,31 @@ interface AccountMenuProps {
 }
 
 export function AccountMenu({ account, onManageAccount }: AccountMenuProps) {
+  const { isLoaded, user } = useUser();
   const clerk = useClerk();
+  const resolved =
+    isLoaded && user
+      ? getAccountSummary(user)
+      : { ...account, imageUrl: account.imageUrl ?? null };
 
   return (
     <Menu>
       <MenuTrigger className="flex h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-start transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-open:bg-muted">
-        <span
-          aria-hidden="true"
-          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-foreground"
-        >
-          {account.initials}
-        </span>
+        <AccountAvatar
+          initials={resolved.initials}
+          imageUrl={resolved.imageUrl}
+          size="sm"
+        />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[0.8125rem] leading-4 font-medium text-foreground">
-            {account.name}
+            {resolved.name}
           </span>
-          {account.email ? (
-            <span className="truncate text-xs leading-4 text-muted-foreground">
-              {account.email}
+          {hasDistinctAccountEmail(resolved) ? (
+            <span
+              dir="ltr"
+              className="truncate text-xs leading-4 text-muted-foreground"
+            >
+              {resolved.email}
             </span>
           ) : null}
         </span>
@@ -50,14 +66,24 @@ export function AccountMenu({ account, onManageAccount }: AccountMenuProps) {
         <ThemeToggle />
         <MenuSeparator />
         <MenuItem
+          render={<Link href="/dashboard" />}
+          onSelect={onManageAccount}
+        >
+          <StoreIcon aria-hidden="true" className="text-muted-foreground" />
+          Your stores
+        </MenuItem>
+        <MenuItem
           onSelect={() => {
             onManageAccount?.();
             clerk.openUserProfile();
           }}
         >
+          <UserIcon aria-hidden="true" className="text-muted-foreground" />
           Manage account
         </MenuItem>
+        <MenuSeparator />
         <MenuItem onSelect={() => clerk.signOut({ redirectUrl: "/" })}>
+          <LogOutIcon aria-hidden="true" className="text-muted-foreground" />
           Sign out
         </MenuItem>
       </MenuContent>
