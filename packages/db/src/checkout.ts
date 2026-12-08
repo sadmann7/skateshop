@@ -2,15 +2,20 @@ import {
   and,
   asc,
   eq,
+  exists,
+  gt,
   gte,
   inArray,
   isNull,
+  not,
+  or,
   sql,
   TransactionRollbackError,
 } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
+import { isStripeAccountShared } from "./discounts.ts";
 import { queueOrderEmails, queueRefundEmail } from "./order-emails.ts";
 import {
   applyStripeRefunds,
@@ -18,6 +23,7 @@ import {
   type StripeRefund,
 } from "./refunds.ts";
 import {
+  discountCodes,
   orderItems,
   orders,
   productImages,
@@ -30,7 +36,7 @@ import {
 } from "./schema/index.ts";
 import { pickVariantName } from "./storefront.ts";
 
-/** Loads what checkout needs from a store: its Stripe account and whether it can take payments. */
+/** Loads what checkout needs from a store: its Stripe account, whether it can take payments, and whether it has codes buyers can enter. */
 export async function getCheckoutStore(db: Database, storeId: string) {
   const [store] = await db
     .select({
@@ -39,6 +45,24 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       currency: stores.currency,
       stripeAccountId: stores.stripeAccountId,
       canAcceptPayments: stores.canAcceptPayments,
+      hasDiscountCodes: exists(
+        db
+          .select({ id: discountCodes.id })
+          .from(discountCodes)
+          .where(
+            and(
+              eq(discountCodes.storeId, stores.id),
+              eq(discountCodes.stripeAccountId, stores.stripeAccountId),
+              not(isStripeAccountShared(db, stores)),
+              isNull(discountCodes.deletedAt),
+              isNull(discountCodes.endedAt),
+              or(
+                isNull(discountCodes.expiresAt),
+                gt(discountCodes.expiresAt, sql`now()`),
+              ),
+            ),
+          ),
+      ).mapWith(Boolean),
       isDemo: stores.isDemo,
     })
     .from(stores)
@@ -248,8 +272,15 @@ export async function markOrderPaid(
     shippingAddress: ShippingAddress | null;
     shippingTotal: number;
     shippingRateName: string | null;
+    discount: {
+      code: string | null;
+      discountCodeId: string | null;
+      amount: number;
+    } | null;
   },
 ) {
+  const discountCode = payment.discount?.code ?? null;
+  const discountCodeId = payment.discount?.discountCodeId ?? null;
   return db.transaction(async (tx) => {
     const [order] = await tx
       .update(orders)
@@ -261,6 +292,33 @@ export async function markOrderPaid(
         shippingAddress: payment.shippingAddress,
         shippingTotal: payment.shippingTotal,
         shippingRateName: payment.shippingRateName,
+        discountCode,
+        discountTotal: payment.discount?.amount ?? 0,
+        discountCodeId: discountCode
+          ? sql`coalesce((${tx
+              .select({ id: discountCodes.id })
+              .from(discountCodes)
+              .where(
+                and(
+                  eq(discountCodes.storeId, orders.storeId),
+                  eq(discountCodes.stripeAccountId, stripeAccountId),
+                  discountCodeId
+                    ? eq(discountCodes.id, discountCodeId)
+                    : sql`false`,
+                ),
+              )}), (${tx
+              .select({ id: discountCodes.id })
+              .from(discountCodes)
+              .where(
+                and(
+                  eq(discountCodes.storeId, orders.storeId),
+                  eq(discountCodes.stripeAccountId, stripeAccountId),
+                  eq(discountCodes.code, discountCode.toUpperCase()),
+                  isNull(discountCodes.deletedAt),
+                  isNull(discountCodes.endedAt),
+                ),
+              )}))`
+          : null,
         paidAt: new Date(),
       })
       .where(
@@ -530,6 +588,8 @@ export async function getOrderBySession(
       total: true,
       shippingTotal: true,
       shippingRateName: true,
+      discountCode: true,
+      discountTotal: true,
       trackingNumber: true,
       paidAt: true,
     },

@@ -8,6 +8,7 @@ import {
   getCheckoutOutcome,
   getCheckoutSessionParams,
   getPaymentIntentId,
+  getSessionDiscount,
   getShippingAddress,
   getShippingCost,
   isGoneStripeError,
@@ -18,6 +19,7 @@ const now = new Date("2026-12-05T12:00:00Z");
 function params(
   locale: "en" | "es" | "ar",
   shippingRates: { name: string; amount: number }[] = [],
+  options: { allowPromotionCodes?: boolean } = {},
 ) {
   return getCheckoutSessionParams({
     orderId: "order_1",
@@ -34,6 +36,7 @@ function params(
       },
     ],
     shippingRates,
+    allowPromotionCodes: options.allowPromotionCodes ?? false,
     successUrl: "https://rayo.skateshop.dev/checkout",
     cancelUrl: "https://rayo.skateshop.dev/rayo-deck",
     now,
@@ -51,6 +54,7 @@ describe("getCheckoutSessionParams", () => {
       notice: "Demo store.",
       items: [],
       shippingRates: [],
+      allowPromotionCodes: false,
       successUrl: "https://rayo.skateshop.dev/checkout",
       cancelUrl: "https://rayo.skateshop.dev/cart",
       now,
@@ -107,6 +111,75 @@ describe("getCheckoutSessionParams", () => {
   test("lets Stripe pick a language it doesn't offer", () => {
     assert.equal(params("es").locale, "es");
     assert.equal(params("ar").locale, "auto");
+  });
+
+  test("asks for a promotion code only when the store has codes", () => {
+    assert.equal(params("en").allow_promotion_codes, undefined);
+    assert.equal(
+      params("en", [], { allowPromotionCodes: true }).allow_promotion_codes,
+      true,
+    );
+  });
+});
+
+describe("getSessionDiscount", () => {
+  test("ignores a code id that isn't one", () => {
+    assert.equal(
+      getSessionDiscount({
+        discounts: [
+          {
+            coupon: "coupon_1",
+            promotion_code: {
+              code: "MADEINSTRIPE",
+              metadata: { discountCodeId: "1; drop table" },
+            } as unknown as Stripe.PromotionCode,
+          },
+        ],
+        total_details: {
+          amount_discount: 100,
+          amount_shipping: 0,
+          amount_tax: 0,
+        },
+      })?.discountCodeId,
+      null,
+    );
+  });
+
+  test("reads the code and amount the buyer saved, or none", () => {
+    const totals = { amount_discount: 0, amount_shipping: 0, amount_tax: 0 };
+    assert.equal(
+      getSessionDiscount({ discounts: [], total_details: totals }),
+      null,
+    );
+    assert.deepEqual(
+      getSessionDiscount({
+        discounts: [
+          {
+            coupon: "coupon_1",
+            promotion_code: {
+              id: "promo_1",
+              code: "SPRING20",
+              metadata: {
+                discountCodeId: "7f1c1b9e-3c3a-4b6e-9a5e-2d4f0c8b1a11",
+              },
+            } as unknown as Stripe.PromotionCode,
+          },
+        ],
+        total_details: { ...totals, amount_discount: 9000 },
+      }),
+      {
+        code: "SPRING20",
+        discountCodeId: "7f1c1b9e-3c3a-4b6e-9a5e-2d4f0c8b1a11",
+        amount: 9000,
+      },
+    );
+    assert.deepEqual(
+      getSessionDiscount({
+        discounts: [{ coupon: "coupon_1", promotion_code: "promo_1" }],
+        total_details: { ...totals, amount_discount: 500 },
+      }),
+      { code: null, discountCodeId: null, amount: 500 },
+    );
   });
 });
 

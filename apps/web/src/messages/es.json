@@ -37,6 +37,7 @@
     "failed": "No se pudo iniciar el pago. Inténtalo de nuevo en un momento.",
     "summary": "Resumen del pedido",
     "total": "Total",
+    "discount": "Descuento",
     "backToStore": "Volver a la tienda",
     "paid": {
       "title": "Gracias por tu pedido",
@@ -106,6 +107,7 @@
     "quantity": "Cant. {count}",
     "subtotal": "Subtotal",
     "shipping": "Envío",
+    "discount": "Descuento",
     "total": "Total",
     "refunded": "Reembolsado",
     "shipTo": "Enviar a",
