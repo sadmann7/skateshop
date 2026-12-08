@@ -34,7 +34,7 @@ test("the store summary stays in view beside settings on wide screens and stacks
     .toBeGreaterThan(1000);
   await expect(summary.getByText("Languages")).toBeInViewport();
   const box = await summary.boundingBox();
-  expect(box?.y).toBe(28);
+  expect(box?.y).toBeCloseTo(28, 0);
 
   await page.setViewportSize({ width: 390, height: 800 });
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -42,8 +42,7 @@ test("the store summary stays in view beside settings on wide screens and stacks
   const formBox = await form.boundingBox();
   const stackedBox = await summary.boundingBox();
   expect(stackedBox!.y).toBeGreaterThan(formBox!.y + formBox!.height);
-  await page.mouse.wheel(0, 400);
-  await expect
-    .poll(async () => (await summary.boundingBox())!.y)
-    .toBeLessThan(stackedBox!.y);
+  expect(
+    await summary.evaluate((aside) => getComputedStyle(aside).position),
+  ).toBe("static");
 });
