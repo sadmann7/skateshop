@@ -38,6 +38,8 @@
     "summary": "Order summary",
     "total": "Total",
     "discount": "Discount",
+    "tax": "Tax",
+    "taxIncluded": "Tax included",
     "backToStore": "Back to the store",
     "paid": {
       "title": "Thanks for your order",
@@ -108,6 +110,8 @@
     "subtotal": "Subtotal",
     "shipping": "Shipping",
     "discount": "Discount",
+    "tax": "Tax",
+    "taxIncluded": "Tax included",
     "total": "Total",
     "refunded": "Refunded",
     "shipTo": "Ship to",

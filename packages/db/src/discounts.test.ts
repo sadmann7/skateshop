@@ -139,6 +139,7 @@ async function payOrderWithCode(
             amount: 1200,
           }
         : null,
+      taxTotal: 0,
     }),
   );
   return orderId;

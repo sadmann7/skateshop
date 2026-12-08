@@ -20,6 +20,7 @@ import {
 } from "@/lib/orders";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { isUnsentRefundExpired } from "@/lib/refunds";
+import { getTaxBehavior } from "@/lib/tax";
 
 import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
@@ -260,8 +261,13 @@ async function OrderDetail({
               orderNumber={formatOrderNumber(order.id)}
               currency={order.currency}
               refundableAmount={refundableAmount}
-              subtotal={order.subtotal}
-              discountTotal={order.discountTotal}
+              totals={{
+                subtotal: order.subtotal,
+                discountTotal: order.discountTotal,
+                shippingTotal: order.shippingTotal,
+                taxTotal: order.taxTotal,
+                total: order.total,
+              }}
               hasShipping={order.shippingTotal > 0}
               items={order.items.map((item) => ({
                 id: item.id,
@@ -419,6 +425,18 @@ async function OrderDetail({
                   </dt>
                   <dd className="font-mono text-foreground tabular-nums">
                     {money(order.shippingTotal)}
+                  </dd>
+                </div>
+              ) : null}
+              {order.taxTotal > 0 ? (
+                <div className="flex h-7.5 items-center justify-between gap-4">
+                  <dt className="text-muted-foreground">
+                    {getTaxBehavior(order.currency) === "inclusive"
+                      ? "Tax included"
+                      : "Tax"}
+                  </dt>
+                  <dd className="font-mono text-foreground tabular-nums">
+                    {money(order.taxTotal)}
                   </dd>
                 </div>
               ) : null}

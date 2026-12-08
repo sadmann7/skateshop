@@ -71,6 +71,7 @@ function claimed(
       shippingRateName: "Standard",
       discountCode: null,
       discountTotal: 0,
+      taxTotal: 0,
       shippingAddress: {
         name: "Layla Haddad",
         line1: "12 Marina Walk",
@@ -136,6 +137,33 @@ describe("getOrderEmailContent", () => {
       ["Subtotal", "Discount · SPRING20", "Total"],
     );
     assert.match(content.totals[1]?.value ?? "", /^−.*90\.00/);
+  });
+
+  test("lists tax as added on top or as included, as the currency charges it", () => {
+    const added = getOrderEmailContent(
+      claimed({
+        order: {
+          currency: "usd",
+          subtotal: 45000,
+          shippingTotal: 0,
+          taxTotal: 3600,
+          total: 48600,
+        },
+      }),
+      options,
+    );
+    assert.deepEqual(
+      added.totals.map((row) => row.label),
+      ["Subtotal", "Tax", "Total"],
+    );
+    const included = getOrderEmailContent(
+      claimed({ order: { taxTotal: 2262 } }),
+      options,
+    );
+    assert.deepEqual(
+      included.totals.map((row) => row.label),
+      ["Subtotal", "Shipping · Standard", "Tax included", "Total"],
+    );
   });
 
   test("writes the city line the way the destination country does", () => {

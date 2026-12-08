@@ -38,6 +38,8 @@
     "summary": "Bestellübersicht",
     "total": "Gesamt",
     "discount": "Rabatt",
+    "tax": "Steuern",
+    "taxIncluded": "Enthaltene Steuern",
     "backToStore": "Zurück zum Shop",
     "paid": {
       "title": "Danke für deine Bestellung",
@@ -108,6 +110,8 @@
     "subtotal": "Zwischensumme",
     "shipping": "Versand",
     "discount": "Rabatt",
+    "tax": "Steuern",
+    "taxIncluded": "Enthaltene Steuern",
     "total": "Gesamt",
     "refunded": "Erstattet",
     "shipTo": "Lieferadresse",
