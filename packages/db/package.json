@@ -9,6 +9,7 @@
     "./checkout": "./src/checkout.ts",
     "./dashboard": "./src/dashboard.ts",
     "./orders": "./src/orders.ts",
+    "./reserved-store-slugs": "./src/schema/reserved-store-slugs.ts",
     "./overview": "./src/overview.ts",
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",
