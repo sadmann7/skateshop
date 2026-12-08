@@ -7,16 +7,20 @@ import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { Sparkline } from "@/components/sparkline";
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
-import { getAverageOrderNote, getSalesDelta } from "@/lib/overview";
+import { getAverageOrderNote, getChange, getSalesDelta } from "@/lib/overview";
+import { getPeriodName, getSalesRangeDescription } from "@/lib/sales-range";
 
 import { OrderStatusDot } from "./orders/order-status-pill";
 import { PageHeader } from "./page-header";
+import { SalesRangePicker } from "./sales-range-picker";
 import {
   StripeBalanceStat,
   StripeBalanceStatFallback,
 } from "./stripe-balance-stat";
+import { TrendChart } from "./trend-chart";
 
 interface OverviewDashboardProps {
   store: OwnerStore;
@@ -25,14 +29,13 @@ interface OverviewDashboardProps {
 }
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
-const axisDateFormatter = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
 
-function formatAxisDate(isoDate: string) {
-  return axisDateFormatter.format(new Date(`${isoDate}T00:00:00Z`));
+const amountClassName =
+  "font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5";
+const positiveClassName = "text-emerald-800 dark:text-emerald-300";
+
+function averageOrder(sales: number, orders: number) {
+  return orders > 0 ? Math.round(sales / orders) : 0;
 }
 
 export function OverviewDashboard({
@@ -40,16 +43,15 @@ export function OverviewDashboard({
   storeUrl,
   overview,
 }: OverviewDashboardProps) {
+  const period = getPeriodName(overview.range);
   const salesDelta = getSalesDelta(overview);
-  const averageOrder =
-    overview.orders30d > 0
-      ? Math.round(overview.sales30d / overview.orders30d)
-      : 0;
+  const ordersChange = getChange(overview.orders, overview.previousOrders);
+  const currentAverage = averageOrder(overview.sales, overview.orders);
+  const averageChange = getChange(
+    currentAverage,
+    averageOrder(overview.previousSales, overview.previousOrders),
+  );
   const averageOrderNote = getAverageOrderNote(overview);
-
-  const maxDaily = Math.max(...overview.dailySales.map((day) => day.total), 0);
-  const firstDay = overview.dailySales[0];
-  const todayBucket = overview.dailySales.at(-1);
 
   const defaultLanguageName =
     languageNames.of(store.defaultLocale) ?? store.defaultLocale;
@@ -101,10 +103,10 @@ export function OverviewDashboard({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
+    <main className="group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Overview"
-        description={`Last 30 days · prices in ${store.currency.toUpperCase()}`}
+        description={`${getSalesRangeDescription(overview.range)} · prices in ${store.currency.toUpperCase()}`}
         actions={
           <>
             <Button size="sm" variant="outline" render={<a href={storeUrl} />}>
@@ -151,108 +153,159 @@ export function OverviewDashboard({
         </div>
       ) : null}
 
-      <dl className="grid grid-cols-2 border-y border-border lg:grid-cols-4">
-        <div className="flex flex-col gap-1.5 py-5 pe-4 sm:pe-6">
-          <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-            Sales
-          </dt>
-          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
-            {formatPrice(overview.sales30d, store.currency, "en")}
-          </dd>
-          <dd
-            className={cn(
-              "text-xs leading-4",
-              salesDelta.isPositive
-                ? "text-emerald-800 dark:text-emerald-300"
-                : "text-muted-foreground",
-            )}
-          >
-            {salesDelta.text}
-          </dd>
-        </div>
-
-        <div className="flex flex-col gap-1.5 border-s border-border py-5 ps-4 sm:px-6">
-          <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-            Orders
-          </dt>
-          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
-            {overview.orders30d}
-          </dd>
-          <dd className="text-xs leading-4 text-muted-foreground">
-            {overview.pendingOrders > 0
-              ? `${overview.pendingOrders} waiting on payment`
-              : "No pending checkouts"}
-          </dd>
-        </div>
-
-        <div className="flex flex-col gap-1.5 border-t border-border py-5 pe-4 sm:pe-6 lg:border-s lg:border-t-0 lg:px-6">
-          <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-            Average order
-          </dt>
-          <dd className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5">
-            {formatPrice(averageOrder, store.currency, "en")}
-          </dd>
-          <dd className="text-xs leading-4 text-muted-foreground">
-            {averageOrderNote}
-          </dd>
-        </div>
-
-        <div className="flex flex-col gap-1.5 border-s border-t border-border py-5 ps-4 sm:px-6 lg:border-t-0 lg:pe-0">
-          <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-            Stripe balance
-          </dt>
-          <Suspense fallback={<StripeBalanceStatFallback />}>
-            <StripeBalanceStat store={store} />
-          </Suspense>
-        </div>
-      </dl>
-
-      <section
-        aria-label="Daily sales for the last 30 days"
-        className="flex flex-col gap-3"
-      >
-        <ol className="flex h-30 items-end gap-1 sm:gap-1.5">
-          {overview.dailySales.map((day, index) => {
-            const isToday = index === overview.dailySales.length - 1;
-            const heightPct =
-              maxDaily > 0 && day.total > 0
-                ? Math.max(6, Math.round((day.total / maxDaily) * 100))
-                : 0;
-            const label = `${formatAxisDate(day.date)}: ${formatPrice(day.total, store.currency, "en")}`;
-
-            return (
-              <li
-                key={day.date}
-                title={label}
-                className="flex h-full flex-1 items-end"
-              >
-                <span className="sr-only">{label}</span>
-                {heightPct > 0 ? (
-                  <span
-                    aria-hidden="true"
-                    style={{ height: `${heightPct}%` }}
-                    className={cn(
-                      "block w-full rounded-[3px]",
-                      isToday ? "bg-foreground" : "bg-muted-foreground/70",
-                    )}
-                  />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="block h-px w-full bg-border"
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
-        <div className="flex items-center justify-between font-mono text-xs leading-4 text-muted-foreground">
-          <span>{firstDay ? formatAxisDate(firstDay.date) : ""}</span>
-          <span>
-            Today · {formatPrice(todayBucket?.total ?? 0, store.currency, "en")}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SalesRangePicker />
+        <div
+          aria-hidden="true"
+          className="flex items-center gap-4 text-xs leading-4 text-muted-foreground"
+        >
+          <span className="flex items-center gap-1.5">
+            <span className="h-0.5 w-3 rounded-full bg-cobalt" />
+            Last {period}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 border-t border-dashed border-muted-foreground/70" />
+            {period} before
           </span>
         </div>
-      </section>
+      </div>
+
+      <div className="flex flex-col gap-6 transition-opacity group-has-aria-busy/overview:opacity-60 md:gap-8">
+        <dl className="grid grid-cols-2 border-y border-border lg:grid-cols-4">
+          <div className="flex flex-col gap-1.5 py-5 pe-4 sm:pe-6">
+            <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
+              Net sales
+            </dt>
+            <dd className={amountClassName}>
+              {formatPrice(overview.sales, store.currency, "en")}
+            </dd>
+            <dd
+              className={cn(
+                "text-xs leading-4",
+                salesDelta.isPositive
+                  ? positiveClassName
+                  : "text-muted-foreground",
+              )}
+            >
+              {salesDelta.text}
+            </dd>
+            <dd className="pt-1">
+              <Sparkline values={overview.series.map((point) => point.sales)} />
+            </dd>
+          </div>
+
+          <div className="flex flex-col gap-1.5 border-s border-border py-5 ps-4 sm:px-6">
+            <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
+              Orders
+            </dt>
+            <dd className={amountClassName}>{overview.orders}</dd>
+            <dd
+              className={cn(
+                "text-xs leading-4",
+                ordersChange && ordersChange.pct > 0
+                  ? positiveClassName
+                  : "text-muted-foreground",
+              )}
+            >
+              {ordersChange
+                ? `${ordersChange.text} from the ${period} before`
+                : overview.pendingOrders > 0
+                  ? `${overview.pendingOrders} waiting on payment`
+                  : "No pending checkouts"}
+            </dd>
+            <dd className="pt-1">
+              <Sparkline
+                values={overview.series.map((point) => point.orders)}
+              />
+            </dd>
+          </div>
+
+          <div className="flex flex-col gap-1.5 border-t border-border py-5 pe-4 sm:pe-6 lg:border-s lg:border-t-0 lg:px-6">
+            <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
+              Average order
+            </dt>
+            <dd className={amountClassName}>
+              {formatPrice(currentAverage, store.currency, "en")}
+            </dd>
+            <dd
+              className={cn(
+                "text-xs leading-4",
+                averageChange && averageChange.pct > 0
+                  ? positiveClassName
+                  : "text-muted-foreground",
+              )}
+            >
+              {averageChange && overview.orders > 0
+                ? `${averageChange.text} from the ${period} before`
+                : averageOrderNote}
+            </dd>
+            <dd className="pt-1">
+              <Sparkline
+                values={overview.series.map((point) =>
+                  averageOrder(point.sales, point.orders),
+                )}
+              />
+            </dd>
+          </div>
+
+          <div className="flex flex-col gap-1.5 border-s border-t border-border py-5 ps-4 sm:px-6 lg:border-t-0 lg:pe-0">
+            <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
+              Stripe balance
+            </dt>
+            <Suspense fallback={<StripeBalanceStatFallback />}>
+              <StripeBalanceStat store={store} />
+            </Suspense>
+          </div>
+        </dl>
+
+        <div className="grid gap-8 lg:grid-cols-3 lg:gap-10">
+          <section
+            aria-labelledby="sales-chart-heading"
+            className="flex min-w-0 flex-col gap-3 lg:col-span-2"
+          >
+            <h2
+              id="sales-chart-heading"
+              className="text-base leading-5 font-medium text-foreground"
+            >
+              Net sales
+            </h2>
+            <TrendChart
+              label={`Net sales per ${overview.unit}, last ${period} and the ${period} before`}
+              format="money"
+              currency={store.currency}
+              data={overview.series.map((point) => ({
+                key: point.key,
+                previousKey: point.previousKey,
+                value: point.sales,
+                previousValue: point.previousSales,
+              }))}
+            />
+          </section>
+          <section
+            aria-labelledby="orders-chart-heading"
+            className="flex min-w-0 flex-col gap-3"
+          >
+            <h2
+              id="orders-chart-heading"
+              className="text-base leading-5 font-medium text-foreground"
+            >
+              Orders
+            </h2>
+            <TrendChart
+              label={`Paid orders per ${overview.unit}, last ${period} and the ${period} before`}
+              format="count"
+              variant="bar"
+              currency={store.currency}
+              data={overview.series.map((point) => ({
+                key: point.key,
+                previousKey: point.previousKey,
+                value: point.orders,
+                previousValue: point.previousOrders,
+              }))}
+            />
+          </section>
+        </div>
+      </div>
 
       <div className="flex flex-col gap-8 lg:flex-row lg:gap-10">
         <section

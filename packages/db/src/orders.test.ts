@@ -251,8 +251,8 @@ describe("dashboard orders queries", () => {
     const overview = await getStoreOverview(db, kickflip, { now });
     assert.deepEqual(list.last30Days, { count: 1, total: 2500 });
     assert.deepEqual(list.last30Days, {
-      count: overview.orders30d,
-      total: overview.sales30d,
+      count: overview.orders,
+      total: overview.sales,
     });
   });
 

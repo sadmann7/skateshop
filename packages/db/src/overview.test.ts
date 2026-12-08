@@ -14,7 +14,7 @@ after(async () => {
 });
 
 describe("getStoreOverview", () => {
-  test("aggregates 30-day paid sales, previous window, daily buckets and low-stock variants for one store", async () => {
+  test("aggregates paid sales over a range, the range before it, buckets and low-stock variants for one store", async () => {
     const kickflip = await getOwnerStore(db, "user_test", "kickflip");
     const rayo = await getOwnerStore(db, "user_test", "rayo");
     assert.ok(kickflip);
@@ -132,14 +132,57 @@ describe("getStoreOverview", () => {
     });
 
     const overview = await getStoreOverview(db, kickflip, { now });
-    assert.equal(overview.sales30d, 6998);
-    assert.equal(overview.salesPrev30d, 5000);
-    assert.equal(overview.orders30d, 1);
+    assert.equal(overview.range, "30d");
+    assert.equal(overview.unit, "day");
+    assert.equal(overview.sales, 6998);
+    assert.equal(overview.previousSales, 5000);
+    assert.equal(overview.orders, 1);
+    assert.equal(overview.previousOrders, 1);
     assert.equal(overview.pendingOrders, 1);
-    assert.equal(overview.items30d, 2);
-    assert.equal(overview.dailySales.length, 30);
-    assert.equal(overview.dailySales.at(-1)?.date, "2026-12-06");
-    assert.equal(overview.dailySales.at(-1)?.total, 6998);
+    assert.equal(overview.items, 2);
+    assert.equal(overview.series.length, 30);
+    assert.deepEqual(overview.series.at(-1), {
+      key: "2026-12-06",
+      previousKey: "2026-11-06",
+      sales: 6998,
+      orders: 1,
+      previousSales: 0,
+      previousOrders: 0,
+    });
+    assert.equal(
+      overview.series.find((point) => point.previousKey === "2026-10-25")
+        ?.previousSales,
+      5000,
+    );
+
+    const week = await getStoreOverview(db, kickflip, { now, range: "7d" });
+    assert.equal(week.series.length, 7);
+    assert.equal(week.series[0]?.key, "2026-11-30");
+    assert.equal(week.sales, 6998);
+    assert.equal(week.previousSales, 0);
+
+    const quarter = await getStoreOverview(db, kickflip, {
+      now,
+      range: "90d",
+    });
+    assert.equal(quarter.series.length, 90);
+    assert.equal(quarter.sales, 11998);
+    assert.equal(quarter.orders, 2);
+
+    const year = await getStoreOverview(db, kickflip, { now, range: "12m" });
+    assert.equal(year.unit, "month");
+    assert.deepEqual(year.series.map((point) => point.key).slice(-2), [
+      "2026-11",
+      "2026-12",
+    ]);
+    assert.equal(year.series[0]?.key, "2026-01");
+    assert.equal(year.series[0]?.previousKey, "2025-01");
+    assert.equal(year.series.at(-1)?.sales, 6998);
+    assert.equal(
+      year.series.find((point) => point.key === "2026-10")?.sales,
+      5000,
+    );
+    assert.equal(year.sales, 11998);
     assert.equal(overview.soldOutCount, 1);
     assert.equal(overview.lowStockCount, 2);
     assert.equal(
@@ -160,9 +203,9 @@ describe("getStoreOverview", () => {
       .set({ refundedAmount: 5000 })
       .where(eq(orders.id, paidPrev.id));
     const afterRefunds = await getStoreOverview(db, kickflip, { now });
-    assert.equal(afterRefunds.sales30d, 5998);
-    assert.equal(afterRefunds.dailySales.at(-1)?.total, 5998);
-    assert.equal(afterRefunds.salesPrev30d, 0);
+    assert.equal(afterRefunds.sales, 5998);
+    assert.equal(afterRefunds.series.at(-1)?.sales, 5998);
+    assert.equal(afterRefunds.previousSales, 0);
   });
 
   test("falls back to saved translations when defaultLocale has none", async () => {

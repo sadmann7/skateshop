@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { salesRangeParser } from "@/lib/sales-range";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { OverviewDashboard } from "./overview-dashboard";
@@ -16,6 +17,7 @@ export const metadata: Metadata = { title: "Overview" };
 
 export default function StoreOverviewPage({
   params,
+  searchParams,
 }: PageProps<"/dashboard/[slug]">) {
   return (
     <Suspense
@@ -31,23 +33,28 @@ export default function StoreOverviewPage({
             <Skeleton className="h-28 rounded-xl" />
             <Skeleton className="h-28 rounded-xl" />
           </div>
-          <Skeleton className="h-64 rounded-xl" />
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Skeleton className="h-64 rounded-xl lg:col-span-2" />
+            <Skeleton className="h-64 rounded-xl" />
+          </div>
         </main>
       }
     >
-      <StoreOverview params={params} />
+      <StoreOverview params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function StoreOverview({
   params,
-}: Pick<PageProps<"/dashboard/[slug]">, "params">) {
-  const { slug } = await params;
+  searchParams,
+}: PageProps<"/dashboard/[slug]">) {
+  const [{ slug }, search] = await Promise.all([params, searchParams]);
+  const range = salesRangeParser.parseServerSide(search.range);
   const store = await requireOwnerStore(slug);
   const db = await getDb();
   const [overview, requestHeaders] = await Promise.all([
-    getStoreOverview(db, store),
+    getStoreOverview(db, store, { range }),
     headers(),
   ]);
 
