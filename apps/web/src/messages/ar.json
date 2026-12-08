@@ -1,10 +1,17 @@
 {
   "store": {
     "language": "اللغة",
+    "menu": "القائمة",
+    "allProducts": "كل المنتجات",
     "skipToContent": "انتقل إلى المحتوى",
-    "catalogTitle": "المنتجات",
+    "catalogTitle": "كل ما في المتجر",
     "productCountOne": "منتج واحد",
     "productCountMany": "{count} منتجات",
+    "sortLabel": "ترتيب",
+    "sortFeatured": "المميّزة",
+    "sortNewest": "الأحدث",
+    "sortPriceAsc": "السعر: من الأقل إلى الأعلى",
+    "sortPriceDesc": "السعر: من الأعلى إلى الأقل",
     "from": "من {price}",
     "fromLabel": "من",
     "lowStock": "بقي {count}",

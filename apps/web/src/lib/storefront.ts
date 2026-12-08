@@ -91,6 +91,7 @@ export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
       price,
       hasMultiplePrices,
       image,
+      createdAt,
     }) => ({
       id,
       name,
@@ -99,6 +100,7 @@ export async function getStoreProducts(store: StorefrontStore, locale: Locale) {
       price,
       hasMultiplePrices,
       image,
+      createdAt: createdAt.getTime(),
     }),
   );
 }

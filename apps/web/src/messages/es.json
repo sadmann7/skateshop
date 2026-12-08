@@ -1,10 +1,17 @@
 {
   "store": {
     "language": "Idioma",
+    "menu": "Menú",
+    "allProducts": "Todos los productos",
     "skipToContent": "Saltar al contenido",
     "catalogTitle": "Todo en la tienda",
     "productCountOne": "{count} producto",
     "productCountMany": "{count} productos",
+    "sortLabel": "Ordenar",
+    "sortFeatured": "Destacados",
+    "sortNewest": "Más recientes",
+    "sortPriceAsc": "Precio: de menor a mayor",
+    "sortPriceDesc": "Precio: de mayor a menor",
     "from": "Desde {price}",
     "fromLabel": "Desde",
     "lowStock": "Quedan {count}",
