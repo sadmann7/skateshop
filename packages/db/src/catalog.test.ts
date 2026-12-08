@@ -828,11 +828,31 @@ describe("product search fields", () => {
     const result = await saveProduct(db, kickflipId, productId, {
       ...truck,
       slug: "search-truck",
+      seoTitle: null,
+      seoDescription: null,
       variants: [{ name: "One", sku: null, price: 100, inventory: 1 }],
     });
     assert.ok(result.productId, `Expected a product, got ${result.error}.`);
     const cleared = await getOwnerProduct(db, kickflipId, productId, "en");
     assert.equal(cleared?.seoTitle, null);
     assert.equal(cleared?.seoDescription, null);
+  });
+
+  test("keeps the search title and description when a save leaves them out", async () => {
+    const productId = await createTruck({
+      slug: "kept-search-truck",
+      seoTitle: "Street Truck for park and street",
+      seoDescription: "A forged truck that turns quick.",
+    });
+
+    const result = await saveProduct(db, kickflipId, productId, {
+      ...truck,
+      slug: "kept-search-truck",
+      variants: [{ name: "One", sku: null, price: 100, inventory: 1 }],
+    });
+    assert.ok(result.productId, `Expected a product, got ${result.error}.`);
+    const saved = await getOwnerProduct(db, kickflipId, productId, "en");
+    assert.equal(saved?.seoTitle, "Street Truck for park and street");
+    assert.equal(saved?.seoDescription, "A forged truck that turns quick.");
   });
 });
