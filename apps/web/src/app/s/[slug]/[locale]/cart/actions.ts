@@ -27,6 +27,7 @@ import { isDemoCheckoutBlocked } from "@/lib/demo-store";
 import { getTranslator } from "@/lib/i18n";
 import { getStorefront } from "@/lib/storefront";
 import { getStripe, isStripeLiveMode } from "@/lib/stripe";
+import { defaultTaxCode } from "@/lib/tax";
 import {
   getDeploymentHostnames,
   getRootDomain,
@@ -179,6 +180,10 @@ export async function checkoutCart(
           : undefined,
         items,
         shippingRates,
+        allowPromotionCodes: store.hasDiscountCodes,
+        tax: store.isTaxEnabled
+          ? { taxCode: store.taxCode ?? defaultTaxCode }
+          : null,
         successUrl: new URL(storefront.href("/checkout"), origin).href,
         cancelUrl: new URL(
           `${storefront.href("/cart")}?checkout=canceled`,

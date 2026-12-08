@@ -8,6 +8,7 @@ import {
   getCheckoutOutcome,
   getCheckoutSessionParams,
   getPaymentIntentId,
+  getSessionDiscount,
   getShippingAddress,
   getShippingCost,
   isGoneStripeError,
@@ -18,10 +19,15 @@ const now = new Date("2026-12-05T12:00:00Z");
 function params(
   locale: "en" | "es" | "ar",
   shippingRates: { name: string; amount: number }[] = [],
+  options: {
+    allowPromotionCodes?: boolean;
+    currency?: string;
+    taxCode?: string;
+  } = {},
 ) {
   return getCheckoutSessionParams({
     orderId: "order_1",
-    currency: "aed",
+    currency: options.currency ?? "aed",
     country: "ae",
     locale,
     items: [
@@ -34,6 +40,8 @@ function params(
       },
     ],
     shippingRates,
+    allowPromotionCodes: options.allowPromotionCodes ?? false,
+    tax: options.taxCode ? { taxCode: options.taxCode } : null,
     successUrl: "https://rayo.skateshop.dev/checkout",
     cancelUrl: "https://rayo.skateshop.dev/rayo-deck",
     now,
@@ -51,6 +59,8 @@ describe("getCheckoutSessionParams", () => {
       notice: "Demo store.",
       items: [],
       shippingRates: [],
+      allowPromotionCodes: false,
+      tax: null,
       successUrl: "https://rayo.skateshop.dev/checkout",
       cancelUrl: "https://rayo.skateshop.dev/cart",
       now,
@@ -108,6 +118,114 @@ describe("getCheckoutSessionParams", () => {
     assert.equal(params("es").locale, "es");
     assert.equal(params("ar").locale, "auto");
   });
+
+  test("asks for a promotion code only when the store has codes", () => {
+    assert.equal(params("en").allow_promotion_codes, undefined);
+    assert.equal(
+      params("en", [], { allowPromotionCodes: true }).allow_promotion_codes,
+      true,
+    );
+  });
+
+  test("leaves tax out entirely while the store has it off", () => {
+    const session = params("en", [{ name: "Standard", amount: 1500 }]);
+    assert.equal(session.automatic_tax, undefined);
+    assert.equal(session.line_items?.[0]?.price_data?.tax_behavior, undefined);
+    assert.equal(
+      session.line_items?.[0]?.price_data?.product_data?.tax_code,
+      undefined,
+    );
+    assert.equal(
+      session.shipping_options?.[0]?.shipping_rate_data?.tax_code,
+      undefined,
+    );
+  });
+
+  test("has Stripe work out tax with the store's code when it's on", () => {
+    const session = params("en", [{ name: "Standard", amount: 1500 }], {
+      currency: "usd",
+      taxCode: "txcd_30071000",
+    });
+    assert.deepEqual(session.automatic_tax, { enabled: true });
+    const price = session.line_items?.[0]?.price_data;
+    assert.equal(price?.tax_behavior, "exclusive");
+    assert.equal(price?.product_data?.tax_code, "txcd_30071000");
+    assert.deepEqual(
+      {
+        behavior:
+          session.shipping_options?.[0]?.shipping_rate_data?.tax_behavior,
+        code: session.shipping_options?.[0]?.shipping_rate_data?.tax_code,
+      },
+      { behavior: "exclusive", code: "txcd_92010001" },
+    );
+  });
+
+  test("keeps tax inside the price outside USD and CAD", () => {
+    const price = params("en", [], { taxCode: "txcd_99999999" }).line_items?.[0]
+      ?.price_data;
+    assert.equal(price?.tax_behavior, "inclusive");
+  });
+});
+
+describe("getSessionDiscount", () => {
+  test("ignores a code id that isn't one", () => {
+    assert.equal(
+      getSessionDiscount({
+        discounts: [
+          {
+            coupon: "coupon_1",
+            promotion_code: {
+              code: "MADEINSTRIPE",
+              metadata: { discountCodeId: "1; drop table" },
+            } as unknown as Stripe.PromotionCode,
+          },
+        ],
+        total_details: {
+          amount_discount: 100,
+          amount_shipping: 0,
+          amount_tax: 0,
+        },
+      })?.discountCodeId,
+      null,
+    );
+  });
+
+  test("reads the code and amount the buyer saved, or none", () => {
+    const totals = { amount_discount: 0, amount_shipping: 0, amount_tax: 0 };
+    assert.equal(
+      getSessionDiscount({ discounts: [], total_details: totals }),
+      null,
+    );
+    assert.deepEqual(
+      getSessionDiscount({
+        discounts: [
+          {
+            coupon: "coupon_1",
+            promotion_code: {
+              id: "promo_1",
+              code: "SPRING20",
+              metadata: {
+                discountCodeId: "7f1c1b9e-3c3a-4b6e-9a5e-2d4f0c8b1a11",
+              },
+            } as unknown as Stripe.PromotionCode,
+          },
+        ],
+        total_details: { ...totals, amount_discount: 9000 },
+      }),
+      {
+        code: "SPRING20",
+        discountCodeId: "7f1c1b9e-3c3a-4b6e-9a5e-2d4f0c8b1a11",
+        amount: 9000,
+      },
+    );
+    assert.deepEqual(
+      getSessionDiscount({
+        discounts: [{ coupon: "coupon_1", promotion_code: "promo_1" }],
+        total_details: { ...totals, amount_discount: 500 },
+      }),
+      { code: null, discountCodeId: null, amount: 500 },
+    );
+  });
 });
 
 describe("getCheckoutOutcome", () => {
@@ -133,11 +251,12 @@ describe("getCheckoutOutcome", () => {
 
 describe("getShippingCost", () => {
   test("reads the chosen rate, or no shipping", () => {
-    assert.deepEqual(getShippingCost({ shipping_cost: null }), {
-      total: 0,
-      rateName: null,
-    });
+    assert.deepEqual(
+      getShippingCost({ currency: "usd", shipping_cost: null }),
+      { total: 0, rateName: null },
+    );
     const cost = getShippingCost({
+      currency: "usd",
       shipping_cost: {
         amount_subtotal: 2500,
         amount_tax: 0,
@@ -146,6 +265,26 @@ describe("getShippingCost", () => {
       },
     });
     assert.deepEqual(cost, { total: 2500, rateName: "Standard" });
+  });
+
+  test("leaves out tax added on top, which the order's tax total counts", () => {
+    const shipping_cost = {
+      amount_subtotal: 1000,
+      amount_tax: 89,
+      amount_total: 1089,
+      shipping_rate: null,
+    };
+    assert.equal(
+      getShippingCost({ currency: "usd", shipping_cost }).total,
+      1000,
+    );
+    assert.equal(
+      getShippingCost({
+        currency: "eur",
+        shipping_cost: { ...shipping_cost, amount_total: 1000 },
+      }).total,
+      1000,
+    );
   });
 });
 

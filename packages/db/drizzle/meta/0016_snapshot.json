@@ -1,15 +1,22 @@
 {
-  "id": "7891e0e7-7017-44cc-9483-35c1f4973507",
+  "id": "fb1c63a3-30ca-431d-aa3e-dc3e0198c55f",
   "prevId": "d48fc3e0-1821-43ea-b472-f892d39a3243",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "skateshop.collection_translations": {
-      "name": "collection_translations",
+    "skateshop.order_emails": {
+      "name": "order_emails",
       "schema": "skateshop",
       "columns": {
-        "collection_id": {
-          "name": "collection_id",
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "order_id": {
+          "name": "order_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -20,29 +27,60 @@
           "primaryKey": false,
           "notNull": true
         },
-        "locale": {
-          "name": "locale",
+        "kind": {
+          "name": "kind",
+          "type": "order_email_kind",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
+        "amount": {
+          "name": "amount",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "slug": {
-          "name": "slug",
+        "refunded_total": {
+          "name": "refunded_total",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "claimed_at": {
+          "name": "claimed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "skipped_at": {
+          "name": "skipped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_at": {
+          "name": "failed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -61,238 +99,32 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "collection_translations_collection_fk": {
-          "name": "collection_translations_collection_fk",
-          "tableFrom": "collection_translations",
-          "tableTo": "collections",
+        "order_emails_order_fk": {
+          "name": "order_emails_order_fk",
+          "tableFrom": "order_emails",
+          "tableTo": "orders",
           "schemaTo": "skateshop",
-          "columnsFrom": ["collection_id", "store_id"],
+          "columnsFrom": ["order_id", "store_id"],
           "columnsTo": ["id", "store_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "collection_translations_collection_id_locale_pk": {
-          "name": "collection_translations_collection_id_locale_pk",
-          "columns": ["collection_id", "locale"]
-        }
-      },
-      "uniqueConstraints": {
-        "collection_translations_storeId_locale_slug_unique": {
-          "name": "collection_translations_storeId_locale_slug_unique",
-          "nullsNotDistinct": false,
-          "columns": ["store_id", "locale", "slug"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "collection_translations_slug_format": {
-          "name": "collection_translations_slug_format",
-          "value": "\"skateshop\".\"collection_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$' and \"skateshop\".\"collection_translations\".\"slug\" not in ('.', '..')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "skateshop.collections": {
-      "name": "collections",
-      "schema": "skateshop",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "collections_store_id_position_index": {
-          "name": "collections_store_id_position_index",
-          "columns": [
-            {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "collections_store_id_stores_id_fk": {
-          "name": "collections_store_id_stores_id_fk",
-          "tableFrom": "collections",
-          "tableTo": "stores",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["store_id"],
-          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "collections_id_storeId_unique": {
-          "name": "collections_id_storeId_unique",
+        "order_emails_orderId_key_unique": {
+          "name": "order_emails_orderId_key_unique",
           "nullsNotDistinct": false,
-          "columns": ["id", "store_id"]
+          "columns": ["order_id", "key"]
         }
       },
       "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "skateshop.product_collections": {
-      "name": "product_collections",
-      "schema": "skateshop",
-      "columns": {
-        "collection_id": {
-          "name": "collection_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "product_id": {
-          "name": "product_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+      "checkConstraints": {
+        "order_emails_amount_non_negative": {
+          "name": "order_emails_amount_non_negative",
+          "value": "coalesce(\"skateshop\".\"order_emails\".\"amount\", 0) >= 0 and coalesce(\"skateshop\".\"order_emails\".\"refunded_total\", 0) >= 0"
         }
       },
-      "indexes": {
-        "product_collections_product_id_index": {
-          "name": "product_collections_product_id_index",
-          "columns": [
-            {
-              "expression": "product_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "product_collections_collection_id_position_index": {
-          "name": "product_collections_collection_id_position_index",
-          "columns": [
-            {
-              "expression": "collection_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "product_collections_collection_fk": {
-          "name": "product_collections_collection_fk",
-          "tableFrom": "product_collections",
-          "tableTo": "collections",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["collection_id", "store_id"],
-          "columnsTo": ["id", "store_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "product_collections_product_fk": {
-          "name": "product_collections_product_fk",
-          "tableFrom": "product_collections",
-          "tableTo": "products",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["product_id", "store_id"],
-          "columnsTo": ["id", "store_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "product_collections_collection_id_product_id_pk": {
-          "name": "product_collections_collection_id_product_id_pk",
-          "columns": ["collection_id", "product_id"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "skateshop.order_items": {
@@ -850,7 +682,7 @@
       "checkConstraints": {
         "product_translations_slug_format": {
           "name": "product_translations_slug_format",
-          "value": "\"skateshop\".\"product_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$' and \"skateshop\".\"product_translations\".\"slug\" not in ('.', '..', 'checkout', 'cart', 'collections', 'search')"
+          "value": "\"skateshop\".\"product_translations\".\"slug\" ~ '^[^/?#%[:space:]]+$' and \"skateshop\".\"product_translations\".\"slug\" not in ('.', '..', 'checkout', 'cart')"
         }
       },
       "isRLSEnabled": false
@@ -1546,6 +1378,16 @@
     }
   },
   "enums": {
+    "skateshop.order_email_kind": {
+      "name": "order_email_kind",
+      "schema": "skateshop",
+      "values": [
+        "new_order",
+        "order_confirmation",
+        "order_shipped",
+        "order_refunded"
+      ]
+    },
     "skateshop.order_status": {
       "name": "order_status",
       "schema": "skateshop",

@@ -17,6 +17,7 @@ import { ensureUser } from "./users.ts";
 
 const ownerStoreColumns = {
   id: stores.id,
+  ownerId: stores.ownerId,
   slug: stores.slug,
   name: stores.name,
   description: stores.description,
@@ -26,6 +27,8 @@ const ownerStoreColumns = {
   locales: stores.locales,
   stripeAccountId: stores.stripeAccountId,
   canAcceptPayments: stores.canAcceptPayments,
+  isTaxEnabled: stores.isTaxEnabled,
+  taxCode: stores.taxCode,
   logo: stores.logo,
   logoKey: stores.logoKey,
   accentColor: stores.accentColor,
@@ -388,6 +391,27 @@ export async function updateStoreSettings(
 
     return updated ? { store: updated } : { error: "not-found" };
   });
+}
+
+/** Turns tax on or off for a store an owner still has open, with the tax code its products use. */
+export async function updateStoreTax(
+  db: Database,
+  storeId: string,
+  ownerId: string,
+  tax: { isTaxEnabled: boolean; taxCode: string },
+) {
+  const [updated] = await db
+    .update(stores)
+    .set(tax)
+    .where(
+      and(
+        eq(stores.id, storeId),
+        eq(stores.ownerId, ownerId),
+        isNull(stores.archivedAt),
+      ),
+    )
+    .returning({ id: stores.id });
+  return Boolean(updated);
 }
 
 /** Archives a store so it goes offline and frees an owner slot while keeping its products and orders. */
