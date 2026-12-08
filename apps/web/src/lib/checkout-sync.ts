@@ -8,6 +8,7 @@ import {
 } from "@skateshop/db/checkout";
 
 import {
+  getAbandonedCartEmail,
   getCheckoutOutcome,
   getPaymentIntentId,
   getSessionDiscount,
@@ -26,18 +27,20 @@ const sessionExpand = {
 export async function syncCheckoutSession(
   stripeAccountId: string,
   sessionId: string,
+  options: { canRemind?: boolean } = {},
 ) {
   const session = await getStripe().checkout.sessions.retrieve(
     sessionId,
     sessionExpand,
     { stripeAccount: stripeAccountId },
   );
-  return settleCheckoutSession(stripeAccountId, session);
+  return settleCheckoutSession(stripeAccountId, session, options);
 }
 
 async function settleCheckoutSession(
   stripeAccountId: string,
   session: Stripe.Checkout.Session,
+  { canRemind = false }: { canRemind?: boolean } = {},
 ) {
   const outcome = getCheckoutOutcome(session);
 
@@ -54,7 +57,12 @@ async function settleCheckoutSession(
       taxTotal: session.total_details?.amount_tax ?? 0,
     });
   } else if (outcome === "canceled") {
-    await cancelOrder(await getDb(), stripeAccountId, session.id);
+    await cancelOrder(
+      await getDb(),
+      stripeAccountId,
+      session.id,
+      canRemind ? getAbandonedCartEmail(session) : null,
+    );
   }
   return outcome;
 }

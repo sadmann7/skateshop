@@ -25,6 +25,12 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 const claimLeaseMs = 5 * 60 * 1000;
 
+/** The order emails that go to the store's owner rather than the buyer. */
+export const ownerEmailKinds: ReadonlySet<OrderEmailKind> = new Set([
+  "new_order",
+  "low_stock",
+]);
+
 export interface QueuedOrderEmail {
   kind: OrderEmailKind;
   key: string;
@@ -190,7 +196,7 @@ export async function claimOrderEmail(
     );
 
   const recipient =
-    email.kind === "new_order"
+    ownerEmailKinds.has(email.kind)
       ? store?.ownerEmail
         ? { email: store.ownerEmail, locale: store.defaultLocale }
         : null

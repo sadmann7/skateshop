@@ -350,9 +350,68 @@ export async function markOrderPaid(
     await queueOrderEmails(tx, order, [
       { kind: "new_order", key: "new_order" },
       { kind: "order_confirmation", key: "order_confirmation" },
+      ...((await hasCrossedLowStock(tx, order))
+        ? [{ kind: "low_stock" as const, key: "low_stock" }]
+        : []),
     ]);
     return true;
   });
+}
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+// Stock was taken when checkout started, so this sale crossed the owner's level when what's left is under it and adding the sale back reaches it.
+async function hasCrossedLowStock(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+) {
+  const [row] = await tx
+    .select({ id: orderItems.id })
+    .from(orderItems)
+    .innerJoin(
+      variants,
+      and(
+        eq(variants.id, orderItems.variantId),
+        eq(variants.storeId, orderItems.storeId),
+      ),
+    )
+    .innerJoin(stores, eq(stores.id, orderItems.storeId))
+    .where(
+      and(
+        eq(orderItems.orderId, order.id),
+        eq(orderItems.storeId, order.storeId),
+        sql`${variants.inventory} < ${stores.lowStockThreshold}`,
+        sql`${variants.inventory} + ${orderItems.quantity} >= ${stores.lowStockThreshold}`,
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+async function shouldRemindAbandonedCart(
+  tx: Transaction,
+  order: { id: string; storeId: string; createdAt: Date },
+  email: string,
+) {
+  const [store] = await tx
+    .select({ isOn: stores.hasAbandonedCartReminders })
+    .from(stores)
+    .where(and(eq(stores.id, order.storeId), isNull(stores.archivedAt)));
+  if (!store?.isOn) return false;
+
+  const [placedSince] = await tx
+    .select({ id: orders.id })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.storeId, order.storeId),
+        sql`lower(${orders.email}) = lower(${email})`,
+        inArray(orders.status, ["paid", "fulfilled"]),
+        gt(orders.createdAt, order.createdAt),
+      ),
+    )
+    .limit(1);
+  return !placedSince;
 }
 
 async function restockOrder(
@@ -370,11 +429,12 @@ async function restockOrder(
   );
 }
 
-/** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. */
+/** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. With `abandonedBy`, the email a buyer gave before the session ran out, it also queues one reminder when the store has them on. */
 export async function cancelOrder(
   db: Database,
   stripeAccountId: string,
   sessionId: string,
+  abandonedBy: string | null = null,
 ) {
   return db.transaction(async (tx) => {
     const [order] = await tx
@@ -386,7 +446,11 @@ export async function cancelOrder(
           eq(orders.status, "pending"),
         ),
       )
-      .returning({ id: orders.id, storeId: orders.storeId });
+      .returning({
+        id: orders.id,
+        storeId: orders.storeId,
+        createdAt: orders.createdAt,
+      });
     if (!order) return false;
 
     await tx.insert(orderEvents).values({
@@ -396,6 +460,18 @@ export async function cancelOrder(
       actor: "stripe",
     });
     await restockOrder(tx, order);
+    if (
+      abandonedBy &&
+      (await shouldRemindAbandonedCart(tx, order, abandonedBy))
+    ) {
+      await tx
+        .update(orders)
+        .set({ email: abandonedBy })
+        .where(and(eq(orders.id, order.id), eq(orders.storeId, order.storeId)));
+      await queueOrderEmails(tx, order, [
+        { kind: "abandoned_cart", key: "abandoned_cart" },
+      ]);
+    }
     return true;
   });
 }

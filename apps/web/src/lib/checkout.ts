@@ -95,6 +95,19 @@ export function getCheckoutOutcome(
   return "pending";
 }
 
+// A session the store expires itself, when the buyer starts checkout again or the store changes, ends before its `expires_at`.
+export function getAbandonedCartEmail(
+  session: Pick<
+    Stripe.Checkout.Session,
+    "status" | "expires_at" | "customer_details"
+  >,
+  now = Date.now(),
+) {
+  if (session.status !== "expired") return null;
+  if (session.expires_at * 1000 > now) return null;
+  return session.customer_details?.email ?? null;
+}
+
 export function getShippingAddress(
   session: Pick<Stripe.Checkout.Session, "collected_information">,
 ): ShippingAddress | null {

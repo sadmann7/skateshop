@@ -28,6 +28,7 @@
     "./schema": "./src/schema/index.ts",
     "./seed": "./src/seed.ts",
     "./shipping": "./src/shipping.ts",
+    "./store-alerts": "./src/store-alerts.ts",
     "./storefront": "./src/storefront.ts",
     "./stripe-account": "./src/stripe-account.ts",
     "./users": "./src/users.ts"

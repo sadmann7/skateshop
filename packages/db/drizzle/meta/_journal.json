@@ -197,6 +197,13 @@
       "when": 1796753668697,
       "tag": "0027_product_search_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796754837263,
+      "tag": "0028_store_email_alerts",
+      "breakpoints": true
     }
   ]
 }

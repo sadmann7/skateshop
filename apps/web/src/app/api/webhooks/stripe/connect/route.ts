@@ -70,7 +70,9 @@ export async function POST(request: NextRequest) {
     await cancelCheckoutSession(event.account, session.id);
   } else if (syncedEvents.has(event.type)) {
     try {
-      await syncCheckoutSession(event.account, session.id);
+      await syncCheckoutSession(event.account, session.id, {
+        canRemind: event.type === "checkout.session.expired",
+      });
     } catch (error) {
       if (!isGoneStripeError(error)) throw error;
       console.error("Stripe no longer has this checkout session", error);

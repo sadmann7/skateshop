@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 
 import {
   checkoutExpiresInSeconds,
+  getAbandonedCartEmail,
   getCheckoutOutcome,
   getCheckoutSessionParams,
   getPaymentIntentId,
@@ -339,5 +340,39 @@ describe("isGoneStripeError", () => {
     assert.equal(isGoneStripeError(stripeError("resource_missing")), true);
     assert.equal(isGoneStripeError(stripeError("rate_limit")), false);
     assert.equal(isGoneStripeError(new Error("network")), false);
+  });
+});
+
+describe("getAbandonedCartEmail", () => {
+  const expiresAt = Date.parse("2026-12-05T12:31:00Z") / 1000;
+  const session = {
+    status: "expired" as const,
+    expires_at: expiresAt,
+    customer_details: { email: "late@example.com" },
+  } as Parameters<typeof getAbandonedCartEmail>[0];
+
+  test("returns the buyer's email once the session ran out on its own", () => {
+    assert.equal(
+      getAbandonedCartEmail(session, expiresAt * 1000 + 5000),
+      "late@example.com",
+    );
+  });
+
+  test("ignores sessions the store expired early, open ones and ones without an email", () => {
+    assert.equal(getAbandonedCartEmail(session, expiresAt * 1000 - 60_000), null);
+    assert.equal(
+      getAbandonedCartEmail(
+        { ...session, status: "open" },
+        expiresAt * 1000 + 5000,
+      ),
+      null,
+    );
+    assert.equal(
+      getAbandonedCartEmail(
+        { ...session, customer_details: null },
+        expiresAt * 1000 + 5000,
+      ),
+      null,
+    );
   });
 });
