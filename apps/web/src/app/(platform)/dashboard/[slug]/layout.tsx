@@ -12,6 +12,7 @@ import { requireOwnerStore } from "@/lib/owner-store";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { AccountMenu } from "./account-menu";
+import { CommandMenu, CommandMenuTrigger } from "./command-menu";
 import {
   type DashboardAccount,
   DashboardShell,
@@ -93,11 +94,14 @@ async function StoreSidebar({ params }: { params: SlugParams }) {
         canCreateStore={chrome.canCreateStore}
         variant="desktop"
       />
-      <StoreNav
-        slug={chrome.currentStore.slug}
-        canAcceptPayments={chrome.currentStore.canAcceptPayments}
-        counts={chrome.counts}
-      />
+      <div className="flex flex-col gap-0.5">
+        <CommandMenuTrigger variant="desktop" />
+        <StoreNav
+          slug={chrome.currentStore.slug}
+          canAcceptPayments={chrome.currentStore.canAcceptPayments}
+          counts={chrome.counts}
+        />
+      </div>
     </>
   );
 }
@@ -118,8 +122,26 @@ async function MobileStoreHeader({ params }: { params: SlugParams }) {
         canCreateStore={chrome.canCreateStore}
         variant="mobile"
       />
-      <MobileNav {...chrome} account={account} />
+      <div className="flex shrink-0 items-center gap-1">
+        <CommandMenuTrigger variant="mobile" />
+        <MobileNav {...chrome} account={account} />
+      </div>
     </>
+  );
+}
+
+async function StoreCommandMenu({ params }: { params: SlugParams }) {
+  const { slug } = await params;
+  const chrome = await getStoreChrome(slug);
+
+  return (
+    <CommandMenu
+      currentStore={chrome.currentStore}
+      stores={chrome.stores}
+      canCreateStore={chrome.canCreateStore}
+      storeUrl={chrome.storeUrl}
+      counts={chrome.counts}
+    />
   );
 }
 
@@ -147,6 +169,7 @@ export default function StoreDashboardLayout({
                 <Skeleton className="h-8" />
                 <Skeleton className="h-8" />
                 <Skeleton className="h-8" />
+                <Skeleton className="h-8" />
               </div>
             </>
           }
@@ -167,6 +190,11 @@ export default function StoreDashboardLayout({
           }
         >
           <SidebarAccountMenu />
+        </Suspense>
+      }
+      commandMenu={
+        <Suspense>
+          <StoreCommandMenu params={params} />
         </Suspense>
       }
       mobileHeader={

@@ -10,15 +10,14 @@ import { useDataTable } from "@skateshop/ui/hooks/use-data-table";
 import { cn } from "@skateshop/ui/lib/utils";
 import { createColumnHelper, type HeaderContext } from "@tanstack/react-table";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import * as React from "react";
 
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber, getOrderStatusLabel } from "@/lib/orders";
-import { timeZoneCookie } from "@/lib/time-zone";
 
 import { denseTableClassName } from "../dense-table";
+import { useTimeZoneCookie } from "../use-time-zone-cookie";
 import { OrderDate } from "./order-date";
 import { SelectPageCheckbox, SelectRowCheckbox } from "./order-select";
 import { OrderStatusPill } from "./order-status-pill";
@@ -56,16 +55,7 @@ export function OrdersTable(props: OrdersTableProps) {
 
 function OrdersTableContent({ slug, result, timeZone }: OrdersTableProps) {
   const [now] = React.useState(() => new Date());
-  const router = useRouter();
-
-  React.useEffect(() => {
-    const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (browserTimeZone === timeZone) return;
-    document.cookie = `${timeZoneCookie}=${encodeURIComponent(browserTimeZone)}; path=/dashboard; max-age=31536000; samesite=lax`;
-    if (new URLSearchParams(window.location.search).has("date")) {
-      router.refresh();
-    }
-  }, [router, timeZone]);
+  useTimeZoneCookie(timeZone, "date");
   const { counts } = result;
   const [notice, setNotice] = React.useState("");
   const [shipping, setShipping] = React.useState<OrderRow[]>([]);
