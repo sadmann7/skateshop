@@ -3,6 +3,11 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Database } from "./index.ts";
 
 import {
+  type SocialPlatform,
+  socialPlatformMeta,
+  socialPlatforms,
+} from "./navigation.ts";
+import {
   collections,
   collectionTranslations,
   productCollections,
@@ -12,6 +17,9 @@ import {
   products,
   productTranslations,
   storeDomains,
+  storeLinks,
+  storePages,
+  storePageTranslations,
   stores,
   variants,
   variantTranslations,
@@ -598,6 +606,424 @@ export async function getProductStock(
       rows.flatMap((row) =>
         row.variantId === null ? [] : [[row.variantId, row.inventory]],
       ),
+    ),
+  };
+}
+
+export interface StorefrontLink {
+  id: string;
+  label: string;
+  labelLocale: string;
+  href: string;
+  isExternal: boolean;
+}
+
+export interface StorefrontFooterColumn {
+  heading: string;
+  headingLocale: string;
+  links: StorefrontLink[];
+}
+
+export interface StorefrontSocialLink {
+  platform: SocialPlatform;
+  label: string;
+  shortLabel: string;
+  href: string;
+}
+
+/** Loads a store's visible header menu, footer columns and social links resolved for a buyer's locale. */
+export async function getStoreNavigation(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+): Promise<{
+  headerLinks: StorefrontLink[];
+  footerColumns: StorefrontFooterColumn[];
+  socialLinks: StorefrontSocialLink[];
+}> {
+  const rows = await db.query.storeLinks.findMany({
+    where: and(
+      eq(storeLinks.storeId, store.id),
+      eq(storeLinks.isVisible, true),
+    ),
+    orderBy: [
+      asc(storeLinks.groupPosition),
+      asc(storeLinks.position),
+      asc(storeLinks.createdAt),
+    ],
+    with: {
+      page: {
+        columns: { id: true, isVisible: true },
+        with: {
+          translations: {
+            columns: { locale: true, title: true, slug: true },
+            orderBy: [asc(storePageTranslations.locale)],
+          },
+        },
+      },
+      collection: {
+        columns: { id: true },
+        with: {
+          translations: {
+            columns: { locale: true, name: true, slug: true },
+            orderBy: [asc(collectionTranslations.locale)],
+          },
+        },
+      },
+      product: {
+        columns: { id: true, status: true },
+        with: {
+          translations: {
+            columns: { locale: true, name: true, slug: true },
+            orderBy: [asc(productTranslations.locale)],
+          },
+        },
+      },
+    },
+  });
+
+  function resolveLink(row: (typeof rows)[number]): StorefrontLink | null {
+    const explicitLabel = row.labels?.[locale]?.trim();
+    if (row.targetKind === "page") {
+      if (!row.page || !row.page.isVisible) return null;
+      const translation = pickTranslation(
+        row.page.translations,
+        locale,
+        store.defaultLocale,
+      );
+      if (!translation) return null;
+      const defaultTranslation = pickTranslation(
+        row.page.translations,
+        store.defaultLocale,
+        store.defaultLocale,
+      );
+      const useTargetTitle =
+        !explicitLabel &&
+        (!row.label ||
+          (translation.locale !== store.defaultLocale &&
+            row.label === defaultTranslation?.title));
+      return {
+        id: row.id,
+        label:
+          explicitLabel || (useTargetTitle ? translation.title : row.label),
+        labelLocale: explicitLabel
+          ? locale
+          : useTargetTitle
+            ? translation.locale
+            : store.defaultLocale,
+        href: `/pages/${encodeURIComponent(translation.slug)}`,
+        isExternal: false,
+      };
+    }
+
+    if (row.targetKind === "collection") {
+      if (!row.collection) return null;
+      const translation = pickTranslation(
+        row.collection.translations,
+        locale,
+        store.defaultLocale,
+      );
+      if (!translation) return null;
+      const defaultTranslation = pickTranslation(
+        row.collection.translations,
+        store.defaultLocale,
+        store.defaultLocale,
+      );
+      const useTargetName =
+        !explicitLabel &&
+        (!row.label ||
+          (translation.locale !== store.defaultLocale &&
+            row.label === defaultTranslation?.name));
+      return {
+        id: row.id,
+        label: explicitLabel || (useTargetName ? translation.name : row.label),
+        labelLocale: explicitLabel
+          ? locale
+          : useTargetName
+            ? translation.locale
+            : store.defaultLocale,
+        href: `/collections/${encodeURIComponent(translation.slug)}`,
+        isExternal: false,
+      };
+    }
+
+    if (row.targetKind === "product") {
+      if (!row.product || row.product.status !== "active") return null;
+      const translation = pickTranslation(
+        row.product.translations,
+        locale,
+        store.defaultLocale,
+      );
+      if (!translation) return null;
+      const defaultTranslation = pickTranslation(
+        row.product.translations,
+        store.defaultLocale,
+        store.defaultLocale,
+      );
+      const useTargetName =
+        !explicitLabel &&
+        (!row.label ||
+          (translation.locale !== store.defaultLocale &&
+            row.label === defaultTranslation?.name));
+      return {
+        id: row.id,
+        label: explicitLabel || (useTargetName ? translation.name : row.label),
+        labelLocale: explicitLabel
+          ? locale
+          : useTargetName
+            ? translation.locale
+            : store.defaultLocale,
+        href: `/${encodeURIComponent(translation.slug)}`,
+        isExternal: false,
+      };
+    }
+
+    if (row.targetKind === "path" && row.url) {
+      return {
+        id: row.id,
+        label: explicitLabel || row.label,
+        labelLocale: explicitLabel ? locale : store.defaultLocale,
+        href: row.url,
+        isExternal: false,
+      };
+    }
+
+    if (row.targetKind === "url" && row.url) {
+      return {
+        id: row.id,
+        label: explicitLabel || row.label,
+        labelLocale: explicitLabel ? locale : store.defaultLocale,
+        href: row.url,
+        isExternal: true,
+      };
+    }
+
+    return null;
+  }
+
+  const headerLinks: StorefrontLink[] = [];
+  const footerMap = new Map<
+    string,
+    {
+      heading: string;
+      headingLocale: string;
+      groupPosition: number;
+      links: StorefrontLink[];
+    }
+  >();
+  const socialLinks: StorefrontSocialLink[] = [];
+
+  for (const row of rows) {
+    if (row.placement === "social") {
+      if (
+        row.url &&
+        socialPlatforms.includes(row.groupName as SocialPlatform)
+      ) {
+        const platform = row.groupName as SocialPlatform;
+        socialLinks.push({
+          platform,
+          label: socialPlatformMeta[platform].label,
+          shortLabel: socialPlatformMeta[platform].shortLabel,
+          href: row.url,
+        });
+      }
+      continue;
+    }
+
+    const link = resolveLink(row);
+    if (!link) continue;
+
+    if (row.placement === "header") {
+      headerLinks.push(link);
+    } else if (row.placement === "footer") {
+      const baseHeading = row.groupName ?? "";
+      const explicitHeading = row.groupLabels?.[locale]?.trim();
+      const heading = explicitHeading || baseHeading;
+      const headingLocale = explicitHeading ? locale : store.defaultLocale;
+      const key = `${row.groupPosition}:${baseHeading}`;
+      let column = footerMap.get(key);
+      if (!column) {
+        column = {
+          heading,
+          headingLocale,
+          groupPosition: row.groupPosition,
+          links: [],
+        };
+        footerMap.set(key, column);
+      } else if (explicitHeading && column.headingLocale !== locale) {
+        column.heading = explicitHeading;
+        column.headingLocale = locale;
+      }
+      column.links.push(link);
+    }
+  }
+
+  const footerColumns = [...footerMap.values()]
+    .filter((column) => column.links.length > 0)
+    .sort((a, b) => a.groupPosition - b.groupPosition)
+    .map(({ heading, headingLocale, links }) => ({
+      heading,
+      headingLocale,
+      links,
+    }));
+
+  return { headerLinks, footerColumns, socialLinks };
+}
+
+/** Finds a visible store page by its slug in a locale or the store's default locale, with its slug in each store locale. */
+export async function getStorePage(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+  slug: string,
+) {
+  const matches = await db
+    .select({
+      pageId: storePageTranslations.pageId,
+      locale: storePageTranslations.locale,
+    })
+    .from(storePageTranslations)
+    .innerJoin(
+      storePages,
+      and(
+        eq(storePages.id, storePageTranslations.pageId),
+        eq(storePages.storeId, storePageTranslations.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(storePageTranslations.storeId, store.id),
+        eq(storePageTranslations.slug, slug),
+        eq(storePages.isVisible, true),
+      ),
+    )
+    .orderBy(asc(storePageTranslations.locale));
+  const match = pickTranslation(matches, locale, store.defaultLocale);
+  if (!match) return undefined;
+
+  const page = await db.query.storePages.findFirst({
+    columns: { id: true, updatedAt: true },
+    where: and(
+      eq(storePages.id, match.pageId),
+      eq(storePages.storeId, store.id),
+      eq(storePages.isVisible, true),
+    ),
+    with: {
+      translations: {
+        columns: { locale: true, title: true, slug: true, body: true },
+        orderBy: [asc(storePageTranslations.locale)],
+      },
+    },
+  });
+  if (!page) return undefined;
+
+  const translation = pickTranslation(
+    page.translations,
+    locale,
+    store.defaultLocale,
+  );
+  if (!translation) return undefined;
+  const fallback = pickTranslation(
+    page.translations,
+    store.defaultLocale,
+    store.defaultLocale,
+  );
+
+  const slugs: Record<string, string> = {};
+  for (const storeLocale of store.locales) {
+    const localized = pickTranslation(
+      page.translations,
+      storeLocale,
+      store.defaultLocale,
+    );
+    if (localized) slugs[storeLocale] = localized.slug;
+  }
+
+  const hasBody = translation.body.trim().length > 0;
+  return {
+    id: page.id,
+    title: translation.title,
+    locale: translation.locale,
+    body: hasBody ? translation.body : (fallback?.body ?? ""),
+    bodyLocale: !hasBody && fallback ? fallback.locale : translation.locale,
+    slug: translation.slug,
+    slugs,
+    updatedAt: page.updatedAt,
+  };
+}
+
+/** Lists a store's active products, filled collections and visible pages with their localized slugs for its sitemap. */
+export async function listStoreSitemapEntries(
+  db: Database,
+  store: StorefrontStore,
+) {
+  const [productRows, collectionRows, pageRows] = await Promise.all([
+    db.query.products.findMany({
+      columns: { id: true, updatedAt: true },
+      where: and(eq(products.storeId, store.id), eq(products.status, "active")),
+      with: {
+        translations: {
+          columns: { locale: true, slug: true },
+          orderBy: [asc(productTranslations.locale)],
+        },
+        variants: { columns: { id: true }, limit: 1 },
+      },
+    }),
+    db.query.collections.findMany({
+      columns: { id: true, updatedAt: true },
+      where: eq(collections.storeId, store.id),
+      orderBy: [asc(collections.position), asc(collections.createdAt)],
+      with: {
+        translations: {
+          columns: { locale: true, slug: true },
+          orderBy: [asc(collectionTranslations.locale)],
+        },
+      },
+    }),
+    db.query.storePages.findMany({
+      columns: { id: true, updatedAt: true },
+      where: and(
+        eq(storePages.storeId, store.id),
+        eq(storePages.isVisible, true),
+      ),
+      orderBy: [asc(storePages.position), asc(storePages.createdAt)],
+      with: {
+        translations: {
+          columns: { locale: true, slug: true },
+          orderBy: [asc(storePageTranslations.locale)],
+        },
+      },
+    }),
+  ]);
+
+  function toSlugs(translations: { locale: string; slug: string }[]) {
+    const slugs: Record<string, string> = {};
+    for (const storeLocale of store.locales) {
+      const localized = pickTranslation(
+        translations,
+        storeLocale,
+        store.defaultLocale,
+      );
+      if (localized) slugs[storeLocale] = localized.slug;
+    }
+    return slugs;
+  }
+
+  return {
+    products: productRows.flatMap((row) =>
+      row.variants.length > 0 && row.translations.length > 0
+        ? [{ slugs: toSlugs(row.translations), updatedAt: row.updatedAt }]
+        : [],
+    ),
+    collections: collectionRows.flatMap((row) =>
+      row.translations.length > 0
+        ? [{ slugs: toSlugs(row.translations), updatedAt: row.updatedAt }]
+        : [],
+    ),
+    pages: pageRows.flatMap((row) =>
+      row.translations.length > 0
+        ? [{ slugs: toSlugs(row.translations), updatedAt: row.updatedAt }]
+        : [],
     ),
   };
 }

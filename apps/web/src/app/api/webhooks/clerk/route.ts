@@ -7,6 +7,7 @@ import {
   upsertClerkUser,
 } from "@skateshop/db/users";
 
+import { handleClerkWebhookEvent } from "@/lib/clerk-webhook";
 import { getDb } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
@@ -18,18 +19,12 @@ export async function POST(request: NextRequest) {
     return new Response("Invalid signature", { status: 400 });
   }
 
-  switch (event.type) {
-    case "user.created":
-    case "user.updated":
-      await upsertClerkUser(await getDb(), event.data);
-      break;
-    case "user.deleted":
-      if (event.data.id) await deleteClerkUser(await getDb(), event.data.id);
-      break;
-    case "user.merged":
-      await mergeClerkUsers(await getDb(), event.data);
-      break;
-  }
+  const db = await getDb();
+  await handleClerkWebhookEvent(event, {
+    upsertUser: (user) => upsertClerkUser(db, user),
+    deleteUser: (id) => deleteClerkUser(db, id),
+    mergeUsers: (merge) => mergeClerkUsers(db, merge),
+  });
 
   return new Response(null, { status: 204 });
 }
