@@ -32,7 +32,7 @@ const statusCopy: Record<
   set: {
     label: "Set in Stripe",
     description:
-      "Your Stripe account has its own branding, so receipts use it. Change it in Stripe.",
+      "Your Stripe account has a logo and brand color, so receipts use them. Change them in Stripe.",
     dot: "bg-success",
   },
   nothingToCopy: {

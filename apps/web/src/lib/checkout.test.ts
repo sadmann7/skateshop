@@ -403,6 +403,7 @@ describe("getCheckoutBranding", () => {
         name: "Rayo",
         logoFile: null,
         accentColor: "#FFEE88",
+        colorMode: "light",
       }).button_color,
       "#FFEE88",
     );
@@ -411,6 +412,7 @@ describe("getCheckoutBranding", () => {
         name: "Rayo",
         logoFile: null,
         accentColor: "#777777",
+        colorMode: "light",
       }).button_color,
       undefined,
     );

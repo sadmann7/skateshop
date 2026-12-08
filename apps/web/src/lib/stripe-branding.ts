@@ -20,7 +20,7 @@ interface BrandedStore {
 
 const logoTypes = new Set(["image/png", "image/jpeg"]);
 
-// Stripe copies the platform's icon and colors onto every new account. The copied icon is a platform file the account can't read.
+// Stripe copies the platform's icon and colors onto every new account. The copied icon is a platform file the account can't read, unlike one the owner uploads.
 async function isAccountFile(stripeAccountId: string, fileId: string) {
   try {
     await getStripe().files.retrieve(
@@ -44,14 +44,11 @@ async function loadOwnerBranding(stripeAccountId: string) {
     stripe.accounts.retrieveCurrent(),
   ]);
   const branding = account.configuration?.merchant?.branding;
-  const images = [branding?.logo, branding?.icon].filter((id): id is string =>
-    Boolean(id),
-  );
-  const imageOwners = await Promise.all(
-    images.map((id) => isAccountFile(stripeAccountId, id)),
-  );
   return {
-    hasImage: imageOwners.some(Boolean),
+    hasImage: Boolean(
+      branding?.logo ||
+      (branding?.icon && (await isAccountFile(stripeAccountId, branding.icon))),
+    ),
     hasPrimaryColor: !isPlatformColor(
       branding?.primary_color,
       platform.settings?.branding?.primary_color,
@@ -80,41 +77,46 @@ export async function loadReceiptBrandingStatus(
   }
 }
 
-// Stripe only takes logo URLs whose path ends in an image extension, which Uploadthing URLs never do, so the logo goes up as a file named after its Uploadthing key.
-export async function getStripeLogoFile(
-  stripeAccountId: string,
+async function uploadLogo(
   logoUrl: string,
+  name: string,
+  stripeAccount?: string,
 ) {
-  "use cache";
-  cacheLife("max");
-
-  const key = new URL(logoUrl).pathname.split("/").pop() || "logo";
-  const stripe = getStripe();
-  const options = { stripeAccount: stripeAccountId };
-  const files = await stripe.files.list(
-    { purpose: "business_logo", limit: 100 },
-    options,
-  );
-  const existing = files.data.find((file) => file.filename?.startsWith(key));
-  if (existing) return existing.id;
-
   const response = await fetch(logoUrl);
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (!response.ok || !logoTypes.has(type)) {
     throw new Error(`Could not download the store logo (${response.status})`);
   }
-  const file = await stripe.files.create(
+  const file = await getStripe().files.create(
     {
       purpose: "business_logo",
       file: {
         data: Buffer.from(await response.arrayBuffer()),
-        name: `${key}.${type === "image/png" ? "png" : "jpg"}`,
+        name: `${name}.${type === "image/png" ? "png" : "jpg"}`,
         type,
       },
     },
-    options,
+    stripeAccount ? { stripeAccount } : {},
   );
   return file.id;
+}
+
+function getLogoKey(logoUrl: string) {
+  return new URL(logoUrl).pathname.split("/").pop() || "logo";
+}
+
+// Stripe only takes logo URLs whose path ends in an image extension, which Uploadthing URLs never do, so Checkout gets the logo as a file on the store's account, named after its Uploadthing key.
+async function getCheckoutLogoFile(stripeAccountId: string, logoUrl: string) {
+  "use cache";
+  cacheLife("max");
+
+  const key = getLogoKey(logoUrl);
+  const files = await getStripe().files.list(
+    { purpose: "business_logo", limit: 100 },
+    { stripeAccount: stripeAccountId },
+  );
+  const existing = files.data.find((file) => file.filename?.startsWith(key));
+  return existing?.id ?? uploadLogo(logoUrl, key, stripeAccountId);
 }
 
 export async function loadCheckoutLogoFile(
@@ -124,7 +126,7 @@ export async function loadCheckoutLogoFile(
   if (!logoUrl || !URL.canParse(logoUrl)) return null;
   if (new URL(logoUrl).protocol !== "https:") return null;
   try {
-    return await getStripeLogoFile(stripeAccountId, logoUrl);
+    return await getCheckoutLogoFile(stripeAccountId, logoUrl);
   } catch (error) {
     console.error("Could not upload a store logo to Stripe", error);
     return null;
@@ -135,8 +137,9 @@ export async function copyReceiptBranding(
   stripeAccountId: string,
   copy: ReceiptBrandingCopy,
 ) {
+  // Account branding only takes files the platform uploaded.
   const logo = copy.logo
-    ? await getStripeLogoFile(stripeAccountId, copy.logo)
+    ? await uploadLogo(copy.logo, getLogoKey(copy.logo))
     : null;
   await getStripe().v2.core.accounts.update(stripeAccountId, {
     configuration: {
