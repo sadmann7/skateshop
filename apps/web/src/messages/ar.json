@@ -50,7 +50,11 @@
     "searchNoResults": "لا شيء يطابق «{query}».",
     "searchNoResultsHint": "تحقّق من الإملاء أو جرّب كلمات أقل.",
     "searchPrompt": "اكتب ما تبحث عنه.",
-    "browseCollections": "أو تصفّح مجموعة"
+    "browseCollections": "أو تصفّح مجموعة",
+    "navigation": "تنقل المتجر",
+    "closeMenu": "إغلاق القائمة",
+    "breadcrumb": "مسار التنقل",
+    "pricesIn": "الأسعار بـ {currency}"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",
@@ -336,6 +340,7 @@
       "passwordTooShort": "كلمة المرور هذه قصيرة جدًا.",
       "passwordWeak": "اختر كلمة مرور أقوى.",
       "required": "املأ هذا الحقل.",
+      "signUpsUnavailable": "لا يمكن إنشاء حسابات جديدة الآن. حاول مرة أخرى لاحقًا.",
       "tooManyRequests": "محاولات كثيرة. انتظر قليلًا وحاول مرة أخرى.",
       "unknown": "حدث خطأ ما. حاول مرة أخرى."
     }
