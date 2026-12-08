@@ -40,7 +40,7 @@ export default function RootLayout({
         <ClerkProvider
           appearance={clerkAppearance}
           signInUrl="/sign-in"
-          signUpUrl="/sign-in/create"
+          signUpUrl="/sign-up"
         >
           <ThemeProvider storageKey="platform-theme">
             <ThemeShortcut />
