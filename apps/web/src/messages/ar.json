@@ -107,6 +107,7 @@
     "quantity": "الكمية {count}",
     "subtotal": "المجموع الفرعي",
     "shipping": "الشحن",
+    "discount": "خصم",
     "total": "الإجمالي",
     "refunded": "المبلغ المسترد",
     "shipTo": "الشحن إلى",

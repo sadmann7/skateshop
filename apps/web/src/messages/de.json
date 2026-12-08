@@ -107,6 +107,7 @@
     "quantity": "Menge {count}",
     "subtotal": "Zwischensumme",
     "shipping": "Versand",
+    "discount": "Rabatt",
     "total": "Gesamt",
     "refunded": "Erstattet",
     "shipTo": "Lieferadresse",

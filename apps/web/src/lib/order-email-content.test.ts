@@ -69,6 +69,8 @@ function claimed(
       total: 47500,
       shippingTotal: 2500,
       shippingRateName: "Standard",
+      discountCode: null,
+      discountTotal: 0,
       shippingAddress: {
         name: "Layla Haddad",
         line1: "12 Marina Walk",
@@ -114,6 +116,26 @@ describe("getOrderEmailContent", () => {
     );
     assert.equal(arabic.action.href, "https://rayo.skateshop.dev/");
     assert.match(arabic.totals.at(-1)?.value ?? "", /475\.00/);
+  });
+
+  test("lists the discount between the subtotal and the total", () => {
+    const content = getOrderEmailContent(
+      claimed({
+        order: {
+          subtotal: 45000,
+          discountCode: "SPRING20",
+          discountTotal: 9000,
+          shippingTotal: 0,
+          total: 36000,
+        },
+      }),
+      options,
+    );
+    assert.deepEqual(
+      content.totals.map((row) => row.label),
+      ["Subtotal", "Discount · SPRING20", "Total"],
+    );
+    assert.match(content.totals[1]?.value ?? "", /^−.*90\.00/);
   });
 
   test("writes the city line the way the destination country does", () => {

@@ -107,6 +107,7 @@
     "quantity": "Qty {count}",
     "subtotal": "Subtotal",
     "shipping": "Shipping",
+    "discount": "Discount",
     "total": "Total",
     "refunded": "Refunded",
     "shipTo": "Ship to",
