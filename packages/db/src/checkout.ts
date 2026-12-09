@@ -35,7 +35,7 @@ import {
   variants,
   variantTranslations,
 } from "./schema/index.ts";
-import { unsoldStock } from "./store-alerts.ts";
+import { hasOptedOutOfCartReminders, unsoldStock } from "./store-alerts.ts";
 import { pickVariantName } from "./storefront.ts";
 
 /** Loads what checkout needs from a store: its Stripe account, whether it can take payments, and whether it has codes buyers can enter. */
@@ -198,6 +198,8 @@ export async function reserveOrder(
     locale: string;
     currency: string;
     items: CheckoutItem[];
+    cartEmail?: string | null;
+    cartReminderConsentAt?: Date | null;
   },
 ) {
   const subtotal = order.items.reduce(
@@ -242,6 +244,10 @@ export async function reserveOrder(
         currency: order.currency,
         subtotal,
         total: subtotal,
+        cartEmail: order.cartEmail ?? null,
+        cartReminderConsentAt: order.cartEmail
+          ? (order.cartReminderConsentAt ?? null)
+          : null,
       });
       await tx.insert(orderItems).values(
         order.items.map((item) => ({
@@ -400,6 +406,7 @@ async function shouldRemindAbandonedCart(
     .from(stores)
     .where(and(eq(stores.id, order.storeId), isNull(stores.archivedAt)));
   if (!store?.isOn) return false;
+  if (await hasOptedOutOfCartReminders(tx, order.storeId, email)) return false;
 
   const [paidSince] = await tx
     .select({ id: orders.id })
@@ -430,12 +437,12 @@ async function restockOrder(
   );
 }
 
-/** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. With `abandonedBy`, the email a buyer gave before the session ran out, it also queues one reminder when the store has them on. */
+/** Cancels a pending order once and puts its stock back, only for the account its checkout session was created on. With `canRemind`, for a session that ran out on its own, it also queues one reminder when the buyer asked for it on the cart page and the store has them on. */
 export async function cancelOrder(
   db: Database,
   stripeAccountId: string,
   sessionId: string,
-  abandonedBy: string | null = null,
+  { canRemind = false }: { canRemind?: boolean } = {},
 ) {
   return db.transaction(async (tx) => {
     const [order] = await tx
@@ -451,6 +458,8 @@ export async function cancelOrder(
         id: orders.id,
         storeId: orders.storeId,
         createdAt: orders.createdAt,
+        cartEmail: orders.cartEmail,
+        cartReminderConsentAt: orders.cartReminderConsentAt,
       });
     if (!order) return false;
 
@@ -461,6 +470,8 @@ export async function cancelOrder(
       actor: "stripe",
     });
     await restockOrder(tx, order);
+    const abandonedBy =
+      canRemind && order.cartReminderConsentAt ? order.cartEmail : null;
     if (
       abandonedBy &&
       (await shouldRemindAbandonedCart(tx, order, abandonedBy))

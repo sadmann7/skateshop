@@ -121,7 +121,21 @@
     "emptyError": "Your cart is empty.",
     "shippingFrom": "Shipping from {price} is added at checkout.",
     "shippingFree": "Shipping is free.",
-    "shippingFreeOption": "Free shipping is available at checkout."
+    "shippingFreeOption": "Free shipping is available at checkout.",
+    "email": "Email",
+    "emailHint": "Optional. Your receipt goes here, and Stripe won't let you change it at checkout.",
+    "reminder": "Email me this cart once if I don't finish checking out.",
+    "emailRequired": "Enter your email to get your cart by email.",
+    "emailInvalid": "Enter a valid email, like name@example.com."
+  },
+  "cartReminders": {
+    "title": "Stop cart reminders",
+    "intro": "{store} won't email you about carts you leave behind. Order emails still arrive.",
+    "action": "Unsubscribe",
+    "done": "You're unsubscribed",
+    "doneIntro": "{store} won't send cart reminders to this email anymore.",
+    "invalid": "This link doesn't work anymore.",
+    "keepShopping": "Keep shopping"
   },
   "demo": {
     "label": "Demo store",
@@ -173,7 +187,8 @@
       "subject": "You left something in your cart at {store}",
       "heading": "Still thinking it over?",
       "intro": "Your cart at {store} is waiting. Nothing is held for you, so these may sell out.",
-      "action": "Return to your cart"
+      "action": "Return to your cart",
+      "unsubscribe": "Stop cart reminders from {store}"
     },
     "lowStock": {
       "subject": "{count, plural, one {# item is} other {# items are}} running low at {store}",
@@ -182,7 +197,7 @@
       "left": "{count} left",
       "action": "Open inventory"
     },
-    "abandonedFooter": "You're getting this because you started a checkout at {store}. It's the only reminder you'll get."
+    "abandonedFooter": "You're getting this because you asked {store} to email your cart. It's the only reminder for this cart."
   },
   "packingSlip": {
     "title": "Packing slip",

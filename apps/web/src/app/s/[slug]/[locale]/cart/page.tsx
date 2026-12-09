@@ -15,6 +15,7 @@ import { getTranslator } from "@/lib/i18n";
 import { hasStoreAccent } from "@/lib/store-branding";
 import {
   getLiveCanAcceptPayments,
+  getLiveHasCartReminders,
   getStorefront,
   mapLocalePaths,
   productPath,
@@ -109,11 +110,13 @@ async function CartContent({
   }
   const t = getTranslator(storefront.locale);
   const db = await getDb();
-  const [{ lines }, shippingRates, canAcceptPayments] = await Promise.all([
-    loadCart(storefront),
-    listShippingRates(db, store.id),
-    getLiveCanAcceptPayments(store.id),
-  ]);
+  const [{ cart, lines }, shippingRates, canAcceptPayments, hasReminders] =
+    await Promise.all([
+      loadCart(storefront),
+      listShippingRates(db, store.id),
+      getLiveCanAcceptPayments(store.id),
+      getLiveHasCartReminders(store.id),
+    ]);
   const [cheapestRate] = shippingRates;
 
   return (
@@ -125,6 +128,8 @@ async function CartContent({
       storeHref={storefront.href()}
       hasAccent={hasStoreAccent(store.accentColor)}
       canAcceptPayments={canAcceptPayments}
+      hasReminders={hasReminders}
+      contact={{ email: cart.email ?? "", wantsReminder: cart.wantsReminder }}
       lines={lines.map(({ variant, quantity }) => ({
         variantId: variant.id,
         productName: variant.productName,
@@ -164,6 +169,9 @@ async function CartContent({
               }),
         checkout: t("cart.checkout"),
         secure: t("cart.secure"),
+        email: t("cart.email"),
+        emailHint: t("cart.emailHint"),
+        reminder: t("cart.reminder"),
       }}
       errors={{
         soldOut: t("cart.changed"),
@@ -172,6 +180,8 @@ async function CartContent({
         demo: t("demo.checkoutBlocked"),
         busy: t("checkout.busy"),
         failed: t("checkout.failed"),
+        emailRequired: t("cart.emailRequired"),
+        emailInvalid: t("cart.emailInvalid"),
       }}
     />
   );

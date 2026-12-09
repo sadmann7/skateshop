@@ -4,9 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
-  canRemindAbandonedCarts,
   checkoutExpiresInSeconds,
-  getAbandonedCartEmail,
   getCheckoutBranding,
   getCheckoutOutcome,
   getCheckoutSessionParams,
@@ -14,8 +12,8 @@ import {
   getSessionDiscount,
   getShippingAddress,
   getShippingCost,
+  hasCheckoutSessionRunOut,
   isGoneStripeError,
-  isMarketingConsentError,
 } from "./checkout.ts";
 
 const now = new Date("2026-12-05T12:00:00Z");
@@ -346,111 +344,53 @@ describe("isGoneStripeError", () => {
   });
 });
 
-describe("getAbandonedCartEmail", () => {
+describe("hasCheckoutSessionRunOut", () => {
   const expiresAt = Date.parse("2026-12-05T12:31:00Z") / 1000;
-  const session = {
-    status: "expired" as const,
-    expires_at: expiresAt,
-    customer_details: { email: "late@example.com" },
-    consent: { promotions: "opt_in", terms_of_service: null },
-  } as Parameters<typeof getAbandonedCartEmail>[0];
+  const session = { status: "expired" as const, expires_at: expiresAt };
 
-  test("returns the buyer's email once the session ran out on its own", () => {
+  test("is true once an expired session passed its own expiry time", () => {
+    assert.equal(hasCheckoutSessionRunOut(session, expiresAt * 1000), true);
     assert.equal(
-      getAbandonedCartEmail(session, expiresAt * 1000 + 5000),
-      "late@example.com",
+      hasCheckoutSessionRunOut(session, expiresAt * 1000 + 5000),
+      true,
     );
   });
 
-  test("ignores sessions the store expired early, open ones and ones without an email", () => {
+  test("is false for sessions the store expired early and open ones", () => {
     assert.equal(
-      getAbandonedCartEmail(session, expiresAt * 1000 - 60_000),
-      null,
+      hasCheckoutSessionRunOut(session, expiresAt * 1000 - 60_000),
+      false,
     );
     assert.equal(
-      getAbandonedCartEmail(
+      hasCheckoutSessionRunOut(
         { ...session, status: "open" },
         expiresAt * 1000 + 5000,
       ),
-      null,
-    );
-    assert.equal(
-      getAbandonedCartEmail(
-        { ...session, customer_details: null },
-        expiresAt * 1000 + 5000,
-      ),
-      null,
-    );
-  });
-
-  test("needs the buyer's opt-in to marketing emails", () => {
-    assert.equal(
-      getAbandonedCartEmail(
-        {
-          ...session,
-          consent: { promotions: "opt_out", terms_of_service: null },
-        },
-        expiresAt * 1000 + 5000,
-      ),
-      null,
-    );
-    assert.equal(
-      getAbandonedCartEmail(
-        { ...session, consent: null },
-        expiresAt * 1000 + 5000,
-      ),
-      null,
-    );
-  });
-});
-
-describe("canRemindAbandonedCarts", () => {
-  test("asks for consent only for US stores that turned reminders on", () => {
-    assert.equal(
-      canRemindAbandonedCarts({
-        country: "us",
-        hasAbandonedCartReminders: true,
-      }),
-      true,
-    );
-    assert.equal(
-      canRemindAbandonedCarts({
-        country: "de",
-        hasAbandonedCartReminders: true,
-      }),
-      false,
-    );
-    assert.equal(
-      canRemindAbandonedCarts({
-        country: "us",
-        hasAbandonedCartReminders: false,
-      }),
       false,
     );
   });
 });
 
-describe("isMarketingConsentError", () => {
-  test("spots Stripe refusing the consent field, and nothing else", () => {
-    const refused = Object.assign(
-      new Error(
-        "To set `consent_collection.promotions`, please visit https://dashboard.stripe.com/settings/checkout to agree to the Terms of Service.",
-      ),
-      { type: "StripeInvalidRequestError" },
-    );
-    assert.equal(isMarketingConsentError(refused), true);
-    assert.equal(
-      isMarketingConsentError(
-        Object.assign(new Error("No such price"), {
-          type: "StripeInvalidRequestError",
-        }),
-      ),
-      false,
-    );
-    assert.equal(
-      isMarketingConsentError(new Error("consent_collection")),
-      false,
-    );
+describe("customer email", () => {
+  test("passes the cart's email to Checkout only when the buyer gave one", () => {
+    assert.equal(params("en").customer_email, undefined);
+    assert.equal(params("en").consent_collection, undefined);
+    const session = getCheckoutSessionParams({
+      orderId: "order_1",
+      currency: "eur",
+      country: "de",
+      locale: "en",
+      items: [],
+      shippingRates: [],
+      allowPromotionCodes: false,
+      customerEmail: "late@example.com",
+      tax: null,
+      successUrl: "https://kickflip.skateshop.dev/checkout",
+      cancelUrl: "https://kickflip.skateshop.dev/cart",
+      now,
+    });
+    assert.equal(session.customer_email, "late@example.com");
+    assert.equal(session.consent_collection, undefined);
   });
 });
 

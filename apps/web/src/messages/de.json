@@ -121,7 +121,21 @@
     "emptyError": "Dein Warenkorb ist leer.",
     "shippingFrom": "Versand ab {price} kommt an der Kasse dazu.",
     "shippingFree": "Der Versand ist kostenlos.",
-    "shippingFreeOption": "An der Kasse ist kostenloser Versand möglich."
+    "shippingFreeOption": "An der Kasse ist kostenloser Versand möglich.",
+    "email": "E-Mail",
+    "emailHint": "Optional. Deine Quittung geht hierhin, und Stripe lässt dich sie beim Bezahlen nicht ändern.",
+    "reminder": "Schick mir diesen Warenkorb einmal per E-Mail, falls ich nicht bezahle.",
+    "emailRequired": "Gib deine E-Mail ein, um den Warenkorb per E-Mail zu bekommen.",
+    "emailInvalid": "Gib eine gültige E-Mail ein, etwa name@beispiel.de."
+  },
+  "cartReminders": {
+    "title": "Warenkorb-Erinnerungen abbestellen",
+    "intro": "{store} schreibt dir nicht mehr wegen Warenkörben, die du nicht bezahlst. E-Mails zu Bestellungen kommen weiter.",
+    "action": "Abbestellen",
+    "done": "Du hast abbestellt",
+    "doneIntro": "{store} schickt an diese E-Mail keine Warenkorb-Erinnerungen mehr.",
+    "invalid": "Dieser Link funktioniert nicht mehr.",
+    "keepShopping": "Weiter einkaufen"
   },
   "demo": {
     "label": "Demo-Shop",
@@ -173,7 +187,8 @@
       "subject": "Du hast etwas in deinem Warenkorb bei {store} gelassen",
       "heading": "Noch am Überlegen?",
       "intro": "Dein Warenkorb bei {store} wartet. Nichts ist für dich reserviert, es kann also ausverkauft sein.",
-      "action": "Zurück zum Warenkorb"
+      "action": "Zurück zum Warenkorb",
+      "unsubscribe": "Keine Warenkorb-Erinnerungen mehr von {store}"
     },
     "lowStock": {
       "subject": "{count, plural, one {# Artikel wird} other {# Artikel werden}} bei {store} knapp",
@@ -182,7 +197,7 @@
       "left": "Noch {count}",
       "action": "Bestand öffnen"
     },
-    "abandonedFooter": "Du bekommst diese E-Mail, weil du bei {store} einen Bezahlvorgang begonnen hast. Es ist die einzige Erinnerung."
+    "abandonedFooter": "Du bekommst diese E-Mail, weil du {store} gebeten hast, dir deinen Warenkorb zu schicken. Es ist die einzige Erinnerung für diesen Warenkorb."
   },
   "packingSlip": {
     "title": "Lieferschein",

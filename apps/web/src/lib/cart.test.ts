@@ -9,6 +9,7 @@ import {
   maxCartLines,
   maxLineQuantity,
   parseCart,
+  parseCartEmail,
   serializeCart,
   setCartLine,
 } from "./cart.ts";
@@ -31,8 +32,11 @@ describe("parseCart", () => {
         sessionId: "cs_test_123",
         orderId: "2d0a5e3f-4b5c-4d6e-8f7a-9b0c1d2e3f4a",
       },
+      email: "late@example.com",
+      wantsReminder: true,
     };
     assert.deepEqual(parseCart(serializeCart(cart)), cart);
+    assert.deepEqual(parseCart(serializeCart(emptyCart)), emptyCart);
   });
 
   test("starts empty for a missing, broken or foreign cookie", () => {
@@ -115,4 +119,14 @@ describe("addCartLine", () => {
 
 test("each store has its own cookie", () => {
   assert.notEqual(getCartCookieName("store-a"), getCartCookieName("store-b"));
+});
+
+describe("parseCartEmail", () => {
+  test("trims a valid email and rejects anything else", () => {
+    assert.equal(parseCartEmail("  late@example.com "), "late@example.com");
+    for (const value of ["", "late", "late@", "@example.com", "a b@c.com"]) {
+      assert.equal(parseCartEmail(value), null, value);
+    }
+    assert.equal(parseCartEmail(`${"a".repeat(250)}@example.com`), null);
+  });
 });

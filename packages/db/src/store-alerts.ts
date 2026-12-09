@@ -3,7 +3,13 @@ import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./index.ts";
 
-import { orderItems, orders, stores, variants } from "./schema/index.ts";
+import {
+  cartReminderOptOuts,
+  orderItems,
+  orders,
+  stores,
+  variants,
+} from "./schema/index.ts";
 
 export const maxLowStockThreshold = 10_000;
 
@@ -122,4 +128,48 @@ export async function listAbandonedCartLines(
       ),
     )
     .orderBy(asc(orderItems.id));
+}
+
+/** Whether an email unsubscribed from a store's cart reminders, ignoring case. */
+export async function hasOptedOutOfCartReminders(
+  db: Pick<Database, "select">,
+  storeId: string,
+  email: string,
+) {
+  const [row] = await db
+    .select({ id: cartReminderOptOuts.id })
+    .from(cartReminderOptOuts)
+    .where(
+      and(
+        eq(cartReminderOptOuts.storeId, storeId),
+        eq(cartReminderOptOuts.email, email.toLowerCase()),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
+/** Stops a store's later cart reminders to the email a reminder went to, found by its order's status token, and returns whether the token matched one. */
+export async function optOutOfCartReminders(
+  db: Database,
+  storeId: string,
+  statusToken: string,
+) {
+  if (!statusTokenPattern.test(statusToken)) return false;
+  const [order] = await db
+    .select({
+      email: sql<string | null>`coalesce(${orders.cartEmail}, ${orders.email})`,
+    })
+    .from(orders)
+    .where(
+      and(eq(orders.storeId, storeId), eq(orders.statusToken, statusToken)),
+    );
+  if (!order?.email) return false;
+  await db
+    .insert(cartReminderOptOuts)
+    .values({ storeId, email: order.email.toLowerCase() })
+    .onConflictDoNothing({
+      target: [cartReminderOptOuts.storeId, cartReminderOptOuts.email],
+    });
+  return true;
 }

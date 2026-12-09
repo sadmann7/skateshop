@@ -15,7 +15,6 @@ import {
 
 interface EmailAlertsProps {
   slug: string;
-  canRemind: boolean;
   initialValues: {
     hasAbandonedCartReminders: boolean;
     lowStockThreshold: number | null;
@@ -23,14 +22,8 @@ interface EmailAlertsProps {
 }
 
 const defaultThreshold = "5";
-const stripeCheckoutSettingsUrl =
-  "https://dashboard.stripe.com/settings/checkout";
 
-export function EmailAlerts({
-  slug,
-  canRemind,
-  initialValues,
-}: EmailAlertsProps) {
+export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
   const id = useId();
   const [state, formAction, isPending] = useActionState(
     (previous: EmailAlertsState, formData: FormData) =>
@@ -79,24 +72,9 @@ export function EmailAlerts({
               id={`${id}-reminders-description`}
               className="text-[0.8125rem] leading-4.5 text-muted-foreground"
             >
-              {canRemind ? (
-                <>
-                  Checkout asks buyers if they want marketing emails. Those who
-                  say yes and don&apos;t pay get one reminder with a link back
-                  to their cart. Stripe asks only after you{" "}
-                  <a
-                    href={stripeCheckoutSettingsUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-medium text-foreground underline underline-offset-2"
-                  >
-                    accept its terms for promotional emails
-                  </a>
-                  .
-                </>
-              ) : (
-                "Stripe asks buyers for consent to marketing emails only for stores in the US, so reminders aren't available for your store."
-              )}
+              Your cart page asks buyers if they want their cart by email. Those
+              who tick the box and don&apos;t pay get one reminder with a link
+              back to their cart and a link to unsubscribe.
             </p>
           </div>
           <input
@@ -108,7 +86,6 @@ export function EmailAlerts({
             id={`${id}-reminders`}
             aria-describedby={`${id}-reminders-description`}
             checked={hasReminders}
-            disabled={!canRemind && !hasReminders}
             onCheckedChange={setHasReminders}
           />
         </div>

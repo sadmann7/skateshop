@@ -89,11 +89,20 @@ describe("getAbandonedCartEmailContent", () => {
       `https://rayo.skateshop.dev/cart/restore/${token}`,
     );
     assert.equal(
-      getAbandonedCartEmailContent(
-        claimed("abandoned_cart", "en", "rayo.example"),
-        options,
-      ).action.href,
+      english.unsubscribe?.href,
+      `https://rayo.skateshop.dev/cart/unsubscribe/${token}`,
+    );
+    const onDomain = getAbandonedCartEmailContent(
+      claimed("abandoned_cart", "en", "rayo.example"),
+      options,
+    );
+    assert.equal(
+      onDomain.action.href,
       `https://rayo.example/cart/restore/${token}`,
+    );
+    assert.equal(
+      onDomain.unsubscribe?.href,
+      `https://rayo.example/cart/unsubscribe/${token}`,
     );
     assert.deepEqual(
       english.items.map((item) => [item.name, item.variant, item.detail]),

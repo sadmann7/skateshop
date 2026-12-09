@@ -573,6 +573,15 @@ export async function getStoreCanAcceptPayments(db: Database, storeId: string) {
   return row?.canAcceptPayments ?? false;
 }
 
+/** Whether a store reminds buyers who leave checkout and asked for it on the cart page. */
+export async function getStoreHasCartReminders(db: Database, storeId: string) {
+  const [row] = await db
+    .select({ isOn: stores.hasAbandonedCartReminders })
+    .from(stores)
+    .where(eq(stores.id, storeId));
+  return row?.isOn ?? false;
+}
+
 /** Loads the stock of each variant of a store's product, and whether the store can take payments. */
 export async function getProductStock(
   db: Database,

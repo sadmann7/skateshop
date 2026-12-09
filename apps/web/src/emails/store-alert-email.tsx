@@ -9,6 +9,7 @@ import {
   Heading,
   Html,
   Img,
+  Link,
   Preview,
   Row,
   Section,
@@ -233,6 +234,24 @@ export function StoreAlertEmail({
         >
           <IsolatedText text={content.footer} />
         </Text>
+        {content.unsubscribe ? (
+          <Text
+            style={{
+              margin: "8px auto 0",
+              maxWidth: 560,
+              fontSize: 12,
+              lineHeight: "18px",
+              textAlign: "center",
+            }}
+          >
+            <Link
+              href={content.unsubscribe.href}
+              style={{ color: colors.footer, textDecoration: "underline" }}
+            >
+              <IsolatedText text={content.unsubscribe.label} />
+            </Link>
+          </Text>
+        ) : null}
       </Body>
     </Html>
   );

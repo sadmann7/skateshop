@@ -2,6 +2,7 @@ import * as z from "zod";
 
 export const maxCartLines = 20;
 export const maxLineQuantity = 99;
+export const maxCartEmailLength = 254;
 
 export interface CartLine {
   variantId: string;
@@ -16,9 +17,16 @@ export interface CartCheckout {
 export interface Cart {
   lines: CartLine[];
   checkout: CartCheckout | null;
+  email: string | null;
+  wantsReminder: boolean;
 }
 
-export const emptyCart: Cart = { lines: [], checkout: null };
+export const emptyCart: Cart = {
+  lines: [],
+  checkout: null,
+  email: null,
+  wantsReminder: false,
+};
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,7 +35,17 @@ const cookieSchema = z.object({
   l: z.array(z.tuple([z.string(), z.number()])).max(maxCartLines * 2),
   s: z.string().startsWith("cs_").max(255).optional(),
   o: z.string().regex(uuidPattern).optional(),
+  e: z.string().max(maxCartEmailLength).optional(),
+  r: z.literal(1).optional(),
 });
+
+const emailSchema = z.email().max(maxCartEmailLength);
+
+/** Trims a buyer's email and returns it when it's valid, or null. */
+export function parseCartEmail(value: string) {
+  const parsed = emailSchema.safeParse(value.trim());
+  return parsed.success ? parsed.data : null;
+}
 
 export function isVariantId(value: string) {
   return uuidPattern.test(value);
@@ -60,13 +78,15 @@ export function parseCart(value: string | undefined): Cart {
       lines = addCartLine(lines, variantId.toLowerCase(), quantity);
     }
   }
-  const { s: sessionId, o: orderId } = parsed.data;
+  const { s: sessionId, o: orderId, e: email, r: wantsReminder } = parsed.data;
   return {
     lines,
     checkout:
       sessionId && orderId
         ? { sessionId, orderId: orderId.toLowerCase() }
         : null,
+    email: email ?? null,
+    wantsReminder: wantsReminder === 1,
   };
 }
 
@@ -76,6 +96,8 @@ export function serializeCart(cart: Cart) {
     ...(cart.checkout
       ? { s: cart.checkout.sessionId, o: cart.checkout.orderId }
       : {}),
+    ...(cart.email ? { e: cart.email } : {}),
+    ...(cart.wantsReminder ? { r: 1 } : {}),
   });
 }
 
