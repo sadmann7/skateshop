@@ -1,5 +1,7 @@
 "use client";
 
+import type { StorePageKind } from "@skateshop/db/schema";
+
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -11,8 +13,21 @@ import {
 } from "@skateshop/ui/components/alert-dialog";
 import { Button } from "@skateshop/ui/components/button";
 import { Checkbox } from "@skateshop/ui/components/checkbox";
-import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@skateshop/ui/components/select";
 import {
   Tabs,
   TabsList,
@@ -40,6 +55,8 @@ import {
   getPageSlugError,
   maxPageTitle,
   pageTranslationField,
+  storePageKindLabels,
+  storePageKinds,
 } from "@/lib/page-form";
 import {
   editProductHandle,
@@ -61,6 +78,7 @@ export interface PageFormText {
 }
 
 export interface PageFormValues extends PageFormText {
+  kind: StorePageKind | null;
   isVisible: boolean;
   linkInFooterHelp: boolean;
   translations: Partial<Record<string, PageFormText>>;
@@ -83,6 +101,18 @@ interface PageEditorProps {
 }
 
 const initialState: PageFormState = {};
+
+const kindItems = [
+  { value: "none", label: "None" },
+  ...storePageKinds.map((kind) => ({
+    value: kind,
+    label: storePageKindLabels[kind],
+  })),
+];
+
+function parseKind(value: string): StorePageKind | null {
+  return storePageKinds.find((kind) => kind === value) ?? null;
+}
 
 function toTranslationStates(
   translations: PageFormValues["translations"],
@@ -122,6 +152,7 @@ function getValuesKey(values: PageFormValues) {
     values.title,
     values.slug,
     values.body,
+    values.kind,
     values.isVisible,
     values.linkInFooterHelp,
     Object.entries(values.translations)
@@ -183,6 +214,7 @@ export function PageEditor({
   const [isHandleTouched, setIsHandleTouched] = useState(false);
   const [touchedHandles, setTouchedHandles] = useState<string[]>([]);
   const [body, setBody] = useState(initialValues.body);
+  const [kind, setKind] = useState(initialValues.kind);
   const [isVisible, setIsVisible] = useState(initialValues.isVisible);
   const [linkInFooterHelp, setLinkInFooterHelp] = useState(
     initialValues.linkInFooterHelp,
@@ -218,6 +250,7 @@ export function PageEditor({
           title,
           slug: handle.value,
           body,
+          kind,
           isVisible,
           linkInFooterHelp,
           translations: fromTranslationStates(translations),
@@ -235,6 +268,7 @@ export function PageEditor({
     title,
     slug: handle.value,
     body,
+    kind,
     isVisible,
     linkInFooterHelp,
     translations: fromTranslationStates(translations),
@@ -696,6 +730,46 @@ export function PageEditor({
         ) : (
           defaultFields
         )}
+
+        <Field data-invalid={errors.kind ? true : undefined}>
+          <FieldLabel
+            htmlFor={fieldId("kind")}
+            className="text-[13px]/5 font-medium"
+          >
+            Policy
+          </FieldLabel>
+          <Select
+            name="kind"
+            items={kindItems}
+            value={kind ?? "none"}
+            onValueChange={(value) => {
+              if (typeof value === "string") setKind(parseKind(value));
+            }}
+          >
+            <SelectTrigger
+              id={fieldId("kind")}
+              className="h-8 w-full rounded-md text-[13px] sm:max-w-xs"
+              aria-invalid={errors.kind ? true : undefined}
+              aria-describedby={fieldId("kind-description")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {kindItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <FieldDescription id={fieldId("kind-description")}>
+            Marks this page as your store&apos;s terms or privacy policy. Each
+            store has one of each.
+          </FieldDescription>
+          <FieldError>{errors.kind}</FieldError>
+        </Field>
 
         <label className="flex cursor-pointer items-center gap-2 self-start pt-0.5 text-[13px]/5 text-foreground">
           <Checkbox

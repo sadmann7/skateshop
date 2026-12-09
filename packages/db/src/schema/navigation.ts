@@ -32,6 +32,11 @@ export const storeLinkTargetKind = skateshop.enum("store_link_target_kind", [
   "url",
 ]);
 
+export const storePageKind = skateshop.enum("store_page_kind", [
+  "terms",
+  "privacy",
+]);
+
 export const storePages = skateshop.table(
   "store_pages",
   {
@@ -39,6 +44,7 @@ export const storePages = skateshop.table(
     storeId: uuid()
       .notNull()
       .references(() => stores.id, { onDelete: "cascade" }),
+    kind: storePageKind(),
     isVisible: boolean().notNull().default(true),
     position: integer().notNull().default(0),
     ...timestamps,
@@ -46,6 +52,7 @@ export const storePages = skateshop.table(
   (table) => [
     index().on(table.storeId, table.position),
     unique().on(table.id, table.storeId),
+    unique().on(table.storeId, table.kind),
   ],
 );
 
@@ -140,6 +147,7 @@ export const storeLinks = skateshop.table(
 );
 
 export type StorePage = typeof storePages.$inferSelect;
+export type StorePageKind = (typeof storePageKind.enumValues)[number];
 export type StorePageTranslation = typeof storePageTranslations.$inferSelect;
 export type StoreLink = typeof storeLinks.$inferSelect;
 export type StoreLinkPlacement = (typeof storeLinkPlacement.enumValues)[number];

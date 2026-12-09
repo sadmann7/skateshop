@@ -91,6 +91,7 @@ async function PagesIndexLoader({ params }: { params: PagesParams }) {
                   title: firstPage.title,
                   slug: firstPage.slug,
                   body: firstPage.body,
+                  kind: firstPage.kind,
                   isVisible: firstPage.isVisible,
                   linkInFooterHelp: firstPage.isLinkedInFooterHelp,
                   translations: Object.fromEntries(

@@ -9,6 +9,7 @@ import {
   productTranslations,
   storeLinks,
   type StoreLinkTargetKind,
+  type StorePageKind,
   storePages,
   storePageTranslations,
   stores,
@@ -58,6 +59,8 @@ export interface PageInput {
   slug: string;
   body: string;
   isVisible?: boolean;
+  /** Marks the page as the store's terms or privacy policy, or null for neither. A store has at most one page of each kind. */
+  kind?: StorePageKind | null;
   /** Whether to link the page from the footer's Help column. */
   linkInFooterHelp?: boolean;
   /** Translations into the store's other locales, saved with the page. */
@@ -68,7 +71,7 @@ export type SavePageResult =
   | { pageId: string; error?: undefined }
   | {
       pageId?: undefined;
-      error: "not-found" | "slug-taken" | "footer-full";
+      error: "not-found" | "slug-taken" | "kind-taken" | "footer-full";
       /** The locale whose URL another page already uses, when the clash is in a translation. */
       locale?: string;
     };
@@ -135,7 +138,7 @@ function getSavePageError(error: unknown) {
   return null;
 }
 
-function isSlugConstraintError(error: unknown) {
+function isUniqueViolation(error: unknown, constraintPrefix: string) {
   for (let current = error; current instanceof Error;) {
     const { code, constraint } = current as Error & {
       code?: string;
@@ -143,7 +146,7 @@ function isSlugConstraintError(error: unknown) {
     };
     if (
       (code === "23505" || code === "23P01") &&
-      constraint?.startsWith("store_page_translations")
+      constraint?.startsWith(constraintPrefix)
     ) {
       return true;
     }
@@ -258,7 +261,7 @@ export async function getOwnerPage(
 ) {
   const [page, footerLinks] = await Promise.all([
     db.query.storePages.findFirst({
-      columns: { id: true, isVisible: true, updatedAt: true },
+      columns: { id: true, kind: true, isVisible: true, updatedAt: true },
       where: and(eq(storePages.id, pageId), eq(storePages.storeId, storeId)),
       with: {
         translations: {
@@ -284,6 +287,7 @@ export async function getOwnerPage(
   const translation = page.translations.find((item) => item.locale === locale);
   return {
     id: page.id,
+    kind: page.kind,
     isVisible: page.isVisible,
     title: translation?.title ?? "",
     slug: translation?.slug ?? "",
@@ -315,6 +319,7 @@ export async function savePage(
             ...(input.isVisible === undefined
               ? {}
               : { isVisible: input.isVisible }),
+            ...(input.kind === undefined ? {} : { kind: input.kind }),
             updatedAt: new Date(),
           })
           .where(
@@ -331,6 +336,7 @@ export async function savePage(
           .insert(storePages)
           .values({
             storeId,
+            kind: input.kind ?? null,
             isVisible: input.isVisible ?? true,
             position: (last?.position ?? -1) + 1,
           })
@@ -354,7 +360,12 @@ export async function savePage(
   } catch (error) {
     const known = getSavePageError(error);
     if (known) return known;
-    if (isSlugConstraintError(error)) return { error: "slug-taken" };
+    if (isUniqueViolation(error, "store_page_translations")) {
+      return { error: "slug-taken" };
+    }
+    if (isUniqueViolation(error, "store_pages_storeId_kind")) {
+      return { error: "kind-taken" };
+    }
     throw error;
   }
 }

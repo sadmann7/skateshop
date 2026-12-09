@@ -18,6 +18,8 @@ import {
   productImages,
   products,
   shippingRates,
+  storePages,
+  storePageTranslations,
   stores,
   variants,
 } from "./schema/index.ts";
@@ -93,6 +95,28 @@ describe("seed", () => {
       0,
     );
     assert.equal(firstCounts.stores, demoStores.length);
+
+    const kickflipPages = await db
+      .select({ kind: storePages.kind, slug: storePageTranslations.slug })
+      .from(storePages)
+      .innerJoin(stores, eq(stores.id, storePages.storeId))
+      .innerJoin(
+        storePageTranslations,
+        eq(storePageTranslations.pageId, storePages.id),
+      )
+      .where(eq(stores.slug, "kickflip"));
+    assert.deepEqual(
+      kickflipPages
+        .filter((page) => page.kind)
+        .map((page) => `${page.kind}:${page.slug}`)
+        .sort(),
+      [
+        "privacy:privacidad",
+        "privacy:privacy",
+        "terms:terminos",
+        "terms:terms",
+      ],
+    );
     assert.equal(firstCounts.products, productCount);
     assert.equal(firstCounts.orders, orderCount);
     assert.ok((firstCounts.orderItems ?? 0) >= orderCount);

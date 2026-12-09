@@ -7,6 +7,14 @@ import {
   parsePageForm,
 } from "./page-form.ts";
 
+function parseKind(kind?: string) {
+  const data = new FormData();
+  data.set("title", "Terms");
+  data.set("slug", "terms");
+  if (kind !== undefined) data.set("kind", kind);
+  return parsePageForm(data, { locale: "en" });
+}
+
 describe("parsePageForm", () => {
   test("parses a translated page and sanitizes rich text", () => {
     const data = new FormData();
@@ -71,5 +79,15 @@ describe("parsePageForm", () => {
     assert.ok(performance.now() - start < 100);
     assert.ok(result.errors?.body);
     assert.ok(result.errors?.[pageTranslationField("es", "body")]);
+  });
+  test("reads the page kind and rejects unknown kinds", () => {
+    assert.equal(parseKind("terms").page?.kind, "terms");
+    assert.equal(parseKind("privacy").page?.kind, "privacy");
+    assert.equal(parseKind("none").page?.kind, null);
+    assert.equal(parseKind().page?.kind, null);
+    assert.equal(
+      parseKind("refunds").errors?.kind,
+      "Choose terms, privacy or neither.",
+    );
   });
 });
