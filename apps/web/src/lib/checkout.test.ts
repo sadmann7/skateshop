@@ -7,6 +7,7 @@ import {
   checkoutExpiresInSeconds,
   getCheckoutBranding,
   getCheckoutOutcome,
+  getCheckoutPolicyText,
   getCheckoutSessionParams,
   getPaymentIntentId,
   getSessionDiscount,
@@ -69,6 +70,57 @@ describe("getCheckoutSessionParams", () => {
     assert.deepEqual(session.custom_text, {
       submit: { message: "Demo store." },
     });
+  });
+
+  test("links the store's policies under the pay button next to a notice", () => {
+    const session = getCheckoutSessionParams({
+      orderId: "order_1",
+      currency: "usd",
+      country: "us",
+      locale: "en",
+      notice: "Demo store.",
+      policyLinks: [
+        {
+          label: "Terms of service",
+          url: "https://kickflip.skateshop.dev/pages/terms",
+        },
+        {
+          label: "Privacy policy",
+          url: "https://kickflip.skateshop.dev/pages/privacy",
+        },
+      ],
+      items: [],
+      shippingRates: [],
+      tax: null,
+      successUrl: "https://kickflip.skateshop.dev/checkout",
+      cancelUrl: "https://kickflip.skateshop.dev/cart",
+      now,
+    });
+    assert.deepEqual(session.custom_text, {
+      submit: { message: "Demo store." },
+      after_submit: {
+        message:
+          "[Terms of service](https://kickflip.skateshop.dev/pages/terms) · [Privacy policy](https://kickflip.skateshop.dev/pages/privacy)",
+      },
+    });
+    assert.equal(session.consent_collection, undefined);
+  });
+
+  test("sends no custom text for a store without policy pages", () => {
+    const session = getCheckoutSessionParams({
+      orderId: "order_1",
+      currency: "usd",
+      country: "us",
+      locale: "en",
+      policyLinks: [],
+      items: [],
+      shippingRates: [],
+      tax: null,
+      successUrl: "https://kickflip.skateshop.dev/checkout",
+      cancelUrl: "https://kickflip.skateshop.dev/cart",
+      now,
+    });
+    assert.equal(session.custom_text, undefined);
   });
 
   test("charges the stored price in the store's currency", () => {
@@ -489,5 +541,32 @@ describe("getCheckoutBranding", () => {
       }).button_color,
       undefined,
     );
+  });
+});
+
+describe("getCheckoutPolicyText", () => {
+  test("escapes Markdown in titles and parentheses in URLs", () => {
+    assert.equal(
+      getCheckoutPolicyText([
+        {
+          label: "Terms [v2] *new*",
+          url: "https://shop.test/pages/terms-(2026)",
+        },
+      ]),
+      String.raw`[Terms \[v2\] \*new\*](https://shop.test/pages/terms-%282026%29)`,
+    );
+  });
+
+  test("leaves out a link that would pass Stripe's 1200-character limit", () => {
+    const longUrl = `https://shop.test/pages/${"a".repeat(1150)}`;
+    assert.equal(
+      getCheckoutPolicyText([
+        { label: "Terms", url: "https://shop.test/pages/terms" },
+        { label: "Privacy", url: longUrl },
+        { label: "Refunds", url: "https://shop.test/pages/refunds" },
+      ]),
+      "[Terms](https://shop.test/pages/terms) · [Refunds](https://shop.test/pages/refunds)",
+    );
+    assert.equal(getCheckoutPolicyText([]), null);
   });
 });

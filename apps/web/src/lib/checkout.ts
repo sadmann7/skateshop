@@ -1,5 +1,5 @@
 import type { CheckoutItem } from "@skateshop/db/checkout";
-import type { ShippingAddress } from "@skateshop/db/schema";
+import type { ShippingAddress, StorePageKind } from "@skateshop/db/schema";
 import type Stripe from "stripe";
 
 import type { Locale } from "@/lib/locales";
@@ -51,12 +51,42 @@ export function getCheckoutBranding(
   };
 }
 
+export const checkoutPolicyKinds = [
+  "terms",
+  "privacy",
+  "refund",
+] as const satisfies readonly StorePageKind[];
+
+const maxCheckoutCustomText = 1200;
+
+function escapeMarkdownLabel(label: string) {
+  return label.replaceAll(/[\\[\]*_`]/g, String.raw`\$&`);
+}
+
+function toMarkdownUrl(url: string) {
+  return url
+    .replaceAll("(", "%28")
+    .replaceAll(")", "%29")
+    .replaceAll(" ", "%20");
+}
+
+export function getCheckoutPolicyText(links: { label: string; url: string }[]) {
+  let text = "";
+  for (const link of links) {
+    const item = `[${escapeMarkdownLabel(link.label)}](${toMarkdownUrl(link.url)})`;
+    const next = text ? `${text} · ${item}` : item;
+    if (next.length <= maxCheckoutCustomText) text = next;
+  }
+  return text || null;
+}
+
 export function getCheckoutSessionParams(checkout: {
   orderId: string;
   currency: string;
   country: string;
   locale: Locale;
   notice?: string;
+  policyLinks?: { label: string; url: string }[];
   branding?: CheckoutBranding;
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
@@ -72,6 +102,11 @@ export function getCheckoutSessionParams(checkout: {
   const branding = checkout.branding
     ? getCheckoutBranding(checkout.branding)
     : {};
+  const policyText = getCheckoutPolicyText(checkout.policyLinks ?? []);
+  const customText = {
+    ...(checkout.notice ? { submit: { message: checkout.notice } } : {}),
+    ...(policyText ? { after_submit: { message: policyText } } : {}),
+  };
   return {
     mode: "payment",
     client_reference_id: checkout.orderId,
@@ -118,9 +153,7 @@ export function getCheckoutSessionParams(checkout: {
       : {}),
     ...(tax ? { automatic_tax: { enabled: true } } : {}),
     locale: checkoutLocales[checkout.locale] ?? "auto",
-    ...(checkout.notice
-      ? { custom_text: { submit: { message: checkout.notice } } }
-      : {}),
+    ...(Object.keys(customText).length > 0 ? { custom_text: customText } : {}),
     ...(Object.keys(branding).length > 0
       ? { branding_settings: branding }
       : {}),
