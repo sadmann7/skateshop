@@ -3,7 +3,11 @@ import type {
   InventoryChangeError,
   InventoryChangeResult,
   InventoryItem,
+  InventoryProductStatus,
+  ProductStatusChange,
+  ProductStatusResult,
 } from "@skateshop/db/inventory";
+import type { CellChange } from "@skateshop/ui/lib/data-grid-types";
 
 import { getCurrencyDigits, parsePrice } from "./product-form.ts";
 
@@ -11,6 +15,7 @@ export const maxInventory = 1_000_000;
 export const maxSkuLength = 64;
 
 interface SavedValues {
+  status: InventoryProductStatus;
   sku: string;
   price: number;
   inventory: number;
@@ -20,6 +25,8 @@ export interface InventoryRow {
   id: string;
   productId: string;
   productName: string;
+  /** The product's status, the same on every row of the product. */
+  status: InventoryProductStatus | null;
   name: string;
   sku: string;
   price: number | null;
@@ -30,7 +37,14 @@ export interface InventoryRow {
   isSaved: boolean;
 }
 
-export type InventoryRowStatus = "unchanged" | "edited" | "saved" | "error";
+export type InventoryRowSaveState = "unchanged" | "edited" | "saved" | "error";
+
+export const productStatusOptions = [
+  { label: "Active", value: "active" },
+  { label: "Draft", value: "draft" },
+] satisfies { label: string; value: InventoryProductStatus }[];
+
+const productNotFoundError = "This product was archived or removed. Reload.";
 
 const saveErrors: Record<InventoryChangeError, string> = {
   "not-found": "This variant was removed. Reload.",
@@ -48,6 +62,7 @@ export function toInventoryRows(
 ): InventoryRow[] {
   return items.map((item) => {
     const saved = {
+      status: getProductStatus(item.productStatus) ?? "draft",
       sku: item.sku ?? "",
       price: toMainUnit(item.price, currency),
       inventory: item.inventory,
@@ -65,7 +80,45 @@ export function toInventoryRows(
   });
 }
 
+export function getProductStatus(
+  value: unknown,
+): InventoryProductStatus | null {
+  return value === "active" || value === "draft" ? value : null;
+}
+
+/** Marks the edited rows unsaved, and gives a status edited on one row to every row of its product, since status belongs to the product. */
+export function applyInventoryEdits(
+  rows: InventoryRow[],
+  changes: CellChange[],
+): InventoryRow[] {
+  const productIdByRowId = new Map(rows.map((row) => [row.id, row.productId]));
+  const changedIds = new Set(changes.map((change) => change.rowId));
+  const statusByProductId = new Map<string, InventoryRow["status"]>();
+  for (const change of changes) {
+    const productId = productIdByRowId.get(change.rowId);
+    if (change.columnId !== "status" || productId === undefined) continue;
+    statusByProductId.set(
+      productId,
+      getProductStatus(change.newValue) ??
+        getProductStatus(change.previousValue),
+    );
+  }
+
+  return rows.map((row) => {
+    const hasStatusChange = statusByProductId.has(row.productId);
+    if (!changedIds.has(row.id) && !hasStatusChange) return row;
+    const status = hasStatusChange
+      ? (statusByProductId.get(row.productId) ?? null)
+      : row.status;
+    return { ...row, status, error: null, isSaved: false };
+  });
+}
+
 export function getIsRowEdited(row: InventoryRow) {
+  return row.status !== row.saved.status || getIsVariantEdited(row);
+}
+
+function getIsVariantEdited(row: InventoryRow) {
   return (
     row.sku.trim() !== row.saved.sku ||
     row.price !== row.saved.price ||
@@ -73,14 +126,14 @@ export function getIsRowEdited(row: InventoryRow) {
   );
 }
 
-export function getRowStatusText(row: InventoryRow) {
-  const status = getRowStatus(row);
+export function getRowSaveStateText(row: InventoryRow) {
+  const status = getRowSaveState(row);
   if (status === "error") return row.error ?? "";
   if (status === "edited") return "Edited";
   return status === "saved" ? "Saved" : "";
 }
 
-export function getRowStatus(row: InventoryRow): InventoryRowStatus {
+export function getRowSaveState(row: InventoryRow): InventoryRowSaveState {
   if (row.error) return "error";
   if (getIsRowEdited(row)) return "edited";
   return row.isSaved ? "saved" : "unchanged";
@@ -107,6 +160,7 @@ function getPriceAmount(price: number | null, currency: string) {
 }
 
 function getRowError(row: InventoryRow, currency: string) {
+  if (row.status === null) return "Choose Active or Draft.";
   if (row.sku.trim().length > maxSkuLength) {
     return `Keep the SKU to ${maxSkuLength} characters.`;
   }
@@ -128,6 +182,7 @@ function getRowError(row: InventoryRow, currency: string) {
 /** Turns the edited rows into the changes to save, and flags the rows that can't be saved as typed. */
 export function getInventoryChanges(rows: InventoryRow[], currency: string) {
   const changes: InventoryChange[] = [];
+  const statusChanges = new Map<string, ProductStatusChange>();
   const errors = new Map<string, string>();
 
   for (const row of rows) {
@@ -137,6 +192,13 @@ export function getInventoryChanges(rows: InventoryRow[], currency: string) {
       errors.set(row.id, error);
       continue;
     }
+    if (row.status !== null && row.status !== row.saved.status) {
+      statusChanges.set(row.productId, {
+        productId: row.productId,
+        status: row.status,
+      });
+    }
+    if (!getIsVariantEdited(row)) continue;
 
     const change: InventoryChange = { variantId: row.id };
     const sku = row.sku.trim();
@@ -153,21 +215,41 @@ export function getInventoryChanges(rows: InventoryRow[], currency: string) {
     changes.push(change);
   }
 
-  return { changes, errors };
+  return { changes, statusChanges: [...statusChanges.values()], errors };
 }
 
 /** Marks each row saved or failed, taking saved rows' values from the database since checkout can change stock meanwhile. */
 export function applyInventoryResults(
   rows: InventoryRow[],
-  results: InventoryChangeResult[],
-  errors: Map<string, string>,
+  {
+    results,
+    statusResults,
+    errors,
+  }: {
+    results: InventoryChangeResult[];
+    statusResults: ProductStatusResult[];
+    errors: Map<string, string>;
+  },
   currency: string,
 ): InventoryRow[] {
   const resultById = new Map(
     results.map((result) => [result.variantId, result]),
   );
+  const statusResultById = new Map(
+    statusResults.map((result) => [result.productId, result]),
+  );
 
-  return rows.map((row) => {
+  return rows.map((current) => {
+    let row = current;
+    const statusResult = statusResultById.get(row.productId);
+    if (statusResult?.error) {
+      return { ...row, error: productNotFoundError, isSaved: false };
+    }
+    if (statusResult) {
+      const saved = { ...row.saved, status: statusResult.status };
+      row = { ...row, status: statusResult.status, saved, isSaved: true };
+    }
+
     const error = errors.get(row.id);
     if (error) return { ...row, error, isSaved: false };
 
@@ -178,6 +260,7 @@ export function applyInventoryResults(
     }
 
     const saved = {
+      ...row.saved,
       sku: result.sku ?? "",
       price: toMainUnit(result.price, currency),
       inventory: result.inventory,

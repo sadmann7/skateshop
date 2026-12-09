@@ -9,18 +9,22 @@ import { toast, Toaster } from "@skateshop/ui/components/toast";
 import { useDataGrid } from "@skateshop/ui/hooks/use-data-grid";
 import { cn } from "@skateshop/ui/lib/utils";
 import { createColumnHelper } from "@tanstack/react-table";
+import { CircleAlertIcon, CircleCheckIcon, CircleDotIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
+  applyInventoryEdits,
   applyInventoryResults,
   getInventoryChanges,
   getIsRowEdited,
-  getRowStatus,
-  getRowStatusText,
+  getProductStatus,
+  getRowSaveState,
+  getRowSaveStateText,
   type InventoryRow,
   parseGridPrice,
   parseGridStock,
+  productStatusOptions,
 } from "@/lib/inventory-grid";
 
 import { saveInventoryAction } from "./actions";
@@ -41,13 +45,13 @@ function getColumns(currency: string) {
     columnHelper.accessor("productName", {
       id: "product",
       header: "Product",
-      size: 160,
+      size: 180,
       enableCellEditing: false,
     }),
     columnHelper.accessor("name", {
       id: "variant",
       header: "Variant",
-      size: 110,
+      size: 120,
       enableCellEditing: false,
     }),
     columnHelper.accessor("sku", {
@@ -71,7 +75,7 @@ function getColumns(currency: string) {
     columnHelper.accessor("inventory", {
       id: "inventory",
       header: "Stock",
-      size: 110,
+      size: 100,
       meta: {
         variant: "number",
         min: 0,
@@ -79,12 +83,26 @@ function getColumns(currency: string) {
         parseValue: parseGridStock,
       } satisfies DataGridColumnMeta,
     }),
-    columnHelper.accessor(getRowStatusText, {
+    columnHelper.accessor("status", {
       id: "status",
       header: "Status",
-      size: 260,
+      size: 110,
+      meta: {
+        variant: "select",
+        options: productStatusOptions,
+        parseValue: (text) =>
+          getProductStatus(text.trim().toLowerCase()) ?? undefined,
+      } satisfies DataGridColumnMeta,
+    }),
+    columnHelper.accessor(getRowSaveStateText, {
+      id: "changes",
+      header: () => <span className="sr-only">Changes</span>,
+      size: 44,
       enableCellEditing: false,
-      cell: ({ row }) => <InventoryStatus row={row.original} />,
+      enableSorting: false,
+      enableResizing: false,
+      enableHiding: false,
+      cell: ({ row }) => <InventorySaveState row={row.original} />,
     }),
   ]);
 }
@@ -108,15 +126,8 @@ export function InventoryGrid({
     enableSearch: true,
     enablePaste: true,
     onDataChange: (nextRows, details) => {
-      const changedIds = new Set(details.changes.map((change) => change.rowId));
       setSummary(null);
-      setRows(
-        nextRows.map((row) =>
-          changedIds.has(row.id)
-            ? { ...row, error: null, isSaved: false }
-            : row,
-        ),
-      );
+      setRows(applyInventoryEdits(nextRows, details.changes));
     },
   });
 
@@ -137,17 +148,27 @@ export function InventoryGrid({
   }
 
   async function onSave() {
-    const { changes, errors } = getInventoryChanges(rows, currency);
-    if (changes.length === 0) {
+    const { changes, statusChanges, errors } = getInventoryChanges(
+      rows,
+      currency,
+    );
+    if (changes.length === 0 && statusChanges.length === 0) {
       setRows((current) =>
-        applyInventoryResults(current, [], errors, currency),
+        applyInventoryResults(
+          current,
+          { results: [], statusResults: [], errors },
+          currency,
+        ),
       );
       setSummary(getSummary(0, errors.size));
       return;
     }
 
     setIsSaving(true);
-    const response = await saveInventoryAction(slug, changes)
+    const response = await saveInventoryAction(slug, {
+      variants: changes,
+      products: statusChanges,
+    })
       .catch(() => ({
         error: "Couldn't save the changes. Try again.",
       }))
@@ -156,13 +177,28 @@ export function InventoryGrid({
       toast.error(response.error);
       return;
     }
-    const savedCount = response.results.filter(
-      (result) => !result.error,
-    ).length;
-    const failedCount = errors.size + response.results.length - savedCount;
-    setRows((current) =>
-      applyInventoryResults(current, response.results, errors, currency),
+    const nextRows = applyInventoryResults(
+      rows,
+      {
+        results: response.results,
+        statusResults: response.statusResults,
+        errors,
+      },
+      currency,
     );
+    const variantIds = new Set(changes.map((change) => change.variantId));
+    const productIds = new Set(statusChanges.map((change) => change.productId));
+    const sentRows = nextRows.filter(
+      (row) =>
+        variantIds.has(row.id) ||
+        productIds.has(row.productId) ||
+        errors.has(row.id),
+    );
+    const savedCount = sentRows.filter(
+      (row) => getRowSaveState(row) === "saved",
+    ).length;
+    const failedCount = sentRows.length - savedCount;
+    setRows(nextRows);
     const message = getSummary(savedCount, failedCount);
     setSummary(message);
     if (failedCount > 0) toast.error(message);
@@ -221,21 +257,30 @@ function getSummary(savedCount: number, failedCount: number) {
   return [saved, failed].filter(Boolean).join(" ");
 }
 
-function InventoryStatus({ row }: { row: InventoryRow }) {
-  const status = getRowStatus(row);
-  if (status === "unchanged") return null;
+const saveStateIcons = {
+  edited: CircleDotIcon,
+  saved: CircleCheckIcon,
+  error: CircleAlertIcon,
+};
+
+function InventorySaveState({ row }: { row: InventoryRow }) {
+  const state = getRowSaveState(row);
+  if (state === "unchanged") return null;
+  const Icon = saveStateIcons[state];
+  const text = getRowSaveStateText(row);
 
   return (
     <span
-      title={row.error ?? undefined}
+      title={text}
       className={cn(
-        "block truncate text-sm",
-        status === "error" && "text-destructive",
-        status === "edited" && "text-amber-800 dark:text-warning",
-        status === "saved" && "text-emerald-800 dark:text-emerald-300",
+        "flex h-5 items-center justify-center",
+        state === "error" && "text-destructive",
+        state === "edited" && "text-amber-700 dark:text-warning",
+        state === "saved" && "text-emerald-700 dark:text-emerald-300",
       )}
     >
-      {getRowStatusText(row)}
+      <Icon aria-hidden className="size-4" />
+      <span className="sr-only">{text}</span>
     </span>
   );
 }

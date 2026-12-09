@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./index.ts";
@@ -97,6 +97,49 @@ export async function saveInventory(
   return changes.flatMap((change) => {
     const result = results.get(change);
     return result ? [result] : [];
+  });
+}
+
+export type InventoryProductStatus = "active" | "draft";
+
+export interface ProductStatusChange {
+  productId: string;
+  status: InventoryProductStatus;
+}
+
+export type ProductStatusResult =
+  | { productId: string; status: InventoryProductStatus; error?: undefined }
+  | { productId: string; error: "not-found" };
+
+/** Sets products of a store active or draft, skipping archived ones, and reports the products it couldn't find. */
+export async function saveProductStatuses(
+  db: Database,
+  storeId: string,
+  changes: ProductStatusChange[],
+): Promise<ProductStatusResult[]> {
+  const saved = new Map<string, InventoryProductStatus>();
+  for (const status of ["active", "draft"] as const) {
+    const productIds = changes
+      .filter((change) => change.status === status)
+      .map((change) => change.productId);
+    if (productIds.length === 0) continue;
+    const updated = await db
+      .update(products)
+      .set({ status })
+      .where(
+        and(
+          eq(products.storeId, storeId),
+          inArray(products.id, productIds),
+          ne(products.status, "archived"),
+        ),
+      )
+      .returning({ id: products.id });
+    for (const product of updated) saved.set(product.id, status);
+  }
+
+  return changes.map(({ productId }) => {
+    const status = saved.get(productId);
+    return status ? { productId, status } : { productId, error: "not-found" };
   });
 }
 
