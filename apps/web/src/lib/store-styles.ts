@@ -90,6 +90,39 @@ export function resolveStoreStyle(
   };
 }
 
+export const storeStyleOverrideKeys = [
+  "accentStrength",
+  "headingFont",
+  "bodyFont",
+] as const satisfies readonly (keyof StoreStyleDefaults)[];
+
+export type StoreStyleOverrideKey = (typeof storeStyleOverrideKeys)[number];
+
+export function followsStoreStyle(
+  settings: StoreStyleSettings,
+  key: StoreStyleOverrideKey,
+) {
+  const value = settings[key];
+  return value === null || value === storeStyleDefaults[settings.style][key];
+}
+
+export function normalizeStoreStyle<Settings extends StoreStyleSettings>(
+  settings: Settings,
+): Settings {
+  return {
+    ...settings,
+    accentStrength: followsStoreStyle(settings, "accentStrength")
+      ? null
+      : settings.accentStrength,
+    headingFont: followsStoreStyle(settings, "headingFont")
+      ? null
+      : settings.headingFont,
+    bodyFont: followsStoreStyle(settings, "bodyFont")
+      ? null
+      : settings.bodyFont,
+  };
+}
+
 export function isStoreStyle(value: unknown): value is StoreStyle {
   return storeStyles.includes(value as StoreStyle);
 }
