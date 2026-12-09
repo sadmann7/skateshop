@@ -654,182 +654,189 @@ export function NavigationEditor({
                 }
                 className="flex flex-col"
               >
-                {draft.headerLinks.map((link, index) => {
-                  const labelError = fieldErrors[`header.${index}.label`];
-                  const urlError = fieldErrors[`header.${index}.url`];
-                  return (
-                    <SortableItem
-                      key={link.key}
-                      value={link.key}
-                      className={cn(
-                        "flex items-start gap-2 border-t border-border py-2 data-dragging:opacity-80 data-moving:rounded-md data-moving:ring-2 data-moving:ring-ring md:py-1.5",
-                        !link.isVisible && "opacity-55",
-                      )}
-                    >
-                      <SortableHandle
+                {({ order }) =>
+                  order.map((key) => {
+                    const index = draft.headerLinks.findIndex(
+                      (item) => item.key === key,
+                    );
+                    const link = draft.headerLinks[index];
+                    if (!link) return null;
+                    const labelError = fieldErrors[`header.${index}.label`];
+                    const urlError = fieldErrors[`header.${index}.url`];
+                    return (
+                      <SortableItem
+                        key={link.key}
                         value={link.key}
-                        aria-label={`Reorder ${link.label || `link ${index + 1}`}`}
-                        className="mt-0.5 inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-[#a3a3a3] transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing md:mt-0.5 md:size-6 dark:text-[#5c5c5c]"
+                        className={cn(
+                          "flex items-start gap-2 border-t border-border bg-card py-2 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:shadow-lg data-moving:rounded-md data-moving:ring-2 data-moving:ring-ring md:py-1.5",
+                          !link.isVisible && "opacity-55",
+                        )}
                       >
-                        <GripVerticalIcon
-                          aria-hidden="true"
-                          className="size-3.5"
-                        />
-                      </SortableHandle>
+                        <SortableHandle
+                          value={link.key}
+                          aria-label={`Reorder ${link.label || `link ${index + 1}`}`}
+                          className="mt-0.5 inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-[#a3a3a3] transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing md:mt-0.5 md:size-6 dark:text-[#5c5c5c]"
+                        >
+                          <GripVerticalIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        </SortableHandle>
 
-                      <div className="hidden min-w-0 flex-1 flex-col gap-1.5 md:flex">
-                        <div className="flex items-center gap-2">
-                          <div className="relative w-40 shrink-0">
-                            <Input
-                              data-nav-focus={`header.${link.key}.label`}
-                              data-nav-field={`header.${index}.label`}
+                        <div className="hidden min-w-0 flex-1 flex-col gap-1.5 md:flex">
+                          <div className="flex items-center gap-2">
+                            <div className="relative w-40 shrink-0">
+                              <Input
+                                data-nav-focus={`header.${link.key}.label`}
+                                data-nav-field={`header.${index}.label`}
+                                aria-label={
+                                  isDefaultLocale
+                                    ? `Header link ${index + 1} label`
+                                    : `Header link ${index + 1} label in ${activeLanguage?.label ?? selectedLocale}`
+                                }
+                                lang={activeLanguage?.locale}
+                                dir={activeLanguage?.direction}
+                                placeholder={getLinkPlaceholder(
+                                  link,
+                                  initial.targets,
+                                  selectedLocale,
+                                  defaultLocale,
+                                )}
+                                maxLength={80}
+                                value={getLinkInputValue(
+                                  link,
+                                  selectedLocale,
+                                  defaultLocale,
+                                )}
+                                aria-invalid={labelError ? true : undefined}
+                                onChange={(event) =>
+                                  updateHeaderLink(
+                                    link.key,
+                                    getLabelPatch(
+                                      link,
+                                      selectedLocale,
+                                      defaultLocale,
+                                      event.target.value,
+                                    ),
+                                  )
+                                }
+                                className={cn(
+                                  "h-8 w-full rounded-md px-2.5 text-[13px]",
+                                  !link.isVisible && "pe-14",
+                                )}
+                              />
+                              {!link.isVisible ? (
+                                <span className="pointer-events-none absolute inset-e-1.5 top-1/2 -translate-y-1/2 rounded-sm bg-secondary px-1.5 text-[10px]/4 font-medium text-muted-foreground">
+                                  Hidden
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                              <Input
+                                data-nav-field={`header.${index}.url`}
+                                aria-label={`Header link ${index + 1} URL`}
+                                placeholder="/pages/about or https://…"
+                                dir="ltr"
+                                spellCheck={false}
+                                value={link.url}
+                                aria-invalid={urlError ? true : undefined}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  updateHeaderLink(link.key, {
+                                    targetKind: value.startsWith("https://")
+                                      ? "url"
+                                      : "path",
+                                    pageId: null,
+                                    productId: null,
+                                    collectionId: null,
+                                    url: value,
+                                  });
+                                }}
+                                className="h-8 min-w-0 flex-1 rounded-md px-2.5 font-mono text-[13px]"
+                              />
+                              <TargetPickerMenu
+                                targets={initial.targets}
+                                onPick={(picked) =>
+                                  updateHeaderLink(link.key, {
+                                    label: link.label || picked.label,
+                                    targetKind: picked.targetKind,
+                                    pageId: picked.pageId,
+                                    productId: picked.productId,
+                                    collectionId: picked.collectionId,
+                                    url: picked.url,
+                                  })
+                                }
+                              />
+                            </div>
+                            <button
+                              type="button"
                               aria-label={
-                                isDefaultLocale
-                                  ? `Header link ${index + 1} label`
-                                  : `Header link ${index + 1} label in ${activeLanguage?.label ?? selectedLocale}`
+                                link.isVisible
+                                  ? `Hide ${link.label || `link ${index + 1}`}`
+                                  : `Show ${link.label || `link ${index + 1}`}`
                               }
-                              lang={activeLanguage?.locale}
-                              dir={activeLanguage?.direction}
-                              placeholder={getLinkPlaceholder(
-                                link,
-                                initial.targets,
-                                selectedLocale,
-                                defaultLocale,
-                              )}
-                              maxLength={80}
-                              value={getLinkInputValue(
-                                link,
-                                selectedLocale,
-                                defaultLocale,
-                              )}
-                              aria-invalid={labelError ? true : undefined}
-                              onChange={(event) =>
-                                updateHeaderLink(
-                                  link.key,
-                                  getLabelPatch(
-                                    link,
-                                    selectedLocale,
-                                    defaultLocale,
-                                    event.target.value,
-                                  ),
-                                )
-                              }
-                              className={cn(
-                                "h-8 w-full rounded-md px-2.5 text-[13px]",
-                                !link.isVisible && "pe-14",
-                              )}
-                            />
-                            {!link.isVisible ? (
-                              <span className="pointer-events-none absolute inset-e-1.5 top-1/2 -translate-y-1/2 rounded-sm bg-secondary px-1.5 text-[10px]/4 font-medium text-muted-foreground">
-                                Hidden
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                            <Input
-                              data-nav-field={`header.${index}.url`}
-                              aria-label={`Header link ${index + 1} URL`}
-                              placeholder="/pages/about or https://…"
-                              dir="ltr"
-                              spellCheck={false}
-                              value={link.url}
-                              aria-invalid={urlError ? true : undefined}
-                              onChange={(event) => {
-                                const value = event.target.value;
+                              onClick={() =>
                                 updateHeaderLink(link.key, {
-                                  targetKind: value.startsWith("https://")
-                                    ? "url"
-                                    : "path",
-                                  pageId: null,
-                                  productId: null,
-                                  collectionId: null,
-                                  url: value,
-                                });
-                              }}
-                              className="h-8 min-w-0 flex-1 rounded-md px-2.5 font-mono text-[13px]"
-                            />
-                            <TargetPickerMenu
-                              targets={initial.targets}
-                              onPick={(picked) =>
-                                updateHeaderLink(link.key, {
-                                  label: link.label || picked.label,
-                                  targetKind: picked.targetKind,
-                                  pageId: picked.pageId,
-                                  productId: picked.productId,
-                                  collectionId: picked.collectionId,
-                                  url: picked.url,
+                                  isVisible: !link.isVisible,
                                 })
                               }
-                            />
+                              className="inline-flex h-7 w-11 shrink-0 items-center justify-center rounded-sm px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            >
+                              {link.isVisible ? "Hide" : "Show"}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Remove ${link.label || `link ${index + 1}`}`}
+                              onClick={() => removeHeaderLink(link.key)}
+                              className="inline-flex h-7 shrink-0 items-center rounded-sm px-1.5 text-xs text-muted-foreground transition-colors hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            >
+                              Remove
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            aria-label={
-                              link.isVisible
-                                ? `Hide ${link.label || `link ${index + 1}`}`
-                                : `Show ${link.label || `link ${index + 1}`}`
-                            }
-                            onClick={() =>
-                              updateHeaderLink(link.key, {
-                                isVisible: !link.isVisible,
-                              })
-                            }
-                            className="inline-flex h-7 w-11 shrink-0 items-center justify-center rounded-sm px-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                          >
-                            {link.isVisible ? "Hide" : "Show"}
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${link.label || `link ${index + 1}`}`}
-                            onClick={() => removeHeaderLink(link.key)}
-                            className="inline-flex h-7 shrink-0 items-center rounded-sm px-1.5 text-xs text-muted-foreground transition-colors hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                          >
-                            Remove
-                          </button>
+                          {labelError || urlError ? (
+                            <p className="text-xs/4 text-destructive">
+                              {labelError ?? urlError}
+                            </p>
+                          ) : null}
                         </div>
-                        {labelError || urlError ? (
-                          <p className="text-xs/4 text-destructive">
-                            {labelError ?? urlError}
-                          </p>
-                        ) : null}
-                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setEditingHeaderKey(link.key)}
-                        className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md text-start focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:hidden"
-                      >
-                        <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="flex items-center gap-1.5 text-[13px]/5 font-medium text-foreground">
-                            <span className="truncate">
-                              {getDisplayLinkLabel(
-                                link,
-                                initial.targets,
-                                selectedLocale,
-                                defaultLocale,
-                              )}
-                            </span>
-                            {!link.isVisible ? (
-                              <span className="rounded-sm bg-secondary px-1.5 text-[11px]/4.5 font-medium text-muted-foreground">
-                                Hidden
+                        <button
+                          type="button"
+                          onClick={() => setEditingHeaderKey(link.key)}
+                          className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md text-start focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none md:hidden"
+                        >
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="flex items-center gap-1.5 text-[13px]/5 font-medium text-foreground">
+                              <span className="truncate">
+                                {getDisplayLinkLabel(
+                                  link,
+                                  initial.targets,
+                                  selectedLocale,
+                                  defaultLocale,
+                                )}
                               </span>
-                            ) : null}
+                              {!link.isVisible ? (
+                                <span className="rounded-sm bg-secondary px-1.5 text-[11px]/4.5 font-medium text-muted-foreground">
+                                  Hidden
+                                </span>
+                              ) : null}
+                            </span>
+                            <span
+                              dir="ltr"
+                              className="truncate font-mono text-xs/4 text-muted-foreground"
+                            >
+                              {link.url || "/"}
+                            </span>
                           </span>
-                          <span
-                            dir="ltr"
-                            className="truncate font-mono text-xs/4 text-muted-foreground"
-                          >
-                            {link.url || "/"}
-                          </span>
-                        </span>
-                        <ChevronRightIcon
-                          aria-hidden="true"
-                          className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
-                        />
-                      </button>
-                    </SortableItem>
-                  );
-                })}
+                          <ChevronRightIcon
+                            aria-hidden="true"
+                            className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+                          />
+                        </button>
+                      </SortableItem>
+                    );
+                  })
+                }
               </Sortable>
             )}
 
@@ -931,95 +938,105 @@ export function NavigationEditor({
                       }
                       className="flex flex-col gap-1"
                     >
-                      {column.links.map((link, linkIndex) => {
-                        const linkError =
-                          fieldErrors[
-                            `footer.${colIndex}.${linkIndex}.label`
-                          ] ??
-                          fieldErrors[`footer.${colIndex}.${linkIndex}.url`];
-                        return (
-                          <SortableItem
-                            key={link.key}
-                            value={link.key}
-                            className={cn(
-                              "flex flex-col gap-0.5 rounded-sm data-dragging:opacity-80 data-moving:ring-2 data-moving:ring-ring",
-                              !link.isVisible && "opacity-55",
-                            )}
-                          >
-                            <div className="group flex items-center gap-1">
-                              <SortableHandle
-                                value={link.key}
-                                aria-label={`Reorder ${link.label || "footer link"}`}
-                                className="inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded-sm text-[#a3a3a3] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing dark:text-[#5c5c5c]"
-                              >
-                                <GripVerticalIcon
-                                  aria-hidden="true"
-                                  className="size-3"
-                                />
-                              </SortableHandle>
-                              <button
-                                type="button"
-                                data-nav-field={`footer.${colIndex}.${linkIndex}.label`}
-                                onClick={() =>
-                                  setEditingFooterLink({
-                                    columnKey: column.key,
-                                    linkKey: link.key,
-                                  })
-                                }
-                                className="min-w-0 flex-1 truncate rounded-sm text-start text-[13px]/5 text-soft-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                              >
-                                {getDisplayLinkLabel(
-                                  link,
-                                  initial.targets,
-                                  selectedLocale,
-                                  defaultLocale,
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={
-                                  link.isVisible
-                                    ? `Hide ${link.label || "footer link"}`
-                                    : `Show ${link.label || "footer link"}`
-                                }
-                                onClick={() =>
-                                  updateFooterLink(column.key, link.key, {
-                                    isVisible: !link.isVisible,
-                                  })
-                                }
-                                className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                              >
-                                {link.isVisible ? (
-                                  <EyeIcon
+                      {({ order }) =>
+                        order.map((key) => {
+                          const linkIndex = column.links.findIndex(
+                            (item) => item.key === key,
+                          );
+                          const link = column.links[linkIndex];
+                          if (!link) return null;
+                          const linkError =
+                            fieldErrors[
+                              `footer.${colIndex}.${linkIndex}.label`
+                            ] ??
+                            fieldErrors[`footer.${colIndex}.${linkIndex}.url`];
+                          return (
+                            <SortableItem
+                              key={link.key}
+                              value={link.key}
+                              className={cn(
+                                "flex flex-col gap-0.5 rounded-sm bg-card data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring",
+                                !link.isVisible && "opacity-55",
+                              )}
+                            >
+                              <div className="group flex items-center gap-1">
+                                <SortableHandle
+                                  value={link.key}
+                                  aria-label={`Reorder ${link.label || "footer link"}`}
+                                  className="inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded-sm text-[#a3a3a3] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing dark:text-[#5c5c5c]"
+                                >
+                                  <GripVerticalIcon
                                     aria-hidden="true"
                                     className="size-3"
                                   />
-                                ) : (
-                                  <EyeOffIcon
+                                </SortableHandle>
+                                <button
+                                  type="button"
+                                  data-nav-field={`footer.${colIndex}.${linkIndex}.label`}
+                                  onClick={() =>
+                                    setEditingFooterLink({
+                                      columnKey: column.key,
+                                      linkKey: link.key,
+                                    })
+                                  }
+                                  className="min-w-0 flex-1 truncate rounded-sm text-start text-[13px]/5 text-soft-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                >
+                                  {getDisplayLinkLabel(
+                                    link,
+                                    initial.targets,
+                                    selectedLocale,
+                                    defaultLocale,
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={
+                                    link.isVisible
+                                      ? `Hide ${link.label || "footer link"}`
+                                      : `Show ${link.label || "footer link"}`
+                                  }
+                                  onClick={() =>
+                                    updateFooterLink(column.key, link.key, {
+                                      isVisible: !link.isVisible,
+                                    })
+                                  }
+                                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                >
+                                  {link.isVisible ? (
+                                    <EyeIcon
+                                      aria-hidden="true"
+                                      className="size-3"
+                                    />
+                                  ) : (
+                                    <EyeOffIcon
+                                      aria-hidden="true"
+                                      className="size-3"
+                                    />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Remove ${link.label || "footer link"}`}
+                                  onClick={() =>
+                                    removeFooterLink(column.key, link.key)
+                                  }
+                                  className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                                >
+                                  <XIcon
                                     aria-hidden="true"
                                     className="size-3"
                                   />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Remove ${link.label || "footer link"}`}
-                                onClick={() =>
-                                  removeFooterLink(column.key, link.key)
-                                }
-                                className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                              >
-                                <XIcon aria-hidden="true" className="size-3" />
-                              </button>
-                            </div>
-                            {linkError ? (
-                              <p className="ps-6 text-[11px]/4 text-destructive">
-                                {linkError}
-                              </p>
-                            ) : null}
-                          </SortableItem>
-                        );
-                      })}
+                                </button>
+                              </div>
+                              {linkError ? (
+                                <p className="ps-6 text-[11px]/4 text-destructive">
+                                  {linkError}
+                                </p>
+                              ) : null}
+                            </SortableItem>
+                          );
+                        })
+                      }
                     </Sortable>
 
                     {column.links.length < maxFooterLinksPerColumn ? (
@@ -1282,6 +1299,7 @@ export function NavigationEditor({
                   </p>
                 ) : (
                   <Sortable
+                    aria-label={`Links in ${activeColumn.heading || "this column"}`}
                     value={activeColumn.links.map((item) => item.key)}
                     onValueChange={(order) =>
                       reorderFooterLinks(activeColumn.key, order)
@@ -1292,52 +1310,60 @@ export function NavigationEditor({
                     }
                     className="flex flex-col rounded-md border border-border"
                   >
-                    {activeColumn.links.map((link) => (
-                      <SortableItem
-                        key={link.key}
-                        value={link.key}
-                        className={cn(
-                          "flex items-center gap-2 border-b border-border bg-popover py-2 ps-1.5 pe-3 first:rounded-t-md last:rounded-b-md last:border-b-0 data-dragging:opacity-80 data-moving:ring-2 data-moving:ring-ring",
-                          !link.isVisible && "opacity-55",
-                        )}
-                      >
-                        <SortableHandle
-                          value={link.key}
-                          aria-label={`Reorder ${link.label || "footer link"}`}
-                          className="inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
-                        >
-                          <GripVerticalIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        </SortableHandle>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEditingFooterLink({
-                              columnKey: activeColumn.key,
-                              linkKey: link.key,
-                            })
-                          }
-                          className="flex min-w-0 flex-1 flex-col text-start"
-                        >
-                          <span className="truncate text-[13px]/5 font-medium">
-                            {getDisplayLinkLabel(
-                              link,
-                              initial.targets,
-                              selectedLocale,
-                              defaultLocale,
+                    {({ order }) =>
+                      order.map((key) => {
+                        const link = activeColumn.links.find(
+                          (item) => item.key === key,
+                        );
+                        if (!link) return null;
+                        return (
+                          <SortableItem
+                            key={link.key}
+                            value={link.key}
+                            className={cn(
+                              "flex items-center gap-2 border-b border-border bg-popover py-2 ps-1.5 pe-3 first:rounded-t-md last:rounded-b-md last:border-b-0 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring",
+                              !link.isVisible && "opacity-55",
                             )}
-                          </span>
-                          <span
-                            dir="ltr"
-                            className="truncate font-mono text-xs/4 text-muted-foreground"
                           >
-                            {link.url || "/"}
-                          </span>
-                        </button>
-                      </SortableItem>
-                    ))}
+                            <SortableHandle
+                              value={link.key}
+                              aria-label={`Reorder ${link.label || "footer link"}`}
+                              className="inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
+                            >
+                              <GripVerticalIcon
+                                aria-hidden="true"
+                                className="size-3.5"
+                              />
+                            </SortableHandle>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingFooterLink({
+                                  columnKey: activeColumn.key,
+                                  linkKey: link.key,
+                                })
+                              }
+                              className="flex min-w-0 flex-1 flex-col text-start"
+                            >
+                              <span className="truncate text-[13px]/5 font-medium">
+                                {getDisplayLinkLabel(
+                                  link,
+                                  initial.targets,
+                                  selectedLocale,
+                                  defaultLocale,
+                                )}
+                              </span>
+                              <span
+                                dir="ltr"
+                                className="truncate font-mono text-xs/4 text-muted-foreground"
+                              >
+                                {link.url || "/"}
+                              </span>
+                            </button>
+                          </SortableItem>
+                        );
+                      })
+                    }
                   </Sortable>
                 )}
                 {activeColumn.links.length < maxFooterLinksPerColumn ? (
