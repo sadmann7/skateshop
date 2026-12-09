@@ -716,6 +716,13 @@ describe("searchStoreProducts", () => {
     assert.deepEqual(await slugs(rayo, "en", "bearigns"), ["fast-bearings"]);
     assert.deepEqual(await slugs(rayo, "ar", "محامل سريعه"), ["محامل-سريعة"]);
     assert.deepEqual(await slugs(rayo, "en", "skatebaord"), []);
+    assert.deepEqual(await slugs(kickflip, "en", "the street wheels"), [
+      "street-wheels-52mm",
+    ]);
+    assert.deepEqual(await slugs(kickflip, "es", "ruedas para la calle"), [
+      "ruedas-de-calle-52mm",
+    ]);
+    assert.deepEqual(await slugs(rayo, "ar", "محامل"), ["محامل-سريعة"]);
   });
 
   test("returns at most the limit, best matches first", async () => {

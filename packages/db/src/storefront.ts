@@ -360,7 +360,7 @@ export async function getStoreCollection(
 const maxSearchTerms = 8;
 const maxSearchResults = 60;
 const minTypoLength = 3;
-const typoThreshold = 0.5;
+const typoThreshold = 0.51;
 
 /** Splits a shopper's search into at most eight words of letters, marks and digits. */
 export function getSearchTerms(query: string) {
@@ -389,11 +389,11 @@ export async function searchStoreProducts(
   const localeMatches = locales.map((code) => {
     const config = searchConfig(sql`${code}`);
     const termMatches = terms.map((term) => {
-      const prefix = `${term}:*`;
-      const wordMatch = sql`${productTranslations.searchDocument} @@ (to_tsquery(${config}, ${prefix}) || to_tsquery('simple', ${prefix}))`;
+      const tsquery = sql`to_tsquery(${config}, ${`${term}:*`})`;
+      const wordMatch = sql`numnode(${tsquery}) = 0 or ${productTranslations.searchDocument} @@ (${tsquery} || to_tsquery('simple', ${`${term}:*`}))`;
       return term.length >= minTypoLength
         ? sql`(${wordMatch} or ${productTranslations.name} %> ${term})`
-        : wordMatch;
+        : sql`(${wordMatch})`;
     });
     return and(
       eq(productTranslations.locale, code),

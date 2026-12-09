@@ -42,12 +42,13 @@ function SearchFormInner({
   const router = useRouter();
   const [value, setValue] = useState(query);
   const [shownQuery, setShownQuery] = useState(query);
+  const [typedQuery, setTypedQuery] = useState(query);
   const [isPending, startTransition] = useTransition();
   const timer = useRef<number>(undefined);
 
   if (query !== shownQuery) {
     setShownQuery(query);
-    if (query !== normalize(value)) setValue(query);
+    if (query !== typedQuery) setValue(query);
   }
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -56,6 +57,7 @@ function SearchFormInner({
     window.clearTimeout(timer.current);
     const next = normalize(text);
     if (next === query) return;
+    setTypedQuery(next);
     const href = next
       ? `${action}?${new URLSearchParams({ q: next })}`
       : action;

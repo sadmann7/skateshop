@@ -60,6 +60,17 @@ interface StoreSearchProps {
 
 const storeSearch = createDialogController();
 
+function withQuery(message: string, query: string) {
+  const [before, after = ""] = message.split("{query}");
+  return (
+    <>
+      {before}
+      <bdi>{query}</bdi>
+      {after}
+    </>
+  );
+}
+
 async function loadSuggestions(
   url: string,
   query: string,
@@ -156,7 +167,7 @@ function StoreSearchPanel({
           <XIcon aria-hidden="true" className="size-5" />
         </DialogClose>
       </div>
-      <CommandList className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 empty:hidden">
+      <CommandList className="max-h-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 transition-opacity empty:hidden aria-busy:opacity-60">
         {trimmed ? (
           <CommandItem
             value="see-all"
@@ -166,7 +177,7 @@ function StoreSearchPanel({
             className="flex h-auto min-h-11 items-center gap-3 rounded-(--s-radius-badge) px-2.5 py-2 text-sm/5 text-(--s-foreground) outline-none data-highlighted:bg-(--s-tile)"
           >
             <span className="min-w-0 flex-1 truncate">
-              {labels.seeAll.replace("{query}", trimmed)}
+              {withQuery(labels.seeAll, trimmed)}
             </span>
             <ArrowRightIcon
               aria-hidden="true"
@@ -222,7 +233,7 @@ function StoreSearchPanel({
       <CommandStatus className={status ? "not-sr-only" : undefined}>
         {status ? (
           <p className="px-4 py-6 text-center text-sm/5 wrap-anywhere text-(--s-soft)">
-            {status.replace("{query}", trimmed)}
+            {withQuery(status, trimmed)}
           </p>
         ) : (
           count.replace("{count}", String(results.length))
