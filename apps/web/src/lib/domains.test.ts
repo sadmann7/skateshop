@@ -3,11 +3,11 @@ import { createMockDomain } from "@opencoredev/domain-sdk/testing";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import type { DomainProviderId } from "./domains.ts";
+
 import {
   createDomains,
   createLocalProvider,
-  domainProviders,
-  getDomainProviderName,
   getDomainErrorKind,
   getDomainRecords,
   getDomainState,
@@ -276,7 +276,7 @@ describe("createDomains", () => {
         RAILWAY_SERVICE_ID: "srv_1",
       },
       bunny: { BUNNY_API_KEY: "key", BUNNY_PULL_ZONE_ID: "42" },
-    } satisfies Record<keyof typeof domainProviders, Record<string, string>>;
+    } satisfies Record<DomainProviderId, Record<string, string>>;
     for (const [id, env] of Object.entries(settings)) {
       for (const environment of [{}, { VERCEL_ENV: "production" }]) {
         assert.equal(
@@ -295,7 +295,6 @@ describe("createDomains", () => {
         ?.provider,
       "cloudflare",
     );
-    assert.equal(getDomainProviderName({}), "Vercel");
   });
 
   test("names the settings a chosen provider is missing", () => {
@@ -318,7 +317,8 @@ describe("createDomains", () => {
       /needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID, CLOUDFLARE_CNAME_TARGET/,
     );
     assert.throws(
-      () => createDomains({ DOMAIN_PROVIDER: "railway", RAILWAY_API_TOKEN: "t" }),
+      () =>
+        createDomains({ DOMAIN_PROVIDER: "railway", RAILWAY_API_TOKEN: "t" }),
       /needs RAILWAY_PROJECT_ID, RAILWAY_ENVIRONMENT_ID, RAILWAY_SERVICE_ID/,
     );
     assert.throws(
@@ -336,9 +336,10 @@ describe("createDomains", () => {
       DOMAIN_PROVIDER: "cloudflare",
       CLOUDFLARE_CNAME_TARGET: "fallback.skateshop.dev",
     });
-    assert.equal(domains?.provider, "memory");
-    assert.equal(domains?.capabilities.apexDomains, false);
-    const added = await domains!.add("shop.brand.com");
+    assert.ok(domains);
+    assert.equal(domains.provider, "memory");
+    assert.equal(domains.capabilities.apexDomains, false);
+    const added = await domains.add("shop.brand.com");
     assert.equal(getDomainState(added), "ownership");
     assert.deepEqual(
       getDomainRecords(added).map(({ type, name, value, purpose }) => ({
@@ -368,7 +369,7 @@ describe("createDomains", () => {
         },
       ],
     );
-    await domains!.remove("shop.brand.com");
+    await domains.remove("shop.brand.com");
   });
 
   test("keeps local domains across a dev server restart, but not a removal", async () => {

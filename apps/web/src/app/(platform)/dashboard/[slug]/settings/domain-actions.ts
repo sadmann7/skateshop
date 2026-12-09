@@ -43,8 +43,7 @@ function expireStore(slug: string, storeId: string) {
 }
 
 const providerErrors = {
-  conflict:
-    "This domain is connected to another site. Remove it there first.",
+  conflict: "This domain is connected to another site. Remove it there first.",
   "rate-limited":
     "Too many domain changes right now. Try again in a few minutes.",
   invalid: "Enter a domain such as shop.kickflipsupply.com.",

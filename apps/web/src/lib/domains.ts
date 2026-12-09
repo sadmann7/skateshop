@@ -1,12 +1,13 @@
 import {
   createDomainClient,
   type DnsRecord,
+  type DnsRecordType,
   type Domain,
   type DomainClient,
   type DomainProvider,
   type DomainProviderCapabilities,
-  type DomainStatus,
   DomainSdkError,
+  type DomainStatus,
   normalizeHostname,
 } from "@opencoredev/domain-sdk";
 import { bunny } from "@opencoredev/domain-sdk/bunny";
@@ -32,7 +33,6 @@ interface LocalSimulation {
 }
 
 interface ProviderDefinition<Schema extends z.ZodObject> {
-  name: string;
   credential: keyof z.infer<Schema> & string;
   schema: Schema;
   create: (env: z.infer<Schema>) => DomainProvider;
@@ -46,7 +46,7 @@ function defineProvider<Schema extends z.ZodObject>(
 }
 
 function routingRecord(
-  type: string,
+  type: DnsRecordType,
   hostname: string,
   value: string,
 ): DnsRecord {
@@ -60,9 +60,17 @@ function routingRecord(
   };
 }
 
+// Vercel's default targets. A connected project returns its own from the API.
+const vercelLocal: LocalSimulation = {
+  records: (hostname) => [
+    isApexDomain(hostname)
+      ? routingRecord("A", hostname, "76.76.21.21")
+      : routingRecord("CNAME", hostname, "cname.vercel-dns.com"),
+  ],
+};
+
 export const domainProviders = {
   vercel: defineProvider({
-    name: "Vercel",
     credential: "VERCEL_TOKEN",
     schema: z.object({
       VERCEL_TOKEN: required,
@@ -75,17 +83,9 @@ export const domainProviders = {
         projectId: env.VERCEL_PROJECT_ID,
         teamId: env.VERCEL_TEAM_ID,
       }),
-    // Vercel's default targets. A connected project returns its own from the API.
-    local: () => ({
-      records: (hostname) => [
-        isApexDomain(hostname)
-          ? routingRecord("A", hostname, "76.76.21.21")
-          : routingRecord("CNAME", hostname, "cname.vercel-dns.com"),
-      ],
-    }),
+    local: () => vercelLocal,
   }),
   cloudflare: defineProvider({
-    name: "Cloudflare",
     credential: "CLOUDFLARE_API_TOKEN",
     schema: z.object({
       CLOUDFLARE_API_TOKEN: required,
@@ -131,7 +131,6 @@ export const domainProviders = {
     },
   }),
   netlify: defineProvider({
-    name: "Netlify",
     credential: "NETLIFY_AUTH_TOKEN",
     schema: z.object({
       NETLIFY_AUTH_TOKEN: required,
@@ -144,7 +143,6 @@ export const domainProviders = {
       }),
   }),
   render: defineProvider({
-    name: "Render",
     credential: "RENDER_API_KEY",
     schema: z.object({
       RENDER_API_KEY: required,
@@ -154,7 +152,6 @@ export const domainProviders = {
       render({ apiKey: env.RENDER_API_KEY, serviceId: env.RENDER_SERVICE_ID }),
   }),
   railway: defineProvider({
-    name: "Railway",
     credential: "RAILWAY_API_TOKEN",
     schema: z.object({
       RAILWAY_API_TOKEN: required,
@@ -171,7 +168,6 @@ export const domainProviders = {
       }),
   }),
   bunny: defineProvider({
-    name: "bunny.net",
     credential: "BUNNY_API_KEY",
     schema: z.object({
       BUNNY_API_KEY: required,
@@ -196,7 +192,7 @@ function presentEnv(env: Env) {
   );
 }
 
-export function getDomainProviderId(env: Env = process.env): DomainProviderId {
+function getDomainProviderId(env: Env = process.env): DomainProviderId {
   const value = env.DOMAIN_PROVIDER?.trim().toLowerCase() || "vercel";
   if (!isProviderId(value)) {
     throw new Error(
@@ -204,10 +200,6 @@ export function getDomainProviderId(env: Env = process.env): DomainProviderId {
     );
   }
   return value;
-}
-
-export function getDomainProviderName(env: Env = process.env) {
-  return domainProviders[getDomainProviderId(env)].name;
 }
 
 function parseProviderEnv<Schema extends z.ZodObject>(
@@ -240,8 +232,7 @@ function isDeployed(env: Env) {
 export function createLocalProvider(
   options: { activationDelayMs?: number; simulation?: LocalSimulation } = {},
 ): DomainProvider {
-  const simulation =
-    options.simulation ?? domainProviders.vercel.local({});
+  const simulation = options.simulation ?? vercelLocal;
   const removed = new Set<string>();
   const memory = memoryProvider({
     activationDelayMs: options.activationDelayMs,
