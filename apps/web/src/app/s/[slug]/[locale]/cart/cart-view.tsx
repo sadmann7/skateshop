@@ -87,7 +87,7 @@ interface CartViewProps {
     | "discountApplied",
     string
   >;
-  errors: Record<CheckoutState["error"] | "discountBusy", string>;
+  errors: Record<CheckoutState["error"] | "discountBusy" | "network", string>;
 }
 
 const discountCodeErrors = {
@@ -148,16 +148,17 @@ export function CartView({
     applyQuantityChange,
   );
   const { addPendingCount } = useCartCount();
-  const [networkErrorAt, setNetworkErrorAt] = React.useState<number | null>(
-    null,
-  );
+  const [networkFailure, setNetworkFailure] = React.useState<{
+    variantId: string | null;
+  } | null>(null);
+  const lastCallRef = React.useRef(0);
   const [state, checkoutAction, isCheckingOut] = React.useActionState(
-    (previous: CheckoutState | null, formData: FormData) => {
-      setNetworkErrorAt(null);
-      return withNetworkFallback(
+    async (previous: CheckoutState | null, formData: FormData) => {
+      const result = await reachServer(
         () => checkoutCart(slug, locale, previous, formData),
-        { error: "network" as const },
+        null,
       );
+      return result.isReached ? result.value : null;
     },
     null,
   );
@@ -167,11 +168,14 @@ export function CartView({
     }
   }, [state]);
   const [discountState, applyCodeAction, isApplyingCode] = React.useActionState(
-    (previous: DiscountCodeState, formData: FormData) =>
-      withNetworkFallback(
+    (previous: DiscountCodeState, formData: FormData) => {
+      lastCallRef.current += 1;
+      setNetworkFailure(null);
+      return withNetworkFallback(
         () => applyDiscountCode(slug, locale, previous, formData),
         { error: "network" as const, at: Date.now() },
-      ),
+      );
+    },
     null,
   );
   const [isRemovingCode, startRemovingCode] = React.useTransition();
@@ -191,19 +195,30 @@ export function CartView({
   const price = (amount: number) =>
     formatPrice(amount, currency, displayLocale);
 
-  async function reachServer(call: () => Promise<unknown>) {
-    setNetworkErrorAt(null);
-    const isReached = await withNetworkFallback(async () => {
-      await call();
-      return true;
-    }, false);
-    if (!isReached) setNetworkErrorAt(Date.now());
-    return isReached;
+  async function reachServer<T>(
+    call: () => Promise<T>,
+    variantId: string | null,
+  ) {
+    lastCallRef.current += 1;
+    const callId = lastCallRef.current;
+    setNetworkFailure(null);
+    const result = await withNetworkFallback(
+      async () => ({ isReached: true as const, value: await call() }),
+      { isReached: false as const },
+    );
+    if (!result.isReached && callId === lastCallRef.current) {
+      setNetworkFailure({ variantId });
+    }
+    return result;
   }
 
   function removeCode() {
     startRemovingCode(async () => {
-      if (await reachServer(() => removeDiscountCode(slug, locale))) {
+      const result = await reachServer(
+        () => removeDiscountCode(slug, locale),
+        null,
+      );
+      if (result.isReached) {
         codeRef.current?.focus();
       }
     });
@@ -220,7 +235,7 @@ export function CartView({
     formData.set("email", next.email);
     if (next.wantsReminder) formData.set("wantsReminder", "on");
     React.startTransition(async () => {
-      await reachServer(() => saveCartContact(slug, locale, formData));
+      await reachServer(() => saveCartContact(slug, locale, formData), null);
     });
   }
 
@@ -228,8 +243,9 @@ export function CartView({
     React.startTransition(async () => {
       setOptimisticLines({ variantId: line.variantId, quantity });
       addPendingCount(quantity - line.quantity);
-      await reachServer(() =>
-        updateCartLine(slug, locale, line.variantId, quantity),
+      await reachServer(
+        () => updateCartLine(slug, locale, line.variantId, quantity),
+        line.variantId,
       );
     });
   }
@@ -383,6 +399,14 @@ export function CartView({
                       </span>
                     </button>
                   </div>
+                  {networkFailure?.variantId === line.variantId ? (
+                    <p
+                      role="alert"
+                      className="text-[13px]/4.5 text-(--s-error) lg:basis-full lg:text-sm/5"
+                    >
+                      {errors.network}
+                    </p>
+                  ) : null}
                 </div>
               </li>
             );
@@ -625,7 +649,7 @@ export function CartView({
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.soldOut}
           </p>
-        ) : networkErrorAt !== null ? (
+        ) : networkFailure && networkFailure.variantId === null ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.network}
           </p>

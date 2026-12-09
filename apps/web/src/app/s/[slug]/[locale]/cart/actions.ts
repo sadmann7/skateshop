@@ -74,8 +74,7 @@ export interface CheckoutState {
     | "discountUnknown"
     | "discountExpired"
     | "discountUsedUp"
-    | "discountMinimum"
-    | "network";
+    | "discountMinimum";
 }
 
 export type DiscountCodeState = {
