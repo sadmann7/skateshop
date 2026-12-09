@@ -74,7 +74,9 @@ async function dragTo(page: Page, handle: Locator, target: Locator) {
   if (!from || !to) throw new Error("The rows have no layout.");
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 20 });
+  await page.mouse.move(from.x + from.width / 2, to.y - to.height, {
+    steps: 20,
+  });
   await page.mouse.up();
 }
 

@@ -668,7 +668,7 @@ export function NavigationEditor({
                         key={link.key}
                         value={link.key}
                         className={cn(
-                          "flex items-start gap-2 border-t border-border bg-card py-2 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:shadow-lg data-moving:rounded-md data-moving:ring-2 data-moving:ring-ring md:py-1.5",
+                          "flex items-start gap-2 border-t border-border bg-card py-2 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:shadow-lg data-moving:relative data-moving:z-10 data-moving:rounded-md data-moving:ring-2 data-moving:ring-ring md:py-1.5",
                           !link.isVisible && "*:opacity-55",
                         )}
                       >
@@ -955,7 +955,7 @@ export function NavigationEditor({
                               key={link.key}
                               value={link.key}
                               className={cn(
-                                "flex flex-col gap-0.5 rounded-sm bg-card data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring",
+                                "flex flex-col gap-0.5 rounded-sm bg-card data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:relative data-moving:z-10 data-moving:ring-2 data-moving:ring-ring",
                                 !link.isVisible && "*:opacity-55",
                               )}
                             >
@@ -1326,7 +1326,7 @@ export function NavigationEditor({
                             key={link.key}
                             value={link.key}
                             className={cn(
-                              "flex items-center gap-2 border-b border-border bg-popover py-2 ps-1.5 pe-3 first:rounded-t-md last:rounded-b-md last:border-b-0 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring",
+                              "flex items-center gap-2 border-b border-border bg-popover py-2 ps-1.5 pe-3 first:rounded-t-md last:rounded-b-md last:border-b-0 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:shadow-lg data-moving:relative data-moving:z-10 data-moving:rounded-md data-moving:ring-2 data-moving:ring-ring",
                               !link.isVisible && "*:opacity-55",
                             )}
                           >

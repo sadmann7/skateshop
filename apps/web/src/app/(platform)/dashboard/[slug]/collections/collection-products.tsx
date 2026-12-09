@@ -172,6 +172,7 @@ export function CollectionProducts({
       {optimistic.length > 0 ? (
         <Sortable
           aria-label="Products in this collection"
+          preview
           aria-busy={isPending || undefined}
           value={optimistic.map((product) => product.id)}
           onValueChange={reorder}
@@ -190,7 +191,7 @@ export function CollectionProducts({
                 <SortableItem
                   key={product.id}
                   value={product.id}
-                  className="flex items-center gap-3 border-b bg-card px-3 py-2.5 select-none first:rounded-t-xl last:rounded-b-xl last:border-b-0 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-xl data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring"
+                  className="flex items-center gap-3 border-b bg-card px-3 py-2.5 select-none first:rounded-t-xl last:rounded-b-xl last:border-b-0 data-drag-preview:rounded-xl data-drag-preview:border-b-0 data-drag-preview:shadow-lg data-dragging:opacity-40 data-moving:relative data-moving:z-10 data-moving:rounded-xl data-moving:ring-2 data-moving:ring-ring"
                 >
                   <SortableHandle
                     value={product.id}
@@ -201,7 +202,7 @@ export function CollectionProducts({
                   </SortableHandle>
                   <span
                     aria-hidden="true"
-                    className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground tabular-nums"
+                    className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground tabular-nums in-data-drag-preview:invisible"
                   >
                     {index + 1}
                   </span>
