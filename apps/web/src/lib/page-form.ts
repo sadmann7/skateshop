@@ -1,4 +1,5 @@
 import type { PageInput } from "@skateshop/db/navigation";
+import type { StorePageKind } from "@skateshop/db/schema";
 
 import { sanitizeRichText } from "./rich-text.ts";
 import { toSlug } from "./slug.ts";
@@ -9,6 +10,24 @@ const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const maxPageTitle = 120;
 export const maxPageBody = 50_000;
 export const maxRawPageBody = maxPageBody * 2;
+
+export const storePageKinds = [
+  "terms",
+  "privacy",
+  "refund",
+  "shipping",
+] as const satisfies readonly StorePageKind[];
+
+export const storePageKindLabels: Record<StorePageKind, string> = {
+  terms: "Terms of service",
+  privacy: "Privacy policy",
+  refund: "Refund policy",
+  shipping: "Shipping policy",
+};
+
+function isStorePageKind(value: string): value is StorePageKind {
+  return (storePageKinds as readonly string[]).includes(value);
+}
 
 export function getPageSlugError(slug: string) {
   if (!slug) return "Choose a URL for the page.";
@@ -102,6 +121,13 @@ export function parsePageForm(
     errors.body = "Keep the page content under 50,000 characters.";
   }
 
+  const rawKind = getText(formData, "kind");
+  let kind: StorePageKind | null = null;
+  if (isStorePageKind(rawKind)) kind = rawKind;
+  else if (rawKind && rawKind !== "none") {
+    errors.kind = "Choose a policy from the list.";
+  }
+
   const isVisible = formData.get("isVisible") !== "false";
   const linkInFooterHelp = formData.get("linkInFooterHelp") === "true";
 
@@ -122,6 +148,7 @@ export function parsePageForm(
       title,
       slug,
       body,
+      kind,
       isVisible,
       linkInFooterHelp,
       translations,

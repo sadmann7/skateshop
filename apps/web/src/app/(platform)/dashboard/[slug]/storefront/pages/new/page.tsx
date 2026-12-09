@@ -85,6 +85,7 @@ async function NewPageLoader({ params }: { params: NewPageParams }) {
               title: "",
               slug: "",
               body: "",
+              kind: null,
               isVisible: true,
               linkInFooterHelp: false,
               translations: {},
