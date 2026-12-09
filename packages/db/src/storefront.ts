@@ -18,6 +18,7 @@ import {
   productTranslations,
   storeDomains,
   storeLinks,
+  type StorePageKind,
   storePages,
   storePageTranslations,
   stores,
@@ -950,6 +951,39 @@ export async function getStorePage(
     slugs,
     updatedAt: page.updatedAt,
   };
+}
+
+/** Lists a store's visible policy pages of the given kinds, in that order, with each page's title and slug in a locale or the store's default locale. */
+export async function listStorePolicyPages(
+  db: Database,
+  store: StorefrontStore,
+  locale: string,
+  kinds: StorePageKind[],
+) {
+  if (kinds.length === 0) return [];
+  const pages = await db.query.storePages.findMany({
+    columns: { kind: true },
+    where: and(
+      eq(storePages.storeId, store.id),
+      eq(storePages.isVisible, true),
+      inArray(storePages.kind, kinds),
+    ),
+    with: {
+      translations: {
+        columns: { locale: true, title: true, slug: true },
+        orderBy: [asc(storePageTranslations.locale)],
+      },
+    },
+  });
+
+  return kinds.flatMap((kind) => {
+    const page = pages.find((item) => item.kind === kind);
+    const translation =
+      page && pickTranslation(page.translations, locale, store.defaultLocale);
+    return translation
+      ? [{ kind, title: translation.title, slug: translation.slug }]
+      : [];
+  });
 }
 
 /** Lists a store's active products, filled collections and visible pages with their localized slugs for its sitemap. */

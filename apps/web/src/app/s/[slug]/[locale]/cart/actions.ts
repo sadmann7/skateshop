@@ -44,7 +44,7 @@ import {
   discountCodeLimit,
   getClientIp,
 } from "@/lib/rate-limit";
-import { getStorefront } from "@/lib/storefront";
+import { getStorefront, getStorePolicyPages, pagePath } from "@/lib/storefront";
 import { getStripe, isStripeLiveMode } from "@/lib/stripe";
 import { loadCheckoutLogoFile } from "@/lib/stripe-branding";
 import { defaultTaxCode } from "@/lib/tax";
@@ -343,10 +343,10 @@ export async function checkoutCart(
   }));
   const shippingRates = await listShippingRates(db, store.id);
   const stripe = getStripe();
-  const logoFile = await loadCheckoutLogoFile(
-    stripeAccount,
-    storefront.store.logo,
-  );
+  const [logoFile, policyPages] = await Promise.all([
+    loadCheckoutLogoFile(stripeAccount, storefront.store.logo),
+    getStorePolicyPages(storefront.store, storefront.locale),
+  ]);
 
   let session;
   try {
@@ -359,6 +359,10 @@ export async function checkoutCart(
         notice: store.isDemo
           ? getTranslator(storefront.locale)("demo.stripeNotice")
           : undefined,
+        policyLinks: policyPages.map((page) => ({
+          label: page.title,
+          url: new URL(storefront.href(pagePath(page.slug)), origin).href,
+        })),
         branding: {
           name: storefront.store.name,
           accentColor: storefront.store.accentColor,
