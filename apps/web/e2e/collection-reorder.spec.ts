@@ -142,6 +142,7 @@ test("an owner drags a product to the top of a collection", async ({
   await expect
     .poll(savedProductOrder)
     .toEqual(["Bearings", "Curb Wax", "Ledge Wax", "Grip Tape"]);
+  await expect(page.getByText(/Reload the page and try again/)).toBeHidden();
   await page.reload();
   await expect(productRows(page)).toHaveText([
     "Bearings",
@@ -173,6 +174,7 @@ test("an owner reorders a collection's products and the collections with the key
     page.getByRole("button", { name: `Reorder ${first}` }),
   ).toBeFocused();
   await expect.poll(savedProductOrder).toEqual(expected);
+  await expect(page.getByText(/Reload the page and try again/)).toBeHidden();
   await page.reload();
   await expect(productRows(page)).toHaveText(expected);
 
@@ -188,6 +190,7 @@ test("an owner reorders a collection's products and the collections with the key
   await page.keyboard.press("Enter");
   await expect(collectionRows).toHaveText(["Wax", "Wheels", "Decks"]);
   await expect.poll(savedCollectionOrder).toEqual(["Wax", "Wheels", "Decks"]);
+  await expect(page.getByText(/Reload the page and try again/)).toBeHidden();
   await page.reload();
   await expect(collectionRows).toHaveText(["Wax", "Wheels", "Decks"]);
 });

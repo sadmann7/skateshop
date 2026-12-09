@@ -78,8 +78,9 @@ export function CollectionProducts({
     startTransition(async () => {
       setOptimistic(next);
       const isSaved = await action().catch(() => false);
-      if (isSaved && message) setStatus(message);
-      else setError("The collection changed. Reload the page and try again.");
+      if (!isSaved)
+        setError("The collection changed. Reload the page and try again.");
+      else if (message) setStatus(message);
     });
   }
 
