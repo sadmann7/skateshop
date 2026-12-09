@@ -342,67 +342,69 @@ export function CartView({
                   />
                 </Link>
 
-                <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-start lg:gap-5">
-                  <div className="flex min-w-0 flex-1 items-start justify-between gap-2 lg:block">
-                    <div className="flex min-w-0 flex-col gap-0.5 lg:gap-1">
-                      <Link
-                        href={line.href}
-                        className="rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-base/6 lg:font-normal"
-                      >
-                        <bdi>{line.productName}</bdi>
-                      </Link>
-                      {isLineOverStock && line.stockNote ? (
-                        <>
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-start lg:gap-5">
+                    <div className="flex min-w-0 flex-1 items-start justify-between gap-2 lg:block">
+                      <div className="flex min-w-0 flex-col gap-0.5 lg:gap-1">
+                        <Link
+                          href={line.href}
+                          className="rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-base/6 lg:font-normal"
+                        >
+                          <bdi>{line.productName}</bdi>
+                        </Link>
+                        {isLineOverStock && line.stockNote ? (
+                          <>
+                            <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
+                              <bdi dir="ltr">{line.variantName}</bdi>
+                            </span>
+                            <span className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5">
+                              {line.stockNote}
+                            </span>
+                          </>
+                        ) : (
                           <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
                             <bdi dir="ltr">{line.variantName}</bdi>
+                            {line.stockNote ? ` · ${line.stockNote}` : null}
                           </span>
-                          <span className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5">
-                            {line.stockNote}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
-                          <bdi dir="ltr">{line.variantName}</bdi>
-                          {line.stockNote ? ` · ${line.stockNote}` : null}
-                        </span>
-                      )}
+                        )}
+                      </div>
+
+                      <span className="shrink-0 text-sm/5 font-medium text-(--s-foreground) tabular-nums lg:hidden">
+                        <bdi dir="ltr">
+                          {price(line.unitPrice * line.quantity)}
+                        </bdi>
+                      </span>
                     </div>
 
-                    <span className="shrink-0 text-sm/5 font-medium text-(--s-foreground) tabular-nums lg:hidden">
-                      <bdi dir="ltr">
-                        {price(line.unitPrice * line.quantity)}
-                      </bdi>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:items-center lg:gap-5">
-                    <LineQuantity
-                      line={line}
-                      isOverStock={isLineOverStock}
-                      labels={labels}
-                      onCommit={(quantity) => changeQuantity(line, quantity)}
-                    />
-                    <span className="hidden w-24 shrink-0 text-end text-base/9 text-(--s-foreground) tabular-nums lg:inline-block rtl:w-27.5">
-                      <bdi dir="ltr">
-                        {price(line.unitPrice * line.quantity)}
-                      </bdi>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => changeQuantity(line, 0)}
-                      className="cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-sm/9"
-                    >
-                      {labels.remove}
-                      <span className="sr-only">
-                        {" "}
-                        {line.productName}, {line.variantName}
+                    <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:items-center lg:gap-5">
+                      <LineQuantity
+                        line={line}
+                        isOverStock={isLineOverStock}
+                        labels={labels}
+                        onCommit={(quantity) => changeQuantity(line, quantity)}
+                      />
+                      <span className="hidden w-24 shrink-0 text-end text-base/9 text-(--s-foreground) tabular-nums lg:inline-block rtl:w-27.5">
+                        <bdi dir="ltr">
+                          {price(line.unitPrice * line.quantity)}
+                        </bdi>
                       </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => changeQuantity(line, 0)}
+                        className="cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-sm/9"
+                      >
+                        {labels.remove}
+                        <span className="sr-only">
+                          {" "}
+                          {line.productName}, {line.variantName}
+                        </span>
+                      </button>
+                    </div>
                   </div>
                   {networkFailure?.variantId === line.variantId ? (
                     <p
                       role="alert"
-                      className="text-[13px]/4.5 text-(--s-error) lg:basis-full lg:text-sm/5"
+                      className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5"
                     >
                       {errors.network}
                     </p>
