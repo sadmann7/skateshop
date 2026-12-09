@@ -1,7 +1,11 @@
-import { createClerkClient } from "@clerk/backend";
 import { setupClerkTestingToken } from "@clerk/testing/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import {
+  createDevClerk,
+  deleteUserByEmail,
+  getRunUserEmail,
+} from "./clerk-test-users";
 import { getPlatformUrl } from "./helpers";
 
 // Clerk development instances accept 424242 for any +clerk_test address.
@@ -9,8 +13,7 @@ const testCode = "424242";
 const ownerEmail = "skateshop-auth-e2e+clerk_test@example.com";
 const ownerPassword = "Kickflip-Ollie-2026!";
 
-const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
-const createdUserIds: string[] = [];
+const clerk = createDevClerk();
 
 test.beforeAll(async () => {
   const { data } = await clerk.users.getUserList({
@@ -28,7 +31,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  for (const userId of createdUserIds) await clerk.users.deleteUser(userId);
+  await deleteUserByEmail(clerk, getRunUserEmail("sign-up"));
 });
 
 test.beforeEach(async ({ page }) => {
@@ -151,8 +154,7 @@ test("signs up, verifies the email and lands on the new store page", async ({
     page.getByText("An account already uses this email."),
   ).toBeVisible();
 
-  const email = `skateshop-auth-e2e-${Date.now()}+clerk_test@example.com`;
-  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Email address").fill(getRunUserEmail("sign-up"));
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Verify your email" }),
@@ -163,9 +165,72 @@ test("signs up, verifies the email and lands on the new store page", async ({
   await page.getByLabel("Verification code").clear();
   await enterCode(page, testCode);
   await page.waitForURL(getPlatformUrl("/dashboard/new"));
+});
 
-  const { data } = await clerk.users.getUserList({ emailAddress: [email] });
-  createdUserIds.push(...data.map((user) => user.id));
+async function failClerkRequest(
+  page: Page,
+  path: RegExp,
+  status: number,
+  error: { code: string; message: string; long_message: string },
+) {
+  await page.route(path, (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status,
+          contentType: "application/json",
+          body: JSON.stringify({ errors: [{ ...error, meta: {} }] }),
+        })
+      : route.fallback(),
+  );
+}
+
+async function startSignUp(page: Page, email: string) {
+  await page.goto(getPlatformUrl("/sign-up"));
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(ownerPassword);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+}
+
+test("shows Clerk's own message for a sign-up error the form doesn't map", async ({
+  page,
+}) => {
+  await failClerkRequest(page, /\/v1\/client\/sign_ups(\?|$)/, 422, {
+    code: "sign_up_mystery",
+    message: "Sign-up refused",
+    long_message: "Sign-ups from this network need approval first.",
+  });
+  await startSignUp(page, getRunUserEmail("unmapped"));
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Sign-ups from this network need approval first." }),
+  ).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+});
+
+test("says in our words when the instance can't take new users", async ({
+  page,
+}) => {
+  await failClerkRequest(
+    page,
+    /\/v1\/client\/sign_ups\/[^/]+\/attempt_verification/,
+    403,
+    {
+      code: "user_quota_exceeded",
+      message: "User quota exceeded",
+      long_message: "You have reached your limit of 500 users.",
+    },
+  );
+  await startSignUp(page, getRunUserEmail("quota"));
+  await expect(
+    page.getByRole("heading", { name: "Verify your email" }),
+  ).toBeVisible();
+  await enterCode(page, testCode);
+  await expect(
+    page.getByRole("alert").filter({
+      hasText: "New accounts can't be created right now. Try again later.",
+    }),
+  ).toBeVisible();
 });
 
 test("sends the old combined sign-up path to the sign-up page", async ({

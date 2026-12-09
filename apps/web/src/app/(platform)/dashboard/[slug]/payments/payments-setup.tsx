@@ -10,10 +10,9 @@ import { PaymentsOnboardingLoader } from "./payments-onboarding-loader";
 interface PaymentsSetupProps {
   slug: string;
   publishableKey: string | null;
-  label: string;
+  label?: string;
   note?: string;
   secondary?: React.ReactNode;
-  isInitiallyOpen?: boolean;
   ariaLabel?: string;
   labelledBy?: string;
   className?: string;
@@ -26,13 +25,12 @@ export function PaymentsSetup({
   label,
   note,
   secondary,
-  isInitiallyOpen = false,
   ariaLabel,
   labelledBy,
   className,
   children,
 }: PaymentsSetupProps) {
-  const [isOpen, setIsOpen] = React.useState(isInitiallyOpen);
+  const [isOpen, setIsOpen] = React.useState(!label);
   const embedRef = React.useRef<HTMLDivElement>(null);
 
   function onAction() {
@@ -43,38 +41,39 @@ export function PaymentsSetup({
       "(prefers-reduced-motion: reduce)",
     ).matches;
     embed.scrollIntoView({
-      block: "start",
+      block: "nearest",
       behavior: isReduced ? "auto" : "smooth",
     });
     embed.focus({ preventScroll: true });
   }
 
   return (
-    <>
-      <section
-        aria-label={ariaLabel}
-        aria-labelledby={labelledBy}
-        className={cn(
-          "flex flex-col rounded-xl border border-border bg-card",
-          className,
-        )}
-      >
-        {children}
+    <section
+      aria-label={ariaLabel}
+      aria-labelledby={labelledBy}
+      className={cn(
+        "flex flex-col rounded-xl border border-border bg-card",
+        className,
+      )}
+    >
+      {children}
+      {isOpen && !note && !secondary ? null : (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button
-            type="button"
-            className="rounded-md px-3 text-[0.8125rem]"
-            aria-controls={isOpen ? "payments-onboarding" : undefined}
-            onClick={onAction}
-          >
-            {label}
-          </Button>
+          {isOpen ? null : (
+            <Button
+              type="button"
+              className="rounded-md px-3 text-[0.8125rem]"
+              onClick={onAction}
+            >
+              {label}
+            </Button>
+          )}
           {note ? (
             <p className="text-xs leading-4 text-muted-foreground">{note}</p>
           ) : null}
           {secondary}
         </div>
-      </section>
+      )}
       {isOpen ? (
         <div
           ref={embedRef}
@@ -82,13 +81,20 @@ export function PaymentsSetup({
           role="region"
           aria-label="Stripe setup"
           tabIndex={-1}
-          className="scroll-mt-6 rounded-xl border border-border bg-card p-5 outline-none"
+          className="flex scroll-mt-6 flex-col gap-4 rounded-sm border-t border-border pt-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-4 focus-visible:ring-offset-card"
         >
           {publishableKey ? (
-            <PaymentsOnboardingLoader
-              slug={slug}
-              publishableKey={publishableKey}
-            />
+            <>
+              <p className="text-[0.8125rem] leading-5 text-muted-foreground">
+                Stripe asks for your ID and bank details in its own window. If
+                you close it before the end, start it again here; Stripe keeps
+                what you&apos;ve entered.
+              </p>
+              <PaymentsOnboardingLoader
+                slug={slug}
+                publishableKey={publishableKey}
+              />
+            </>
           ) : (
             <p className="text-sm leading-5 text-muted-foreground">
               Payments aren&apos;t configured on this deployment.
@@ -96,6 +102,6 @@ export function PaymentsSetup({
           )}
         </div>
       ) : null}
-    </>
+    </section>
   );
 }

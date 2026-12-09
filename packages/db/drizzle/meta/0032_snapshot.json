@@ -1,5 +1,5 @@
 {
-  "id": "919656b7-e96f-4573-87dd-b0b2c3b2e96c",
+  "id": "e446f5b8-2482-4811-bc1d-5ef1d7acec46",
   "prevId": "152a2262-11a8-4599-98ca-f42ef6c2372f",
   "version": "7",
   "dialect": "postgresql",
@@ -1143,67 +1143,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "skateshop.cart_reminder_opt_outs": {
-      "name": "cart_reminder_opt_outs",
-      "schema": "skateshop",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "cart_reminder_opt_outs_store_id_stores_id_fk": {
-          "name": "cart_reminder_opt_outs_store_id_stores_id_fk",
-          "tableFrom": "cart_reminder_opt_outs",
-          "tableTo": "stores",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["store_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "cart_reminder_opt_outs_storeId_email_unique": {
-          "name": "cart_reminder_opt_outs_storeId_email_unique",
-          "nullsNotDistinct": false,
-          "columns": ["store_id", "email"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "cart_reminder_opt_outs_email_lowercase": {
-          "name": "cart_reminder_opt_outs_email_lowercase",
-          "value": "\"skateshop\".\"cart_reminder_opt_outs\".\"email\" = lower(\"skateshop\".\"cart_reminder_opt_outs\".\"email\")"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "skateshop.order_emails": {
       "name": "order_emails",
       "schema": "skateshop",
@@ -1762,18 +1701,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "cart_email": {
-          "name": "cart_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cart_reminder_consent_at": {
-          "name": "cart_reminder_consent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "locale": {
           "name": "locale",
           "type": "text",
@@ -2021,12 +1948,62 @@
         "orders_tax_non_negative": {
           "name": "orders_tax_non_negative",
           "value": "\"skateshop\".\"orders\".\"tax_total\" >= 0"
-        },
-        "orders_cart_reminder_consent_email": {
-          "name": "orders_cart_reminder_consent_email",
-          "value": "\"skateshop\".\"orders\".\"cart_reminder_consent_at\" is null or \"skateshop\".\"orders\".\"cart_email\" is not null"
         }
       },
+      "isRLSEnabled": false
+    },
+    "skateshop.product_import_items": {
+      "name": "product_import_items",
+      "schema": "skateshop",
+      "columns": {
+        "store_id": {
+          "name": "store_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_hash": {
+          "name": "file_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "handle": {
+          "name": "handle",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "product_import_items_store_id_stores_id_fk": {
+          "name": "product_import_items_store_id_stores_id_fk",
+          "tableFrom": "product_import_items",
+          "tableTo": "stores",
+          "schemaTo": "skateshop",
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "product_import_items_store_id_file_hash_handle_pk": {
+          "name": "product_import_items_store_id_file_hash_handle_pk",
+          "columns": ["store_id", "file_hash", "handle"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "skateshop.product_images": {

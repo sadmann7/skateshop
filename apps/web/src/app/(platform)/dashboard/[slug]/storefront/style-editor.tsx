@@ -39,7 +39,7 @@ import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
   defaultStoreAccent,
   defaultStoreAccentForeground,
-  getAccentEdges,
+  describeAccent,
   getStoreThemeStyle,
   hasStoreAccent,
   normalizeHexColor,
@@ -84,24 +84,10 @@ function countChanges(draft: StyleSaveInput, saved: StyleSaveInput) {
   ).length;
 }
 
-function describeAccent(hex: string) {
+function describeAccentHex(hex: string) {
   const contrast = resolveAccentContrast(hex);
   if (!contrast) return null;
-  const edges = getAccentEdges(contrast.hex);
-  const sentences = [
-    `${contrast.tone === "dark" ? "Black" : "White"} text, ${contrast.ratio.toFixed(1)}:1.`,
-  ];
-  if (edges?.onLight) {
-    sentences.push(
-      `Gets an edge on white, where it’s ${edges.onLight.toFixed(1)}:1.`,
-    );
-  }
-  if (edges?.onDark) {
-    sentences.push(
-      `Gets an edge on dark, where it’s ${edges.onDark.toFixed(1)}:1.`,
-    );
-  }
-  return { contrast, text: sentences.join(" ") };
+  return { contrast, text: describeAccent(contrast) };
 }
 
 export function StyleEditor({
@@ -121,7 +107,7 @@ export function StyleEditor({
   const [status, setStatus] = useState("");
 
   const trimmedHex = hexInput.trim();
-  const accent = trimmedHex ? describeAccent(trimmedHex) : null;
+  const accent = trimmedHex ? describeAccentHex(trimmedHex) : null;
   const isAccentValid = !trimmedHex || Boolean(accent?.contrast.isAccessible);
   const isHexPending =
     (normalizeHexColor(trimmedHex) ?? trimmedHex) !== (draft.accentColor ?? "");
@@ -594,7 +580,7 @@ function AccentNote({
   onUseSuggestion,
 }: {
   hex: string;
-  accent: ReturnType<typeof describeAccent>;
+  accent: ReturnType<typeof describeAccentHex>;
   onUseSuggestion: (hex: string) => void;
 }) {
   if (!hex) {

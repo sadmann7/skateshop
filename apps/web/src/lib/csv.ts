@@ -1,8 +1,8 @@
 export type CsvValue = string | number | null | undefined;
 
-const formulaStart = /^[=+\-@\t\r]/;
+const formulaStart = /^'*[=+\-@\t\r]/;
 
-/** Escapes one CSV field, and keeps spreadsheets from running text that starts like a formula. */
+/** Escapes one CSV field, and keeps spreadsheets from running text that starts like a formula, with a quote the product import strips back off. */
 export function toCsvField(value: CsvValue) {
   if (value === null || value === undefined) return "";
   const text =

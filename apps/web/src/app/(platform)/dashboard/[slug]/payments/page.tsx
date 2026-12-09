@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 
 import { buttonVariants } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
+import { CheckIcon } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 
 import { formatPrice } from "@/lib/format";
 import { requireOwnerStore } from "@/lib/owner-store";
 import {
+  getPaymentsSetupStep,
   getPayoutStatusLabel,
   getStripeDashboardUrl,
   type PaymentsStatus,
@@ -21,6 +23,7 @@ export const metadata: Metadata = { title: "Payments" };
 
 type PaymentsParams = PageProps<"/dashboard/[slug]/payments">["params"];
 type Tone = "success" | "warning" | "destructive" | "neutral";
+type SetupStep = ReturnType<typeof getPaymentsSetupStep>;
 
 const dayFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -133,9 +136,11 @@ async function Payments({ params }: { params: PaymentsParams }) {
   const dashboardUrl = store.stripeAccountId
     ? getStripeDashboardUrl(store.stripeAccountId)
     : null;
-  const isBlockedBySetup =
-    status === "not-started" ||
-    (status === "needs-details" && !payments?.canTakePayments);
+  const setupStep = getPaymentsSetupStep(
+    store.stripeAccountId !== null,
+    payments,
+  );
+  const isBlockedBySetup = setupStep !== null;
 
   const fees = (
     <AsideSection title="Fees">
@@ -153,7 +158,7 @@ async function Payments({ params }: { params: PaymentsParams }) {
     <PaymentsLayout
       aside={
         <>
-          {status === "not-started" ? (
+          {isBlockedBySetup ? (
             <AsideSection title="Not taking payments yet">
               Buyers see your products, but the Buy button says the store
               isn&apos;t taking orders.
@@ -175,6 +180,7 @@ async function Payments({ params }: { params: PaymentsParams }) {
     >
       <StatusSection
         status={status}
+        setupStep={setupStep}
         payments={payments}
         slug={store.slug}
         publishableKey={publishableKey}
@@ -194,6 +200,7 @@ async function Payments({ params }: { params: PaymentsParams }) {
 
 function StatusSection({
   status,
+  setupStep,
   payments,
   slug,
   publishableKey,
@@ -202,6 +209,7 @@ function StatusSection({
   storeCurrency,
 }: {
   status: PaymentsStatus | "unavailable";
+  setupStep: SetupStep;
   payments: LoadedPayments | null;
   slug: string;
   publishableKey: string | null;
@@ -209,12 +217,12 @@ function StatusSection({
   storeCountry: string;
   storeCurrency: string;
 }) {
-  if (status === "not-started") {
+  if (setupStep === "start") {
     return (
       <PaymentsSetup
         slug={slug}
         publishableKey={publishableKey}
-        label="Connect Stripe"
+        label="Set up payments"
         note={`Store country: ${regionNames.of(storeCountry.toUpperCase()) ?? storeCountry} · ${storeCurrency.toUpperCase()}`}
         labelledBy="payments-connect-heading"
         className="gap-5 p-6"
@@ -233,11 +241,11 @@ function StatusSection({
             Take payments with Stripe
           </h2>
           <p className="text-sm leading-5.5 text-soft-foreground">
-            Connect a Stripe account to start selling. Until then buyers can
+            Set up a Stripe account to start selling. Until then buyers can
             browse but not check out.
           </p>
         </div>
-        <Checklist
+        <BenefitList
           items={[
             "Buyers pay by card, Apple Pay and Google Pay.",
             "Money goes to your own Stripe account. skateshop never holds it.",
@@ -267,6 +275,34 @@ function StatusSection({
     <ExternalLink href={dashboardUrl}>Open Stripe dashboard</ExternalLink>
   ) : null;
 
+  if (setupStep === "continue") {
+    return (
+      <PaymentsSetup
+        slug={slug}
+        publishableKey={publishableKey}
+        ariaLabel="Payments status"
+        className="gap-4 p-5"
+      >
+        <StatusHeading
+          tone="warning"
+          title={
+            status === "not-started"
+              ? "Continue setup"
+              : "Stripe needs a few details"
+          }
+        />
+        <StatusBody>
+          {status === "not-started"
+            ? "Your Stripe account is started. Pick up where you left off; until Stripe has your details, buyers can browse but not check out."
+            : "Until these are in, buyers see your products but can't check out."}
+        </StatusBody>
+        {payments.dueItems.length > 0 ? (
+          <Checklist items={payments.dueItems} />
+        ) : null}
+      </PaymentsSetup>
+    );
+  }
+
   switch (status) {
     case "taking-payments": {
       const intro =
@@ -285,32 +321,6 @@ function StatusSection({
       );
     }
     case "needs-details": {
-      if (!payments.canTakePayments) {
-        return (
-          <PaymentsSetup
-            slug={slug}
-            publishableKey={publishableKey}
-            label="Finish setup"
-            note={
-              payments.dueItems.length > 0
-                ? `${payments.dueItems.length} left`
-                : undefined
-            }
-            isInitiallyOpen
-            ariaLabel="Payments status"
-            className="gap-4 p-5"
-          >
-            <StatusHeading tone="warning" title="Stripe needs a few details" />
-            <StatusBody>
-              Until these are in, buyers see your products but can&apos;t check
-              out.
-            </StatusBody>
-            {payments.dueItems.length > 0 ? (
-              <Checklist items={payments.dueItems} />
-            ) : null}
-          </PaymentsSetup>
-        );
-      }
       const isPayoutsPaused = !payments.canPayOut;
       return (
         <PaymentsSetup
@@ -467,7 +477,26 @@ function Checklist({ items }: { items: string[] }) {
         >
           <span
             aria-hidden="true"
-            className="mt-px size-4.5 shrink-0 rounded-full ring-[1.5px] ring-muted-foreground/60 ring-inset"
+            className="mt-2 size-1.5 shrink-0 rounded-full bg-muted-foreground"
+          />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BenefitList({ items }: { items: string[] }) {
+  return (
+    <ul className="flex flex-col gap-2.5">
+      {items.map((item) => (
+        <li
+          key={item}
+          className="flex items-start gap-2.5 text-sm leading-5 text-foreground"
+        >
+          <CheckIcon
+            aria-hidden="true"
+            className="mt-px size-4.5 shrink-0 text-success"
           />
           {item}
         </li>
