@@ -1,6 +1,7 @@
 import type {
   StoreCustomerExport,
   StoreOrderExport,
+  StoreProductExport,
 } from "@skateshop/db/exports";
 
 import type { CsvValue } from "./csv.ts";
@@ -195,4 +196,81 @@ export function getCustomerExportRow(
     formatCsvDate(customer.firstOrderAt, timeZone),
     formatCsvDate(customer.lastOrderAt, timeZone),
   ];
+}
+
+export const productExportHeader = [
+  "Handle",
+  "Title",
+  "Body (HTML)",
+  "Option1 Name",
+  "Option1 Value",
+  "Option2 Name",
+  "Option2 Value",
+  "Option3 Name",
+  "Option3 Value",
+  "Variant Name",
+  "Variant SKU",
+  "Variant Inventory Qty",
+  "Exported Inventory Qty",
+  "Variant Price",
+  "Image Src",
+  "Status",
+];
+
+const htmlEntities: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+/** Writes a plain-text description as HTML that the product import reads back unchanged, with a leading formula character written as an entity. */
+export function textToHtml(text: string) {
+  return text
+    .replaceAll(/[&<>]/g, (char) => htmlEntities[char] ?? char)
+    .replaceAll(/\r?\n/g, "<br>")
+    .replace(/^[=+\-@]/, (char) => `&#${char.codePointAt(0)};`);
+}
+
+/** Turns a product into one CSV row per variant in Shopify's layout, with the product's fields on its first row and extra images on rows of their own. */
+export function getProductExportRows(
+  product: StoreProductExport,
+  currency: string,
+  origin: string,
+): CsvValue[][] {
+  const images = product.images.flatMap((url) => {
+    const link = URL.parse(url, origin);
+    return link?.protocol === "https:" ? [link.href] : [];
+  });
+  const variantRows = product.variants.map((variant, index) => {
+    const options = [0, 1, 2].flatMap((optionIndex) => {
+      const name = product.options[optionIndex];
+      return name
+        ? [index === 0 ? name : null, variant.values[optionIndex]]
+        : [null, null];
+    });
+    return [
+      product.slug,
+      index === 0 ? product.name : null,
+      index === 0 && product.description
+        ? textToHtml(product.description)
+        : null,
+      ...options,
+      product.options.length === 0 ? variant.name : null,
+      variant.sku,
+      variant.inventory,
+      variant.inventory,
+      formatCsvAmount(variant.price, currency),
+      images[index],
+      index === 0 ? product.status : null,
+    ];
+  });
+  const imageRows = images
+    .slice(variantRows.length)
+    .map((url) => [
+      product.slug,
+      ...productExportHeader.slice(1, -2).map(() => null),
+      url,
+      null,
+    ]);
+  return [...variantRows, ...imageRows];
 }

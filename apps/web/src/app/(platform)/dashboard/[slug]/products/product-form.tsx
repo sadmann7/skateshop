@@ -60,6 +60,7 @@ import {
   ArchiveIcon,
   ArchiveRestoreIcon,
   ArrowUpRightIcon,
+  CircleCheckIcon,
   EllipsisIcon,
   ImageUpIcon,
   LockIcon,
@@ -166,6 +167,9 @@ interface ProductFormProps {
   images?: ReactNode;
   storeProductUrl?: string;
   collections?: ReactNode;
+  hasShippingRates?: boolean;
+  canAcceptPayments?: boolean;
+  isJustCreated?: boolean;
   archiveAction?: () => Promise<void>;
   restoreAction?: () => Promise<void>;
 }
@@ -304,6 +308,94 @@ function getErrorLocale(key: string, defaultLocale: string) {
   return undefined;
 }
 
+const inlineLinkClassName =
+  "rounded-sm font-medium text-foreground underline decoration-1 underline-offset-2 transition-colors hover:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+
+function CreatedNotice({
+  isActive,
+  hasStock,
+  canAcceptPayments,
+  storeSlug,
+  storeProductUrl,
+  onShowStatus,
+  onDismiss,
+}: {
+  isActive: boolean;
+  hasStock: boolean;
+  canAcceptPayments: boolean;
+  storeSlug: string;
+  storeProductUrl?: string;
+  onShowStatus: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      role="status"
+      className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3"
+    >
+      <CircleCheckIcon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0 text-success"
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[0.8125rem] leading-5">
+        <p className="font-medium text-foreground">Product created</p>
+        {isActive ? (
+          <p className="text-muted-foreground">
+            It&apos;s in your store now.{" "}
+            {!canAcceptPayments ? (
+              <>
+                Buyers can&apos;t order it until you{" "}
+                <Link
+                  href={`/dashboard/${storeSlug}/payments`}
+                  className={inlineLinkClassName}
+                >
+                  set up payments
+                </Link>
+                .{" "}
+              </>
+            ) : !hasStock ? (
+              "It shows as sold out until you add stock. "
+            ) : null}
+            {storeProductUrl ? (
+              <a
+                href={storeProductUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={inlineLinkClassName}
+              >
+                View in store
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : null}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">
+            It&apos;s saved as a draft, so buyers can&apos;t see it yet. When
+            it&apos;s ready, set{" "}
+            <button
+              type="button"
+              onClick={onShowStatus}
+              className={inlineLinkClassName}
+            >
+              Status
+            </button>{" "}
+            to Active and save.
+          </p>
+        )}
+      </div>
+      <TooltipButton
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        label="Dismiss"
+        onClick={onDismiss}
+      >
+        <XIcon aria-hidden="true" />
+      </TooltipButton>
+    </div>
+  );
+}
+
 export function ProductForm({
   storeSlug,
   storeName,
@@ -317,6 +409,9 @@ export function ProductForm({
   images,
   storeProductUrl,
   collections,
+  hasShippingRates = true,
+  canAcceptPayments = true,
+  isJustCreated = false,
   archiveAction,
   restoreAction,
 }: ProductFormProps) {
@@ -358,6 +453,15 @@ export function ProductForm({
     initialValues.seoDescription,
   );
   const [status, setStatus] = useState(initialValues.status);
+  const [isCreatedNoticeShown, setIsCreatedNoticeShown] =
+    useState(isJustCreated);
+
+  useEffect(() => {
+    if (!isJustCreated) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("created");
+    window.history.replaceState(null, "", url);
+  }, [isJustCreated]);
   const [state, formAction, isPending] = useActionState(
     async (previous: ProductFormState, formData: FormData) => {
       const result = await saveProductAction(
@@ -381,7 +485,9 @@ export function ProductForm({
             newImages,
           ).then(() => router.refresh());
         }
-        router.replace(`/dashboard/${storeSlug}/products/${result.createdId}`);
+        router.replace(
+          `/dashboard/${storeSlug}/products/${result.createdId}?created=1`,
+        );
         discardChanges();
         return result;
       }
@@ -1319,6 +1425,29 @@ export function ProductForm({
 
         <div className="mx-auto grid w-full max-w-5xl gap-8 pt-6 md:pt-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
           <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
+            {isCreatedNoticeShown && !state.savedAt ? (
+              <CreatedNotice
+                isActive={savedValues.status === "active"}
+                hasStock={savedValues.variants.some(
+                  (variant) => Number.parseInt(variant.inventory, 10) > 0,
+                )}
+                canAcceptPayments={canAcceptPayments}
+                storeSlug={storeSlug}
+                storeProductUrl={storeProductUrl}
+                onShowStatus={() => {
+                  const trigger = document.getElementById(fieldId("status"));
+                  trigger?.scrollIntoView({ block: "center" });
+                  trigger?.focus({ preventScroll: true });
+                }}
+                onDismiss={() => {
+                  flushSync(() => {
+                    setIsCreatedNoticeShown(false);
+                    if (language !== defaultLocale) showLanguage(defaultLocale);
+                  });
+                  document.getElementById(fieldId("name"))?.focus();
+                }}
+              />
+            ) : null}
             {errors.form && (
               <p
                 role="alert"
@@ -1407,6 +1536,25 @@ export function ProductForm({
                 <p className="text-xs text-muted-foreground">
                   Prices in {currency.toUpperCase()}
                 </p>
+              </div>
+              <div className="flex flex-col gap-1 pt-2 text-xs leading-4 text-muted-foreground">
+                <p>
+                  Variants are the versions you sell, such as sizes, each with
+                  its own price and stock. A SKU is an optional stock code for
+                  your own records.
+                </p>
+                {hasShippingRates ? null : (
+                  <p>
+                    Shipping is free for buyers until you add a rate in{" "}
+                    <Link
+                      href={`/dashboard/${storeSlug}/shipping`}
+                      className={inlineLinkClassName}
+                    >
+                      Shipping
+                    </Link>
+                    .
+                  </p>
+                )}
               </div>
               <ProductOptions
                 options={options}
@@ -1773,7 +1921,7 @@ export function ProductForm({
                         >
                           {status === "active"
                             ? "Shows in the store."
-                            : "Hidden while you work on it."}
+                            : "Hidden from buyers until you set it to Active."}
                         </p>
                         <FieldError id={fieldId("status-error")}>
                           {errors.status}
@@ -1828,6 +1976,7 @@ export function ProductForm({
                       className="h-8 font-mono text-xs md:text-xs"
                       aria-invalid={handleError ? true : undefined}
                       aria-describedby={describedBy(
+                        fieldId("slug-hint"),
                         fieldId("slug-preview"),
                         handleError && fieldId("slug-error"),
                       )}
@@ -1847,6 +1996,12 @@ export function ProductForm({
                       <span className="text-foreground">
                         {handle.value || "classic-popsicle-deck"}
                       </span>
+                    </p>
+                    <p
+                      id={fieldId("slug-hint")}
+                      className="text-xs leading-4 text-muted-foreground"
+                    >
+                      The last part of this product&apos;s web address.
                     </p>
                     <FieldError id={fieldId("slug-error")}>
                       {handleError}

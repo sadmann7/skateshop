@@ -1,6 +1,7 @@
 "use server";
 
-import { addProductImage, saveProduct } from "@skateshop/db/catalog";
+import { addProductImage } from "@skateshop/db/catalog";
+import { saveImportedProduct } from "@skateshop/db/product-import";
 import { revalidatePath, updateTag } from "next/cache";
 import { UTApi } from "uploadthing/server";
 import { z } from "zod";
@@ -70,11 +71,15 @@ const planSchema = z.object({
     ),
 });
 
-const importBatchSchema = z.array(planSchema).min(1).max(3);
+const importBatchSchema = z.object({
+  fileHash: z.string().regex(/^[\da-f]{64}$/),
+  plans: z.array(planSchema).min(1).max(3),
+});
 
 const imageTimeoutMs = 45_000;
 
 const saveErrors: Record<string, string> = {
+  "already-imported": "An import of this file already saved this product.",
   "not-found": "This product changed or was removed. Check the file again.",
   "slug-taken": "Another product already uses this handle.",
   "sku-taken": "Another product already uses one of these SKUs.",
@@ -101,19 +106,25 @@ export interface ImportResult {
 
 export async function importProductsAction(
   slug: string,
-  plans: unknown,
+  batch: unknown,
 ): Promise<{ results: ImportResult[]; error?: undefined } | { error: string }> {
   const store = await requireOwnerStore(slug);
-  const parsed = importBatchSchema.safeParse(plans);
+  const parsed = importBatchSchema.safeParse(batch);
   if (!parsed.success) return { error: "Check the file again and retry." };
 
   const db = await getDb();
   const results: ImportResult[] = [];
-  for (const plan of parsed.data) {
-    const saved = await saveProduct(db, store.id, plan.productId, {
-      ...plan.input,
-      locale: store.defaultLocale,
-    }).catch(() => ({ error: "failed" as const }));
+  for (const plan of parsed.data.plans) {
+    const saved = await saveImportedProduct(
+      db,
+      store.id,
+      {
+        fileHash: parsed.data.fileHash,
+        handle: plan.handle,
+        productId: plan.productId,
+      },
+      { ...plan.input, locale: store.defaultLocale },
+    ).catch(() => ({ error: "failed" as const }));
     if (saved.error) {
       results.push({
         handle: plan.handle,

@@ -126,6 +126,19 @@ export function getPaymentsState(
   };
 }
 
+export function getPaymentsSetupStep(
+  hasAccount: boolean,
+  state: Pick<PaymentsState, "status" | "canTakePayments"> | null,
+) {
+  if (!hasAccount) return "start";
+  if (!state) return null;
+  if (state.status === "not-started") return "continue";
+  if (state.status === "needs-details" && !state.canTakePayments) {
+    return "continue";
+  }
+  return null;
+}
+
 interface ExternalAccount {
   object: string;
   currency?: string | null;
