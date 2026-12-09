@@ -1,6 +1,6 @@
 "use client";
 
-import type { OwnerNavigation, SocialPlatform } from "@skateshop/db/navigation";
+import type { OwnerNavigation } from "@skateshop/db/navigation";
 
 import {
   maxFooterColumns,
@@ -51,7 +51,14 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import type { StoreLanguage } from "@/lib/locales";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
-import { formatSocialUrlInput } from "@/lib/store-links";
+import {
+  createEmptyLink,
+  createFooterColumn,
+  type EditorFooterColumn,
+  type EditorLink,
+  type NavigationDraft,
+  toInitialDraft,
+} from "@/lib/navigation-draft";
 
 import {
   type NavigationLinkPayload,
@@ -59,83 +66,11 @@ import {
   publishNavigationAction,
 } from "./actions";
 
-interface EditorLink {
-  key: string;
-  label: string;
-  labels: Record<string, string>;
-  targetKind: NavigationLinkPayload["targetKind"];
-  pageId: string | null;
-  productId: string | null;
-  collectionId: string | null;
-  url: string;
-  isVisible: boolean;
-}
-
-interface EditorFooterColumn {
-  key: string;
-  heading: string;
-  headingLabels: Record<string, string>;
-  links: EditorLink[];
-}
-
-interface EditorSocial {
-  platform: SocialPlatform;
-  url: string;
-}
-
-interface NavigationDraft {
-  headerLinks: EditorLink[];
-  footerColumns: EditorFooterColumn[];
-  socialLinks: EditorSocial[];
-}
-
 interface NavigationEditorProps {
   slug: string;
   storeUrl: string;
   languages: StoreLanguage[];
   initial: OwnerNavigation;
-}
-
-let keyCounter = 0;
-function nextKey(prefix: string) {
-  keyCounter += 1;
-  return `${prefix}-${keyCounter}`;
-}
-
-function toInitialDraft(initial: OwnerNavigation): NavigationDraft {
-  return {
-    headerLinks: initial.headerLinks.map((link) => ({
-      key: link.id,
-      label: link.label,
-      labels: { ...link.labels },
-      targetKind: link.targetKind,
-      pageId: link.pageId,
-      productId: link.productId,
-      collectionId: link.collectionId,
-      url: link.displayUrl || link.url || "",
-      isVisible: link.isVisible,
-    })),
-    footerColumns: initial.footerColumns.map((column, index) => ({
-      key: `col-${index}`,
-      heading: column.heading,
-      headingLabels: { ...column.headingLabels },
-      links: column.links.map((link) => ({
-        key: link.id,
-        label: link.label,
-        labels: { ...link.labels },
-        targetKind: link.targetKind,
-        pageId: link.pageId,
-        productId: link.productId,
-        collectionId: link.collectionId,
-        url: link.displayUrl || link.url || "",
-        isVisible: link.isVisible,
-      })),
-    })),
-    socialLinks: initial.socialLinks.map((item) => ({
-      platform: item.platform,
-      url: formatSocialUrlInput(item.url),
-    })),
-  };
 }
 
 function cleanLocaleRecord(record: Record<string, string>) {
@@ -214,8 +149,8 @@ function getLinkPlaceholder(
   locale: string,
   defaultLocale: string,
 ) {
-  if (locale === defaultLocale) return "Label";
-  return getTargetLocaleLabel(link, targets, locale) || link.label || "Label";
+  if (locale === defaultLocale) return "Decks";
+  return getTargetLocaleLabel(link, targets, locale) || link.label || "Decks";
 }
 
 function getDisplayLinkLabel(
@@ -263,20 +198,6 @@ function draftKey(draft: NavigationDraft) {
   return JSON.stringify(toPayload(draft));
 }
 
-function createEmptyLink(prefix: string): EditorLink {
-  return {
-    key: nextKey(prefix),
-    label: "",
-    labels: {},
-    targetKind: "path",
-    pageId: null,
-    productId: null,
-    collectionId: null,
-    url: "/",
-    isVisible: true,
-  };
-}
-
 function reorderByKeys<T extends { key: string }>(items: T[], order: string[]) {
   const byKey = new Map(items.map((item) => [item.key, item]));
   return order.flatMap((key) => {
@@ -296,7 +217,7 @@ export function NavigationEditor({
   const containerRef = useRef<HTMLDivElement>(null);
   const [isPending, startTransition] = useTransition();
   const [savedDraft, setSavedDraft] = useState(() => toInitialDraft(initial));
-  const [draft, setDraft] = useState(() => toInitialDraft(initial));
+  const [draft, setDraft] = useState(savedDraft);
   const defaultLocale = languages[0]?.locale ?? "en";
   const [selectedLocale, setSelectedLocale] = useState(defaultLocale);
   const [error, setError] = useState("");
@@ -415,12 +336,7 @@ export function NavigationEditor({
 
   function addFooterColumn(openDialog = false) {
     if (draft.footerColumns.length >= maxFooterColumns) return;
-    const column: EditorFooterColumn = {
-      key: nextKey("col"),
-      heading: "",
-      headingLabels: {},
-      links: [],
-    };
+    const column = createFooterColumn();
     updateDraft((current) => ({
       ...current,
       footerColumns: [...current.footerColumns, column],
@@ -899,9 +815,7 @@ export function NavigationEditor({
                         lang={activeLanguage?.locale}
                         dir={activeLanguage?.direction}
                         placeholder={
-                          isDefaultLocale
-                            ? "Heading"
-                            : column.heading || "Heading"
+                          isDefaultLocale ? "Shop" : column.heading || "Shop"
                         }
                         maxLength={60}
                         value={
