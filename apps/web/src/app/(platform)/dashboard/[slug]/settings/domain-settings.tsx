@@ -233,6 +233,9 @@ function DomainDetails({
   const ownership = status.records.filter(
     (record) => record.purpose === "ownership",
   );
+  const certificate = status.records.filter(
+    (record) => record.purpose === "certificate",
+  );
 
   return (
     <>
@@ -344,7 +347,7 @@ function DomainDetails({
           {isActive
             ? "The store is live on this domain. Its links and search results point here from now on."
             : status.state === "ownership"
-              ? "This domain is used by another Vercel account. Add the TXT record to prove it's yours, then check again."
+              ? "Add the ownership record to prove this domain is yours, then check again."
               : "Add this record where your domain's DNS is managed. Most changes show up within minutes, some take up to a day."}
         </p>
 
@@ -373,6 +376,9 @@ function DomainDetails({
         ) : null}
         {ownership.length > 0 ? (
           <RecordList records={ownership} label="Ownership" />
+        ) : null}
+        {certificate.length > 0 ? (
+          <RecordList records={certificate} label="Certificate" />
         ) : null}
       </div>
 
