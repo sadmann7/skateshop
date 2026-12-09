@@ -750,7 +750,11 @@ export function PageEditor({
               id={fieldId("kind")}
               className="h-8 w-full rounded-md text-[13px] sm:max-w-xs"
               aria-invalid={errors.kind ? true : undefined}
-              aria-describedby={fieldId("kind-description")}
+              aria-describedby={
+                errors.kind
+                  ? `${fieldId("kind-description")} ${fieldId("kind-error")}`
+                  : fieldId("kind-description")
+              }
             >
               <SelectValue />
             </SelectTrigger>
@@ -765,10 +769,10 @@ export function PageEditor({
             </SelectContent>
           </Select>
           <FieldDescription id={fieldId("kind-description")}>
-            Marks this page as your store&apos;s terms or privacy policy. Each
-            store has one of each.
+            Marks this page as your store&apos;s terms or privacy policy. A
+            store can have one of each.
           </FieldDescription>
-          <FieldError>{errors.kind}</FieldError>
+          <FieldError id={fieldId("kind-error")}>{errors.kind}</FieldError>
         </Field>
 
         <label className="flex cursor-pointer items-center gap-2 self-start pt-0.5 text-[13px]/5 text-foreground">
