@@ -217,4 +217,27 @@ describe("applyInventoryResults", () => {
     assert.equal(next[2]?.saved.status, "active");
     assert.equal(next[0]?.saved.status, "active");
   });
+
+  test("keeps the stock it saved when the product's status fails, so a retry doesn't add it again", () => {
+    let rows = toInventoryRows(items, "usd");
+    rows = editStatus(rows, "v1", "draft");
+    rows = edit(rows, "v1", { inventory: 9 });
+
+    const [first] = applyInventoryResults(
+      rows,
+      {
+        results: [
+          { variantId: "v1", sku: "KF-139", price: 2499, inventory: 9 },
+        ],
+        statusResults: [{ productId: "p1", error: "not-found" }],
+        errors: new Map(),
+      },
+      "usd",
+    );
+
+    assert.equal(first?.saved.inventory, 9);
+    assert.equal(first?.error, "This product was archived or removed. Reload.");
+    assert.ok(first);
+    assert.deepEqual(getInventoryChanges([first], "usd").changes, []);
+  });
 });

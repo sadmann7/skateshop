@@ -242,29 +242,29 @@ export function applyInventoryResults(
   return rows.map((current) => {
     let row = current;
     const statusResult = statusResultById.get(row.productId);
-    if (statusResult?.error) {
-      return { ...row, error: productNotFoundError, isSaved: false };
-    }
-    if (statusResult) {
+    if (statusResult && !statusResult.error) {
       const saved = { ...row.saved, status: statusResult.status };
       row = { ...row, status: statusResult.status, saved, isSaved: true };
     }
 
-    const error = errors.get(row.id);
-    if (error) return { ...row, error, isSaved: false };
-
     const result = resultById.get(row.id);
-    if (!result) return row;
-    if (result.error) {
-      return { ...row, error: saveErrors[result.error], isSaved: false };
+    const error = errors.get(row.id);
+    if (error) {
+      row = { ...row, error, isSaved: false };
+    } else if (result?.error) {
+      row = { ...row, error: saveErrors[result.error], isSaved: false };
+    } else if (result) {
+      const saved = {
+        ...row.saved,
+        sku: result.sku ?? "",
+        price: toMainUnit(result.price, currency),
+        inventory: result.inventory,
+      };
+      row = { ...row, ...saved, saved, error: null, isSaved: true };
     }
 
-    const saved = {
-      ...row.saved,
-      sku: result.sku ?? "",
-      price: toMainUnit(result.price, currency),
-      inventory: result.inventory,
-    };
-    return { ...row, ...saved, saved, error: null, isSaved: true };
+    return statusResult?.error
+      ? { ...row, error: productNotFoundError, isSaved: false }
+      : row;
   });
 }

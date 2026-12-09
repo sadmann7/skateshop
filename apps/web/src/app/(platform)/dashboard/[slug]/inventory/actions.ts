@@ -64,14 +64,14 @@ export async function saveInventoryAction(
   }
 
   const db = await getDb();
-  const statusResults =
-    parsed.data.products.length > 0
-      ? await saveProductStatuses(db, store.id, parsed.data.products)
-      : [];
-  const results =
-    parsed.data.variants.length > 0
-      ? await saveInventory(db, store.id, parsed.data.variants)
-      : [];
+  const { results, statusResults } = await db.transaction(async (tx) => ({
+    statusResults: await saveProductStatuses(
+      tx,
+      store.id,
+      parsed.data.products,
+    ),
+    results: await saveInventory(tx, store.id, parsed.data.variants),
+  }));
   if ([...results, ...statusResults].some((result) => !result.error)) {
     revalidatePath(`/dashboard/${slug}`, "layout");
     updateTag(cacheTags.store(store.id));
