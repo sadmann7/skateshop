@@ -2,8 +2,10 @@ import { expect, type Locator, test } from "@playwright/test";
 import { placeholderOwnerId } from "@skateshop/db/seed";
 
 import {
+  createStoreWithProduct,
   getOwnerId,
   getPlatformUrl,
+  removeStore,
   setDemoStoreOwner,
   signInAsOwner,
 } from "./helpers";
@@ -11,10 +13,12 @@ import {
 const store = "rayo";
 // Rayo's handles are Arabic, which the handle check rejects, so saving uses kickflip.
 const savingStore = "kickflip";
+const noticeStore = "product-notice-e2e";
 
 test.afterAll(async () => {
   await setDemoStoreOwner(store, placeholderOwnerId);
   await setDemoStoreOwner(savingStore, placeholderOwnerId);
+  await removeStore(noticeStore);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -160,7 +164,7 @@ test("New product opens empty again after creating one", async ({ page }) => {
   await name.fill(`Wax block ${Date.now()}`);
   await page.getByLabel("Price").fill("6.50");
   await page.getByRole("button", { name: "Create" }).click();
-  await page.waitForURL(/\/products\/[0-9a-f-]{36}$/);
+  await page.waitForURL(/\/products\/[0-9a-f-]{36}(\?created=1)?$/);
 
   await page
     .getByRole("link", { name: "Products", exact: true })
@@ -194,4 +198,69 @@ test("leaving through a link with unsaved changes asks first", async ({
   page.once("dialog", (dialog) => dialog.accept());
   await back.first().click();
   await expect(page).toHaveURL(/\/products$/);
+});
+
+test("a new product says it starts as a draft, how to publish it, and that shipping is free", async ({
+  page,
+}) => {
+  await createStoreWithProduct(noticeStore, await getOwnerId(), ["en"]);
+  await page.goto(getPlatformUrl(`/dashboard/${noticeStore}/products/new`));
+  await expect(
+    page.getByText("Shipping is free for buyers until you add a rate in"),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Hidden from buyers until you set it to Active."),
+  ).toBeVisible();
+
+  const name = page
+    .getByLabel("Name", { exact: true })
+    .filter({ visible: true });
+  await name.fill(`Riser pads ${Date.now()}`);
+  await page.getByLabel("Price").fill("4.00");
+  await page.getByRole("button", { name: "Create" }).click();
+
+  const notice = page
+    .getByRole("status")
+    .filter({ hasText: "Product created" });
+  await expect(notice).toContainText(
+    "It's saved as a draft, so buyers can't see it yet. When it's ready, set Status to Active and save.",
+  );
+  await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
+  await notice.getByRole("button", { name: "Dismiss" }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(name).toBeFocused();
+
+  await name.fill(`${await name.inputValue()} v2`);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status").first()).toHaveText("Saved");
+  await expect(page).toHaveURL(/\/products\/[0-9a-f-]{36}$/);
+  await page.reload();
+  await expect(name).toHaveValue(/ v2$/);
+  await expect(page.getByText("Product created")).toHaveCount(0);
+});
+
+test("an active product created before payments are set up says buyers can't order it yet", async ({
+  page,
+}) => {
+  await createStoreWithProduct(noticeStore, await getOwnerId(), ["en"]);
+  await page.goto(getPlatformUrl(`/dashboard/${noticeStore}/products/new`));
+  await page
+    .getByLabel("Name", { exact: true })
+    .filter({ visible: true })
+    .fill(`Hardware ${Date.now()}`);
+  await page.getByLabel("Price").fill("3.00");
+  await page.getByLabel("Stock").fill("5");
+  await page.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: "Active" }).click();
+  await page.getByRole("button", { name: "Create" }).click();
+
+  const notice = page
+    .getByRole("status")
+    .filter({ hasText: "Product created" });
+  await expect(notice).toContainText(
+    "It's in your store now. Buyers can't order it until you set up payments.",
+  );
+  await expect(
+    notice.getByRole("link", { name: "set up payments" }),
+  ).toHaveAttribute("href", `/dashboard/${noticeStore}/payments`);
 });

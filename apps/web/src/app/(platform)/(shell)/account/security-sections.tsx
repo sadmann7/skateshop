@@ -185,7 +185,7 @@ export function PasswordSection({
             </PasswordInput>
             {currentPasswordError ? (
               <FieldError id="account-current-password-error">
-                {errorMessage(currentPasswordError.message)}
+                {errorMessage(currentPasswordError)}
               </FieldError>
             ) : null}
           </Field>
@@ -214,7 +214,7 @@ export function PasswordSection({
           </FieldDescription>
           {newPasswordError ? (
             <FieldError id="account-new-password-error">
-              {errorMessage(newPasswordError.message)}
+              {errorMessage(newPasswordError)}
             </FieldError>
           ) : null}
         </Field>

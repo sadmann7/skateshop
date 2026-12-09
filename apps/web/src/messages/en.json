@@ -355,6 +355,7 @@
       "passwordTooShort": "This password is too short.",
       "passwordWeak": "Choose a stronger password.",
       "required": "Fill in this field.",
+      "signUpsUnavailable": "New accounts can't be created right now. Try again later.",
       "tooManyRequests": "Too many attempts. Wait a moment and try again.",
       "unknown": "Something went wrong. Try again."
     }

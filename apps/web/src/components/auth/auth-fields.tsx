@@ -78,7 +78,7 @@ export function FormAlert({ error }: { error: AuthError | null }) {
       role="alert"
       className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm leading-5 text-destructive dark:bg-destructive/20"
     >
-      {errorMessage(error.message)}
+      {errorMessage(error)}
     </div>
   );
 }
@@ -206,7 +206,7 @@ export function EmailField({
       />
       {fieldError && (
         <FieldError id="auth-email-error">
-          {errorMessage(fieldError.message)}
+          {errorMessage(fieldError)}
         </FieldError>
       )}
     </Field>
@@ -273,7 +273,7 @@ export function PasswordField({
       )}
       {fieldError && (
         <FieldError id="auth-password-error">
-          {errorMessage(fieldError.message)}
+          {errorMessage(fieldError)}
         </FieldError>
       )}
     </Field>
@@ -318,9 +318,7 @@ export function CodeField({
         </InputOTPGroup>
       </InputOTP>
       {fieldError && (
-        <FieldError id="auth-code-error">
-          {errorMessage(fieldError.message)}
-        </FieldError>
+        <FieldError id="auth-code-error">{errorMessage(fieldError)}</FieldError>
       )}
     </Field>
   );
@@ -350,9 +348,7 @@ export function BackupCodeField({
         aria-describedby={describedBy(fieldError && "auth-code-error")}
       />
       {fieldError && (
-        <FieldError id="auth-code-error">
-          {errorMessage(fieldError.message)}
-        </FieldError>
+        <FieldError id="auth-code-error">{errorMessage(fieldError)}</FieldError>
       )}
     </Field>
   );

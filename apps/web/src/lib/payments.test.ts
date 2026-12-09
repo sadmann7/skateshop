@@ -5,6 +5,7 @@ import {
   describePayoutSchedule,
   formatBankName,
   getDueItems,
+  getPaymentsSetupStep,
   getPaymentsState,
   getPayoutAccount,
   getStripeDashboardUrl,
@@ -22,6 +23,47 @@ const active = {
     disabled_reason: null,
   },
 };
+
+describe("getPaymentsSetupStep", () => {
+  test("starts with one button when the store has no Stripe account", () => {
+    assert.equal(getPaymentsSetupStep(false, null), "start");
+  });
+
+  test("continues setup once the account exists but Stripe has no details yet", () => {
+    assert.equal(
+      getPaymentsSetupStep(true, {
+        status: "not-started",
+        canTakePayments: false,
+      }),
+      "continue",
+    );
+    assert.equal(
+      getPaymentsSetupStep(true, {
+        status: "needs-details",
+        canTakePayments: false,
+      }),
+      "continue",
+    );
+  });
+
+  test("leaves accounts that take payments to their status card", () => {
+    assert.equal(
+      getPaymentsSetupStep(true, {
+        status: "needs-details",
+        canTakePayments: true,
+      }),
+      null,
+    );
+    assert.equal(
+      getPaymentsSetupStep(true, {
+        status: "taking-payments",
+        canTakePayments: true,
+      }),
+      null,
+    );
+    assert.equal(getPaymentsSetupStep(true, null), null);
+  });
+});
 
 describe("getPaymentsState", () => {
   test("is paused, not in review, when Stripe rejects the account", () => {

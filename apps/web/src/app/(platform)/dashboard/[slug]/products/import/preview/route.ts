@@ -1,10 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import { getOwnerProduct } from "@skateshop/db/catalog";
 import { getOwnerStore } from "@skateshop/db/dashboard";
-import { findProductImportMatches } from "@skateshop/db/product-import";
+import {
+  findProductImportMatches,
+  getImportedHandles,
+} from "@skateshop/db/product-import";
+import { createHash } from "node:crypto";
 
 import { getDb } from "@/lib/db";
 import {
+  decodeImportFile,
   type ExistingProduct,
   type ImportPreview,
   maxImportBytes,
@@ -48,10 +53,9 @@ export async function POST(
     );
   }
 
-  const { products, errors } = readProductImport(
-    await file.text(),
-    store.currency,
-  );
+  const decoded = decodeImportFile(new Uint8Array(await file.arrayBuffer()));
+  if ("error" in decoded) return preview({ error: decoded.error }, 400);
+  const { products, errors } = readProductImport(decoded.text, store.currency);
   if (products.length === 0) {
     return preview(
       {
@@ -88,13 +92,20 @@ export async function POST(
     }
   }
 
+  const fileHash = createHash("sha256").update(decoded.text).digest("hex");
+  const imported = await getImportedHandles(db, store.id, fileHash);
   return preview({
     fileErrors: errors,
+    notices: decoded.notices,
+    fileHash,
     plans: planProductImport(
       products,
       matches,
       existingById,
       store.defaultLocale,
-    ),
+    ).map((plan) => ({
+      ...plan,
+      importedAt: imported.get(plan.handle)?.toISOString() ?? null,
+    })),
   });
 }

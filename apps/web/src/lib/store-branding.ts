@@ -204,6 +204,17 @@ export function getAccentEdges(hex: string): AccentEdges | null {
   };
 }
 
+export function describeAccent(contrast: AccentContrast) {
+  const edges = getAccentEdges(contrast.hex);
+  const text = `${contrast.tone === "dark" ? "Black" : "White"} text is easy to read on it.`;
+  const pages = [
+    edges?.onLight ? "light" : null,
+    edges?.onDark ? "dark" : null,
+  ].filter(Boolean);
+  if (pages.length === 0) return text;
+  return `${text} On ${pages.join(" and ")} pages, buttons get a thin outline so they stand out.`;
+}
+
 export function getStoreCoverText(
   store: {
     name: string;

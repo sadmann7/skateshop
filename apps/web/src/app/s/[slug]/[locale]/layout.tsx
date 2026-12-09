@@ -10,7 +10,7 @@ import { notFound } from "next/navigation";
 import { CartProvider } from "@/components/cart-provider";
 import { DemoStoreBanner } from "@/components/demo-store-banner";
 import { StoreFooter } from "@/components/store-footer";
-import { ThemeProvider } from "@/components/theme-provider";
+import { StoreSystemTheme } from "@/components/store-theme";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { fontArabic, fontMono, fontStore, storeStyleFonts } from "@/lib/fonts";
 import { getTranslator } from "@/lib/i18n";
@@ -62,6 +62,7 @@ export default async function StoreLayout({
   const { store } = storefront;
   const themeStyle = getStoreThemeStyle(store.accentColor);
   const style = resolveStoreStyle(store);
+  const forcedTheme = getStoreForcedTheme(style.colorMode);
 
   return (
     <html
@@ -69,10 +70,13 @@ export default async function StoreLayout({
       dir={getDirection(storefront.locale)}
       data-surface="store"
       {...getStoreStyleAttributes(style, hasStoreAccent(store.accentColor))}
-      style={themeStyle}
+      style={
+        forcedTheme ? { ...themeStyle, colorScheme: forcedTheme } : themeStyle
+      }
       suppressHydrationWarning
       className={cn(
         "font-sans antialiased",
+        forcedTheme,
         fontStore.variable,
         storefront.locale === "ar" && fontArabic.variable,
         fontMono.variable,
@@ -80,16 +84,15 @@ export default async function StoreLayout({
       )}
     >
       <body>
+        {forcedTheme ? null : <StoreSystemTheme />}
         <SkipNav>{t("store.skipToContent")}</SkipNav>
-        <ThemeProvider forcedTheme={getStoreForcedTheme(style.colorMode)}>
-          <CartProvider>
-            <div className="flex min-h-dvh flex-col">
-              <DemoStoreBanner storefront={storefront} />
-              <div className="flex flex-1 flex-col">{children}</div>
-              <StoreFooter storefront={storefront} />
-            </div>
-          </CartProvider>
-        </ThemeProvider>
+        <CartProvider>
+          <div className="flex min-h-dvh flex-col">
+            <DemoStoreBanner storefront={storefront} />
+            <div className="flex flex-1 flex-col">{children}</div>
+            <StoreFooter storefront={storefront} />
+          </div>
+        </CartProvider>
         <SpeedInsights />
       </body>
     </html>
