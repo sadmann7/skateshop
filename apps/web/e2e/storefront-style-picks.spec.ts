@@ -131,3 +131,42 @@ test("style picks follow the style until the owner changes them", async ({
     bodyFont: null,
   });
 });
+
+test("a stored pick that matches the style follows it", async ({ page }) => {
+  const db = createDb(getDatabaseUrl());
+  try {
+    await db.$client.query(
+      `update skateshop.stores set style = 'plain', accent_strength = 'standard',
+         heading_font = 'geist', body_font = null where slug = $1`,
+      [slug],
+    );
+  } finally {
+    await db.$client.end();
+  }
+
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
+  await expect(page.getByText("Changes since publishing: 0")).toBeVisible();
+  await expect(
+    page.getByText("From the Plain style", { exact: true }),
+  ).toHaveCount(3);
+
+  await page.getByRole("radio", { name: /^Zine/ }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(field(page, "Heading font")).toHaveText("Instrument Serif");
+  await expect(field(page, "Strength")).toHaveText("Subtle");
+
+  await choose(page, "Strength", "Bold");
+  await page.getByRole("radio", { name: /^Workshop/ }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(field(page, "Strength")).toHaveAccessibleDescription(
+    "From the Workshop style",
+  );
+  await publish(page);
+  expect(await getSavedStyle()).toEqual({
+    style: "workshop",
+    accentStrength: null,
+    headingFont: null,
+    bodyFont: null,
+  });
+});

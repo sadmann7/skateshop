@@ -129,8 +129,8 @@ export function StyleEditor({
   const router = useRouter();
   const id = useId();
   const [isPending, startTransition] = useTransition();
-  const [saved, setSaved] = useState(initialValues);
-  const [draft, setDraft] = useState(initialValues);
+  const [saved, setSaved] = useState(() => normalizeStoreStyle(initialValues));
+  const [draft, setDraft] = useState(saved);
   const [hexInput, setHexInput] = useState(initialValues.accentColor ?? "");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -147,9 +147,6 @@ export function StyleEditor({
   const hasChanges = changeCount > 0;
   const defaults = storeStyleDefaults[draft.style];
   const styleName = styleOptions[draft.style].name;
-  const hasOverrides = storeStyleOverrideKeys.some(
-    (key) => !followsStoreStyle(draft, key),
-  );
 
   useLeaveGuard(hasChanges);
 
@@ -179,8 +176,12 @@ export function StyleEditor({
 
   function requestStyle(style: StoreStyle) {
     if (style === draft.style) return;
-    if (hasOverrides) setPendingStyle(style);
-    else update({ style });
+    const switched = normalizeStoreStyle({ ...draft, style });
+    const isKeepingAny = storeStyleOverrideKeys.some(
+      (key) => switched[key] !== null,
+    );
+    if (isKeepingAny) setPendingStyle(style);
+    else update(switched);
   }
 
   function switchStyle(style: StoreStyle, isKeepingChanges: boolean) {
@@ -360,47 +361,49 @@ export function StyleEditor({
               styleName={styleName}
               onReset={() => update({ accentStrength: null })}
             >
-              <Select
-                value={draft.accentStrength ?? defaults.accentStrength}
-                onValueChange={(value) => {
-                  if (value) {
-                    pick(
-                      "accentStrength",
-                      value as NonNullable<StyleSaveInput["accentStrength"]>,
-                    );
-                  }
-                }}
-              >
-                <ChoiceTrigger label="Strength">
-                  {
-                    strengthOptions[
-                      draft.accentStrength ?? defaults.accentStrength
-                    ]
-                  }
-                </ChoiceTrigger>
-                <SelectContent
-                  alignItemWithTrigger={false}
-                  className="rounded-lg"
+              {(hintId) => (
+                <Select
+                  value={draft.accentStrength ?? defaults.accentStrength}
+                  onValueChange={(value) => {
+                    if (value) {
+                      pick(
+                        "accentStrength",
+                        value as NonNullable<StyleSaveInput["accentStrength"]>,
+                      );
+                    }
+                  }}
                 >
-                  <SelectGroup>
-                    {storeAccentStrengths.map((strength) => (
-                      <SelectItem
-                        key={strength}
-                        value={strength}
-                        label={strengthOptions[strength]}
-                        className="h-8 gap-2 rounded-md"
-                      >
-                        <span className="flex-1">
-                          {strengthOptions[strength]}
-                        </span>
-                        {strength === defaults.accentStrength ? (
-                          <StyleTag styleName={styleName} />
-                        ) : null}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+                  <ChoiceTrigger label="Strength" describedBy={hintId}>
+                    {
+                      strengthOptions[
+                        draft.accentStrength ?? defaults.accentStrength
+                      ]
+                    }
+                  </ChoiceTrigger>
+                  <SelectContent
+                    alignItemWithTrigger={false}
+                    className="rounded-lg"
+                  >
+                    <SelectGroup>
+                      {storeAccentStrengths.map((strength) => (
+                        <SelectItem
+                          key={strength}
+                          value={strength}
+                          label={strengthOptions[strength]}
+                          className="h-8 gap-2 rounded-md"
+                        >
+                          <span className="flex-1">
+                            {strengthOptions[strength]}
+                          </span>
+                          {strength === defaults.accentStrength ? (
+                            <StyleTag styleName={styleName} />
+                          ) : null}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              )}
             </ChoiceField>
           </Card>
 
@@ -418,15 +421,18 @@ export function StyleEditor({
                 styleName={styleName}
                 onReset={() => update({ headingFont: null })}
               >
-                <FontSelect
-                  label="Heading font"
-                  value={draft.headingFont ?? defaults.headingFont}
-                  fonts={storeHeadingFonts}
-                  options={headingFontOptions}
-                  defaultFont={defaults.headingFont}
-                  styleName={styleName}
-                  onChange={(headingFont) => pick("headingFont", headingFont)}
-                />
+                {(hintId) => (
+                  <FontSelect
+                    label="Heading font"
+                    value={draft.headingFont ?? defaults.headingFont}
+                    fonts={storeHeadingFonts}
+                    options={headingFontOptions}
+                    defaultFont={defaults.headingFont}
+                    styleName={styleName}
+                    describedBy={hintId}
+                    onChange={(headingFont) => pick("headingFont", headingFont)}
+                  />
+                )}
               </ChoiceField>
               <ChoiceField
                 label="Body font"
@@ -436,15 +442,18 @@ export function StyleEditor({
                 styleName={styleName}
                 onReset={() => update({ bodyFont: null })}
               >
-                <FontSelect
-                  label="Body font"
-                  value={draft.bodyFont ?? defaults.bodyFont}
-                  fonts={storeBodyFonts}
-                  options={bodyFontOptions}
-                  defaultFont={defaults.bodyFont}
-                  styleName={styleName}
-                  onChange={(bodyFont) => pick("bodyFont", bodyFont)}
-                />
+                {(hintId) => (
+                  <FontSelect
+                    label="Body font"
+                    value={draft.bodyFont ?? defaults.bodyFont}
+                    fonts={storeBodyFonts}
+                    options={bodyFontOptions}
+                    defaultFont={defaults.bodyFont}
+                    styleName={styleName}
+                    describedBy={hintId}
+                    onChange={(bodyFont) => pick("bodyFont", bodyFont)}
+                  />
+                )}
               </ChoiceField>
             </div>
             <p className="text-xs/4 text-muted-foreground">
@@ -713,9 +722,10 @@ function ChoiceField({
   defaultLabel: string;
   styleName: string;
   onReset: () => void;
-  children: React.ReactNode;
+  children: (hintId: string) => React.ReactNode;
 }) {
   const fieldRef = useRef<HTMLDivElement>(null);
+  const hintId = useId();
   return (
     <div ref={fieldRef} className="flex flex-col gap-1.5">
       <div className="flex flex-col">
@@ -724,9 +734,12 @@ function ChoiceField({
           <span className="text-xs/4 text-muted-foreground">{description}</span>
         ) : null}
       </div>
-      {children}
+      {children(hintId)}
       {isChanged ? (
-        <p className="flex flex-wrap items-center gap-x-1.5 text-xs/4 text-muted-foreground">
+        <p
+          id={hintId}
+          className="flex flex-wrap items-center gap-x-1.5 text-xs/4 text-muted-foreground"
+        >
           <span
             aria-hidden="true"
             className="size-1.5 shrink-0 rounded-full bg-warning"
@@ -750,7 +763,7 @@ function ChoiceField({
           </button>
         </p>
       ) : (
-        <p className="text-xs/4 text-muted-foreground">
+        <p id={hintId} className="text-xs/4 text-muted-foreground">
           From the {styleName} style
         </p>
       )}
@@ -848,14 +861,17 @@ function SwitchStyleDialog({
 
 function ChoiceTrigger({
   label,
+  describedBy,
   children,
 }: {
   label: string;
+  describedBy: string;
   children: React.ReactNode;
 }) {
   return (
     <SelectTrigger
       aria-label={label}
+      aria-describedby={describedBy}
       className="h-8 w-full rounded-md border-0 bg-card ps-2.5 pe-2.5 text-[13px] shadow-[inset_0_0_0_1px_var(--input)] dark:bg-card dark:hover:bg-card"
     >
       <SelectValue>{children}</SelectValue>
@@ -870,6 +886,7 @@ function FontSelect<Font extends string>({
   options,
   defaultFont,
   styleName,
+  describedBy,
   onChange,
 }: {
   label: string;
@@ -881,6 +898,7 @@ function FontSelect<Font extends string>({
   >;
   defaultFont: Font;
   styleName: string;
+  describedBy: string;
   onChange: (value: Font) => void;
 }) {
   return (
@@ -890,7 +908,9 @@ function FontSelect<Font extends string>({
         if (next) onChange(next);
       }}
     >
-      <ChoiceTrigger label={label}>{options[value].name}</ChoiceTrigger>
+      <ChoiceTrigger label={label} describedBy={describedBy}>
+        {options[value].name}
+      </ChoiceTrigger>
       <SelectContent
         alignItemWithTrigger={false}
         sideOffset={4}
