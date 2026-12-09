@@ -4,6 +4,8 @@ import { type ComponentProps, Suspense } from "react";
 
 import type { Locale } from "@/lib/locales";
 
+import { CartSheet } from "@/app/s/[slug]/[locale]/cart/cart-sheet";
+import { getCartViewData } from "@/app/s/[slug]/[locale]/cart/cart-view-data";
 import { CartLink } from "@/components/cart-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import {
@@ -15,7 +17,7 @@ import { StoreSearch } from "@/components/store-search";
 import { getCartCount } from "@/lib/cart-cookie";
 import { getTranslator, messages } from "@/lib/i18n";
 import { getLanguageLinks } from "@/lib/language-links";
-import { getTextLanguage } from "@/lib/locales";
+import { getDirection, getTextLanguage } from "@/lib/locales";
 import { getStoreBrandInitial, hasStoreAccent } from "@/lib/store-branding";
 import {
   collectionPath,
@@ -28,11 +30,13 @@ import {
 interface StoreHeaderProps {
   storefront: Storefront;
   alternates: Partial<Record<Locale, string>>;
+  hasCartSheet?: boolean;
 }
 
 export async function StoreHeader({
   storefront,
   alternates,
+  hasCartSheet = true,
 }: StoreHeaderProps) {
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
@@ -152,6 +156,11 @@ export async function StoreHeader({
           >
             <StoreCartLink storeId={store.id} {...cartProps} />
           </Suspense>
+          {hasCartSheet ? (
+            <Suspense>
+              <StoreCartSheet storefront={storefront} />
+            </Suspense>
+          ) : null}
         </div>
       </div>
     </header>
@@ -166,4 +175,22 @@ async function StoreCartLink({
 }) {
   const count = await getCartCount(storeId);
   return <CartLink {...props} count={count} />;
+}
+
+async function StoreCartSheet({ storefront }: { storefront: Storefront }) {
+  const t = getTranslator(storefront.locale);
+  const data = await getCartViewData(storefront, storefront.locale);
+  return (
+    <CartSheet
+      data={data}
+      isRtl={getDirection(storefront.locale) === "rtl"}
+      cartHref={storefront.href("/cart")}
+      labels={{
+        title: t("cart.title"),
+        close: t("cart.closeSheet"),
+        view: t("cart.view"),
+        added: t("cart.added"),
+      }}
+    />
+  );
 }

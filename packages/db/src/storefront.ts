@@ -54,6 +54,7 @@ export async function getStoreBySlug(db: Database, slug: string) {
       style: true,
       colorMode: true,
       accentStrength: true,
+      cartBehavior: true,
       headingFont: true,
       bodyFont: true,
       coverImage: true,

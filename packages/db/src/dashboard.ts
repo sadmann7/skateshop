@@ -23,6 +23,7 @@ import {
   orders,
   products,
   productTranslations,
+  type Store,
   storeDomains,
   stores,
   storeSections,
@@ -54,6 +55,7 @@ const ownerStoreColumns = {
   style: stores.style,
   colorMode: stores.colorMode,
   accentStrength: stores.accentStrength,
+  cartBehavior: stores.cartBehavior,
   headingFont: stores.headingFont,
   bodyFont: stores.bodyFont,
   coverImage: stores.coverImage,
@@ -366,6 +368,20 @@ export async function updateStoreStyle(
       headingFont: input.headingFont,
       bodyFont: input.bodyFont,
     })
+    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
+    .returning({ id: stores.id });
+  return Boolean(updated);
+}
+
+/** Sets whether adding to cart opens the cart sheet or only updates the count. */
+export async function updateStoreCartBehavior(
+  db: Database,
+  storeId: string,
+  cartBehavior: Store["cartBehavior"],
+) {
+  const [updated] = await db
+    .update(stores)
+    .set({ cartBehavior })
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
     .returning({ id: stores.id });
   return Boolean(updated);

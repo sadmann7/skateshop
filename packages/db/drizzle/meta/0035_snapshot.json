@@ -1,5 +1,5 @@
 {
-  "id": "c58cd52f-3867-4132-aa0e-7de436563804",
+  "id": "579b4ed6-cb8f-4a3b-899e-399cafe547d4",
   "prevId": "9245f731-62d6-4a42-a07f-f6b1aa4a7b24",
   "version": "7",
   "dialect": "postgresql",
@@ -2592,16 +2592,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "search_document": {
-          "name": "search_document",
-          "type": "tsvector",
-          "primaryKey": false,
-          "notNull": true,
-          "generated": {
-            "as": "setweight(to_tsvector((case \"locale\" when 'en' then 'english'::regconfig when 'es' then 'spanish'::regconfig when 'de' then 'german'::regconfig when 'ar' then 'arabic'::regconfig else 'simple'::regconfig end), \"name\"), 'A') || setweight(to_tsvector((case \"locale\" when 'en' then 'english'::regconfig when 'es' then 'spanish'::regconfig when 'de' then 'german'::regconfig when 'ar' then 'arabic'::regconfig else 'simple'::regconfig end), coalesce(\"description\", '')), 'B') || setweight(to_tsvector('simple', \"name\"), 'A') || setweight(to_tsvector('simple', coalesce(\"description\", '')), 'B')",
-            "type": "stored"
-          }
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2617,39 +2607,7 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "product_translations_search_document_index": {
-          "name": "product_translations_search_document_index",
-          "columns": [
-            {
-              "expression": "search_document",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "product_translations_name_trgm_index": {
-          "name": "product_translations_name_trgm_index",
-          "columns": [
-            {
-              "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "gin_trgm_ops"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "product_translations_product_fk": {
           "name": "product_translations_product_fk",
@@ -3524,6 +3482,14 @@
           "primaryKey": false,
           "notNull": false
         },
+        "cart_behavior": {
+          "name": "cart_behavior",
+          "type": "store_cart_behavior",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'sheet'"
+        },
         "heading_font": {
           "name": "heading_font",
           "type": "store_heading_font",
@@ -3852,6 +3818,11 @@
       "name": "store_body_font",
       "schema": "skateshop",
       "values": ["geist", "newsreader", "geist_mono"]
+    },
+    "skateshop.store_cart_behavior": {
+      "name": "store_cart_behavior",
+      "schema": "skateshop",
+      "values": ["sheet", "count"]
     },
     "skateshop.store_color_mode": {
       "name": "store_color_mode",
