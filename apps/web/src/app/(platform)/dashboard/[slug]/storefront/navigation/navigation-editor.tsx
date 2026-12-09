@@ -669,7 +669,7 @@ export function NavigationEditor({
                         value={link.key}
                         className={cn(
                           "flex items-start gap-2 border-t border-border bg-card py-2 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:shadow-lg data-moving:rounded-md data-moving:ring-2 data-moving:ring-ring md:py-1.5",
-                          !link.isVisible && "opacity-55",
+                          !link.isVisible && "*:opacity-55",
                         )}
                       >
                         <SortableHandle
@@ -956,7 +956,7 @@ export function NavigationEditor({
                               value={link.key}
                               className={cn(
                                 "flex flex-col gap-0.5 rounded-sm bg-card data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring",
-                                !link.isVisible && "opacity-55",
+                                !link.isVisible && "*:opacity-55",
                               )}
                             >
                               <div className="group flex items-center gap-1">
@@ -1299,7 +1299,12 @@ export function NavigationEditor({
                   </p>
                 ) : (
                   <Sortable
-                    aria-label={`Links in ${activeColumn.heading || "this column"}`}
+                    aria-label={`Links in ${getDisplayColumnHeading(
+                      activeColumn,
+                      draft.footerColumns.indexOf(activeColumn),
+                      selectedLocale,
+                      defaultLocale,
+                    )}`}
                     value={activeColumn.links.map((item) => item.key)}
                     onValueChange={(order) =>
                       reorderFooterLinks(activeColumn.key, order)
@@ -1322,7 +1327,7 @@ export function NavigationEditor({
                             value={link.key}
                             className={cn(
                               "flex items-center gap-2 border-b border-border bg-popover py-2 ps-1.5 pe-3 first:rounded-t-md last:rounded-b-md last:border-b-0 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring",
-                              !link.isVisible && "opacity-55",
+                              !link.isVisible && "*:opacity-55",
                             )}
                           >
                             <SortableHandle
