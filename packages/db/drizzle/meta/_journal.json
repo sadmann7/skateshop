@@ -246,6 +246,13 @@
       "when": 1796844221938,
       "tag": "0034_store_page_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796848240498,
+      "tag": "0035_store_cart_behavior",
+      "breakpoints": true
     }
   ]
 }

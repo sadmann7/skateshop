@@ -8,13 +8,19 @@ import { withNetworkFallback } from "@/lib/store-action";
 import { addToCart, type AddToCartState } from "./cart/actions";
 
 export function useAddToCart() {
-  const { addPendingCount } = useCartCount();
+  const { addPendingCount, hasSheet, opensSheetOnAdd, openSheet } =
+    useCartCount();
   return React.useActionState(
-    (previous: AddToCartState | null, formData: FormData) => {
+    async (previous: AddToCartState | null, formData: FormData) => {
       addPendingCount(1);
-      return withNetworkFallback(() => addToCart(previous, formData), {
-        error: "network" as const,
-      });
+      const result = await withNetworkFallback(
+        () => addToCart(previous, formData),
+        { error: "network" as const },
+      );
+      if (hasSheet && opensSheetOnAdd && "status" in result) {
+        openSheet("added");
+      }
+      return result;
     },
     null,
   );

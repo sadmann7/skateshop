@@ -1,0 +1,2 @@
+CREATE TYPE "skateshop"."store_cart_behavior" AS ENUM('sheet', 'count');--> statement-breakpoint
+ALTER TABLE "skateshop"."stores" ADD COLUMN "cart_behavior" "skateshop"."store_cart_behavior" DEFAULT 'sheet' NOT NULL;
