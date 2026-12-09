@@ -59,7 +59,7 @@ describe("parseEmailAlerts", () => {
         form({
           hasAbandonedCartReminders: "false",
           hasLowStockAlerts: "true",
-          lowStockThreshold: "5",
+          lowStockThreshold: "05",
         }),
       ),
       { value: { hasAbandonedCartReminders: false, lowStockThreshold: 5 } },
@@ -67,7 +67,7 @@ describe("parseEmailAlerts", () => {
   });
 
   test("refuses a stock level outside 1 to 10,000", () => {
-    for (const level of ["0", "2.5", "10001", ""]) {
+    for (const level of ["0", "2.5", "1e1", "10001", ""]) {
       assert.deepEqual(
         parseEmailAlerts(
           form({

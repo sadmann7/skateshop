@@ -31,9 +31,11 @@ export function parseEmailAlerts(formData: FormData): Parsed<EmailAlertsInput> {
   if (formData.get("hasLowStockAlerts") !== "true") {
     return { value: { hasAbandonedCartReminders, lowStockThreshold: null } };
   }
-  const threshold = Number(formData.get("lowStockThreshold"));
+  const text = formData.get("lowStockThreshold");
+  const threshold = Number(text);
   if (
-    !Number.isInteger(threshold) ||
+    typeof text !== "string" ||
+    !/^\d+$/.test(text.trim()) ||
     threshold < 1 ||
     threshold > maxLowStockLevel
   ) {

@@ -31,7 +31,7 @@ export function EmailAlerts({ initialValues }: EmailAlertsProps) {
   const isDirty =
     hasReminders !== initialValues.hasAbandonedCartReminders ||
     hasLowStock !== (initialValues.lowStockThreshold !== null) ||
-    (hasLowStock && threshold !== initialThreshold);
+    (hasLowStock && Number(threshold) !== Number(initialThreshold));
   const { state } = useSettingsSection("Emails", isDirty);
   const error = state.errors?.emails;
 
