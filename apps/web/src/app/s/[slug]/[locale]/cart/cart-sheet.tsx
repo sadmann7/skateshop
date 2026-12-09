@@ -97,8 +97,7 @@ function AddedStatus({ addedAt, children }: AddedStatusProps) {
   }, [addedAt]);
 
   return (
-    <p
-      role="status"
+    <div
       className={
         isShown
           ? "flex shrink-0 items-center gap-2 px-4 pt-4 text-sm/5 text-(--s-body) md:px-6"
@@ -106,11 +105,9 @@ function AddedStatus({ addedAt, children }: AddedStatusProps) {
       }
     >
       {isShown ? (
-        <>
-          <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
-          {children}
-        </>
+        <CheckIcon aria-hidden="true" className="size-4 shrink-0" />
       ) : null}
-    </p>
+      <p role="status">{isShown ? children : null}</p>
+    </div>
   );
 }
