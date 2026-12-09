@@ -1,7 +1,11 @@
 import { auth } from "@clerk/nextjs/server";
 import { getOwnerProduct } from "@skateshop/db/catalog";
 import { getOwnerStore } from "@skateshop/db/dashboard";
-import { findProductImportMatches } from "@skateshop/db/product-import";
+import {
+  findProductImportMatches,
+  getImportedHandles,
+} from "@skateshop/db/product-import";
+import { createHash } from "node:crypto";
 
 import { getDb } from "@/lib/db";
 import {
@@ -88,14 +92,20 @@ export async function POST(
     }
   }
 
+  const fileHash = createHash("sha256").update(decoded.text).digest("hex");
+  const imported = await getImportedHandles(db, store.id, fileHash);
   return preview({
     fileErrors: errors,
     notices: decoded.notices,
+    fileHash,
     plans: planProductImport(
       products,
       matches,
       existingById,
       store.defaultLocale,
-    ),
+    ).map((plan) => ({
+      ...plan,
+      importedAt: imported.get(plan.handle)?.toISOString() ?? null,
+    })),
   });
 }
