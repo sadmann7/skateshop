@@ -1,20 +1,14 @@
 "use client";
 
-import { Button } from "@skateshop/ui/components/button";
 import { Input } from "@skateshop/ui/components/input";
 import { Switch } from "@skateshop/ui/components/switch";
-import { cn } from "@skateshop/ui/lib/utils";
-import { useActionState, useId, useState } from "react";
+import { useState } from "react";
 
 import { describeLowStockAlert, maxLowStockLevel } from "@/lib/low-stock";
 
-import {
-  type EmailAlertsState,
-  updateEmailAlertsAction,
-} from "./email-alerts-actions";
+import { useSettingsSection } from "./settings-form";
 
 interface EmailAlertsProps {
-  slug: string;
   initialValues: {
     hasAbandonedCartReminders: boolean;
     lowStockThreshold: number | null;
@@ -23,13 +17,7 @@ interface EmailAlertsProps {
 
 const defaultThreshold = "5";
 
-export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
-  const id = useId();
-  const [state, formAction, isPending] = useActionState(
-    (previous: EmailAlertsState, formData: FormData) =>
-      updateEmailAlertsAction(slug, previous, formData),
-    {},
-  );
+export function EmailAlerts({ initialValues }: EmailAlertsProps) {
   const [hasReminders, setHasReminders] = useState(
     initialValues.hasAbandonedCartReminders,
   );
@@ -43,13 +31,12 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
   const isDirty =
     hasReminders !== initialValues.hasAbandonedCartReminders ||
     hasLowStock !== (initialValues.lowStockThreshold !== null) ||
-    (hasLowStock && threshold !== initialThreshold);
+    (hasLowStock && Number(threshold) !== Number(initialThreshold));
+  const { state } = useSettingsSection("Emails", isDirty);
+  const error = state.errors?.emails;
 
   return (
-    <form
-      action={formAction}
-      className="overflow-hidden rounded-xl border border-border bg-card"
-    >
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="border-b border-border px-5 py-4">
         <h2 className="text-sm leading-4.5 font-medium text-foreground">
           Emails
@@ -63,13 +50,13 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
         <div className="flex items-center justify-between gap-4 px-5 py-3.5">
           <div className="flex min-w-0 flex-col gap-0.5">
             <label
-              htmlFor={`${id}-reminders`}
+              htmlFor="settings-reminders"
               className="text-sm leading-4.5 font-medium text-foreground"
             >
               Abandoned cart reminders
             </label>
             <p
-              id={`${id}-reminders-description`}
+              id="settings-reminders-description"
               className="text-[0.8125rem] leading-4.5 text-muted-foreground"
             >
               Your cart page asks buyers if they want their cart by email. Those
@@ -83,8 +70,8 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
             value={String(hasReminders)}
           />
           <Switch
-            id={`${id}-reminders`}
-            aria-describedby={`${id}-reminders-description`}
+            id="settings-reminders"
+            aria-describedby="settings-reminders-description"
             checked={hasReminders}
             onCheckedChange={setHasReminders}
           />
@@ -94,13 +81,13 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
           <div className="flex items-center justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-0.5">
               <label
-                htmlFor={`${id}-low-stock`}
+                htmlFor="settings-low-stock"
                 className="text-sm leading-4.5 font-medium text-foreground"
               >
                 Low-stock emails
               </label>
               <p
-                id={`${id}-low-stock-description`}
+                id="settings-low-stock-description"
                 className="text-[0.8125rem] leading-4.5 text-muted-foreground"
               >
                 Email you when a sale takes a product below the level you set.
@@ -112,8 +99,8 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
               value={String(hasLowStock)}
             />
             <Switch
-              id={`${id}-low-stock`}
-              aria-describedby={`${id}-low-stock-description`}
+              id="settings-low-stock"
+              aria-describedby="settings-low-stock-description"
               checked={hasLowStock}
               onCheckedChange={setHasLowStock}
             />
@@ -121,13 +108,13 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
           {hasLowStock ? (
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <label
-                htmlFor={`${id}-threshold`}
+                htmlFor="settings-low-stock-threshold"
                 className="text-[0.8125rem] leading-4.5 text-muted-foreground"
               >
                 Email me when stock drops below
               </label>
               <Input
-                id={`${id}-threshold`}
+                id="settings-low-stock-threshold"
                 name="lowStockThreshold"
                 type="number"
                 inputMode="numeric"
@@ -137,11 +124,16 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
                 required
                 value={threshold}
                 onChange={(event) => setThreshold(event.target.value)}
-                aria-describedby={`${id}-threshold-description`}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={
+                  error
+                    ? "settings-low-stock-threshold-description settings-emails-error"
+                    : "settings-low-stock-threshold-description"
+                }
                 className="w-full tabular-nums sm:w-28"
               />
               <p
-                id={`${id}-threshold-description`}
+                id="settings-low-stock-threshold-description"
                 aria-live="polite"
                 className="basis-full text-[0.8125rem] leading-4.5 text-muted-foreground"
               >
@@ -152,27 +144,14 @@ export function EmailAlerts({ slug, initialValues }: EmailAlertsProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+      {error ? (
         <p
-          role="status"
-          aria-live="polite"
-          className={cn(
-            "text-[0.8125rem] leading-4.5",
-            state.error ? "text-destructive" : "text-muted-foreground",
-          )}
+          id="settings-emails-error"
+          className="border-t border-border px-5 py-3 text-[0.8125rem] leading-4.5 text-destructive"
         >
-          {state.error
-            ? state.error
-            : isDirty
-              ? "Unsaved changes"
-              : state.savedAt
-                ? "Email settings saved."
-                : "All changes saved."}
+          {error}
         </p>
-        <Button type="submit" size="sm" disabled={isPending || !isDirty}>
-          {isPending ? "Saving…" : "Save"}
-        </Button>
-      </div>
-    </form>
+      ) : null}
+    </section>
   );
 }

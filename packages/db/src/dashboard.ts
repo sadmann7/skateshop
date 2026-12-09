@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
+import type { StoreEmailAlerts } from "./store-alerts.ts";
 
 import { storeVerifiedDomain } from "./domains.ts";
 import { getSalesWindow, soldOrderStatuses } from "./sales-window.ts";
@@ -457,13 +458,15 @@ export interface StoreSettingsInput {
   defaultLocale: string;
   country?: string;
   currency?: string;
+  tax?: { isTaxEnabled: boolean; taxCode: string };
+  emailAlerts?: StoreEmailAlerts;
 }
 
 export type UpdateStoreSettingsResult =
   | { store: OwnerStore; error?: undefined }
   | { store?: undefined; error: "not-found" | "region-locked" };
 
-/** Updates a store's details, refusing country or currency changes once a Stripe account is connected. */
+/** Updates a store's details, tax and email alerts in one transaction, refusing country or currency changes once a Stripe account is connected. */
 export async function updateStoreSettings(
   db: Database,
   storeId: string,
@@ -533,6 +536,8 @@ export async function updateStoreSettings(
         ...(canChangeRegion
           ? { country: input.country, currency: input.currency }
           : {}),
+        ...input.tax,
+        ...input.emailAlerts,
       })
       .where(
         and(
@@ -545,27 +550,6 @@ export async function updateStoreSettings(
 
     return updated ? { store: updated } : { error: "not-found" };
   });
-}
-
-/** Turns tax on or off for a store an owner still has open, with the tax code its products use. */
-export async function updateStoreTax(
-  db: Database,
-  storeId: string,
-  ownerId: string,
-  tax: { isTaxEnabled: boolean; taxCode: string },
-) {
-  const [updated] = await db
-    .update(stores)
-    .set(tax)
-    .where(
-      and(
-        eq(stores.id, storeId),
-        eq(stores.ownerId, ownerId),
-        isNull(stores.archivedAt),
-      ),
-    )
-    .returning({ id: stores.id });
-  return Boolean(updated);
 }
 
 /** Archives a store so it goes offline and frees an owner slot while keeping its products and orders. */

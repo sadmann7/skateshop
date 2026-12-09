@@ -16,9 +16,15 @@ import { getDb } from "@/lib/db";
 import { setDomainRoute } from "@/lib/domain-routes";
 import { getDomains } from "@/lib/domains";
 import { parseStoreSettings, type StoreSettingsErrors } from "@/lib/new-store";
+import { parseEmailAlerts, parseTaxSettings } from "@/lib/store-settings";
+import { loadStripeTaxStatus } from "@/lib/stripe-tax";
 
 export interface StoreSettingsState {
-  errors?: StoreSettingsErrors & { form?: string };
+  errors?: StoreSettingsErrors & {
+    tax?: string;
+    emails?: string;
+    form?: string;
+  };
   savedAt?: number;
 }
 
@@ -54,12 +60,29 @@ export async function updateStoreSettingsAction(
     };
   }
 
-  const { settings, errors } = parseStoreSettings(formData, {
+  const { settings, errors = {} } = parseStoreSettings(formData, {
     isCountryLocked,
   });
-  if (!settings) return { errors };
+  const tax = parseTaxSettings(formData);
+  const emailAlerts = parseEmailAlerts(formData);
+  const allErrors: NonNullable<StoreSettingsState["errors"]> = {
+    ...errors,
+    ...(tax.error ? { tax: tax.error } : {}),
+    ...(emailAlerts.error ? { emails: emailAlerts.error } : {}),
+  };
+  if (tax.value?.isTaxEnabled && !store.isTaxEnabled) {
+    const taxError = await checkTaxReady(store.stripeAccountId);
+    if (taxError) allErrors.tax = taxError;
+  }
+  if (!settings || Object.keys(allErrors).length > 0) {
+    return { errors: allErrors };
+  }
 
-  const result = await updateStoreSettings(db, store.id, userId, settings);
+  const result = await updateStoreSettings(db, store.id, userId, {
+    ...settings,
+    tax: tax.value,
+    emailAlerts: emailAlerts.value,
+  });
   if (result.error === "region-locked") {
     return {
       errors: {
@@ -80,6 +103,17 @@ export async function updateStoreSettingsAction(
   revalidatePath("/dashboard");
   updateTag(cacheTags.store(store.id));
   return { savedAt: Date.now() };
+}
+
+async function checkTaxReady(stripeAccountId: string | null) {
+  if (!stripeAccountId) return "Set up payments before turning on tax.";
+  const status = await loadStripeTaxStatus(stripeAccountId);
+  if (status === "unknown")
+    return "Couldn't reach Stripe. Try again in a moment.";
+  if (status !== "ready") {
+    return "Finish setting up Stripe Tax before turning it on.";
+  }
+  return null;
 }
 
 export async function archiveStoreAction(

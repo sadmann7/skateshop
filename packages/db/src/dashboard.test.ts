@@ -23,7 +23,6 @@ import {
   updateStoreAppearance,
   updateStoreSettings,
   updateStoreStyle,
-  updateStoreTax,
 } from "./dashboard.ts";
 import {
   orders,
@@ -381,42 +380,35 @@ describe("store tax", () => {
     const store = await getOwnerStore(db, "user_test", "rayo");
     assert.ok(store);
     assert.equal(store.isTaxEnabled, false);
+    const settings = {
+      name: store.name,
+      description: store.description,
+      locales: store.locales,
+      defaultLocale: store.defaultLocale,
+    };
 
-    assert.equal(
-      await updateStoreTax(db, store.id, "user_other", {
-        isTaxEnabled: true,
-        taxCode: "txcd_30071000",
+    assert.deepEqual(
+      await updateStoreSettings(db, store.id, "user_other", {
+        ...settings,
+        tax: { isTaxEnabled: true, taxCode: "txcd_30071000" },
       }),
-      false,
+      { error: "not-found" },
     );
-    assert.equal(
-      await updateStoreTax(db, store.id, "user_test", {
-        isTaxEnabled: true,
-        taxCode: "txcd_30071000",
-      }),
-      true,
-    );
+    const updated = await updateStoreSettings(db, store.id, "user_test", {
+      ...settings,
+      tax: { isTaxEnabled: true, taxCode: "txcd_30071000" },
+    });
+    assert.equal(updated.error, undefined);
 
     const checkoutStore = await getCheckoutStore(db, store.id);
     assert.equal(checkoutStore?.isTaxEnabled, true);
     assert.equal(checkoutStore?.taxCode, "txcd_30071000");
 
-    await updateStoreTax(db, store.id, "user_test", {
-      isTaxEnabled: false,
-      taxCode: "txcd_30071000",
+    await updateStoreSettings(db, store.id, "user_test", {
+      ...settings,
+      tax: { isTaxEnabled: false, taxCode: "txcd_30071000" },
     });
     assert.equal((await getCheckoutStore(db, store.id))?.isTaxEnabled, false);
-  });
-
-  test("refuses a tax code Stripe wouldn't recognize", async () => {
-    const store = await getOwnerStore(db, "user_test", "rayo");
-    assert.ok(store);
-    await assert.rejects(
-      updateStoreTax(db, store.id, "user_test", {
-        isTaxEnabled: false,
-        taxCode: "sports",
-      }),
-    );
   });
 });
 
@@ -709,6 +701,75 @@ describe("updateStoreSettings", () => {
     assert.equal(updated.store?.country, kickflip.country);
     assert.equal(updated.store?.currency, kickflip.currency);
     assert.deepEqual(updated.store?.locales, ["en", "es", "de"]);
+  });
+
+  test("saves details, tax and email alerts together", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+
+    const updated = await updateStoreSettings(db, rayo.id, "user_test", {
+      name: "Rayo Skate",
+      description: rayo.description,
+      locales: rayo.locales,
+      defaultLocale: rayo.defaultLocale,
+      tax: { isTaxEnabled: true, taxCode: "txcd_30071000" },
+      emailAlerts: { hasAbandonedCartReminders: true, lowStockThreshold: 3 },
+    });
+    assert.equal(updated.error, undefined);
+
+    const saved = await getOwnerStore(db, "user_test", "rayo");
+    assert.equal(saved?.name, "Rayo Skate");
+    assert.equal(saved?.isTaxEnabled, true);
+    assert.equal(saved?.taxCode, "txcd_30071000");
+    assert.equal(saved?.hasAbandonedCartReminders, true);
+    assert.equal(saved?.lowStockThreshold, 3);
+
+    await updateStoreSettings(db, rayo.id, "user_test", {
+      name: rayo.name,
+      description: rayo.description,
+      locales: rayo.locales,
+      defaultLocale: rayo.defaultLocale,
+      tax: { isTaxEnabled: rayo.isTaxEnabled, taxCode: "txcd_30071000" },
+      emailAlerts: {
+        hasAbandonedCartReminders: rayo.hasAbandonedCartReminders,
+        lowStockThreshold: rayo.lowStockThreshold,
+      },
+    });
+  });
+
+  test("keeps tax and email alerts when they aren't sent", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+
+    await updateStoreSettings(db, rayo.id, "user_test", {
+      name: rayo.name,
+      description: rayo.description,
+      locales: rayo.locales,
+      defaultLocale: rayo.defaultLocale,
+    });
+    const saved = await getOwnerStore(db, "user_test", "rayo");
+    assert.equal(saved?.isTaxEnabled, rayo.isTaxEnabled);
+    assert.equal(saved?.taxCode, rayo.taxCode);
+    assert.equal(saved?.lowStockThreshold, rayo.lowStockThreshold);
+  });
+
+  test("saves nothing when a tax code is invalid", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+
+    await assert.rejects(
+      updateStoreSettings(db, rayo.id, "user_test", {
+        name: "Half Saved",
+        description: rayo.description,
+        locales: rayo.locales,
+        defaultLocale: rayo.defaultLocale,
+        tax: { isTaxEnabled: false, taxCode: "sports" },
+      }),
+    );
+    assert.equal(
+      (await getOwnerStore(db, "user_test", "rayo"))?.name,
+      rayo.name,
+    );
   });
 
   test("refuses updates from another owner", async () => {

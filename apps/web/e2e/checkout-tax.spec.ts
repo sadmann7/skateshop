@@ -35,15 +35,15 @@ test("an owner turns on tax and the buyer pays it in Stripe Checkout", async ({
 }) => {
   await signInAsOwner(page, ownerId);
   await page.goto(getPlatformUrl("/dashboard/kickflip/settings"));
-  const tax = page.locator("form").filter({
+  const tax = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Tax", exact: true }),
   });
   await expect(tax.getByText("Ready in Stripe")).toBeVisible({
     timeout: 30_000,
   });
   await tax.getByRole("switch", { name: "Charge tax at checkout" }).click();
-  await tax.getByRole("button", { name: "Save" }).click();
-  await expect(tax.getByText("Tax settings saved.")).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Settings saved.")).toBeVisible();
 
   await page.goto(getStoreSubdomainUrl("kickflip", "/classic-deck"));
   await page.getByRole("radio", { name: '8.25"' }).check();
