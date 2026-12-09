@@ -35,6 +35,8 @@ export const storeLinkTargetKind = skateshop.enum("store_link_target_kind", [
 export const storePageKind = skateshop.enum("store_page_kind", [
   "terms",
   "privacy",
+  "refund",
+  "shipping",
 ]);
 
 export const storePages = skateshop.table(

@@ -769,8 +769,8 @@ export function PageEditor({
             </SelectContent>
           </Select>
           <FieldDescription id={fieldId("kind-description")}>
-            Marks this page as your store&apos;s terms or privacy policy. A
-            store can have one of each.
+            Marks this page as one of your store&apos;s policies. A store can
+            have one page for each.
           </FieldDescription>
           <FieldError id={fieldId("kind-error")}>{errors.kind}</FieldError>
         </Field>

@@ -59,7 +59,7 @@ export interface PageInput {
   slug: string;
   body: string;
   isVisible?: boolean;
-  /** Marks the page as the store's terms or privacy policy, at most one of each per store, or null for neither. */
+  /** Marks the page as one of the store's policies, at most one page per policy in a store, or null for none. */
   kind?: StorePageKind | null;
   /** Whether to link the page from the footer's Help column. */
   linkInFooterHelp?: boolean;

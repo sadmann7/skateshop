@@ -14,11 +14,15 @@ export const maxRawPageBody = maxPageBody * 2;
 export const storePageKinds = [
   "terms",
   "privacy",
+  "refund",
+  "shipping",
 ] as const satisfies readonly StorePageKind[];
 
 export const storePageKindLabels: Record<StorePageKind, string> = {
   terms: "Terms of service",
   privacy: "Privacy policy",
+  refund: "Refund policy",
+  shipping: "Shipping policy",
 };
 
 function isStorePageKind(value: string): value is StorePageKind {
@@ -121,7 +125,7 @@ export function parsePageForm(
   let kind: StorePageKind | null = null;
   if (isStorePageKind(rawKind)) kind = rawKind;
   else if (rawKind && rawKind !== "none") {
-    errors.kind = "Choose terms, privacy or neither.";
+    errors.kind = "Choose a policy from the list.";
   }
 
   const isVisible = formData.get("isVisible") !== "false";

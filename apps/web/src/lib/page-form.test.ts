@@ -83,11 +83,13 @@ describe("parsePageForm", () => {
   test("reads the page kind and rejects unknown kinds", () => {
     assert.equal(parseKind("terms").page?.kind, "terms");
     assert.equal(parseKind("privacy").page?.kind, "privacy");
+    assert.equal(parseKind("refund").page?.kind, "refund");
+    assert.equal(parseKind("shipping").page?.kind, "shipping");
     assert.equal(parseKind("none").page?.kind, null);
     assert.equal(parseKind().page?.kind, null);
     assert.equal(
-      parseKind("refunds").errors?.kind,
-      "Choose terms, privacy or neither.",
+      parseKind("returns").errors?.kind,
+      "Choose a policy from the list.",
     );
   });
 });

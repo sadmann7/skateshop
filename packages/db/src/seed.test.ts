@@ -113,6 +113,10 @@ describe("seed", () => {
       [
         "privacy:privacidad",
         "privacy:privacy",
+        "refund:devoluciones",
+        "refund:returns",
+        "shipping:envios",
+        "shipping:shipping",
         "terms:terminos",
         "terms:terms",
       ],

@@ -1,5 +1,5 @@
 {
-  "id": "4a936b45-82dd-4ffc-87b2-89bb9f021ca6",
+  "id": "9245f731-62d6-4a42-a07f-f6b1aa4a7b24",
   "prevId": "8c000720-ed8a-4d0d-954e-8e39518cbf57",
   "version": "7",
   "dialect": "postgresql",
@@ -3738,7 +3738,7 @@
     "skateshop.store_page_kind": {
       "name": "store_page_kind",
       "schema": "skateshop",
-      "values": ["terms", "privacy"]
+      "values": ["terms", "privacy", "refund", "shipping"]
     },
     "skateshop.order_email_kind": {
       "name": "order_email_kind",

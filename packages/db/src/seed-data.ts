@@ -767,6 +767,7 @@ export const demoStores: SeedStore[] = [
         ],
       },
       {
+        kind: "shipping",
         translations: [
           {
             locale: "en",
@@ -783,6 +784,7 @@ export const demoStores: SeedStore[] = [
         ],
       },
       {
+        kind: "refund",
         translations: [
           {
             locale: "en",
