@@ -191,7 +191,7 @@ export function CollectionProducts({
                 <SortableItem
                   key={product.id}
                   value={product.id}
-                  className="flex scroll-my-16 items-center gap-3 border-b bg-card px-3 py-2.5 select-none first:rounded-t-xl last:rounded-b-xl last:border-b-0 data-drag-preview:rounded-xl! data-drag-preview:border-b-0! data-drag-preview:shadow-lg data-dragging:opacity-40 data-moving:relative data-moving:z-10 data-moving:rounded-xl data-moving:ring-2 data-moving:ring-ring"
+                  className="flex scroll-mb-16 items-center gap-3 border-b bg-card px-3 py-2.5 select-none first:rounded-t-xl last:rounded-b-xl last:border-b-0 data-drag-preview:rounded-xl! data-drag-preview:border-b-0! data-drag-preview:shadow-lg data-dragging:opacity-40 data-moving:relative data-moving:z-10 data-moving:rounded-xl data-moving:ring-2 data-moving:ring-ring"
                 >
                   <SortableHandle
                     value={product.id}
