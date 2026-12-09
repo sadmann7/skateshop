@@ -203,6 +203,7 @@ export async function searchStore(
   store: StorefrontStore,
   locale: Locale,
   query: string,
+  limit?: number,
 ) {
   "use cache";
   cacheLife("hours");
@@ -213,6 +214,7 @@ export async function searchStore(
     store,
     locale,
     query,
+    { limit },
   );
   return products.map(toCatalogProduct);
 }
