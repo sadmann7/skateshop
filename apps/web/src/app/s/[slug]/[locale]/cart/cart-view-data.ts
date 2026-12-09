@@ -4,7 +4,7 @@ import { listShippingRates } from "@skateshop/db/shipping";
 
 import type { Storefront } from "@/lib/storefront";
 
-import { loadCart } from "@/lib/cart-cookie";
+import { getCartCount, loadCart } from "@/lib/cart-cookie";
 import { getDiscountCodeError } from "@/lib/cart-discount";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
@@ -34,6 +34,7 @@ export async function getCartViewData(
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
   const db = await getDb();
+  const isEmpty = (await getCartCount(store.id)) === 0;
   const [
     { cart, lines },
     shippingRates,
@@ -42,10 +43,10 @@ export async function getCartViewData(
     hasDiscountCodes,
   ] = await Promise.all([
     loadCart(storefront),
-    listShippingRates(db, store.id),
-    getLiveCanAcceptPayments(store.id),
-    getLiveHasCartReminders(store.id),
-    getLiveHasDiscountCodes(store.id),
+    isEmpty ? [] : listShippingRates(db, store.id),
+    isEmpty ? false : getLiveCanAcceptPayments(store.id),
+    isEmpty ? false : getLiveHasCartReminders(store.id),
+    isEmpty ? false : getLiveHasDiscountCodes(store.id),
   ]);
   const [cheapestRate] = shippingRates;
   const discountCode = cart.discountCodeId

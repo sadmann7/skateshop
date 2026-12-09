@@ -279,6 +279,7 @@ export function CartView({
         : null;
 
   const isSheet = variant === "sheet";
+  const [showsContactFields, setShowsContactFields] = React.useState(false);
 
   if (lines.length === 0 && isSheet) {
     return (
@@ -322,6 +323,9 @@ export function CartView({
   const checkoutDisabled = isCheckingOut || isOverStock;
   const isEmailError =
     state?.error === "emailRequired" || state?.error === "emailInvalid";
+  if (isSheet && isEmailError && !showsContactFields) {
+    setShowsContactFields(true);
+  }
   const emailError =
     state && isEmailError && state !== settledState
       ? errors[state.error]
@@ -708,7 +712,7 @@ export function CartView({
               name="discountCodeId"
               value={discount && discountAmount !== null ? discount.id : ""}
             />
-            {isSheet ? (
+            {isSheet && !showsContactFields ? (
               <>
                 <input type="hidden" name="email" value={contact.email} />
                 {contact.wantsReminder ? (
@@ -837,7 +841,7 @@ export function CartView({
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.network}
           </p>
-        ) : state && (!isEmailError || isSheet) ? (
+        ) : state && !isEmailError ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors[state.error]}
           </p>
