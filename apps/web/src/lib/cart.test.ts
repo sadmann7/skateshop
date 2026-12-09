@@ -34,6 +34,7 @@ describe("parseCart", () => {
       },
       email: "late@example.com",
       wantsReminder: true,
+      discountCodeId: "3e1b6f2a-5c4d-4e7f-9a8b-1c2d3e4f5a6b",
     };
     assert.deepEqual(parseCart(serializeCart(cart)), cart);
     assert.deepEqual(parseCart(serializeCart(emptyCart)), emptyCart);

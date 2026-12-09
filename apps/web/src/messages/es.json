@@ -126,7 +126,17 @@
     "emailHint": "Opcional. Tu recibo llega aquí y Stripe no te deja cambiarlo en el pago.",
     "reminder": "Envíame este carrito una vez por correo si no termino el pago.",
     "emailRequired": "Escribe tu correo para recibir tu carrito por correo.",
-    "emailInvalid": "Escribe un correo válido, como nombre@ejemplo.com."
+    "emailInvalid": "Escribe un correo válido, como nombre@ejemplo.com.",
+    "discountCode": "Código de descuento",
+    "applyCode": "Aplicar",
+    "discount": "Descuento",
+    "total": "Total",
+    "discountApplied": "Código {code} aplicado.",
+    "discountUnknown": "Este código no existe en esta tienda. Revisa cómo lo escribiste.",
+    "discountExpired": "Este código ha caducado.",
+    "discountUsedUp": "Este código ya alcanzó su límite.",
+    "discountMinimum": "Este código necesita un subtotal de {amount} o más.",
+    "discountBusy": "Se probaron demasiados códigos desde aquí. Inténtalo de nuevo en unos minutos."
   },
   "cartReminders": {
     "title": "Dejar de recibir recordatorios",

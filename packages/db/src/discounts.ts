@@ -9,6 +9,7 @@ import {
   inArray,
   isNull,
   ne,
+  type SQL,
 } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
@@ -65,7 +66,7 @@ export function isStripeAccountShared(
   );
 }
 
-/** Tells whether another store uses this store's Stripe account, so codes made here would work there too. */
+/** Tells whether another store uses this store's Stripe account, as the demo stores do. */
 export async function sharesStripeAccount(
   db: Database,
   store: { id: string; stripeAccountId: string },
@@ -146,6 +147,79 @@ export async function getDiscountCode(
     );
   return { ...code, uses: used?.count ?? 0 };
 }
+
+function selectCartDiscountCode(
+  db: Database,
+  storeId: string,
+  match: SQL | undefined,
+) {
+  return db
+    .select({
+      id: discountCodes.id,
+      code: discountCodes.code,
+      kind: discountCodes.kind,
+      percentOff: discountCodes.percentOff,
+      amountOff: discountCodes.amountOff,
+      minimumAmount: discountCodes.minimumAmount,
+      maxRedemptions: discountCodes.maxRedemptions,
+      expiresAt: discountCodes.expiresAt,
+      endedAt: discountCodes.endedAt,
+      deletedAt: discountCodes.deletedAt,
+      stripePromotionCodeId: discountCodes.stripePromotionCodeId,
+      uses: count(orders.id),
+    })
+    .from(discountCodes)
+    .innerJoin(
+      stores,
+      and(
+        eq(stores.id, discountCodes.storeId),
+        eq(stores.stripeAccountId, discountCodes.stripeAccountId),
+        eq(stores.currency, discountCodes.currency),
+      ),
+    )
+    .leftJoin(
+      orders,
+      and(
+        eq(orders.discountCodeId, discountCodes.id),
+        eq(orders.storeId, discountCodes.storeId),
+        inArray(orders.status, usedOrderStatuses),
+      ),
+    )
+    .where(and(eq(discountCodes.storeId, storeId), match))
+    .groupBy(discountCodes.id);
+}
+
+/** Finds the code a buyer typed for a store, on the store's Stripe account and in its currency, with how many paid orders used it. */
+export async function findCartDiscountCode(
+  db: Database,
+  storeId: string,
+  code: string,
+) {
+  const [found] = await selectCartDiscountCode(
+    db,
+    storeId,
+    and(eq(discountCodes.code, code), isNull(discountCodes.deletedAt)),
+  );
+  return found;
+}
+
+/** Loads a code a buyer already applied to their cart, even once deleted, so the cart can say it no longer works. */
+export async function getCartDiscountCode(
+  db: Database,
+  storeId: string,
+  id: string,
+) {
+  const [found] = await selectCartDiscountCode(
+    db,
+    storeId,
+    eq(discountCodes.id, id),
+  );
+  return found;
+}
+
+export type CartDiscountCode = NonNullable<
+  Awaited<ReturnType<typeof findCartDiscountCode>>
+>;
 
 /** Tells whether a store already has a code with this text, other than the one being edited. */
 export async function isDiscountCodeTaken(

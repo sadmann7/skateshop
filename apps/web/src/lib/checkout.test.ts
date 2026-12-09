@@ -22,7 +22,7 @@ function params(
   locale: "en" | "es" | "ar",
   shippingRates: { name: string; amount: number }[] = [],
   options: {
-    allowPromotionCodes?: boolean;
+    promotionCode?: string;
     currency?: string;
     taxCode?: string;
   } = {},
@@ -42,7 +42,7 @@ function params(
       },
     ],
     shippingRates,
-    allowPromotionCodes: options.allowPromotionCodes ?? false,
+    promotionCode: options.promotionCode,
     tax: options.taxCode ? { taxCode: options.taxCode } : null,
     successUrl: "https://rayo.skateshop.dev/checkout",
     cancelUrl: "https://rayo.skateshop.dev/rayo-deck",
@@ -61,7 +61,6 @@ describe("getCheckoutSessionParams", () => {
       notice: "Demo store.",
       items: [],
       shippingRates: [],
-      allowPromotionCodes: false,
       tax: null,
       successUrl: "https://rayo.skateshop.dev/checkout",
       cancelUrl: "https://rayo.skateshop.dev/cart",
@@ -121,12 +120,11 @@ describe("getCheckoutSessionParams", () => {
     assert.equal(params("ar").locale, "auto");
   });
 
-  test("asks for a promotion code only when the store has codes", () => {
-    assert.equal(params("en").allow_promotion_codes, undefined);
-    assert.equal(
-      params("en", [], { allowPromotionCodes: true }).allow_promotion_codes,
-      true,
-    );
+  test("applies the cart's code and never shows Stripe's code field", () => {
+    assert.equal(params("en").discounts, undefined);
+    const session = params("en", [], { promotionCode: "promo_123" });
+    assert.deepEqual(session.discounts, [{ promotion_code: "promo_123" }]);
+    assert.equal(session.allow_promotion_codes, undefined);
   });
 
   test("leaves tax out entirely while the store has it off", () => {
@@ -382,7 +380,6 @@ describe("customer email", () => {
       locale: "en",
       items: [],
       shippingRates: [],
-      allowPromotionCodes: false,
       customerEmail: "late@example.com",
       tax: null,
       successUrl: "https://kickflip.skateshop.dev/checkout",
@@ -409,7 +406,6 @@ describe("getCheckoutBranding", () => {
       },
       items: [],
       shippingRates: [],
-      allowPromotionCodes: false,
       tax: null,
       successUrl: "https://rayo.skateshop.dev/checkout",
       cancelUrl: "https://rayo.skateshop.dev/cart",

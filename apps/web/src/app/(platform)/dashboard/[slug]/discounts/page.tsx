@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 
-import {
-  listDiscountCodes,
-  sharesStripeAccount,
-} from "@skateshop/db/discounts";
+import { listDiscountCodes } from "@skateshop/db/discounts";
 import { Button } from "@skateshop/ui/components/button";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -27,7 +24,7 @@ export default function DiscountsPage({ params }: DiscountsPageProps) {
           <>
             <PageHeader
               title="Discounts"
-              description="Codes buyers enter at checkout for money off their order."
+              description="Codes buyers enter in their cart for money off their order."
             />
             <Skeleton className="h-48 rounded-xl" />
           </>
@@ -45,36 +42,20 @@ async function Discounts({ params }: Pick<DiscountsPageProps, "params">) {
   const db = await getDb();
   const discounts = await listDiscountCodes(db, store.id);
   const now = new Date();
-  const isAccountShared = store.stripeAccountId
-    ? await sharesStripeAccount(db, {
-        id: store.id,
-        stripeAccountId: store.stripeAccountId,
-      })
-    : false;
-  const canAddCodes = Boolean(store.stripeAccountId) && !isAccountShared;
+  const canAddCodes = Boolean(store.stripeAccountId);
 
   return (
     <>
       <PageHeader
         title="Discounts"
-        description="Codes buyers enter at checkout for money off their order."
+        description="Codes buyers enter in their cart for money off their order."
         actions={
           canAddCodes && discounts.length > 0 ? (
             <NewDiscountButton slug={slug} currency={store.currency} />
           ) : null
         }
       />
-      {isAccountShared ? (
-        <div className="flex flex-col gap-1 rounded-xl border bg-card p-5 sm:p-6">
-          <h2 className="text-sm font-medium text-foreground">
-            Codes are off for this store
-          </h2>
-          <p className="text-sm leading-5 text-muted-foreground">
-            Another store uses the same Stripe account, as the demo stores do,
-            and a code made here would work in its checkout too.
-          </p>
-        </div>
-      ) : canAddCodes ? (
+      {canAddCodes ? (
         <DiscountList
           slug={slug}
           currency={store.currency}

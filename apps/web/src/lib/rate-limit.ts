@@ -7,6 +7,11 @@ export const storeCreationLimit: RateLimit = {
 
 export const checkoutLimit: RateLimit = { limit: 10, windowSeconds: 10 * 60 };
 
+export const discountCodeLimit: RateLimit = {
+  limit: 20,
+  windowSeconds: 10 * 60,
+};
+
 function expandIpv6(address: string) {
   const [head = "", tail = ""] = address.split("::");
   const headParts = head ? head.split(":") : [];

@@ -19,6 +19,7 @@ export interface Cart {
   checkout: CartCheckout | null;
   email: string | null;
   wantsReminder: boolean;
+  discountCodeId: string | null;
 }
 
 export const emptyCart: Cart = {
@@ -26,6 +27,7 @@ export const emptyCart: Cart = {
   checkout: null,
   email: null,
   wantsReminder: false,
+  discountCodeId: null,
 };
 
 const uuidPattern =
@@ -37,6 +39,7 @@ const cookieSchema = z.object({
   o: z.string().regex(uuidPattern).optional(),
   e: z.string().max(maxCartEmailLength).optional(),
   r: z.literal(1).optional(),
+  d: z.string().regex(uuidPattern).optional(),
 });
 
 const emailSchema = z.email().max(maxCartEmailLength);
@@ -78,7 +81,13 @@ export function parseCart(value: string | undefined): Cart {
       lines = addCartLine(lines, variantId.toLowerCase(), quantity);
     }
   }
-  const { s: sessionId, o: orderId, e: email, r: wantsReminder } = parsed.data;
+  const {
+    s: sessionId,
+    o: orderId,
+    e: email,
+    r: wantsReminder,
+    d: discountCodeId,
+  } = parsed.data;
   return {
     lines,
     checkout:
@@ -87,6 +96,7 @@ export function parseCart(value: string | undefined): Cart {
         : null,
     email: email ?? null,
     wantsReminder: wantsReminder === 1,
+    discountCodeId: discountCodeId?.toLowerCase() ?? null,
   };
 }
 
@@ -98,6 +108,7 @@ export function serializeCart(cart: Cart) {
       : {}),
     ...(cart.email ? { e: cart.email } : {}),
     ...(cart.wantsReminder ? { r: 1 } : {}),
+    ...(cart.discountCodeId ? { d: cart.discountCodeId } : {}),
   });
 }
 

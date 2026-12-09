@@ -9,6 +9,8 @@ import {
   deleteDiscountCode,
   type DiscountTerms,
   endDiscountCode,
+  findCartDiscountCode,
+  getCartDiscountCode,
   getDiscountCode,
   isDiscountCodeTaken,
   listDiscountCodes,
@@ -28,6 +30,7 @@ after(async () => {
 
 let kickflip: string;
 let rayo: string;
+let rayoCurrency: string;
 
 before(async () => {
   const kickflipStore = await getStoreBySlug(db, "kickflip");
@@ -35,6 +38,7 @@ before(async () => {
   assert.ok(kickflipStore && rayoStore);
   kickflip = kickflipStore.id;
   rayo = rayoStore.id;
+  rayoCurrency = rayoStore.currency;
   await db
     .update(stores)
     .set({ stripeAccountId: "acct_kickflip" })
@@ -329,16 +333,8 @@ describe("checkout's promotion code field", () => {
     assert.equal((await getCheckoutStore(db, rayo))?.hasDiscountCodes, false);
   });
 
-  test("stays off while another store uses the same Stripe account", async () => {
+  test("stays on while another store uses the same Stripe account", async () => {
     await add(kickflip);
-    assert.equal(
-      await sharesStripeAccount(db, {
-        id: kickflip,
-        stripeAccountId: "acct_kickflip",
-      }),
-      false,
-    );
-
     await db
       .update(stores)
       .set({ stripeAccountId: "acct_kickflip" })
@@ -353,23 +349,110 @@ describe("checkout's promotion code field", () => {
       );
       assert.equal(
         (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
-        false,
+        true,
       );
-
+      assert.equal((await getCheckoutStore(db, rayo))?.hasDiscountCodes, false);
+    } finally {
       await db
         .update(stores)
-        .set({ archivedAt: new Date() })
+        .set({ stripeAccountId: "acct_rayo" })
         .where(eq(stores.id, rayo));
+    }
+  });
+});
+
+describe("codes buyers enter in the cart", () => {
+  test("finds a store's own code with how often it was used", async () => {
+    const id = await add(kickflip, { maxRedemptions: 5 });
+    await payOrderWithCode(kickflip, "SPRING20");
+    await payOrderWithCode(kickflip, "SPRING20", { isPaid: false });
+
+    const found = await findCartDiscountCode(db, kickflip, "SPRING20");
+    assert.equal(found?.id, id);
+    assert.equal(found?.uses, 1);
+    assert.equal(found?.stripePromotionCodeId.startsWith("promo_"), true);
+    assert.equal(
+      await findCartDiscountCode(db, kickflip, "spring20"),
+      undefined,
+    );
+    assert.equal(await findCartDiscountCode(db, kickflip, "OTHER"), undefined);
+  });
+
+  test("loads an applied code by its ID, only for its own store", async () => {
+    const id = await add(kickflip);
+    assert.equal(
+      (await getCartDiscountCode(db, kickflip, id))?.code,
+      "SPRING20",
+    );
+    assert.equal(await getCartDiscountCode(db, rayo, id), undefined);
+    await deleteDiscountCode(db, kickflip, id);
+    assert.ok((await getCartDiscountCode(db, kickflip, id))?.deletedAt);
+    assert.equal(
+      await findCartDiscountCode(db, kickflip, "SPRING20"),
+      undefined,
+    );
+  });
+
+  test("won't find another store's code, even on a shared Stripe account", async () => {
+    await add(kickflip, { code: "ONLYKICKFLIP" });
+    await db
+      .update(stores)
+      .set({ stripeAccountId: "acct_kickflip", currency: "usd" })
+      .where(eq(stores.id, rayo));
+    try {
       assert.equal(
-        (await getCheckoutStore(db, kickflip))?.hasDiscountCodes,
-        true,
+        await findCartDiscountCode(db, rayo, "ONLYKICKFLIP"),
+        undefined,
       );
     } finally {
       await db
         .update(stores)
-        .set({ stripeAccountId: "acct_rayo", archivedAt: null })
+        .set({ stripeAccountId: "acct_rayo", currency: rayoCurrency })
         .where(eq(stores.id, rayo));
     }
+  });
+
+  test("leaves out deleted codes and codes from an old account or currency", async () => {
+    const deleted = await add(kickflip, { code: "GONE" });
+    await deleteDiscountCode(db, kickflip, deleted);
+    assert.equal(await findCartDiscountCode(db, kickflip, "GONE"), undefined);
+
+    await add(kickflip, {
+      code: "EUROS",
+      kind: "amount",
+      percentOff: null,
+      amountOff: 500,
+      currency: "eur",
+    });
+    assert.equal(await findCartDiscountCode(db, kickflip, "EUROS"), undefined);
+
+    await add(kickflip, { code: "OLDACCOUNT" });
+    await db
+      .update(stores)
+      .set({ stripeAccountId: "acct_kickflip_new" })
+      .where(eq(stores.id, kickflip));
+    try {
+      assert.equal(
+        await findCartDiscountCode(db, kickflip, "OLDACCOUNT"),
+        undefined,
+      );
+    } finally {
+      await db
+        .update(stores)
+        .set({ stripeAccountId: "acct_kickflip" })
+        .where(eq(stores.id, kickflip));
+    }
+  });
+
+  test("still finds ended and expired codes, so the cart can say why", async () => {
+    const ended = await add(kickflip, { code: "ENDED" });
+    await endDiscountCode(db, kickflip, ended);
+    await add(kickflip, {
+      code: "PAST",
+      expiresAt: new Date(Date.now() - 60_000),
+    });
+    assert.ok((await findCartDiscountCode(db, kickflip, "ENDED"))?.endedAt);
+    assert.ok((await findCartDiscountCode(db, kickflip, "PAST"))?.expiresAt);
   });
 });
 

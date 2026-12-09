@@ -60,7 +60,7 @@ export function getCheckoutSessionParams(checkout: {
   branding?: CheckoutBranding;
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number }[];
-  allowPromotionCodes: boolean;
+  promotionCode?: string | null;
   customerEmail?: string | null;
   tax: { taxCode: string } | null;
   successUrl: string;
@@ -113,7 +113,9 @@ export function getCheckoutSessionParams(checkout: {
           })),
         }
       : {}),
-    ...(checkout.allowPromotionCodes ? { allow_promotion_codes: true } : {}),
+    ...(checkout.promotionCode
+      ? { discounts: [{ promotion_code: checkout.promotionCode }] }
+      : {}),
     ...(tax ? { automatic_tax: { enabled: true } } : {}),
     locale: checkoutLocales[checkout.locale] ?? "auto",
     ...(checkout.notice
