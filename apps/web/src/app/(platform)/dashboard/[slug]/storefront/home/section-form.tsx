@@ -1077,7 +1077,7 @@ function FeaturedProductsPicker({
                 <SortableItem
                   key={product.id}
                   value={product.id}
-                  className="flex items-center gap-2.5 border-b border-border bg-card py-2 ps-1.5 pe-2.5 select-none first:rounded-t-lg last:rounded-b-lg last:border-b-0 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-lg data-dragging:shadow-lg data-moving:relative data-moving:z-10 data-moving:rounded-lg data-moving:ring-2 data-moving:ring-ring"
+                  className="flex scroll-my-16 items-center gap-2.5 border-b border-border bg-card py-2 ps-1.5 pe-2.5 select-none first:rounded-t-lg last:rounded-b-lg last:border-b-0 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-lg data-dragging:shadow-lg data-moving:relative data-moving:z-10 data-moving:rounded-lg data-moving:ring-2 data-moving:ring-ring"
                 >
                   <SortableHandle
                     value={product.id}

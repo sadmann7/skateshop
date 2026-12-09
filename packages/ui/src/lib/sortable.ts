@@ -65,7 +65,9 @@ export const sortable = definePrimitive({
         key: "value",
         draft: "moving",
         orientation: () => context.store.get().orientation,
-        preview: context.options().preview ?? false,
+        get preview() {
+          return context.options().preview ?? false;
+        },
         label: (key) => context.options().getItemLabel?.(key),
         message: (message) => {
           const getMessage = context.options().getMessage;
@@ -107,8 +109,11 @@ export const sortable = definePrimitive({
       }),
       on: {
         keydown: (event, { api, el, key }) => {
-          if (!api.reorder.keydown(event, key) || !el) return;
-          requestAnimationFrame(() => el.scrollIntoView({ block: "nearest" }));
+          if (!api.reorder.keydown(event, key)) return;
+          const item = el?.closest('[role="listitem"]');
+          requestAnimationFrame(() =>
+            item?.scrollIntoView({ block: "nearest" }),
+          );
         },
       },
     }),
