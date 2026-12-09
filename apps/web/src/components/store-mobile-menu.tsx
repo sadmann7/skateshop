@@ -119,7 +119,7 @@ function StoreMobileMenuInner({
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger
         aria-label={menuLabel}
-        className="-ms-2.5 inline-flex size-11 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:hidden"
+        className="-ms-2.5 inline-flex size-11 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:hidden lg:group-has-data-overflow/header:inline-flex"
       >
         <svg
           aria-hidden="true"

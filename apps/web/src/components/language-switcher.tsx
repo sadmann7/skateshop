@@ -52,11 +52,9 @@ function LanguageMenu({
           className="size-4.5 shrink-0"
         />
         <span className="sr-only">
-          {label}: <span lang={locale}>{getLanguageName(locale)}</span>
+          {label}: <span lang={locale}>{getLanguageName(locale)}</span>{" "}
         </span>
-        <span aria-hidden="true" className="uppercase">
-          {locale}
-        </span>
+        <span>{locale.toUpperCase()}</span>
       </MenuTrigger>
       <MenuContent
         keepMounted

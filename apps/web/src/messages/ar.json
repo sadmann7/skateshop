@@ -97,8 +97,14 @@
   },
   "cart": {
     "label": "السلة",
-    "labelWithCountOne": "السلة، {count} منتج",
-    "labelWithCountMany": "السلة، {count} منتجات",
+    "labelWithCount": {
+      "zero": "السلة فارغة",
+      "one": "السلة، منتج واحد",
+      "two": "السلة، منتجان",
+      "few": "السلة، {count} منتجات",
+      "many": "السلة، {count} منتجًا",
+      "other": "السلة، {count} منتج"
+    },
     "add": "أضف إلى السلة",
     "adding": "جارٍ الإضافة…",
     "added": "أُضيف إلى سلتك.",

@@ -3,7 +3,7 @@
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import type { getTextLanguage } from "@/lib/locales";
 
@@ -46,11 +46,26 @@ function StoreHeaderNavInner({
   pathname,
 }: StoreHeaderNavProps & { pathname: string }) {
   const currentPath = normalizePath(pathname);
+  const navRef = useRef<HTMLElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const observer = new ResizeObserver(() => {
+      setIsOverflowing(nav.scrollWidth > nav.clientWidth + 1);
+    });
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <nav
+      ref={navRef}
       aria-label={label}
-      className="-my-2 hidden min-w-0 scrollbar-none items-center gap-6 overflow-x-auto px-1 py-2 lg:flex"
+      inert={isOverflowing}
+      data-overflow={isOverflowing || undefined}
+      className="-my-2 hidden min-w-0 flex-1 items-center gap-6 overflow-hidden px-1 py-2 data-overflow:invisible lg:flex"
     >
       {links.map((link) => {
         const isCurrent =

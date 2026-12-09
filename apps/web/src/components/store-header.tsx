@@ -13,7 +13,7 @@ import {
 } from "@/components/store-header-nav";
 import { StoreMobileMenu } from "@/components/store-mobile-menu";
 import { getCartCount } from "@/lib/cart-cookie";
-import { getTranslator } from "@/lib/i18n";
+import { getTranslator, messages } from "@/lib/i18n";
 import { getLanguageLinks } from "@/lib/language-links";
 import { getTextLanguage } from "@/lib/locales";
 import { getStoreBrandInitial, hasStoreAccent } from "@/lib/store-branding";
@@ -56,12 +56,11 @@ export async function StoreHeader({
     href: storefront.href("/cart"),
     locale: storefront.locale,
     label: t("cart.label"),
-    labelOne: t.raw("cart.labelWithCountOne") as string,
-    labelMany: t.raw("cart.labelWithCountMany") as string,
+    labelWithCount: messages[storefront.locale].cart.labelWithCount,
   };
 
   return (
-    <header className="sticky top-0 z-20 border-b border-(--s-header-line) bg-(--s-header-bg)">
+    <header className="group/header sticky top-0 z-20 border-b border-(--s-header-line) bg-(--s-header-bg)">
       <div className="mx-auto flex h-14 max-w-360 items-center gap-2 px-4 md:h-16 md:px-6 lg:gap-8 lg:px-12">
         <StoreMobileMenu
           storeName={store.name}
@@ -138,7 +137,9 @@ export async function StoreHeader({
               links={languageLinks}
             />
           </div>
-          <Suspense fallback={<CartLink {...cartProps} count={0} />}>
+          <Suspense
+            fallback={<CartLink {...cartProps} count={0} isPlaceholder />}
+          >
             <StoreCartLink storeId={store.id} {...cartProps} />
           </Suspense>
         </div>
