@@ -162,3 +162,51 @@ test("sets a product active or draft from any of its variants, by mouse and keyb
   await page.goto(productUrl);
   await expect(page.getByRole("heading", { name: "Curb Wax" })).toHaveCount(0);
 });
+
+test("stretches every column in proportion to its size to fill the grid", async ({
+  page,
+}) => {
+  const ownerId = await getOwnerId();
+  await createStoreWithProduct(slug, ownerId, ["en"]);
+
+  await signInAsOwner(page, ownerId);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/inventory`));
+  const grid = page.getByRole("grid", { name: "Inventory" });
+  await expect(getCell(page, "Original", "price")).toHaveText("$8.00");
+
+  const sizes: Record<string, number> = {
+    product: 180,
+    variant: 120,
+    sku: 150,
+    price: 110,
+    inventory: 100,
+    status: 110,
+    changes: 44,
+  };
+  const layout = await grid.evaluate((element) => ({
+    gridWidth: element.clientWidth,
+    headers: [...element.querySelectorAll("[role=columnheader]")].map(
+      (header) => ({
+        id: header.getAttribute("data-column-id") ?? "",
+        width: header.getBoundingClientRect().width,
+      }),
+    ),
+    cells: [
+      ...element.querySelectorAll(
+        "[role=row]:has([role=gridcell]) [role=gridcell]",
+      ),
+    ]
+      .slice(0, 7)
+      .map((cell) => cell.getBoundingClientRect().width),
+  }));
+
+  const totalSize = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+  const scale = layout.gridWidth / totalSize;
+  expect(scale).toBeGreaterThan(1);
+  expect(layout.headers.map((header) => header.id)).toEqual(Object.keys(sizes));
+  for (const [index, header] of layout.headers.entries()) {
+    expect(header.width).toBeCloseTo((sizes[header.id] ?? 0) * scale, 0);
+    expect(layout.cells[index]).toBeCloseTo(header.width, 0);
+  }
+});
