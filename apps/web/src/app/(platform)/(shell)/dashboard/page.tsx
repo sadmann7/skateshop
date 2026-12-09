@@ -31,7 +31,7 @@ import {
 export const metadata: Metadata = { title: "Your stores" };
 
 const storeCardClassName =
-  "relative flex flex-col gap-4 rounded-xl border bg-card p-4";
+  "relative flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4";
 
 const getStores = cache(async () => {
   const { userId, redirectToSignIn } = await auth();
@@ -157,7 +157,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
     <li
       className={cn(
         storeCardClassName,
-        "group transition-colors has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50 has-[[data-slot=store-card-link]:hover]:bg-muted",
+        "group transition-colors has-[[data-slot=store-card-link]:focus-visible]:border-ring has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50 has-[[data-slot=store-card-link]:hover]:bg-muted",
       )}
     >
       <div className="flex items-start gap-3">
@@ -166,7 +166,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
           <Link
             href={`/dashboard/${store.slug}`}
             data-slot="store-card-link"
-            className="self-start text-base leading-6 font-medium text-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+            className="max-w-full self-start truncate text-base leading-6 font-medium text-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
           >
             {store.name}
           </Link>
@@ -174,9 +174,12 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
             href={storeUrl}
             dir="ltr"
             translate="no"
-            className="relative z-10 -mx-1 inline-flex min-h-6 min-w-0 items-center gap-1.5 self-start rounded-sm px-1 font-mono text-xs leading-4 break-all text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            title={storeUrl}
+            className="relative z-10 -mx-1 inline-flex min-h-6 max-w-[calc(100%+0.5rem)] min-w-0 items-center gap-1.5 self-start rounded-sm px-1 font-mono text-xs leading-4 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            {storeUrl.replace(/^https?:\/\//, "")}
+            <span className="truncate">
+              {storeUrl.replace(/^https?:\/\//, "")}
+            </span>
             <ExternalLinkIcon
               aria-hidden="true"
               className="size-3.5 shrink-0"
