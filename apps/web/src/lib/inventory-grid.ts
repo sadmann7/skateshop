@@ -260,7 +260,15 @@ export function applyInventoryResults(
         price: toMainUnit(result.price, currency),
         inventory: result.inventory,
       };
-      row = { ...row, ...saved, saved, error: null, isSaved: true };
+      row = {
+        ...row,
+        sku: saved.sku,
+        price: saved.price,
+        inventory: saved.inventory,
+        saved,
+        error: null,
+        isSaved: true,
+      };
     }
 
     return statusResult?.error

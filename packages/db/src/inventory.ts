@@ -118,6 +118,22 @@ export async function saveProductStatuses(
   changes: ProductStatusChange[],
 ): Promise<ProductStatusResult[]> {
   const saved = new Map<string, InventoryProductStatus>();
+  if (changes.length === 0) return [];
+  // Locking the products in ID order keeps two saves from deadlocking.
+  await db
+    .select({ id: products.id })
+    .from(products)
+    .where(
+      and(
+        eq(products.storeId, storeId),
+        inArray(
+          products.id,
+          changes.map((change) => change.productId),
+        ),
+      ),
+    )
+    .orderBy(asc(products.id))
+    .for("update");
   for (const status of ["active", "draft"] as const) {
     const productIds = changes
       .filter((change) => change.status === status)

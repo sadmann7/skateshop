@@ -223,7 +223,7 @@ describe("applyInventoryResults", () => {
     rows = editStatus(rows, "v1", "draft");
     rows = edit(rows, "v1", { inventory: 9 });
 
-    const [first] = applyInventoryResults(
+    const [first, second] = applyInventoryResults(
       rows,
       {
         results: [
@@ -236,6 +236,7 @@ describe("applyInventoryResults", () => {
     );
 
     assert.equal(first?.saved.inventory, 9);
+    assert.deepEqual([first?.status, second?.status], ["draft", "draft"]);
     assert.equal(first?.error, "This product was archived or removed. Reload.");
     assert.ok(first);
     assert.deepEqual(getInventoryChanges([first], "usd").changes, []);
