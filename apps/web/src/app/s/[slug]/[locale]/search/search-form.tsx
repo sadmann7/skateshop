@@ -48,8 +48,8 @@ function SearchFormInner({
 
   if (query !== shownQuery) {
     setShownQuery(query);
-    if (query === typedQuery) setTypedQuery(null);
-    else setValue(query);
+    setTypedQuery(null);
+    if (query !== typedQuery) setValue(query);
   }
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -57,8 +57,8 @@ function SearchFormInner({
   function showResults(text: string) {
     window.clearTimeout(timer.current);
     const next = normalize(text);
-    if (next === query) return;
-    setTypedQuery(next);
+    if (next === (typedQuery ?? query)) return;
+    setTypedQuery(next === query ? null : next);
     const href = next
       ? `${action}?${new URLSearchParams({ q: next })}`
       : action;
