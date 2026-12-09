@@ -232,7 +232,7 @@ export function SectionForm({
                 maxLength={maxCoverTaglineLength}
                 placeholder={
                   storeDescription ??
-                  "Short line shown under the cover headline."
+                  "Decks, wheels and hardware for street skating."
                 }
                 onChange={(event) =>
                   onChange((current) =>

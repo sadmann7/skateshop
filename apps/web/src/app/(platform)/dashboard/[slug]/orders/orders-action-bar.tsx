@@ -224,7 +224,7 @@ export function BulkShipDialog({
                   autoComplete="off"
                   spellCheck={false}
                   dir="ltr"
-                  placeholder="1Z999AA10123456784"
+                  placeholder="Tracking number"
                   value={tracking[order.id] ?? ""}
                   onChange={(event) => {
                     const value = event.target.value;
