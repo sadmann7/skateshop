@@ -10,6 +10,8 @@ import {
   TableRow,
 } from "@skateshop/ui/components/table";
 import { cn } from "@skateshop/ui/lib/utils";
+import { cookies } from "next/headers";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
@@ -17,10 +19,13 @@ import { formatPrice, isolate } from "@/lib/format";
 import { getChange } from "@/lib/overview";
 import { requireOwnerStore } from "@/lib/owner-store";
 import {
+  getCurrentPeriod,
+  getOrdersHref,
   getPeriodName,
   getSalesRangeDescription,
   salesRangeParser,
 } from "@/lib/sales-range";
+import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
 import { PageHeader } from "../page-header";
 import { SalesRangeLegend, SalesRangePicker } from "../sales-range-picker";
@@ -84,8 +89,13 @@ export default function AnalyticsPage(props: AnalyticsPageProps) {
 async function StoreAnalytics({ params, searchParams }: AnalyticsPageProps) {
   const [{ slug }, search] = await Promise.all([params, searchParams]);
   const range = salesRangeParser.parseServerSide(search.range);
-  const store = await requireOwnerStore(slug);
-  const analytics = await getStoreAnalytics(await getDb(), store, { range });
+  const [store, db, cookieStore] = await Promise.all([
+    requireOwnerStore(slug),
+    getDb(),
+    cookies(),
+  ]);
+  const timeZone = parseTimeZone(cookieStore.get(timeZoneCookie)?.value);
+  const analytics = await getStoreAnalytics(db, store, { range, timeZone });
   const { totals, previousTotals, currency } = {
     ...analytics,
     currency: store.currency,
@@ -106,7 +116,21 @@ async function StoreAnalytics({ params, searchParams }: AnalyticsPageProps) {
       value: money(totals.gross),
       change: getChange(totals.gross, previousTotals.gross),
       isGood: true,
-      note: `${ordersLabel(totals.orders)}, refunded included`,
+      note: (
+        <>
+          <Link
+            href={getOrdersHref(
+              store.slug,
+              analytics.firstDay,
+              analytics.lastDay,
+            )}
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            {ordersLabel(totals.orders)}
+          </Link>
+          , before refunds
+        </>
+      ),
     },
     {
       label: "Discounts",
@@ -135,17 +159,19 @@ async function StoreAnalytics({ params, searchParams }: AnalyticsPageProps) {
     <main className="group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Analytics"
-        description={`${getSalesRangeDescription(range)} · prices in ${currency.toUpperCase()}`}
+        description={`${getSalesRangeDescription(range, analytics.firstDay)} · prices in ${currency.toUpperCase()}`}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SalesRangePicker />
+        <SalesRangePicker timeZone={timeZone} />
         {totals.orders > 0 ? <SalesRangeLegend range={range} /> : null}
       </div>
 
       {totals.orders === 0 ? (
         <div className="flex flex-col gap-1 rounded-xl border border-dashed p-8">
-          <h2 className={headingClassName}>No orders in the last {period}</h2>
+          <h2 className={headingClassName}>
+            No orders {getCurrentPeriod(range)}
+          </h2>
           <p className="text-sm leading-5 text-muted-foreground">
             {previousTotals.orders > 0
               ? `There were ${previousTotals.orders} in the ${period} before. Pick a longer range to compare.`

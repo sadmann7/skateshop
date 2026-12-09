@@ -200,9 +200,9 @@ describe("getStoreAnalytics", () => {
 
     const analytics = await getStoreAnalytics(db, kickflip, { now });
 
-    const gross = grip.price * 4 - 500 + deck.price * 2 + grip.price;
-    const refunded = deck.price + grip.price;
-    assert.equal(analytics.totals.orders, 3);
+    const gross = grip.price * 4 - 500 + deck.price * 2;
+    const refunded = deck.price;
+    assert.equal(analytics.totals.orders, 2);
     assert.equal(analytics.totals.gross, gross);
     assert.equal(analytics.totals.refunded, refunded);
     assert.equal(analytics.totals.net, gross - refunded);
@@ -232,14 +232,14 @@ describe("getStoreAnalytics", () => {
       analytics.countries
         .map((row) => row.country ?? "")
         .sort((a, b) => a.localeCompare(b)),
-      ["", "ES", "US"],
+      ["ES", "US"],
     );
     assert.deepEqual(
       analytics.languages
         .map((row) => [row.locale, row.orders] as const)
         .sort((a, b) => a[0].localeCompare(b[0])),
       [
-        ["en", 2],
+        ["en", 1],
         ["es", 1],
       ],
     );
@@ -255,7 +255,7 @@ describe("getStoreAnalytics", () => {
       { code: "KICK10", orders: 1, net: grip.price * 4 - 500, discount: 500 },
     ]);
     assert.deepEqual(analytics.buyers, {
-      new: { buyers: 2, net: deck.price },
+      new: { buyers: 1, net: deck.price },
       returning: { buyers: 1, net: grip.price * 4 - 500 },
     });
 
@@ -268,7 +268,7 @@ describe("getStoreAnalytics", () => {
     assert.equal(empty.series.length, 7);
 
     const year = await getStoreAnalytics(db, kickflip, { now, range: "12m" });
-    assert.equal(year.totals.orders, 4);
+    assert.equal(year.totals.orders, 3);
     assert.equal(year.unit, "month");
   });
 });

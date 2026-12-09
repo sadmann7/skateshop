@@ -15,7 +15,7 @@ export function PayoutPreview() {
             Its own Stripe account
           </span>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs text-soft-foreground shadow-edge">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap text-soft-foreground shadow-edge">
           <span
             aria-hidden="true"
             className="size-1.5 rounded-full bg-success"

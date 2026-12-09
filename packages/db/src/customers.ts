@@ -14,6 +14,7 @@ import {
 
 import type { Database } from "./index.ts";
 
+import { soldOrdersOf } from "./sales.ts";
 import { orders, type ShippingAddress } from "./schema/index.ts";
 import {
   clampTablePage,
@@ -45,12 +46,7 @@ export interface ListStoreCustomersOptions extends TablePageInput<StoreCustomerS
 const customerKey = sql<string>`lower(${orders.email})`;
 
 function paidOrdersOf(storeId: string, ...filters: (SQL | undefined)[]) {
-  return and(
-    eq(orders.storeId, storeId),
-    isNotNull(orders.paidAt),
-    isNotNull(orders.email),
-    ...filters,
-  );
+  return and(soldOrdersOf(storeId), isNotNull(orders.email), ...filters);
 }
 
 function getCustomersQuery(db: Database, storeId: string, filter?: SQL) {

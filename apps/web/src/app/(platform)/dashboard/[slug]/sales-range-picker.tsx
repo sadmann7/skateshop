@@ -16,15 +16,18 @@ import {
   salesRangeParser,
 } from "@/lib/sales-range";
 
-export function SalesRangePicker() {
+import { useTimeZoneCookie } from "./use-time-zone-cookie";
+
+export function SalesRangePicker({ timeZone }: { timeZone: string }) {
   return (
     <NuqsAdapter>
-      <SalesRangeControl />
+      <SalesRangeControl timeZone={timeZone} />
     </NuqsAdapter>
   );
 }
 
-function SalesRangeControl() {
+function SalesRangeControl({ timeZone }: { timeZone: string }) {
+  useTimeZoneCookie(timeZone);
   const [isPending, startTransition] = useTransition();
   const [range, setRange] = useQueryState(
     "range",
@@ -67,7 +70,10 @@ export function SalesRangeLegend({ range }: { range: SalesRange }) {
       </span>
       <span className="flex items-center gap-1.5">
         <span className="w-3 border-t border-dashed border-muted-foreground/70" />
-        <bdi>{period} before</bdi>
+        <bdi>
+          {period.charAt(0).toUpperCase()}
+          {period.slice(1)} before
+        </bdi>
       </span>
     </div>
   );
