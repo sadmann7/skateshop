@@ -95,8 +95,10 @@ interface AddedStatusProps {
 
 function AddedStatus({ addedAt, itemCount, children }: AddedStatusProps) {
   const [addedCount] = React.useState(itemCount);
+  const [hasCartChanged, setHasCartChanged] = React.useState(false);
   const [hasDelayPassed, setHasDelayPassed] = React.useState(false);
-  const isShown = hasDelayPassed && itemCount === addedCount;
+  if (!hasCartChanged && itemCount !== addedCount) setHasCartChanged(true);
+  const isShown = hasDelayPassed && !hasCartChanged;
 
   React.useEffect(() => {
     if (addedAt === null) return;
