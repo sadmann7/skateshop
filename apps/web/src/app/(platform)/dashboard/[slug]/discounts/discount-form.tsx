@@ -196,7 +196,11 @@ export function DiscountForm({
               {...fieldProps("value")}
               required
               inputMode={values.kind === "percent" ? "numeric" : "decimal"}
-              placeholder={values.kind === "percent" ? "20" : "5.00"}
+              placeholder={
+                values.kind === "percent"
+                  ? "20"
+                  : formatPriceInput(500, currency)
+              }
               className="tabular-nums"
             />
             <InputGroupAddon align="inline-end">
@@ -224,7 +228,7 @@ export function DiscountForm({
             <InputGroupInput
               {...fieldProps("minimumAmount")}
               inputMode="decimal"
-              placeholder="50.00"
+              placeholder={formatPriceInput(5000, currency)}
               className="tabular-nums"
             />
             <InputGroupAddon align="inline-end">

@@ -80,7 +80,7 @@ export function ShipOrderForm({
             autoComplete="off"
             spellCheck={false}
             dir="ltr"
-            placeholder="From the carrier's label"
+            placeholder="1Z999AA10123456784"
             value={tracking}
             onChange={(event) => setTracking(event.target.value)}
             className="font-mono"

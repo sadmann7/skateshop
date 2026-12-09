@@ -149,8 +149,8 @@ function getLinkPlaceholder(
   locale: string,
   defaultLocale: string,
 ) {
-  if (locale === defaultLocale) return "Label";
-  return getTargetLocaleLabel(link, targets, locale) || link.label || "Label";
+  if (locale === defaultLocale) return "Decks";
+  return getTargetLocaleLabel(link, targets, locale) || link.label || "Decks";
 }
 
 function getDisplayLinkLabel(
@@ -815,9 +815,7 @@ export function NavigationEditor({
                         lang={activeLanguage?.locale}
                         dir={activeLanguage?.direction}
                         placeholder={
-                          isDefaultLocale
-                            ? "Heading"
-                            : column.heading || "Heading"
+                          isDefaultLocale ? "Shop" : column.heading || "Shop"
                         }
                         maxLength={60}
                         value={

@@ -403,7 +403,7 @@ export function PageEditor({
           value={body}
           lang={defaultLocale}
           dir={defaultLanguage?.direction}
-          placeholder="Write about your store, shipping times or return policy."
+          placeholder="Orders ship from Columbus, Ohio within two business days."
           ariaInvalid={Boolean(errors.body)}
           onChange={setBody}
         />

@@ -178,7 +178,7 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
             name="amount"
             required
             inputMode="decimal"
-            placeholder="4.99"
+            placeholder={formatPriceInput(499, currency)}
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
             className="tabular-nums"
