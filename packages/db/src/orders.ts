@@ -13,7 +13,6 @@ import {
 
 import type { Database } from "./index.ts";
 
-import { getSalesWindow } from "./sales-window.ts";
 import {
   getStoreItemName,
   loadStoreItemNames,
@@ -50,8 +49,6 @@ export interface ListStoreOrdersOptions extends TablePageInput<StoreOrderSortId>
   /** Exclusive end of the order date. */
   to?: Date;
   now?: Date;
-  /** Time zone of the last 30 days the sales summary covers when no date is filtered. */
-  timeZone?: string;
 }
 
 /** Builds the filter and sort order shared by the orders list and its export. */
@@ -98,17 +95,13 @@ export function getStoreOrdersQuery(
   };
 }
 
-/** Lists one page of a store's orders with status counts under the other filters, sold orders and net sales in the filtered dates or else the last 30 days, and search, filters and sorting done in the database. */
+/** Lists one page of a store's orders with status counts, sold orders and net sales under every filter but status, and search, filters and sorting done in the database. */
 export async function listStoreOrders(
   db: Database,
   storeId: string,
   options: ListStoreOrdersOptions = {},
 ) {
   const paging = getTablePaging(options, 20);
-  const isDateFiltered = Boolean(options.from || options.to);
-  const salesDates = isDateFiltered
-    ? { start: options.from, end: options.to }
-    : getSalesWindow("30d", options.now ?? new Date(), options.timeZone);
   const { where, facetWhere, orderBy } = getStoreOrdersQuery(storeId, options);
 
   const [statusRows, [salesRow], [filteredRow], [storeRow]] = await Promise.all(
@@ -121,7 +114,7 @@ export async function listStoreOrders(
       db
         .select({ count: count(), total: netSalesSum })
         .from(orders)
-        .where(soldOrdersOf(storeId, salesDates.start, salesDates.end)),
+        .where(and(facetWhere, soldOrdersOf(storeId))),
       db.select({ count: count() }).from(orders).where(where),
       db
         .select({ count: count() })
@@ -223,7 +216,6 @@ export async function listStoreOrders(
     sales: {
       count: salesRow?.count ?? 0,
       total: salesRow?.total ?? 0,
-      isDateFiltered,
     },
   };
 }

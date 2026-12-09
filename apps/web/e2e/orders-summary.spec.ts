@@ -20,7 +20,9 @@ test.afterAll(async () => {
   await setDemoStoreOwner(store, placeholderOwnerId);
 });
 
-test("orders counts the same 30 days as the overview", async ({ page }) => {
+test("orders opened from the overview counts the same 30 days", async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const { storeId, stripeAccountId } = await connectDemoStore();
   orderIds = await insertPaidOrders(storeId, stripeAccountId, [
@@ -42,8 +44,9 @@ test("orders counts the same 30 days as the overview", async ({ page }) => {
     .locator("xpath=following-sibling::dd[1]")
     .textContent();
 
-  await page.goto(getPlatformUrl(`/dashboard/${store}/orders`));
-  await expect(page.getByText(/in the last 30 days$/)).toHaveText(
-    `${count === 1 ? "1 order" : `${count} orders`} · ${sales} after refunds in the last 30 days`,
+  await overviewOrders.getByRole("link").click();
+  await expect(page).toHaveURL(/\/orders\?date=/);
+  await expect(page.getByText(/ after refunds from /)).toContainText(
+    `${count === 1 ? "1 order" : `${count} orders`} · ${sales} after refunds from `,
   );
 });

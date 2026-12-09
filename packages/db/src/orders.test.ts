@@ -5,6 +5,7 @@ import { after, describe, test } from "node:test";
 import { getOwnerStore } from "./dashboard.ts";
 import { getStoreOrder, listStoreOrders } from "./orders.ts";
 import { getStoreOverview } from "./overview.ts";
+import { getSalesWindow } from "./sales-window.ts";
 import { orderItems, orders, products, variants } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -114,8 +115,8 @@ describe("dashboard orders queries", () => {
     assert.equal(all.counts.all, 3);
     assert.equal(all.counts.paid, 2);
     assert.equal(all.counts.pending, 1);
-    assert.equal(all.sales.count, 1);
-    assert.equal(all.sales.total, 4498);
+    assert.equal(all.sales.count, 2);
+    assert.equal(all.sales.total, 4498 + 1999);
     assert.deepEqual(
       all.orders.map((order) => order.id),
       [pendingOrder.id, paidRecent.id, oldPaid.id],
@@ -126,7 +127,7 @@ describe("dashboard orders queries", () => {
       .set({ refundedAmount: 500 })
       .where(eq(orders.id, paidRecent.id));
     const afterRefund = await listStoreOrders(db, kickflip.id, { now });
-    assert.equal(afterRefund.sales.total, 3998);
+    assert.equal(afterRefund.sales.total, 3998 + 1999);
     assert.equal(all.orders[1]?.itemCount, 3);
 
     const paidOnly = await listStoreOrders(db, kickflip.id, {
@@ -247,20 +248,18 @@ describe("dashboard orders queries", () => {
       },
     ]);
 
-    const list = await listStoreOrders(db, kickflip.id, { now });
-    const overview = await getStoreOverview(db, kickflip, { now });
-    assert.deepEqual(list.sales, {
-      count: 1,
-      total: 2500,
-      isDateFiltered: false,
+    const window = getSalesWindow("30d", now);
+    const list = await listStoreOrders(db, kickflip.id, {
+      from: window.start,
+      to: window.end,
+      now,
     });
-    assert.deepEqual(
-      { count: list.sales.count, total: list.sales.total },
-      {
-        count: overview.orders,
-        total: overview.sales,
-      },
-    );
+    const overview = await getStoreOverview(db, kickflip, { now });
+    assert.deepEqual(list.sales, { count: 1, total: 2500 });
+    assert.deepEqual(list.sales, {
+      count: overview.orders,
+      total: overview.sales,
+    });
   });
 
   test("loads one order with its items and SKU and refuses cross-store lookups", async () => {

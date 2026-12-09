@@ -200,7 +200,7 @@ export function OverviewDashboard({
                   overview.lastDay,
                 )}
                 aria-label={`${overview.orders} orders, show them in Orders`}
-                className="underline-offset-4 hover:underline"
+                className="underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-current"
               >
                 {overview.orders}
               </Link>

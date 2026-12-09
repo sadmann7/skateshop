@@ -215,7 +215,7 @@ function OrdersTableContent({
             ]}
             note={
               isStatusFiltered
-                ? "Orders with the statuses you filtered."
+                ? "Orders that match your filters, statuses included."
                 : "Paid, fulfilled and refunded orders. Filter by status to include others."
             }
           />

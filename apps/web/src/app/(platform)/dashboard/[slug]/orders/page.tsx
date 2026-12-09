@@ -41,7 +41,7 @@ const getOrders = cache(async (slug: string, search: string) => {
   const period =
     options.from && options.to
       ? describeDateFilter(options.from, options.to, timeZone)
-      : "in the last 30 days";
+      : "";
   const isStatusFiltered = Boolean(options.statuses?.length);
   return { store, result, storeUrl, timeZone, period, isStatusFiltered };
 });
@@ -76,13 +76,21 @@ async function OrdersSummary(props: OrdersPageProps) {
   }
 
   const { count, total } = result.sales;
-  return (
-    <span className="hidden sm:inline">
-      {count === 0
-        ? `No paid orders ${period}`
-        : `${count === 1 ? "1 order" : `${count} orders`} · ${formatPrice(total, store.currency, "en")} after refunds ${period}`}
-    </span>
-  );
+  const uncounted = result.counts.pending + result.counts.canceled;
+  const sales =
+    count === 0
+      ? ["No paid orders", period].filter(Boolean).join(" ")
+      : [
+          `${count === 1 ? "1 order" : `${count} orders`} ·`,
+          formatPrice(total, store.currency, "en"),
+          "after refunds",
+          period,
+        ]
+          .filter(Boolean)
+          .join(" ");
+  return uncounted > 0
+    ? `${sales} · ${uncounted} canceled or unpaid not counted`
+    : sales;
 }
 
 async function OrdersList(props: OrdersPageProps) {
