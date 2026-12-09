@@ -49,7 +49,7 @@ const ringClassName =
   "focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none";
 
 const stepClassName = cn(
-  "absolute top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-(--s-background)/85 text-(--s-foreground) shadow-(--s-tile-shadow) backdrop-blur-sm transition-opacity hover:bg-(--s-background) data-disabled:pointer-events-none data-disabled:opacity-0",
+  "absolute top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-(--s-background)/85 text-(--s-foreground) shadow-(--s-tile-shadow) backdrop-blur-sm transition-opacity hover:bg-(--s-background) data-disabled:cursor-default data-disabled:opacity-40",
   ringClassName,
 );
 
@@ -65,6 +65,7 @@ export function ProductGallery({
   const triggerRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const lightboxViewportRef = React.useRef<HTMLDivElement>(null);
   const thumbnailsRef = React.useRef<HTMLDivElement>(null);
+  const viewportRef = React.useRef<HTMLDivElement>(null);
   const hasMany = images.length > 1;
 
   function onPageChange(nextPage: number) {
@@ -79,6 +80,15 @@ export function ProductGallery({
         ? "instant"
         : "smooth",
     });
+  }
+
+  function onPageSettle(settledPage: number) {
+    const viewport = viewportRef.current;
+    const focused = document.activeElement;
+    if (!viewport || focused === viewport || !viewport.contains(focused)) {
+      return;
+    }
+    triggerRefs.current[settledPage - 1]?.focus({ preventScroll: true });
   }
 
   function getPhotoNumber(index: number) {
@@ -113,6 +123,7 @@ export function ProductGallery({
         aria-label={labels.gallery}
         page={page}
         onPageChange={onPageChange}
+        onPageChangeComplete={onPageSettle}
         className={cn(
           "flex w-full flex-col gap-2.5 px-4 pt-3 lg:px-0 lg:pt-0",
           hasMany && "lg:grid lg:grid-cols-[4.5rem_minmax(0,1fr)] lg:gap-3",
@@ -120,6 +131,7 @@ export function ProductGallery({
       >
         <div className="relative lg:col-start-2 lg:row-start-1">
           <CarouselViewport
+            ref={viewportRef}
             className={cn(
               "scrollbar-none rounded-(--s-radius-tile) shadow-(--s-tile-shadow-phone) lg:shadow-(--s-tile-shadow) [&::-webkit-scrollbar]:hidden",
               ringClassName,
@@ -137,7 +149,7 @@ export function ProductGallery({
                     ref={(element) => {
                       triggerRefs.current[index] = element;
                     }}
-                    className="relative block h-100 w-full cursor-zoom-in overflow-hidden bg-(--s-tile) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--s-ring) lg:aspect-19/20 lg:h-auto"
+                    className="relative block h-100 w-full cursor-zoom-in overflow-hidden bg-(--s-tile) after:pointer-events-none after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--s-ring)] lg:aspect-19/20 lg:h-auto"
                   >
                     <Image
                       src={image.url}
@@ -192,7 +204,8 @@ export function ProductGallery({
           <>
             <CarouselIndicatorGroup
               aria-label={labels.choose}
-              className="flex items-center justify-center gap-0.5 lg:hidden"
+              ref={thumbnailsRef}
+              className="relative flex scrollbar-none items-center justify-center gap-0.5 lg:col-start-1 lg:row-start-1 lg:h-0 lg:min-h-full lg:flex-col lg:items-stretch lg:justify-start lg:gap-2 lg:overflow-y-auto lg:p-0.5 [&::-webkit-scrollbar]:hidden"
             >
               {images.map((image, index) => (
                 <CarouselIndicator
@@ -200,38 +213,20 @@ export function ProductGallery({
                   page={index + 1}
                   aria-label={getPhotoNumber(index)}
                   className={cn(
-                    "group inline-flex size-5 items-center justify-center rounded-full",
+                    "group relative inline-flex size-5 shrink-0 items-center justify-center rounded-full lg:aspect-square lg:size-auto lg:w-full lg:overflow-hidden lg:rounded-(--s-radius-badge) lg:bg-(--s-tile) lg:opacity-60 lg:transition-opacity lg:after:pointer-events-none lg:after:absolute lg:after:inset-0 lg:after:rounded-[inherit] lg:after:shadow-(--s-tile-ring-overlay) lg:hover:opacity-100 lg:data-selected:opacity-100 lg:data-selected:after:shadow-[inset_0_0_0_2px_var(--s-foreground)]",
                     ringClassName,
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className="size-1.5 rounded-full bg-(--s-line) transition-colors group-data-selected:bg-(--s-foreground)"
+                    className="size-1.5 rounded-full bg-(--s-line) transition-colors group-data-selected:bg-(--s-foreground) lg:hidden"
                   />
-                </CarouselIndicator>
-              ))}
-            </CarouselIndicatorGroup>
-            <CarouselIndicatorGroup
-              aria-label={labels.choose}
-              ref={thumbnailsRef}
-              className="relative hidden scrollbar-none flex-col gap-2 overflow-y-auto p-0.5 lg:col-start-1 lg:row-start-1 lg:flex lg:h-0 lg:min-h-full [&::-webkit-scrollbar]:hidden"
-            >
-              {images.map((image, index) => (
-                <CarouselIndicator
-                  key={image.id}
-                  page={index + 1}
-                  aria-label={getPhotoNumber(index)}
-                  className={cn(
-                    "relative aspect-square w-full shrink-0 overflow-hidden rounded-(--s-radius-badge) bg-(--s-tile) opacity-60 transition-opacity after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-(--s-tile-ring-overlay) hover:opacity-100 data-selected:opacity-100 data-selected:after:shadow-[inset_0_0_0_2px_var(--s-foreground)]",
-                    ringClassName,
-                  )}
-                >
                   <Image
                     src={image.url}
                     alt=""
                     fill
                     sizes="72px"
-                    className="object-cover"
+                    className="hidden object-cover lg:block"
                   />
                 </CarouselIndicator>
               ))}
