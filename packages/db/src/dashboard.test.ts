@@ -697,6 +697,75 @@ describe("updateStoreSettings", () => {
     assert.deepEqual(updated.store?.locales, ["en", "es", "de"]);
   });
 
+  test("saves details, tax and email alerts together", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+
+    const updated = await updateStoreSettings(db, rayo.id, "user_test", {
+      name: "Rayo Skate",
+      description: rayo.description,
+      locales: rayo.locales,
+      defaultLocale: rayo.defaultLocale,
+      tax: { isTaxEnabled: true, taxCode: "txcd_30071000" },
+      emailAlerts: { hasAbandonedCartReminders: true, lowStockThreshold: 3 },
+    });
+    assert.equal(updated.error, undefined);
+
+    const saved = await getOwnerStore(db, "user_test", "rayo");
+    assert.equal(saved?.name, "Rayo Skate");
+    assert.equal(saved?.isTaxEnabled, true);
+    assert.equal(saved?.taxCode, "txcd_30071000");
+    assert.equal(saved?.hasAbandonedCartReminders, true);
+    assert.equal(saved?.lowStockThreshold, 3);
+
+    await updateStoreSettings(db, rayo.id, "user_test", {
+      name: rayo.name,
+      description: rayo.description,
+      locales: rayo.locales,
+      defaultLocale: rayo.defaultLocale,
+      tax: { isTaxEnabled: rayo.isTaxEnabled, taxCode: "txcd_30071000" },
+      emailAlerts: {
+        hasAbandonedCartReminders: rayo.hasAbandonedCartReminders,
+        lowStockThreshold: rayo.lowStockThreshold,
+      },
+    });
+  });
+
+  test("keeps tax and email alerts when they aren't sent", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+
+    await updateStoreSettings(db, rayo.id, "user_test", {
+      name: rayo.name,
+      description: rayo.description,
+      locales: rayo.locales,
+      defaultLocale: rayo.defaultLocale,
+    });
+    const saved = await getOwnerStore(db, "user_test", "rayo");
+    assert.equal(saved?.isTaxEnabled, rayo.isTaxEnabled);
+    assert.equal(saved?.taxCode, rayo.taxCode);
+    assert.equal(saved?.lowStockThreshold, rayo.lowStockThreshold);
+  });
+
+  test("saves nothing when a tax code is invalid", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+
+    await assert.rejects(
+      updateStoreSettings(db, rayo.id, "user_test", {
+        name: "Half Saved",
+        description: rayo.description,
+        locales: rayo.locales,
+        defaultLocale: rayo.defaultLocale,
+        tax: { isTaxEnabled: false, taxCode: "sports" },
+      }),
+    );
+    assert.equal(
+      (await getOwnerStore(db, "user_test", "rayo"))?.name,
+      rayo.name,
+    );
+  });
+
   test("refuses updates from another owner", async () => {
     const kickflip = await getOwnerStore(db, "user_test", "kickflip");
     assert.ok(kickflip);

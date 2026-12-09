@@ -27,10 +27,20 @@ import {
 } from "@skateshop/ui/components/select";
 import { Switch } from "@skateshop/ui/components/switch";
 import { Textarea } from "@skateshop/ui/components/textarea";
+import { useShortcut, useShortcutHint } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useActionState, useEffect, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useActionState,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
@@ -81,6 +91,42 @@ interface SettingsFormProps {
   };
 }
 
+type SettingsSection = "General" | "Languages" | "Tax" | "Emails";
+
+const sectionOrder: SettingsSection[] = [
+  "General",
+  "Languages",
+  "Tax",
+  "Emails",
+];
+
+interface SettingsSaveContextValue {
+  state: StoreSettingsState;
+  isPending: boolean;
+  setSectionDirty: (section: SettingsSection, isDirty: boolean) => void;
+}
+
+const SettingsSaveContext = createContext<SettingsSaveContextValue | null>(
+  null,
+);
+
+export function useSettingsSection(section: SettingsSection, isDirty: boolean) {
+  const context = use(SettingsSaveContext);
+  if (!context) {
+    throw new Error("useSettingsSection must be used inside SettingsForm.");
+  }
+  const { setSectionDirty } = context;
+  useEffect(() => {
+    setSectionDirty(section, isDirty);
+    return () => setSectionDirty(section, false);
+  }, [section, isDirty, setSectionDirty]);
+  return context;
+}
+
+function formatList(items: string[]) {
+  return new Intl.ListFormat("en", { type: "conjunction" }).format(items);
+}
+
 const initialSettingsState: StoreSettingsState = {};
 const initialArchiveState: ArchiveStoreState = {};
 
@@ -121,6 +167,22 @@ export function SettingsForm({
     initialArchiveState,
   );
 
+  const formRef = useRef<HTMLFormElement>(null);
+  const saveHint = useShortcutHint("mod+s");
+  const [dirtySections, setDirtySections] = useState<
+    Partial<Record<SettingsSection, boolean>>
+  >({});
+  const setSectionDirty = useCallback(
+    (section: SettingsSection, isDirty: boolean) => {
+      setDirtySections((current) =>
+        Boolean(current[section]) === isDirty
+          ? current
+          : { ...current, [section]: isDirty },
+      );
+    },
+    [],
+  );
+
   const [name, setName] = useState(initialValues.name);
   const [description, setDescription] = useState(initialValues.description);
   const [country, setCountry] = useState(initialValues.country);
@@ -140,12 +202,14 @@ export function SettingsForm({
   const isLanguagesDirty =
     defaultLocale !== initialValues.defaultLocale ||
     !sameLocales(chosenLocales, initialValues.locales);
-  const isDirty = isGeneralDirty || isLanguagesDirty;
-
-  const dirtySections = [
-    ...(isGeneralDirty ? ["General"] : []),
-    ...(isLanguagesDirty ? ["Languages"] : []),
-  ];
+  const unsavedSections = sectionOrder.filter((section) =>
+    section === "General"
+      ? isGeneralDirty
+      : section === "Languages"
+        ? isLanguagesDirty
+        : dirtySections[section],
+  );
+  const isDirty = unsavedSections.length > 0;
 
   const missingForEnabled = missingTranslations.filter((entry) =>
     chosenLocales.includes(entry.locale),
@@ -175,6 +239,8 @@ export function SettingsForm({
       country: "settings-country",
       locales: firstLanguageSwitchId,
       defaultLocale: firstLanguageSwitchId,
+      tax: "settings-tax-enabled",
+      emails: "settings-low-stock-threshold",
     };
     const invalid = (Object.keys(fieldIds) as (keyof typeof fieldIds)[]).find(
       (field) => state.errors?.[field],
@@ -182,7 +248,12 @@ export function SettingsForm({
     if (invalid) document.getElementById(fieldIds[invalid])?.focus();
   }, [state, firstLanguageSwitchId]);
 
-  useLeaveGuard(isDirty);
+  useShortcut("mod+s", () => formRef.current?.requestSubmit(), {
+    when: () => !isPending && !isArchiving,
+    description: "Save settings",
+  });
+
+  useLeaveGuard(isDirty && !isPending);
 
   function toggleLocale(locale: string) {
     if (locale === defaultLocale) return;
@@ -196,7 +267,7 @@ export function SettingsForm({
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
       <div className="flex min-w-0 flex-col gap-5 lg:pe-10">
-        <form action={formAction} className="flex flex-col gap-5">
+        <form ref={formRef} action={formAction} className="flex flex-col gap-5">
           <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="border-b border-border px-5 py-4">
               <h2 className="text-sm leading-4.5 font-medium text-foreground">
@@ -467,6 +538,11 @@ export function SettingsForm({
             </p>
           </section>
 
+          <SettingsSaveContext value={{ state, isPending, setSectionDirty }}>
+            {tax}
+            {emails}
+          </SettingsSaveContext>
+
           <div
             className={cn(
               "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3",
@@ -484,7 +560,7 @@ export function SettingsForm({
               {errors.form
                 ? errors.form
                 : isDirty
-                  ? `Unsaved changes in ${dirtySections.join(" and ")}.`
+                  ? `Unsaved changes in ${formatList(unsavedSections)}.`
                   : state.savedAt
                     ? "Settings saved."
                     : "All changes saved."}
@@ -498,8 +574,19 @@ export function SettingsForm({
                 View store
                 <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
               </Button>
-              <Button type="submit" size="sm" disabled={isPending}>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isPending}
+                aria-keyshortcuts={saveHint.ariaKeyshortcuts}
+              >
                 {isPending ? "Saving…" : "Save"}
+                <kbd
+                  aria-hidden="true"
+                  className="hidden font-sans text-xs text-primary-foreground/60 md:inline"
+                >
+                  {saveHint.text}
+                </kbd>
               </Button>
             </div>
           </div>
@@ -509,11 +596,7 @@ export function SettingsForm({
 
         {receipts}
 
-        {tax}
-
         {domains}
-
-        {emails}
 
         <section className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="border-b border-border px-5 py-4">

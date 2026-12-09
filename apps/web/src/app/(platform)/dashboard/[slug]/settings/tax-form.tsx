@@ -13,11 +13,11 @@ import { Switch } from "@skateshop/ui/components/switch";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useId, useState } from "react";
+import { useState } from "react";
 
 import { type StripeTaxStatus, taxCodes } from "@/lib/tax";
 
-import { type TaxSettingsState, updateTaxSettingsAction } from "./tax-actions";
+import { useSettingsSection } from "./settings-form";
 
 interface TaxFormProps {
   slug: string;
@@ -61,25 +61,18 @@ export function TaxForm({
   isTaxIncluded,
   initialValues,
 }: TaxFormProps) {
-  const id = useId();
-  const [state, formAction, isPending] = useActionState(
-    (previous: TaxSettingsState, formData: FormData) =>
-      updateTaxSettingsAction(slug, previous, formData),
-    {},
-  );
   const [isTaxEnabled, setIsTaxEnabled] = useState(initialValues.isTaxEnabled);
   const [taxCode, setTaxCode] = useState(initialValues.taxCode);
   const isDirty =
     isTaxEnabled !== initialValues.isTaxEnabled ||
     taxCode !== initialValues.taxCode;
+  const { state } = useSettingsSection("Tax", isDirty);
+  const error = state.errors?.tax;
   const canTurnOn = status === "ready" || initialValues.isTaxEnabled;
   const copy = statusCopy[status];
 
   return (
-    <form
-      action={formAction}
-      className="overflow-hidden rounded-xl border border-border bg-card"
-    >
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="border-b border-border px-5 py-4">
         <h2 className="text-sm leading-4.5 font-medium text-foreground">Tax</h2>
         <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
@@ -126,13 +119,13 @@ export function TaxForm({
         <div className="flex items-center justify-between gap-4 px-5 py-3.5">
           <div className="flex min-w-0 flex-col gap-0.5">
             <label
-              htmlFor={`${id}-enabled`}
+              htmlFor="settings-tax-enabled"
               className="text-sm leading-4.5 font-medium text-foreground"
             >
               Charge tax at checkout
             </label>
             <p
-              id={`${id}-enabled-description`}
+              id="settings-tax-enabled-description"
               className="text-[0.8125rem] leading-4.5 text-muted-foreground"
             >
               {isTaxIncluded
@@ -146,8 +139,13 @@ export function TaxForm({
             value={String(isTaxEnabled)}
           />
           <Switch
-            id={`${id}-enabled`}
-            aria-describedby={`${id}-enabled-description`}
+            id="settings-tax-enabled"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={
+              error
+                ? "settings-tax-enabled-description settings-tax-error"
+                : "settings-tax-enabled-description"
+            }
             checked={isTaxEnabled}
             disabled={!canTurnOn && !isTaxEnabled}
             onCheckedChange={setIsTaxEnabled}
@@ -157,7 +155,7 @@ export function TaxForm({
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
           <div className="flex min-w-0 flex-col gap-0.5">
             <label
-              htmlFor={`${id}-code`}
+              htmlFor="settings-tax-code"
               className="text-sm leading-4.5 font-medium text-foreground"
             >
               What you sell
@@ -174,7 +172,7 @@ export function TaxForm({
               if (typeof value === "string") setTaxCode(value);
             }}
           >
-            <SelectTrigger id={`${id}-code`} className="w-full sm:w-56">
+            <SelectTrigger id="settings-tax-code" className="w-full sm:w-56">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -190,27 +188,14 @@ export function TaxForm({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3">
+      {error ? (
         <p
-          role="status"
-          aria-live="polite"
-          className={cn(
-            "text-[0.8125rem] leading-4.5",
-            state.error ? "text-destructive" : "text-muted-foreground",
-          )}
+          id="settings-tax-error"
+          className="border-t border-border px-5 py-3 text-[0.8125rem] leading-4.5 text-destructive"
         >
-          {state.error
-            ? state.error
-            : isDirty
-              ? "Unsaved changes"
-              : state.savedAt
-                ? "Tax settings saved."
-                : "All changes saved."}
+          {error}
         </p>
-        <Button type="submit" size="sm" disabled={isPending || !isDirty}>
-          {isPending ? "Saving…" : "Save"}
-        </Button>
-      </div>
-    </form>
+      ) : null}
+    </section>
   );
 }

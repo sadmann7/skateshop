@@ -151,7 +151,6 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
       }
       emails={
         <EmailAlerts
-          slug={store.slug}
           initialValues={{
             hasAbandonedCartReminders: store.hasAbandonedCartReminders,
             lowStockThreshold: store.lowStockThreshold,

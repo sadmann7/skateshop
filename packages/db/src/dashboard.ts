@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
+import type { StoreEmailAlerts } from "./store-alerts.ts";
 
 import { storeVerifiedDomain } from "./domains.ts";
 import { getSalesWindow, soldOrderStatuses } from "./sales-window.ts";
@@ -439,13 +440,15 @@ export interface StoreSettingsInput {
   defaultLocale: string;
   country?: string;
   currency?: string;
+  tax?: { isTaxEnabled: boolean; taxCode: string };
+  emailAlerts?: StoreEmailAlerts;
 }
 
 export type UpdateStoreSettingsResult =
   | { store: OwnerStore; error?: undefined }
   | { store?: undefined; error: "not-found" | "region-locked" };
 
-/** Updates a store's details, refusing country or currency changes once a Stripe account is connected. */
+/** Updates a store's details, tax and email alerts in one transaction, refusing country or currency changes once a Stripe account is connected. */
 export async function updateStoreSettings(
   db: Database,
   storeId: string,
@@ -515,6 +518,8 @@ export async function updateStoreSettings(
         ...(canChangeRegion
           ? { country: input.country, currency: input.currency }
           : {}),
+        ...input.tax,
+        ...input.emailAlerts,
       })
       .where(
         and(
