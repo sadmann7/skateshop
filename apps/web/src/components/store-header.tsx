@@ -1,7 +1,7 @@
 import { SearchIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
+import { type ComponentProps, Suspense } from "react";
 
 import type { Locale } from "@/lib/locales";
 
@@ -13,7 +13,7 @@ import {
 } from "@/components/store-header-nav";
 import { StoreMobileMenu } from "@/components/store-mobile-menu";
 import { getCartCount } from "@/lib/cart-cookie";
-import { getTranslator } from "@/lib/i18n";
+import { getTranslator, messages } from "@/lib/i18n";
 import { getLanguageLinks } from "@/lib/language-links";
 import { getTextLanguage } from "@/lib/locales";
 import { getStoreBrandInitial, hasStoreAccent } from "@/lib/store-branding";
@@ -52,47 +52,42 @@ export async function StoreHeader({
     textLanguage: getTextLanguage(link.labelLocale, storefront.locale),
   }));
 
+  const cartProps = {
+    href: storefront.href("/cart"),
+    locale: storefront.locale,
+    label: t("cart.label"),
+    labelWithCount: messages[storefront.locale].cart.labelWithCount,
+  };
+
   return (
-    <header className="sticky top-0 z-20 border-b border-(--s-header-line) bg-(--s-header-bg)">
-      <div className="mx-auto grid h-14 max-w-360 grid-cols-[minmax(2.75rem,auto)_minmax(0,1fr)_minmax(2.75rem,auto)] items-center gap-3 px-4 md:h-16 md:grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] md:gap-4 md:px-6 lg:px-12">
-        <div className="flex items-center justify-start">
-          <StoreMobileMenu
-            storeName={store.name}
-            storeLogo={store.logo}
-            storeInitial={initial}
-            hasAccent={hasAccent}
-            runsOnLabel={t("store.runsOn")}
-            homeHref={storefront.href()}
-            menuLabel={t("store.menu")}
-            closeMenuLabel={t("store.closeMenu")}
-            allProductsLabel={t("store.allProducts")}
-            collectionsLabel={t("store.collections")}
-            navLinks={navLinks}
-            collections={collections.map((collection) => ({
-              id: collection.id,
-              name: collection.name,
-              href: storefront.href(collectionPath(collection.slug)),
-              textLanguage: getTextLanguage(
-                collection.locale,
-                storefront.locale,
-              ),
-            }))}
-            languageLabel={t("store.language")}
-            locale={storefront.locale}
-            links={languageLinks}
-          />
-          <div className="hidden md:block">
-            <LanguageSwitcher
-              label={t("store.language")}
-              locale={storefront.locale}
-              links={languageLinks}
-            />
-          </div>
-        </div>
+    <header className="group/header sticky top-0 z-20 border-b border-(--s-header-line) bg-(--s-header-bg)">
+      <div className="mx-auto flex h-14 max-w-360 items-center gap-2 px-4 md:h-16 md:px-6 lg:gap-8 lg:px-12">
+        <StoreMobileMenu
+          storeName={store.name}
+          storeLogo={store.logo}
+          storeInitial={initial}
+          hasAccent={hasAccent}
+          runsOnLabel={t("store.runsOn")}
+          homeHref={storefront.href()}
+          menuLabel={t("store.menu")}
+          closeMenuLabel={t("store.closeMenu")}
+          allProductsLabel={t("store.allProducts")}
+          collectionsLabel={t("store.collections")}
+          navLinks={navLinks}
+          collections={collections.map((collection) => ({
+            id: collection.id,
+            name: collection.name,
+            href: storefront.href(collectionPath(collection.slug)),
+            textLanguage: getTextLanguage(collection.locale, storefront.locale),
+          }))}
+          languageLabel={t("store.language")}
+          locale={storefront.locale}
+          links={languageLinks}
+        />
 
         <Link
           href={storefront.href()}
-          className="inline-flex max-w-full min-w-0 items-center gap-2 justify-self-center rounded-(--s-radius-badge) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none md:gap-2.5"
+          className="inline-flex min-w-0 shrink items-center gap-2 rounded-(--s-radius-badge) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none md:gap-2.5 lg:max-w-72 lg:shrink-0"
         >
           {store.logo ? (
             <span className="relative size-6.5 shrink-0 overflow-hidden rounded-[6.5px] md:size-7 md:rounded-[8px]">
@@ -121,46 +116,44 @@ export async function StoreHeader({
           </span>
         </Link>
 
-        <div className="flex items-center justify-end gap-1 md:gap-6">
+        <StoreHeaderNav label={t("store.navigation")} links={navLinks} />
+
+        <div className="ms-auto -me-2.5 flex shrink-0 items-center gap-0.5 md:gap-1">
           <Link
             href={storefront.href(searchPath)}
-            className="s-ui inline-flex h-11 min-w-11 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:text-(--s-header-fg) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none md:h-auto md:min-w-0 md:text-xs/5 md:text-(--s-header-muted) rtl:md:text-[13px]/5"
+            aria-label={t("store.search")}
+            className="inline-flex size-10 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
           >
             <SearchIcon
               aria-hidden="true"
               strokeWidth={1.5}
-              className="size-5 md:hidden"
+              className="size-5 shrink-0"
             />
-            <span className="sr-only md:not-sr-only">{t("store.search")}</span>
           </Link>
+          <div className="hidden lg:block">
+            <LanguageSwitcher
+              label={t("store.language")}
+              locale={storefront.locale}
+              links={languageLinks}
+            />
+          </div>
           <Suspense
-            fallback={
-              <CartLink
-                href={storefront.href("/cart")}
-                label={t("cart.label")}
-                count={0}
-              />
-            }
+            fallback={<CartLink {...cartProps} count={0} isPlaceholder />}
           >
-            <StoreCartLink storefront={storefront} label={t("cart.label")} />
+            <StoreCartLink storeId={store.id} {...cartProps} />
           </Suspense>
         </div>
       </div>
-
-      <StoreHeaderNav label={t("store.navigation")} links={navLinks} />
     </header>
   );
 }
 
 async function StoreCartLink({
-  storefront,
-  label,
-}: {
-  storefront: Storefront;
-  label: string;
+  storeId,
+  ...props
+}: Omit<ComponentProps<typeof CartLink>, "count"> & {
+  storeId: string;
 }) {
-  const count = await getCartCount(storefront.store.id);
-  return (
-    <CartLink href={storefront.href("/cart")} label={label} count={count} />
-  );
+  const count = await getCartCount(storeId);
+  return <CartLink {...props} count={count} />;
 }

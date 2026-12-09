@@ -97,6 +97,10 @@
   },
   "cart": {
     "label": "Warenkorb",
+    "labelWithCount": {
+      "one": "Warenkorb, {count} Artikel",
+      "other": "Warenkorb, {count} Artikel"
+    },
     "add": "In den Warenkorb",
     "adding": "Wird hinzugefügt…",
     "added": "Zum Warenkorb hinzugefügt.",

@@ -97,6 +97,10 @@
   },
   "cart": {
     "label": "Cart",
+    "labelWithCount": {
+      "one": "Cart, {count} item",
+      "other": "Cart, {count} items"
+    },
     "add": "Add to cart",
     "adding": "Adding…",
     "added": "Added to your cart.",

@@ -3,7 +3,7 @@
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import type { getTextLanguage } from "@/lib/locales";
 
@@ -46,11 +46,27 @@ function StoreHeaderNavInner({
   pathname,
 }: StoreHeaderNavProps & { pathname: string }) {
   const currentPath = normalizePath(pathname);
+  const navRef = useRef<HTMLElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const observer = new ResizeObserver(() => {
+      setIsOverflowing(nav.scrollWidth > nav.clientWidth + 1);
+    });
+    observer.observe(nav);
+    for (const link of nav.children) observer.observe(link);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <nav
+      ref={navRef}
       aria-label={label}
-      className="hidden h-10 items-center justify-center gap-7 border-t border-(--s-header-line) px-6 md:flex lg:px-12"
+      inert={isOverflowing}
+      data-overflow={isOverflowing || undefined}
+      className="-my-2 hidden min-w-0 flex-1 items-center gap-6 overflow-hidden px-1 py-2 data-overflow:invisible lg:flex"
     >
       {links.map((link) => {
         const isCurrent =
@@ -58,7 +74,7 @@ function StoreHeaderNavInner({
           currentPath !== "" &&
           currentPath === normalizePath(link.href);
         const className = cn(
-          "s-ui inline-flex items-center rounded-(--s-radius-badge) text-[13px]/5 whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none",
+          "s-ui inline-flex max-w-48 shrink-0 items-center rounded-(--s-radius-badge) text-sm/5 whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none",
           isCurrent
             ? "font-medium text-(--s-header-fg)"
             : "text-(--s-header-soft) hover:text-(--s-header-fg)",
@@ -73,7 +89,9 @@ function StoreHeaderNavInner({
               rel="noopener noreferrer"
               className={className}
             >
-              <span {...link.textLanguage}>{link.label}</span>
+              <span {...link.textLanguage} className="truncate">
+                {link.label}
+              </span>
             </a>
           );
         }
@@ -85,7 +103,9 @@ function StoreHeaderNavInner({
             aria-current={isCurrent ? "page" : undefined}
             className={className}
           >
-            <span {...link.textLanguage}>{link.label}</span>
+            <span {...link.textLanguage} className="truncate">
+              {link.label}
+            </span>
           </Link>
         );
       })}
