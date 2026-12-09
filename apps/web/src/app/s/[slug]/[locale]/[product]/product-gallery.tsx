@@ -36,6 +36,7 @@ interface ProductGalleryImage {
 
 interface ProductGalleryProps {
   productName: string;
+  productLanguage: { lang?: string; dir?: string };
   images: ProductGalleryImage[];
   labels: Record<
     "gallery" | "enlarge" | "close" | "previous" | "next" | "choose",
@@ -54,6 +55,7 @@ const stepClassName = cn(
 
 export function ProductGallery({
   productName,
+  productLanguage,
   images,
   labels,
   photoNumberTemplate,
@@ -177,9 +179,10 @@ export function ProductGallery({
               </CarouselNext>
               <span
                 aria-hidden="true"
+                dir="ltr"
                 className="pointer-events-none absolute inset-e-3 bottom-3 rounded-(--s-radius-button) bg-(--s-background)/85 px-2 py-0.5 text-xs/5 font-medium text-(--s-foreground) tabular-nums backdrop-blur-sm lg:hidden"
               >
-                {page} / {images.length}
+                {`${page} / ${images.length}`}
               </span>
             </>
           ) : null}
@@ -243,7 +246,9 @@ export function ProductGallery({
         finalFocus={() => triggerRefs.current[page - 1] ?? null}
         className="s-ui fixed inset-0 flex size-full max-h-none max-w-none flex-col bg-(--s-background) text-(--s-foreground)"
       >
-        <DialogTitle className="sr-only">{productName}</DialogTitle>
+        <DialogTitle {...productLanguage} className="sr-only">
+          {productName}
+        </DialogTitle>
         <Carousel
           aria-label={labels.gallery}
           page={page}
@@ -253,6 +258,7 @@ export function ProductGallery({
           <div className="flex items-center justify-between gap-4 px-4 py-3 lg:px-6">
             <span
               aria-hidden="true"
+              dir="ltr"
               className="text-sm/5 text-(--s-soft) tabular-nums"
             >
               {hasMany ? `${page} / ${images.length}` : null}

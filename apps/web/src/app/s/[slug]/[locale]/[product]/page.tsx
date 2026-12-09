@@ -128,6 +128,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <div className="order-1 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <ProductGallery
                 productName={product.name}
+                productLanguage={getTextLanguage(
+                  product.locale,
+                  storefront.locale,
+                )}
                 images={product.images}
                 labels={{
                   gallery: t("store.galleryLabel"),
