@@ -7,7 +7,7 @@ import {
   MenuRadioItem,
   MenuTrigger,
 } from "@skateshop/ui/components/menu";
-import { CheckIcon, ChevronDownIcon, GlobeIcon } from "lucide-react";
+import { CheckIcon, GlobeIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -45,21 +45,20 @@ function LanguageMenu({
 }: LanguageSwitcherProps & { search: string }) {
   return (
     <Menu>
-      <MenuTrigger className="s-ui -ms-2 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-(--s-radius-button) px-2 text-xs/5 text-(--s-header-muted) transition-colors hover:bg-(--s-header-hover) hover:text-(--s-header-fg) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none rtl:text-[13px]/5 data-open:bg-(--s-header-hover) data-open:text-(--s-header-fg)">
+      <MenuTrigger className="s-ui inline-flex h-10 shrink-0 items-center gap-1 rounded-(--s-radius-button) px-2.5 text-xs/5 font-medium text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none data-open:bg-(--s-header-hover)">
         <GlobeIcon
           aria-hidden="true"
-          className="size-3.5 shrink-0 text-(--s-header-soft)"
+          strokeWidth={1.5}
+          className="size-4.5 shrink-0"
         />
-        <span className="sr-only">{label}: </span>
-        <span lang={locale}>{getLanguageName(locale)}</span>
-        <ChevronDownIcon
-          aria-hidden="true"
-          className="size-3 shrink-0 text-(--s-header-soft)"
-        />
+        <span className="sr-only">
+          {label}: <span lang={locale}>{getLanguageName(locale)}</span>{" "}
+        </span>
+        <span>{locale.toUpperCase()}</span>
       </MenuTrigger>
       <MenuContent
         keepMounted
-        align="start"
+        align="end"
         sideOffset={4}
         className="min-w-44 rounded-(--s-radius-menu) bg-(--s-background) p-1 text-(--s-foreground) shadow-(--s-menu-shadow)"
       >

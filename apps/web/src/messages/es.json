@@ -102,6 +102,10 @@
   },
   "cart": {
     "label": "Carrito",
+    "labelWithCount": {
+      "one": "Carrito, {count} artículo",
+      "other": "Carrito, {count} artículos"
+    },
     "add": "Añadir al carrito",
     "adding": "Añadiendo…",
     "added": "Añadido a tu carrito.",
