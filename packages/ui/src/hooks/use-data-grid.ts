@@ -648,7 +648,7 @@ function useDataGrid<TData extends RowData>({
       const container = dataGridRef.current;
       const target = event.target;
       if (!container || !(target instanceof Element)) return null;
-      if (!container.contains(target)) return null;
+      if (!container.contains(target) || getIsInPopover(target)) return null;
 
       // Utility cells manage their own pointer and focus events.
       const cellElement = target.closest<HTMLElement>(

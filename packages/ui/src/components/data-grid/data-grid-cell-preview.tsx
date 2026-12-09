@@ -6,12 +6,15 @@ import type {
   RowData,
 } from "@tanstack/react-table";
 
+import { Badge } from "@skateshop/ui/components/badge";
 import { useCellValue } from "@skateshop/ui/components/data-grid/data-grid-cell";
 import {
   CELL_TINTS,
   formatNumberForDisplay,
   getCellLayoutStyle,
   getNumberCellValue,
+  getOptionCellValue,
+  getOptionLabel,
   getTextCellValue,
 } from "@skateshop/ui/lib/data-grid-utils";
 import { cn } from "cn";
@@ -78,7 +81,6 @@ export function DataGridCellPreview<TData extends RowData>({
         "h-full cursor-default px-2 pt-1.75 pb-2 text-start text-sm",
         className,
         {
-          grow,
           "border-s": showStartBorder,
           "border-e": showEndBorder,
           "bg-background": !isTinted,
@@ -91,7 +93,7 @@ export function DataGridCellPreview<TData extends RowData>({
           [CELL_TINTS.darkSearchMatch]: isSearchMatch && !isActiveSearchMatch,
         },
       )}
-      style={getCellLayoutStyle({ width, pinned, pinnedOffset })}
+      style={getCellLayoutStyle({ width, pinned, pinnedOffset, grow })}
     >
       {content}
     </div>
@@ -123,6 +125,18 @@ function getPreviewContent<TData extends RowData>({
             {number === null ? "" : formatNumberForDisplay(number, meta.format)}
           </div>
         ),
+      };
+    }
+    case "select": {
+      const option = getOptionCellValue(value);
+      return {
+        content: option ? (
+          <Badge dir="auto" variant="secondary" className="max-w-full">
+            <span className="truncate">
+              {getOptionLabel(meta.options, option)}
+            </span>
+          </Badge>
+        ) : null,
       };
     }
     default:

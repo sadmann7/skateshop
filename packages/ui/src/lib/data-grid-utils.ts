@@ -1,6 +1,7 @@
 import type { DataGridFeatures } from "@skateshop/ui/lib/data-grid-features";
 import type {
   CellPosition,
+  ColumnSelectOption,
   ColumnValueReader,
   ColumnVariantOptions,
   ColumnWindow,
@@ -149,6 +150,10 @@ export function getDateCellValue(value: unknown): string {
 
 export function getOptionCellValue(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
+}
+
+export function getOptionLabel(options: ColumnSelectOption[], value: string) {
+  return options.find((option) => option.value === value)?.label ?? value;
 }
 
 export function getOptionsCellValue(value: unknown): string[] {
@@ -623,22 +628,29 @@ export function getCellLayoutStyle({
   width,
   pinned,
   pinnedOffset,
+  grow = false,
 }: {
   width: number;
   pinned: ColumnPinningPosition;
   pinnedOffset: number;
+  grow?: boolean;
 }): React.CSSProperties {
   return {
     insetInlineStart: pinned === "start" ? `${pinnedOffset}px` : undefined,
     insetInlineEnd: pinned === "end" ? `${pinnedOffset}px` : undefined,
     position: pinned ? "sticky" : "relative",
     width,
+    flexGrow: grow ? width : undefined,
     zIndex: pinned ? 20 : undefined,
   };
 }
 
 export function getHeaderSizeVar(headerId: string) {
-  return getSizeVar("header", headerId);
+  return `calc(${getHeaderGrowVar(headerId)} * 1px)`;
+}
+
+export function getHeaderGrowVar(headerId: string) {
+  return `var(--header-${headerId.replace(/[^\w-]/g, "\\$&")}-size)`;
 }
 
 export function getColumnFitSize({
@@ -1218,8 +1230,4 @@ export function revokeFileObjectUrls<TData extends RowData>(
   for (const url of urls) {
     if (!keptUrls.has(url)) URL.revokeObjectURL(url);
   }
-}
-
-function getSizeVar(prefix: string, id: string) {
-  return `calc(var(--${prefix}-${id.replace(/[^\w-]/g, "\\$&")}-size) * 1px)`;
 }

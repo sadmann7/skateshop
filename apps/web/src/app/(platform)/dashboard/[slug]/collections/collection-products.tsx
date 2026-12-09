@@ -21,7 +21,12 @@ import {
   FieldLegend,
   FieldSet,
 } from "@skateshop/ui/components/field";
-import { ArrowDownIcon, ArrowUpIcon, PackageIcon, XIcon } from "lucide-react";
+import {
+  Sortable,
+  SortableHandle,
+  SortableItem,
+} from "@skateshop/ui/components/sortable";
+import { GripVerticalIcon, PackageIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useId, useOptimistic, useState, useTransition } from "react";
@@ -31,7 +36,7 @@ import {
   removeCollectionProductAction,
   reorderCollectionProductsAction,
 } from "./actions";
-import { getMoveTarget, useMoveFocus } from "./use-move-focus";
+import { useMoveFocus } from "./use-move-focus";
 
 type CollectionProduct = OwnerCollection["products"][number];
 
@@ -51,7 +56,7 @@ export function CollectionProducts({
   options,
 }: CollectionProductsProps) {
   const [optimistic, setOptimistic] = useOptimistic(products);
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -73,8 +78,9 @@ export function CollectionProducts({
     startTransition(async () => {
       setOptimistic(next);
       const isSaved = await action().catch(() => false);
-      if (isSaved) setStatus(message);
-      else setError("The collection changed. Reload the page and try again.");
+      if (!isSaved)
+        setError("The collection changed. Reload the page and try again.");
+      else if (message) setStatus(message);
     });
   }
 
@@ -86,20 +92,14 @@ export function CollectionProducts({
     );
   }
 
-  function move(index: number, offset: -1 | 1) {
-    const next = [...optimistic];
-    const [moved] = next.splice(index, 1);
-    if (!moved) return;
-    next.splice(index + offset, 0, moved);
-    focusAfterChange(
-      controlId(moved.id, getMoveTarget(index, offset, next.length)),
-    );
-    save(next, `${moved.name} moved to position ${index + offset + 1}.`, () =>
-      reorderCollectionProductsAction(
-        storeSlug,
-        collectionId,
-        next.map((product) => product.id),
-      ),
+  function reorder(order: string[]) {
+    const byId = new Map(optimistic.map((product) => [product.id, product]));
+    const next = order.flatMap((productId) => {
+      const product = byId.get(productId);
+      return product ? [product] : [];
+    });
+    save(next, "", () =>
+      reorderCollectionProductsAction(storeSlug, collectionId, order),
     );
   }
 
@@ -170,69 +170,73 @@ export function CollectionProducts({
       </div>
 
       {optimistic.length > 0 ? (
-        <ol className="flex flex-col overflow-hidden rounded-xl border bg-card">
-          {optimistic.map((product, index) => (
-            <li
-              key={product.id}
-              className="flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0"
-            >
-              <span
-                aria-hidden="true"
-                className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground tabular-nums"
-              >
-                {index + 1}
-              </span>
-              <ProductThumb url={product.imageUrl} size="md" />
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <Link
-                  href={`/dashboard/${storeSlug}/products/${product.id}`}
-                  className="truncate rounded-sm text-sm leading-5 font-medium text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        <Sortable
+          aria-label="Products in this collection"
+          preview
+          aria-busy={isPending || undefined}
+          value={optimistic.map((product) => product.id)}
+          onValueChange={reorder}
+          getItemLabel={(productId) =>
+            optimistic.find((product) => product.id === productId)?.name ||
+            "Untitled product"
+          }
+          className="flex flex-col rounded-xl border bg-card"
+        >
+          {({ order }) =>
+            order.map((productId, index) => {
+              const product = optimistic.find((item) => item.id === productId);
+              if (!product) return null;
+              const name = product.name || "Untitled product";
+              return (
+                <SortableItem
+                  key={product.id}
+                  value={product.id}
+                  className="flex scroll-mb-16 items-center gap-3 border-b bg-card px-3 py-2.5 select-none first:rounded-t-xl last:rounded-b-xl last:border-b-0 data-drag-preview:rounded-xl! data-drag-preview:border-b-0! data-drag-preview:shadow-lg data-dragging:opacity-40 data-moving:relative data-moving:z-10 data-moving:rounded-xl data-moving:ring-2 data-moving:ring-ring"
                 >
-                  {product.name || "Untitled product"}
-                </Link>
-                {product.status !== "active" && (
-                  <Badge className="shrink-0 bg-muted text-muted-foreground">
-                    {product.status === "draft" ? "Draft" : "Archived"}
-                  </Badge>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-0.5">
-                <Button
-                  id={controlId(product.id, "earlier")}
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={index === 0}
-                  aria-label={`Move ${product.name} up`}
-                  onClick={() => move(index, -1)}
-                >
-                  <ArrowUpIcon aria-hidden="true" />
-                </Button>
-                <Button
-                  id={controlId(product.id, "later")}
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={index === optimistic.length - 1}
-                  aria-label={`Move ${product.name} down`}
-                  onClick={() => move(index, 1)}
-                >
-                  <ArrowDownIcon aria-hidden="true" />
-                </Button>
-                <Button
-                  id={controlId(product.id, "remove")}
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove ${product.name}`}
-                  onClick={() => remove(index)}
-                >
-                  <XIcon aria-hidden="true" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ol>
+                  <SortableHandle
+                    value={product.id}
+                    aria-label={`Reorder ${name}`}
+                    className="-ms-1 flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
+                  >
+                    <GripVerticalIcon aria-hidden="true" className="size-4" />
+                  </SortableHandle>
+                  <span
+                    aria-hidden="true"
+                    className="w-5 shrink-0 text-center font-mono text-xs text-muted-foreground tabular-nums in-data-drag-preview:invisible"
+                  >
+                    {index + 1}
+                  </span>
+                  <ProductThumb url={product.imageUrl} size="md" />
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <Link
+                      href={`/dashboard/${storeSlug}/products/${product.id}`}
+                      draggable={false}
+                      className="truncate rounded-sm text-sm leading-5 font-medium text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      {name}
+                    </Link>
+                    {product.status !== "active" && (
+                      <Badge className="shrink-0 bg-muted text-muted-foreground">
+                        {product.status === "draft" ? "Draft" : "Archived"}
+                      </Badge>
+                    )}
+                  </div>
+                  <Button
+                    id={controlId(product.id, "remove")}
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Remove ${name}`}
+                    onClick={() => remove(optimistic.indexOf(product))}
+                    className="shrink-0"
+                  >
+                    <XIcon aria-hidden="true" />
+                  </Button>
+                </SortableItem>
+              );
+            })
+          }
+        </Sortable>
       ) : (
         <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
           No products yet. Search above to add some.

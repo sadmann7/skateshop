@@ -125,12 +125,10 @@ test("an owner's edits show on the collection page right away", async ({
   await signInAsOwner(page, ownerId);
   await page.goto(getPlatformUrl(`/dashboard/${slug}/collections`));
   await page.getByRole("link", { name: "Wax" }).click();
-  await page.getByRole("button", { name: "Move Ledge Wax up" }).click();
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Ledge Wax moved to position 1." }),
-  ).toBeAttached();
+  await page.getByRole("button", { name: "Reorder Ledge Wax" }).focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Space");
   await page.getByLabel("Name", { exact: true }).fill("Wax bars");
   await page.getByRole("button", { name: /^Save/ }).click();
   await expect(page.getByRole("heading", { name: "Wax bars" })).toBeVisible();

@@ -69,7 +69,7 @@ function PaymentsLayout({
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10">
       <div className="flex min-w-0 flex-col gap-4">{children}</div>
-      <div className="flex flex-col gap-4">{aside}</div>
+      <div className="flex flex-col gap-4 lg:sticky lg:top-7">{aside}</div>
     </div>
   );
 }

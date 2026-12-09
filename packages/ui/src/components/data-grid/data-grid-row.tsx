@@ -386,7 +386,6 @@ function DataGridUtilityCellImpl<TData extends RowData>({
       tabIndex={-1}
       onFocus={onFocus}
       className={cn("h-full px-3 pt-1.75 pb-2 outline-none", {
-        grow,
         "border-s": showStartBorder,
         "border-e": showEndBorder,
         "bg-background": !isRowSelected,
@@ -394,7 +393,7 @@ function DataGridUtilityCellImpl<TData extends RowData>({
         [CELL_TINTS.selected]: isRowSelected,
         "ring-1 ring-ring ring-inset": isFocused,
       })}
-      style={getCellLayoutStyle({ width, pinned, pinnedOffset })}
+      style={getCellLayoutStyle({ width, pinned, pinnedOffset, grow })}
     >
       {flexRender(cell.column.columnDef.cell, cell.getContext())}
     </div>

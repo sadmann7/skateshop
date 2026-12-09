@@ -8,6 +8,7 @@ import { DataGridCell } from "@skateshop/ui/components/data-grid/data-grid-cell"
 import { DataGridCellPreview } from "@skateshop/ui/components/data-grid/data-grid-cell-preview";
 import {
   NumberCell,
+  SelectCell,
   ShortTextCell,
 } from "@skateshop/ui/components/data-grid/data-grid-cell-variants";
 import { getHasCustomCell } from "@skateshop/ui/lib/data-grid-utils";
@@ -110,7 +111,11 @@ function DataGridDataCellImpl<TData extends RowData>({
   }
 
   const Comp: React.ComponentType<DataGridCellProps<TData>> =
-    meta?.variant === "number" ? NumberCell : ShortTextCell;
+    meta?.variant === "number"
+      ? NumberCell
+      : meta?.variant === "select"
+        ? SelectCell
+        : ShortTextCell;
 
   return <Comp key={rowId} {...props} />;
 }

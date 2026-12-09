@@ -7,8 +7,12 @@ import {
   saveProduct,
   setProductArchived,
 } from "./catalog.ts";
-import { listInventory, saveInventory } from "./inventory.ts";
-import { stores, variants } from "./schema/index.ts";
+import {
+  listInventory,
+  saveInventory,
+  saveProductStatuses,
+} from "./inventory.ts";
+import { products, stores, variants } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 
 const { client, db } = await createTestDb();
@@ -63,6 +67,14 @@ async function getVariant(id: string) {
     .from(variants)
     .where(eq(variants.id, id));
   return variant;
+}
+
+async function getProductStatus(productId: string) {
+  const [product] = await db
+    .select({ status: products.status })
+    .from(products)
+    .where(eq(products.id, productId));
+  return product?.status;
 }
 
 describe("listInventory", () => {
@@ -193,5 +205,37 @@ describe("saveInventory", () => {
     assert.equal((await getVariant(second))?.sku, null);
     assert.equal((await getVariant(otherStoreVariant))?.price, 2499);
     assert.equal((await getVariant(taken.variantIds[1] ?? ""))?.price, 3000);
+  });
+});
+
+describe("saveProductStatuses", () => {
+  test("sets the store's products active or draft, skipping archived and other stores' products", async () => {
+    const live = await createProduct(kickflipId, "status-live");
+    const draft = await createProduct(kickflipId, "status-draft", {
+      status: "draft",
+    });
+    const archived = await createProduct(kickflipId, "status-archived");
+    await setProductArchived(db, kickflipId, archived.productId, true);
+    const foreign = await createProduct(rayoId, "status-foreign", {
+      locale: "es",
+    });
+
+    const results = await saveProductStatuses(db, kickflipId, [
+      { productId: live.productId, status: "draft" },
+      { productId: draft.productId, status: "active" },
+      { productId: archived.productId, status: "active" },
+      { productId: foreign.productId, status: "draft" },
+    ]);
+
+    assert.deepEqual(results, [
+      { productId: live.productId, status: "draft" },
+      { productId: draft.productId, status: "active" },
+      { productId: archived.productId, error: "not-found" },
+      { productId: foreign.productId, error: "not-found" },
+    ]);
+    assert.equal(await getProductStatus(live.productId), "draft");
+    assert.equal(await getProductStatus(draft.productId), "active");
+    assert.equal(await getProductStatus(archived.productId), "archived");
+    assert.equal(await getProductStatus(foreign.productId), "active");
   });
 });

@@ -368,7 +368,7 @@ export function HomeSectionsEditor({
                           key={section.id}
                           value={section.id}
                           className={cn(
-                            "relative flex min-h-14 items-center gap-2.5 bg-card px-3 transition-colors select-none data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:bg-card data-dragging:shadow-edge-popover data-moving:ring-2 data-moving:ring-ring lg:min-h-12 lg:rounded-md lg:bg-transparent",
+                            "relative flex min-h-14 scroll-mb-16 items-center gap-2.5 bg-card px-3 transition-colors select-none data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:bg-card data-dragging:shadow-edge-popover data-moving:ring-2 data-moving:ring-ring lg:min-h-12 lg:rounded-md lg:bg-transparent",
                             isSelected && "lg:bg-secondary",
                           )}
                         >
