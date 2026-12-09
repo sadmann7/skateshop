@@ -26,6 +26,8 @@ export interface SortableOptions {
   getItemLabel?: (key: string) => string | undefined;
   /** The sentence screen readers hear for each step of a move. */
   getMessage?: (message: ReorderMessage) => string;
+  /** Drags a copy above the page and scrolls near an edge, for lists longer than the window. */
+  preview?: boolean;
 }
 
 export interface SortableState {
@@ -43,6 +45,7 @@ export const sortable = definePrimitive({
     orientation: "string",
     getItemLabel: "callback",
     getMessage: "callback",
+    preview: "boolean",
   },
   controlled: ["value"],
   state: (options: SortableOptions): SortableState => ({
@@ -62,6 +65,9 @@ export const sortable = definePrimitive({
         key: "value",
         draft: "moving",
         orientation: () => context.store.get().orientation,
+        get preview() {
+          return context.options().preview ?? false;
+        },
         label: (key) => context.options().getItemLabel?.(key),
         message: (message) => {
           const getMessage = context.options().getMessage;
@@ -102,8 +108,12 @@ export const sortable = definePrimitive({
         style: "touch-action:none",
       }),
       on: {
-        keydown: (event, { api, key }) => {
-          api.reorder.keydown(event, key);
+        keydown: (event, { api, el, key }) => {
+          if (!api.reorder.keydown(event, key)) return;
+          const item = el?.closest('[role="listitem"]');
+          requestAnimationFrame(() =>
+            item?.scrollIntoView({ block: "nearest" }),
+          );
         },
       },
     }),
