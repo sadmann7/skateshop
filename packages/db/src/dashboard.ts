@@ -72,7 +72,7 @@ export async function listOwnerStores(db: Database, ownerId: string) {
     .orderBy(asc(stores.name));
 }
 
-/** Loads 30-day daily net sales and the paid orders waiting to ship for every active store a user owns, in one pass. */
+/** Loads 30-day daily net sales, the paid orders waiting to ship and the live products for every active store a user owns, in one pass. */
 export async function getOwnerStoresActivity(
   db: Database,
   ownerId: string,
@@ -86,7 +86,7 @@ export async function getOwnerStoresActivity(
     isNull(stores.archivedAt),
   );
 
-  const [salesRows, toShipRows] = await Promise.all([
+  const [salesRows, toShipRows, liveProductRows] = await Promise.all([
     db
       .select({
         storeId: orders.storeId,
@@ -109,6 +109,19 @@ export async function getOwnerStoresActivity(
       .innerJoin(stores, ownedStore)
       .where(eq(orders.status, "paid"))
       .groupBy(orders.storeId),
+    db
+      .select({ storeId: products.storeId, count: count() })
+      .from(products)
+      .innerJoin(
+        stores,
+        and(
+          eq(stores.id, products.storeId),
+          eq(stores.ownerId, ownerId),
+          isNull(stores.archivedAt),
+        ),
+      )
+      .where(eq(products.status, "active"))
+      .groupBy(products.storeId),
   ]);
 
   const salesByStoreDay = new Map(
@@ -117,9 +130,13 @@ export async function getOwnerStoresActivity(
   const storeIds = new Set([
     ...salesRows.map((row) => row.storeId),
     ...toShipRows.map((row) => row.storeId),
+    ...liveProductRows.map((row) => row.storeId),
   ]);
   const toShipByStore = new Map(
     toShipRows.map((row) => [row.storeId, row.count]),
+  );
+  const liveProductsByStore = new Map(
+    liveProductRows.map((row) => [row.storeId, row.count]),
   );
 
   return new Map(
@@ -133,6 +150,7 @@ export async function getOwnerStoresActivity(
           sales: daily.reduce((sum, value) => sum + value, 0),
           daily,
           toShip: toShipByStore.get(storeId) ?? 0,
+          liveProducts: liveProductsByStore.get(storeId) ?? 0,
         },
       ];
     }),

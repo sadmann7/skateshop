@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { LogoMark } from "@/components/logo-mark";
 import { PlatformAccountMenu } from "@/components/platform-account-menu";
+import { PlatformDashboardLink } from "@/components/platform-dashboard-link";
 
 export function PlatformHeader() {
   return (
@@ -18,12 +19,7 @@ export function PlatformHeader() {
         </Link>
         <nav aria-label="Account" className="flex items-center gap-5">
           <Show when="signed-in">
-            <Link
-              href="/dashboard"
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Dashboard
-            </Link>
+            <PlatformDashboardLink />
             <div className="flex size-7 items-center justify-center">
               <PlatformAccountMenu />
             </div>
