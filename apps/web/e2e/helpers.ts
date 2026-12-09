@@ -158,6 +158,27 @@ export async function getProductStatus(productId: string) {
   }
 }
 
+export async function createStoreWithoutPayments(
+  slug: string,
+  storeId: string,
+  ownerId: string,
+) {
+  const db = createE2eDb();
+  try {
+    await ensureUser(db, ownerId);
+    await db.$client.query("delete from skateshop.stores where slug = $1", [
+      slug,
+    ]);
+    await db.$client.query(
+      `insert into skateshop.stores (id, slug, name, owner_id, country, currency)
+       values ($1, $2, 'Payments Setup Test', $3, 'us', 'usd')`,
+      [storeId, slug, ownerId],
+    );
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function removeStore(slug: string) {
   const db = createE2eDb();
   try {
