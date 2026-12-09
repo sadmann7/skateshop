@@ -4,6 +4,8 @@ import {
   createStoreWithProduct,
   getOwnerId,
   getPlatformUrl,
+  getProductStatus,
+  getStoreSubdomainUrl,
   getStoreVariants,
   removeStore,
   setVariantInventory,
@@ -23,6 +25,12 @@ function getCell(page: Page, variant: string, columnId: string) {
     .getByRole("row")
     .filter({ hasText: variant })
     .locator(`[data-column-id="${columnId}"]`);
+}
+
+function getStatus(page: Page, variant: string) {
+  return getCell(page, variant, "status").locator(
+    "[data-slot=data-grid-cell-content]",
+  );
 }
 
 async function typeIntoCell(
@@ -69,7 +77,7 @@ test("edits, pastes and saves stock and prices across variants", async ({
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(summary).toHaveText("Saved 2 variants.");
   await expect(getCell(page, "Original", "inventory")).toHaveText("28");
-  await expect(getCell(page, "Original", "status")).toHaveText("Saved");
+  await expect(getCell(page, "Original", "changes")).toHaveText("Saved");
 
   expect(await getStoreVariants(storeId)).toMatchObject([
     { name: "Original", sku: "WAX-OG", price: 800, inventory: 28 },
@@ -81,10 +89,10 @@ test("edits, pastes and saves stock and prices across variants", async ({
   await typeIntoCell(page, "Original", "inventory", "0");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(summary).toHaveText("2 variants need attention.");
-  await expect(getCell(page, "Coconut", "status")).toHaveText(
+  await expect(getCell(page, "Coconut", "changes")).toHaveText(
     "Another variant uses this SKU.",
   );
-  await expect(getCell(page, "Original", "status")).toHaveText(
+  await expect(getCell(page, "Original", "changes")).toHaveText(
     "Stock sold meanwhile. Reload to see it.",
   );
   await expect(
@@ -95,6 +103,64 @@ test("edits, pastes and saves stock and prices across variants", async ({
     { sku: "WAX-OG", inventory: 2 },
     { sku: null, inventory: 40 },
   ]);
+});
+
+test("sets a product active or draft from any of its variants, by mouse and keyboard", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const ownerId = await getOwnerId();
+  const { productId } = await createStoreWithProduct(slug, ownerId, ["en"]);
+  const productUrl = getStoreSubdomainUrl(slug, "/curb-wax");
+
+  await signInAsOwner(page, ownerId);
+  await page.goto(productUrl);
+  await expect(page.getByRole("heading", { name: "Curb Wax" })).toBeVisible();
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/inventory`));
+  const summary = page.locator("p[role=status]");
+  const listbox = page.getByRole("listbox", { name: "Status" });
+  await expect(getStatus(page, "Original")).toHaveText("Active");
+
+  await getCell(page, "Original", "status").click();
+  await getCell(page, "Original", "status").click();
+  await expect(listbox).toBeVisible();
+  await page.getByRole("option", { name: "Draft" }).click();
+  await expect(listbox).toBeHidden();
+  await expect(getStatus(page, "Original")).toHaveText("Draft");
+  await expect(getStatus(page, "Coconut")).toHaveText("Draft");
+  await expect(summary).toHaveText("2 variants edited");
+  await expect(getCell(page, "Original", "status")).toBeFocused();
+
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(summary).toHaveText("Saved 2 variants.");
+  await expect(getCell(page, "Coconut", "changes")).toHaveText("Saved");
+  expect(await getProductStatus(productId)).toBe("draft");
+
+  await getCell(page, "Coconut", "status").click();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "Draft" })).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Escape");
+  await expect(listbox).toBeHidden();
+  await expect(getCell(page, "Coconut", "status")).toBeFocused();
+  await expect(getStatus(page, "Coconut")).toHaveText("Draft");
+
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(listbox).toBeHidden();
+  await expect(getStatus(page, "Original")).toHaveText("Active");
+  await expect(getStatus(page, "Coconut")).toHaveText("Active");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("option", { name: "Active" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(listbox).toBeHidden();
+  await expect(getCell(page, "Coconut", "changes")).toBeFocused();
+
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(getStatus(page, "Coconut")).toHaveText("Draft");
+  await page.goto(productUrl);
+  await expect(page.getByRole("heading", { name: "Curb Wax" })).toHaveCount(0);
 });
 
 test("stretches every column in proportion to its size to fill the grid", async ({
@@ -110,12 +176,13 @@ test("stretches every column in proportion to its size to fill the grid", async 
   await expect(getCell(page, "Original", "price")).toHaveText("$8.00");
 
   const sizes: Record<string, number> = {
-    product: 160,
-    variant: 110,
+    product: 180,
+    variant: 120,
     sku: 150,
     price: 110,
-    inventory: 110,
-    status: 260,
+    inventory: 100,
+    status: 110,
+    changes: 44,
   };
   const layout = await grid.evaluate((element) => ({
     gridWidth: element.clientWidth,
@@ -130,7 +197,7 @@ test("stretches every column in proportion to its size to fill the grid", async 
         "[role=row]:has([role=gridcell]) [role=gridcell]",
       ),
     ]
-      .slice(0, 6)
+      .slice(0, 7)
       .map((cell) => cell.getBoundingClientRect().width),
   }));
 

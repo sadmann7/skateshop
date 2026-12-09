@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
+  applyInventoryEdits,
   applyInventoryResults,
   getInventoryChanges,
-  getRowStatus,
+  getRowSaveState,
   type InventoryRow,
   parseGridPrice,
   parseGridStock,
@@ -34,10 +35,27 @@ const items: InventoryItem[] = [
     price: 2599,
     inventory: 0,
   },
+  {
+    id: "v3",
+    productId: "p2",
+    productName: "Wax",
+    productStatus: "draft",
+    name: "Original",
+    sku: null,
+    price: 800,
+    inventory: 3,
+  },
 ];
 
 function edit(rows: InventoryRow[], id: string, values: Partial<InventoryRow>) {
   return rows.map((row) => (row.id === id ? { ...row, ...values } : row));
+}
+
+function editStatus(rows: InventoryRow[], id: string, status: unknown) {
+  const previousValue = rows.find((row) => row.id === id)?.status;
+  return applyInventoryEdits(edit(rows, id, { status: null }), [
+    { rowId: id, columnId: "status", previousValue, newValue: status },
+  ]);
 }
 
 describe("toInventoryRows", () => {
@@ -47,7 +65,7 @@ describe("toInventoryRows", () => {
     assert.equal(usd?.price, 24.99);
     assert.equal(jpy?.price, 2499);
     assert.ok(usd);
-    assert.equal(getRowStatus(usd), "unchanged");
+    assert.equal(getRowSaveState(usd), "unchanged");
   });
 });
 
@@ -69,6 +87,30 @@ describe("parsing pasted cells", () => {
   });
 });
 
+describe("applyInventoryEdits", () => {
+  test("sets a status edited on one variant on every variant of its product", () => {
+    const rows = editStatus(toInventoryRows(items, "usd"), "v2", "draft");
+    assert.deepEqual(
+      rows.map((row) => [row.status, getRowSaveState(row)]),
+      [
+        ["draft", "edited"],
+        ["draft", "edited"],
+        ["draft", "unchanged"],
+      ],
+    );
+  });
+
+  test("keeps the status when a cell is cleared or pasted over with nonsense", () => {
+    let rows = toInventoryRows(items, "usd");
+    rows = editStatus(rows, "v1", null);
+    rows = editStatus(rows, "v3", "archived");
+    assert.deepEqual(
+      rows.map((row) => row.status),
+      ["active", "active", "draft"],
+    );
+  });
+});
+
 describe("getInventoryChanges", () => {
   test("sends only what changed, with stock as a change from what was loaded", () => {
     let rows = toInventoryRows(items, "usd");
@@ -84,6 +126,23 @@ describe("getInventoryChanges", () => {
           inventory: { loaded: 0, value: 10 },
         },
       ],
+      statusChanges: [],
+      errors: new Map(),
+    });
+  });
+
+  test("sends a product's status once, not with each of its variants", () => {
+    let rows = toInventoryRows(items, "usd");
+    rows = editStatus(rows, "v1", "draft");
+    rows = edit(rows, "v2", { inventory: 5 });
+
+    assert.deepEqual(
+      rows.map((row) => row.status),
+      ["draft", "draft", "draft"],
+    );
+    assert.deepEqual(getInventoryChanges(rows, "usd"), {
+      changes: [{ variantId: "v2", inventory: { loaded: 0, value: 5 } }],
+      statusChanges: [{ productId: "p1", status: "draft" }],
       errors: new Map(),
     });
   });
@@ -114,19 +173,72 @@ describe("applyInventoryResults", () => {
 
     const next = applyInventoryResults(
       rows,
-      [
-        { variantId: "v1", sku: "KF-139", price: 2499, inventory: 8 },
-        { variantId: "v2", error: "sku-taken" },
-      ],
-      new Map(),
+      {
+        results: [
+          { variantId: "v1", sku: "KF-139", price: 2499, inventory: 8 },
+          { variantId: "v2", error: "sku-taken" },
+        ],
+        statusResults: [],
+        errors: new Map(),
+      },
       "usd",
     );
 
     assert.equal(next[0]?.inventory, 8);
     assert.ok(next[0] && next[1]);
-    assert.equal(getRowStatus(next[0]), "saved");
+    assert.equal(getRowSaveState(next[0]), "saved");
     assert.equal(next[1]?.sku, "KF-139");
-    assert.equal(getRowStatus(next[1]), "error");
+    assert.equal(getRowSaveState(next[1]), "error");
     assert.equal(next[1]?.error, "Another variant uses this SKU.");
+  });
+
+  test("marks every row of a product saved once its status saves", () => {
+    let rows = toInventoryRows(items, "usd");
+    rows = editStatus(rows, "v3", "active");
+    rows = editStatus(rows, "v2", "draft");
+
+    const next = applyInventoryResults(
+      rows,
+      {
+        results: [],
+        statusResults: [
+          { productId: "p2", status: "active" },
+          { productId: "p1", error: "not-found" },
+        ],
+        errors: new Map(),
+      },
+      "usd",
+    );
+
+    assert.deepEqual(
+      next.map((row) => getRowSaveState(row)),
+      ["error", "error", "saved"],
+    );
+    assert.equal(next[2]?.saved.status, "active");
+    assert.equal(next[0]?.saved.status, "active");
+  });
+
+  test("keeps the stock it saved when the product's status fails, so a retry doesn't add it again", () => {
+    let rows = toInventoryRows(items, "usd");
+    rows = editStatus(rows, "v1", "draft");
+    rows = edit(rows, "v1", { inventory: 9 });
+
+    const [first, second] = applyInventoryResults(
+      rows,
+      {
+        results: [
+          { variantId: "v1", sku: "KF-139", price: 2499, inventory: 9 },
+        ],
+        statusResults: [{ productId: "p1", error: "not-found" }],
+        errors: new Map(),
+      },
+      "usd",
+    );
+
+    assert.equal(first?.saved.inventory, 9);
+    assert.deepEqual([first?.status, second?.status], ["draft", "draft"]);
+    assert.equal(first?.error, "This product was archived or removed. Reload.");
+    assert.ok(first);
+    assert.deepEqual(getInventoryChanges([first], "usd").changes, []);
   });
 });

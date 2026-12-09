@@ -1,6 +1,7 @@
 import type { DataGridFeatures } from "@skateshop/ui/lib/data-grid-features";
 import type {
   CellPosition,
+  ColumnSelectOption,
   ColumnValueReader,
   ColumnVariantOptions,
   ColumnWindow,
@@ -149,6 +150,10 @@ export function getDateCellValue(value: unknown): string {
 
 export function getOptionCellValue(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
+}
+
+export function getOptionLabel(options: ColumnSelectOption[], value: string) {
+  return options.find((option) => option.value === value)?.label ?? value;
 }
 
 export function getOptionsCellValue(value: unknown): string[] {
