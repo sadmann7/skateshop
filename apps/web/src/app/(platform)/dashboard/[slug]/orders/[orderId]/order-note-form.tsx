@@ -52,7 +52,7 @@ export function OrderNoteForm({
             event.currentTarget.form?.requestSubmit();
           }
         }}
-        placeholder="Leave a note…"
+        placeholder="Buyer asked to swap the wheels for 54mm."
         aria-describedby={`${id}-hint`}
         aria-invalid={state.error ? true : undefined}
         className="min-h-14 resize-none border-0 bg-transparent focus-visible:ring-0 dark:bg-transparent"

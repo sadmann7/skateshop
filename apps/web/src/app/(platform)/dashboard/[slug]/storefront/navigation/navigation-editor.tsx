@@ -899,7 +899,7 @@ export function NavigationEditor({
                         lang={activeLanguage?.locale}
                         dir={activeLanguage?.direction}
                         placeholder={
-                          isDefaultLocale ? "Help" : column.heading || "Help"
+                          isDefaultLocale ? "Shop" : column.heading || "Shop"
                         }
                         maxLength={60}
                         value={
