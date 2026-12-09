@@ -695,7 +695,7 @@ export function CollectionForm({
         </div>
 
         {deleteAction && (
-          <FieldSet className="h-fit lg:col-start-2 lg:row-start-2">
+          <FieldSet className="h-fit lg:sticky lg:top-28 lg:col-start-2 lg:row-start-2 lg:self-start">
             <FieldLegend variant="label">Delete collection</FieldLegend>
             <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-4">
               <p className="text-sm text-muted-foreground">
