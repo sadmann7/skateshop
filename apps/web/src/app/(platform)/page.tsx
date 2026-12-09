@@ -11,7 +11,6 @@ import {
   CheckoutPreview,
   LanguagePreview,
 } from "@/components/landing/feature-previews";
-import { HeroDeck } from "@/components/landing/hero-deck";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import {
   githubUrl,
@@ -25,17 +24,8 @@ import {
 } from "@/components/landing/money-previews";
 import { StoreLink } from "@/components/landing/store-link";
 import { StorePreview } from "@/components/landing/store-preview";
-import { demoStoreSlug } from "@/lib/site";
+import { demoStoreSlug, landingSupportingLine } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
-
-const builtOn = [
-  "Next.js",
-  "Postgres",
-  "Drizzle",
-  "Stripe Connect",
-  "Clerk",
-  "Tailwind CSS",
-];
 
 const stack = [
   { name: "Next.js", detail: "Stores, dashboard and this page in one app" },
@@ -121,48 +111,30 @@ export default function Page() {
       <main className="overflow-x-clip">
         <section
           aria-labelledby="hero-heading"
-          className="mx-auto grid max-w-300 items-center gap-y-10 px-4 pt-12 sm:px-6 sm:pt-20 lg:min-h-150 lg:grid-cols-[1fr_auto_1fr] lg:pt-0"
+          className="mx-auto flex max-w-300 flex-col items-center px-4 pt-20 text-center sm:px-6 sm:pt-32 lg:pt-40"
         >
-          <div className="flex flex-col gap-6">
-            <h1
-              id="hero-heading"
-              className="text-[48px]/[48px] font-normal tracking-[-0.06em] text-balance sm:text-[64px]/[64px]"
+          <h1
+            id="hero-heading"
+            className="max-w-75 text-[56px]/[56px] font-normal tracking-[-0.06em] text-balance sm:max-w-none sm:text-[88px]/[88px]"
+          >
+            A store of your own
+          </h1>
+          <p className="mt-5 max-w-130 text-base/6 tracking-[-0.01em] text-pretty text-muted-foreground sm:text-lg/7">
+            {landingSupportingLine}
+          </p>
+          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <OpenStoreButton />
+            <StoreLink
+              slug={demoStoreSlug}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                pillClassName,
+                lightPillClassName,
+              )}
             >
-              A store of
-              <br />
-              your own
-            </h1>
-            <div className="flex flex-wrap gap-3">
-              <OpenStoreButton />
-              <StoreLink
-                slug={demoStoreSlug}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  pillClassName,
-                  lightPillClassName,
-                )}
-              >
-                See a demo store
-              </StoreLink>
-            </div>
+              See a demo store
+            </StoreLink>
           </div>
-          <HeroDeck className="order-first h-56 w-full sm:h-72 lg:order-0 lg:h-90 lg:w-90" />
-          <ul className="flex flex-col gap-2 text-base/6 font-[450] tracking-[-0.02em] lg:ps-16">
-            <li>On its own address</li>
-            <li>In the languages its buyers read</li>
-            <li>Paid into its own Stripe account</li>
-          </ul>
-        </section>
-
-        <section
-          aria-label="Built on"
-          className="mx-auto max-w-300 px-4 pt-16 sm:px-6 lg:pt-8"
-        >
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-3 text-lg font-medium tracking-[-0.03em] text-muted-foreground sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-10 sm:gap-y-4 sm:text-xl">
-            {builtOn.map((name) => (
-              <li key={name}>{name}</li>
-            ))}
-          </ul>
         </section>
 
         <section

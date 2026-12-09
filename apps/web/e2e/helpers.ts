@@ -2,7 +2,11 @@ import type { Frame, Page } from "@playwright/test";
 
 import { createClerkClient } from "@clerk/backend";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
-import { addProductImage, saveProduct } from "@skateshop/db/catalog";
+import {
+  addProductImage,
+  type ProductInput,
+  saveProduct,
+} from "@skateshop/db/catalog";
 import {
   getCheckoutStore,
   getOrderBySession,
@@ -110,6 +114,17 @@ export async function createStoreWithProduct(
   }
 }
 
+export async function addStoreProduct(storeId: string, input: ProductInput) {
+  const db = createE2eDb();
+  try {
+    const product = await saveProduct(db, storeId, null, input);
+    if (!product.productId) throw new Error("Could not create a product.");
+    return product.productId;
+  } finally {
+    await db.$client.end();
+  }
+}
+
 export async function addProductImages(
   storeId: string,
   productId: string,
@@ -138,6 +153,27 @@ export async function getProductStatus(productId: string) {
       [productId],
     );
     return result.rows[0]?.status;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function createStoreWithoutPayments(
+  slug: string,
+  storeId: string,
+  ownerId: string,
+) {
+  const db = createE2eDb();
+  try {
+    await ensureUser(db, ownerId);
+    await db.$client.query("delete from skateshop.stores where slug = $1", [
+      slug,
+    ]);
+    await db.$client.query(
+      `insert into skateshop.stores (id, slug, name, owner_id, country, currency)
+       values ($1, $2, 'Payments Setup Test', $3, 'us', 'usd')`,
+      [storeId, slug, ownerId],
+    );
   } finally {
     await db.$client.end();
   }
