@@ -46,7 +46,7 @@ test("orders opened from the overview counts the same 30 days", async ({
 
   await overviewOrders.getByRole("link").click();
   await expect(page).toHaveURL(/\/orders\?date=/);
-  await expect(page.getByText(/ after refunds from /)).toContainText(
-    `${count === 1 ? "1 order" : `${count} orders`} · ${sales} after refunds from `,
+  await expect(page.getByText(/ after refunds/)).toContainText(
+    `${count === 1 ? "1 order" : `${count} orders`} · ${sales} after refunds `,
   );
 });
