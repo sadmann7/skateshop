@@ -41,6 +41,6 @@ export async function GET(
   );
   return getCsvResponse(
     createCsvStream(customerExportHeader, batches),
-    getCsvFilename(store.slug, "customers", new Date(), timeZone),
+    getCsvFilename(store.slug, "customers", new Date(), timeZone, options),
   );
 }

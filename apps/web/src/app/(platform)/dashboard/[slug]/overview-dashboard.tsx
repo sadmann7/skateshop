@@ -11,7 +11,11 @@ import { Sparkline } from "@/components/sparkline";
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
 import { getAverageOrderNote, getChange, getSalesDelta } from "@/lib/overview";
-import { getPeriodName, getSalesRangeDescription } from "@/lib/sales-range";
+import {
+  getOrdersHref,
+  getPeriodName,
+  getSalesRangeDescription,
+} from "@/lib/sales-range";
 
 import { OrderStatusDot } from "./orders/order-status-pill";
 import { PageHeader } from "./page-header";
@@ -26,6 +30,7 @@ interface OverviewDashboardProps {
   store: OwnerStore;
   storeUrl: string;
   overview: StoreOverview;
+  timeZone: string;
 }
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
@@ -42,6 +47,7 @@ export function OverviewDashboard({
   store,
   storeUrl,
   overview,
+  timeZone,
 }: OverviewDashboardProps) {
   const period = getPeriodName(overview.range);
   const salesDelta = getSalesDelta(overview);
@@ -106,7 +112,7 @@ export function OverviewDashboard({
     <main className="group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Overview"
-        description={`${getSalesRangeDescription(overview.range)} · prices in ${store.currency.toUpperCase()}`}
+        description={`${getSalesRangeDescription(overview.range, overview.firstDay)} · prices in ${store.currency.toUpperCase()}`}
         actions={
           <>
             <Button size="sm" variant="outline" render={<a href={storeUrl} />}>
@@ -154,7 +160,7 @@ export function OverviewDashboard({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SalesRangePicker />
+        <SalesRangePicker timeZone={timeZone} />
         <SalesRangeLegend range={overview.range} />
       </div>
 
@@ -186,7 +192,19 @@ export function OverviewDashboard({
             <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
               Orders
             </dt>
-            <dd className={amountClassName}>{overview.orders}</dd>
+            <dd className={amountClassName}>
+              <Link
+                href={getOrdersHref(
+                  store.slug,
+                  overview.firstDay,
+                  overview.lastDay,
+                )}
+                aria-label={`${overview.orders} orders, show them in Orders`}
+                className="underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-current"
+              >
+                {overview.orders}
+              </Link>
+            </dd>
             <dd
               className={cn(
                 "text-xs leading-4",

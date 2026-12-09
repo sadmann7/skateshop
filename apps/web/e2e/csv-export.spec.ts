@@ -32,6 +32,9 @@ async function download(page: Page, open: () => Promise<void>) {
 
 async function search(page: Page, placeholder: string, query: string) {
   await page.getByPlaceholder(placeholder).fill(query);
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get("search") === query,
+  );
 }
 
 test("exports the filtered orders and customers as CSV", async ({ page }) => {

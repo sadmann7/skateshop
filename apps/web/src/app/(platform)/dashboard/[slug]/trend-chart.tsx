@@ -23,7 +23,7 @@ import { formatBucketLabel, formatBucketTick } from "@/lib/sales-range";
 
 export interface TrendPoint {
   key: string;
-  previousKey: string;
+  previousKey: string | null;
   value: number;
   previousValue: number;
 }
@@ -120,8 +120,9 @@ export function TrendChart({
                 <th scope="row">{formatBucketLabel(point.key)}</th>
                 <td>{formatValue(point.value, format, currency)}</td>
                 <td>
-                  {formatBucketLabel(point.previousKey)}:{" "}
-                  {formatValue(point.previousValue, format, currency)}
+                  {point.previousKey === null
+                    ? "None"
+                    : `${formatBucketLabel(point.previousKey)}: ${formatValue(point.previousValue, format, currency)}`}
                 </td>
               </tr>
             ))}
@@ -144,7 +145,9 @@ function TrendChartPlot({
 
   return (
     <ComposedChart
-      data={data}
+      data={data.map((point) =>
+        point.previousKey === null ? { ...point, previousValue: null } : point,
+      )}
       margin={{ top: 8, right: 4, bottom: 0, left: 4 }}
       accessibilityLayer={false}
     >
@@ -202,18 +205,20 @@ function TrendChartPlot({
                   {formatValue(point.value, format, currency)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4 text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <span
-                    aria-hidden="true"
-                    className="w-2.5 border-t border-dashed border-(--color-previousValue)"
-                  />
-                  {formatBucketLabel(point.previousKey)}
-                </span>
-                <span className="font-mono tabular-nums">
-                  {formatValue(point.previousValue, format, currency)}
-                </span>
-              </div>
+              {point.previousKey === null ? null : (
+                <div className="flex items-center justify-between gap-4 text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="w-2.5 border-t border-dashed border-(--color-previousValue)"
+                    />
+                    {formatBucketLabel(point.previousKey)}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    {formatValue(point.previousValue, format, currency)}
+                  </span>
+                </div>
+              )}
             </div>
           );
         }}

@@ -13,7 +13,13 @@ import {
 
 import type { Database } from "./index.ts";
 
-import { getLast30Days } from "./sales-window.ts";
+import {
+  getStoreItemName,
+  loadStoreItemNames,
+  netSalesSum,
+  orderDate,
+  soldOrdersOf,
+} from "./sales.ts";
 import {
   type Order,
   orderItems,
@@ -45,8 +51,6 @@ export interface ListStoreOrdersOptions extends TablePageInput<StoreOrderSortId>
   now?: Date;
 }
 
-const orderDate = sql<Date>`coalesce(${orders.paidAt}, ${orders.createdAt})`;
-
 /** Builds the filter and sort order shared by the orders list and its export. */
 export function getStoreOrdersQuery(
   storeId: string,
@@ -54,9 +58,6 @@ export function getStoreOrdersQuery(
 ) {
   const search = options.query?.trim().replace(/^#/, "") ?? "";
   const filters = [eq(orders.storeId, storeId)];
-  if (options.statuses && options.statuses.length > 0) {
-    filters.push(inArray(orders.status, options.statuses));
-  }
   if (search) {
     const pattern = `%${escapeLike(search)}%`;
     const match = or(
@@ -67,6 +68,10 @@ export function getStoreOrdersQuery(
   }
   if (options.from) filters.push(gte(orderDate, options.from));
   if (options.to) filters.push(lt(orderDate, options.to));
+  const facetWhere = and(...filters);
+  if (options.statuses && options.statuses.length > 0) {
+    filters.push(inArray(orders.status, options.statuses));
+  }
 
   const sortColumns = {
     buyer: sql`lower(${orders.email})`,
@@ -77,6 +82,7 @@ export function getStoreOrdersQuery(
   const sorting = getKnownSorting(options.sorting, storeOrderSortIds);
   return {
     where: and(...filters),
+    facetWhere,
     orderBy: [
       ...sorting.map((item) =>
         item.desc
@@ -89,38 +95,33 @@ export function getStoreOrdersQuery(
   };
 }
 
-/** Lists one page of a store's orders with status counts, last-30-day paid sales, and search, filters and sorting done in the database. */
+/** Lists one page of a store's orders with status counts, sold orders and net sales under every filter but status, and search, filters and sorting done in the database. */
 export async function listStoreOrders(
   db: Database,
   storeId: string,
   options: ListStoreOrdersOptions = {},
 ) {
   const paging = getTablePaging(options, 20);
-  const last30Days = getLast30Days(options.now ?? new Date());
-  const { where, orderBy } = getStoreOrdersQuery(storeId, options);
+  const { where, facetWhere, orderBy } = getStoreOrdersQuery(storeId, options);
 
-  const [statusRows, [recentRow], [filteredRow]] = await Promise.all([
-    db
-      .select({ status: orders.status, count: count() })
-      .from(orders)
-      .where(eq(orders.storeId, storeId))
-      .groupBy(orders.status),
-    db
-      .select({
-        count: count(),
-        total: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
-      })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.storeId, storeId),
-          inArray(orders.status, ["paid", "fulfilled"]),
-          gte(orderDate, last30Days.start),
-          lt(orderDate, last30Days.end),
-        ),
-      ),
-    db.select({ count: count() }).from(orders).where(where),
-  ]);
+  const [statusRows, [salesRow], [filteredRow], [storeRow]] = await Promise.all(
+    [
+      db
+        .select({ status: orders.status, count: count() })
+        .from(orders)
+        .where(facetWhere)
+        .groupBy(orders.status),
+      db
+        .select({ count: count(), total: netSalesSum })
+        .from(orders)
+        .where(and(facetWhere, soldOrdersOf(storeId))),
+      db.select({ count: count() }).from(orders).where(where),
+      db
+        .select({ count: count() })
+        .from(orders)
+        .where(eq(orders.storeId, storeId)),
+    ],
+  );
 
   const filteredTotal = filteredRow?.count ?? 0;
   const page = clampTablePage(paging.page, paging.perPage, filteredTotal);
@@ -211,9 +212,10 @@ export async function listStoreOrders(
     page,
     perPage: paging.perPage,
     pageCount: Math.ceil(filteredTotal / paging.perPage),
-    last30Days: {
-      count: recentRow?.count ?? 0,
-      total: recentRow?.total ?? 0,
+    storeOrderCount: storeRow?.count ?? 0,
+    sales: {
+      count: salesRow?.count ?? 0,
+      total: salesRow?.total ?? 0,
     },
   };
 }
@@ -283,6 +285,11 @@ export async function getStoreOrder(
     )
     .orderBy(asc(orderItems.productName), asc(orderItems.variantName));
 
+  const itemNames = await loadStoreItemNames(
+    db,
+    storeId,
+    rawItems.map((item) => item.variantId),
+  );
   const productIds = [
     ...new Set(
       rawItems.flatMap((item) => (item.productId ? [item.productId] : [])),
@@ -326,6 +333,10 @@ export async function getStoreOrder(
       id: item.id,
       productName: item.productName,
       variantName: item.variantName,
+      storeProductName: getStoreItemName(itemNames, item, order.locale)
+        .productName,
+      storeVariantName: getStoreItemName(itemNames, item, order.locale)
+        .variantName,
       sku: item.sku ?? null,
       unitPrice: item.unitPrice,
       quantity: item.quantity,

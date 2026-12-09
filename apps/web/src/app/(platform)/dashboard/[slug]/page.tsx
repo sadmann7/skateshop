@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 
 import { getStoreOverview } from "@skateshop/db/overview";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { salesRangeParser } from "@/lib/sales-range";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
 import { OverviewDashboard } from "./overview-dashboard";
 import { SetupChecklist } from "./setup-checklist";
@@ -52,9 +53,10 @@ async function StoreOverview({
   const [{ slug }, search] = await Promise.all([params, searchParams]);
   const range = salesRangeParser.parseServerSide(search.range);
   const store = await requireOwnerStore(slug);
-  const db = await getDb();
+  const [db, cookieStore] = await Promise.all([getDb(), cookies()]);
+  const timeZone = parseTimeZone(cookieStore.get(timeZoneCookie)?.value);
   const [overview, requestHeaders] = await Promise.all([
-    getStoreOverview(db, store, { range }),
+    getStoreOverview(db, store, { range, timeZone }),
     headers(),
   ]);
 
@@ -79,6 +81,11 @@ async function StoreOverview({
   }
 
   return (
-    <OverviewDashboard store={store} storeUrl={storeUrl} overview={overview} />
+    <OverviewDashboard
+      store={store}
+      storeUrl={storeUrl}
+      overview={overview}
+      timeZone={timeZone}
+    />
   );
 }

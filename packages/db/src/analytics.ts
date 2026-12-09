@@ -1,15 +1,4 @@
-import {
-  and,
-  count,
-  countDistinct,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  lt,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, count, countDistinct, eq, isNotNull, or, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -18,6 +7,14 @@ import {
   getSalesWindow,
   type SalesRange,
 } from "./sales-window.ts";
+import {
+  getStoreItemName,
+  loadStoreItemNames,
+  netSalesSum,
+  orderDateBucket,
+  orderDate as orderDateExpr,
+  soldOrdersOf,
+} from "./sales.ts";
 import {
   collectionTranslations,
   orderItems,
@@ -30,6 +27,7 @@ import {
 export interface StoreAnalyticsOptions {
   now?: Date;
   range?: SalesRange;
+  timeZone?: string;
 }
 
 interface RankedRow {
@@ -44,14 +42,6 @@ function byNet(a: { net: number }, b: { net: number }) {
   return b.net - a.net;
 }
 
-const soldStatuses = ["paid", "fulfilled", "refunded"] as const;
-
-// Refund-and-cancel leaves a paid order canceled, so paid_at tells it apart from an expired checkout.
-const wasPaid = or(
-  inArray(orders.status, [...soldStatuses]),
-  and(eq(orders.status, "canceled"), isNotNull(orders.paidAt)),
-);
-
 /** Loads best sellers, sales by country, language and collection, discount codes, refunds and new versus returning buyers for one store over a range. */
 export async function getStoreAnalytics(
   db: Database,
@@ -60,19 +50,14 @@ export async function getStoreAnalytics(
 ) {
   const now = options.now ?? new Date();
   const range = options.range ?? defaultSalesRange;
-  const salesWindow = getSalesWindow(range, now);
+  const timeZone = options.timeZone ?? "UTC";
+  const salesWindow = getSalesWindow(range, now, timeZone);
 
-  const orderDateExpr = sql`coalesce(${orders.paidAt}, ${orders.createdAt})`;
-  const bucketExpr = sql<string>`to_char((${orderDateExpr} at time zone 'UTC'), ${sql.raw(salesWindow.unit === "month" ? "'YYYY-MM'" : "'YYYY-MM-DD'")})`;
+  const bucketExpr = orderDateBucket(salesWindow);
   const soldBetween = (start: Date, end: Date) =>
-    and(
-      eq(orders.storeId, store.id),
-      wasPaid,
-      gte(orderDateExpr, start),
-      lt(orderDateExpr, end),
-    );
+    soldOrdersOf(store.id, start, end);
   const inRange = soldBetween(salesWindow.start, salesWindow.end);
-  const netExpr = sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`;
+  const netExpr = netSalesSum;
   const itemUnitsExpr = sql<number>`coalesce(sum(${orderItems.quantity} - ${orderItems.refundedQuantity}), 0)::double precision`;
   const itemRevenueExpr = sql<number>`coalesce(sum(${orderItems.unitPrice} * (${orderItems.quantity} - ${orderItems.refundedQuantity})), 0)::double precision`;
   const itemsJoin = and(
@@ -213,10 +198,8 @@ export async function getStoreAnalytics(
       .from(orders)
       .where(
         and(
-          eq(orders.storeId, store.id),
-          wasPaid,
+          soldOrdersOf(store.id, undefined, salesWindow.end),
           isNotNull(orders.email),
-          lt(orderDateExpr, salesWindow.end),
         ),
       )
       .groupBy(buyerExpr)
@@ -228,7 +211,10 @@ export async function getStoreAnalytics(
   const rowsByBucket = new Map(bucketRows.map((row) => [row.bucket, row]));
   const series = salesWindow.buckets.map((bucket) => {
     const current = rowsByBucket.get(bucket.key);
-    const previous = rowsByBucket.get(bucket.previousKey);
+    const previous =
+      bucket.previousKey === null
+        ? undefined
+        : rowsByBucket.get(bucket.previousKey);
     return {
       key: bucket.key,
       previousKey: bucket.previousKey,
@@ -239,23 +225,15 @@ export async function getStoreAnalytics(
     };
   });
 
+  const currentKeys = new Set(salesWindow.buckets.map((bucket) => bucket.key));
   const totals = { orders: 0, gross: 0, refunded: 0, discounts: 0 };
   const previousTotals = { orders: 0, gross: 0, refunded: 0, discounts: 0 };
-  for (const bucket of salesWindow.buckets) {
-    const current = rowsByBucket.get(bucket.key);
-    const previous = rowsByBucket.get(bucket.previousKey);
-    if (current) {
-      totals.orders += current.orders;
-      totals.gross += current.gross;
-      totals.refunded += current.refunded;
-      totals.discounts += current.discounts;
-    }
-    if (previous) {
-      previousTotals.orders += previous.orders;
-      previousTotals.gross += previous.gross;
-      previousTotals.refunded += previous.refunded;
-      previousTotals.discounts += previous.discounts;
-    }
+  for (const row of bucketRows) {
+    const sum = currentKeys.has(row.bucket) ? totals : previousTotals;
+    sum.orders += row.orders;
+    sum.gross += row.gross;
+    sum.refunded += row.refunded;
+    sum.discounts += row.discounts;
   }
 
   const products: RankedRow[] = productRows
@@ -266,15 +244,27 @@ export async function getStoreAnalytics(
       revenue: row.revenue,
       units: row.units,
     }));
+  const itemNames = await loadStoreItemNames(
+    db,
+    store.id,
+    variantRows.map((row) => row.variantId),
+  );
   const productVariants: RankedRow[] = variantRows
     .filter((row) => row.units > 0)
-    .map((row) => ({
-      key: row.variantId ?? `name:${row.productName} ${row.variantName}`,
-      name: row.productName,
-      detail: row.variantName === "Default" ? undefined : row.variantName,
-      revenue: row.revenue,
-      units: row.units,
-    }));
+    .map((row) => {
+      const { productName, variantName } = getStoreItemName(
+        itemNames,
+        row,
+        null,
+      );
+      return {
+        key: row.variantId ?? `name:${row.productName} ${row.variantName}`,
+        name: productName,
+        detail: variantName === "Default" ? undefined : variantName,
+        revenue: row.revenue,
+        units: row.units,
+      };
+    });
 
   let newBuyers = 0;
   let newBuyerSales = 0;
@@ -293,6 +283,8 @@ export async function getStoreAnalytics(
   return {
     range,
     unit: salesWindow.unit,
+    firstDay: salesWindow.firstDay,
+    lastDay: salesWindow.lastDay,
     totals: { ...totals, net: totals.gross - totals.refunded },
     previousTotals: {
       ...previousTotals,

@@ -110,7 +110,7 @@ export function DashboardPreview() {
             <span className="hidden h-8 items-center rounded-md bg-card px-3 text-[13px] font-medium shadow-edge sm:inline-flex">
               View store
             </span>
-            <span className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground">
+            <span className="inline-flex h-8 shrink-0 items-center rounded-md bg-primary px-3 text-[13px] font-medium whitespace-nowrap text-primary-foreground">
               Add product
             </span>
           </div>

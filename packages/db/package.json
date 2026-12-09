@@ -36,7 +36,10 @@
     "./testing": "./src/testing.ts",
     "./storefront": "./src/storefront.ts",
     "./stripe-account": "./src/stripe-account.ts",
-    "./users": "./src/users.ts"
+    "./users": "./src/users.ts",
+    "./time-zone": "./src/time-zone.ts",
+    "./sales": "./src/sales.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "db:deploy": "node src/deploy.ts",
