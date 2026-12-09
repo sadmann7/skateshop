@@ -7,6 +7,7 @@ import {
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
 import { Button } from "@skateshop/ui/components/button";
+import { cn } from "@skateshop/ui/lib/utils";
 import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Image from "next/image";
@@ -28,6 +29,9 @@ import {
 } from "./store-payment-status";
 
 export const metadata: Metadata = { title: "Your stores" };
+
+const storeCardClassName =
+  "relative flex flex-col gap-4 rounded-xl border bg-card p-4";
 
 const getStores = cache(async () => {
   const { userId, redirectToSignIn } = await auth();
@@ -61,13 +65,13 @@ export default function DashboardPage() {
       </div>
       <Suspense
         fallback={
-          <div
+          <ul
             aria-hidden="true"
             className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
           >
-            <div className="h-36 rounded-xl bg-muted motion-safe:animate-pulse" />
-            <div className="h-36 rounded-xl bg-muted motion-safe:animate-pulse" />
-          </div>
+            <StoreCardSkeleton />
+            <StoreCardSkeleton />
+          </ul>
         }
       >
         <StoreList />
@@ -150,7 +154,12 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
   const hasSales = activity?.daily.some((value) => value !== 0) ?? false;
 
   return (
-    <li className="group relative flex flex-col gap-5 rounded-xl border bg-card p-5 transition-colors has-[[data-slot=store-card-link]:focus-visible]:border-ring has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50 has-[[data-slot=store-card-link]:hover]:border-foreground/20">
+    <li
+      className={cn(
+        storeCardClassName,
+        "group transition-colors has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50 has-[[data-slot=store-card-link]:hover]:bg-muted",
+      )}
+    >
       <div className="flex items-start gap-3">
         <StoreTile store={store} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -176,10 +185,10 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
         </div>
         <ChevronRightIcon
           aria-hidden="true"
-          className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform group-has-[[data-slot=store-card-link]:hover]:translate-x-0.5 group-has-[[data-slot=store-card-link]:hover]:text-foreground rtl:rotate-180 rtl:group-has-[[data-slot=store-card-link]:hover]:-translate-x-0.5"
+          className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-colors group-has-[[data-slot=store-card-link]:hover]:text-foreground rtl:rotate-180"
         />
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
@@ -199,17 +208,17 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
           </div>
         </div>
         {hasSales ? (
-          <Sparkline values={activity?.daily ?? []} className="h-10" />
+          <Sparkline values={activity?.daily ?? []} className="h-8" />
         ) : (
-          <div aria-hidden="true" className="flex h-10 items-end pb-0.5">
+          <div aria-hidden="true" className="flex h-8 items-end pb-0.5">
             <div className="w-full border-t border-dashed border-muted-foreground/40" />
           </div>
         )}
       </div>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-4">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-3">
         <Link
           href={`/dashboard/${store.slug}/payments`}
-          className="relative z-10 rounded-full transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="relative z-10 flex rounded-full transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <span className="sr-only">{store.name} payments: </span>
           <Suspense
@@ -238,6 +247,49 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
             Nothing to ship
           </span>
         )}
+      </div>
+    </li>
+  );
+}
+
+function StoreCardSkeleton() {
+  return (
+    <li className={storeCardClassName}>
+      <div className="flex items-start gap-3">
+        <div className="size-10 shrink-0 rounded-lg bg-muted motion-safe:animate-pulse" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex h-6 items-center">
+            <div className="h-4 w-32 rounded-sm bg-muted motion-safe:animate-pulse" />
+          </div>
+          <div className="flex h-6 items-center">
+            <div className="h-3 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <div className="flex h-7 items-center">
+              <div className="h-5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
+            </div>
+            <div className="flex h-4 items-center">
+              <div className="h-3 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <div className="flex h-7 items-center">
+              <div className="h-5 w-8 rounded-sm bg-muted motion-safe:animate-pulse" />
+            </div>
+            <div className="flex h-4 items-center">
+              <div className="h-3 w-20 rounded-sm bg-muted motion-safe:animate-pulse" />
+            </div>
+          </div>
+        </div>
+        <div className="h-8 rounded-sm bg-muted motion-safe:animate-pulse" />
+      </div>
+      <div className="mt-auto flex items-center justify-between gap-4 border-t pt-3">
+        <div className="h-5.5 w-28 rounded-full bg-muted motion-safe:animate-pulse" />
+        <div className="h-4 w-16 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>
     </li>
   );
