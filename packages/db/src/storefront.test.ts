@@ -723,6 +723,7 @@ describe("searchStoreProducts", () => {
       "ruedas-de-calle-52mm",
     ]);
     assert.deepEqual(await slugs(rayo, "ar", "محامل"), ["محامل-سريعة"]);
+    assert.deepEqual(await slugs(kickflip, "en", "the"), []);
   });
 
   test("returns at most the limit, best matches first", async () => {

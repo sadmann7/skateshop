@@ -103,7 +103,7 @@ export function StoreSearch({
       <DialogBackdrop className="bg-black/30 dark:bg-black/60" />
       <DialogContent
         initialFocus='[data-slot="command-input"]'
-        className="s-ui fixed inset-x-0 top-0 mx-auto flex max-h-(--visual-viewport-height) w-full max-w-2xl origin-top flex-col overflow-hidden border-b border-(--s-line) bg-(--s-background) text-(--s-foreground) shadow-(--s-tile-shadow-hover) transition-[opacity,scale] duration-150 data-ending-style:scale-98 data-starting-style:scale-98 motion-reduce:transition-none md:top-[12svh] md:max-h-[min(36rem,76svh)] md:w-[calc(100%-3rem)] md:rounded-(--s-radius-tile) md:border-0"
+        className="s-ui fixed inset-x-0 top-0 mx-auto flex max-h-(--visual-viewport-height) w-full max-w-2xl origin-top flex-col overflow-hidden border-b border-(--s-line) bg-(--s-background) text-(--s-foreground) shadow-(--s-tile-shadow-hover) transition-[opacity,scale] duration-150 data-ending-style:scale-98 data-starting-style:scale-98 motion-reduce:transition-none md:top-[12svh] md:max-h-[min(36rem,76svh)] md:w-[calc(100%-3rem)] md:rounded-(--s-radius-tile) md:border"
       >
         <DialogTitle className="sr-only">{labels.trigger}</DialogTitle>
         <StoreSearchPanel

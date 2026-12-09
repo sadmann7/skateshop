@@ -42,13 +42,14 @@ function SearchFormInner({
   const router = useRouter();
   const [value, setValue] = useState(query);
   const [shownQuery, setShownQuery] = useState(query);
-  const [typedQuery, setTypedQuery] = useState(query);
+  const [typedQuery, setTypedQuery] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const timer = useRef<number>(undefined);
 
   if (query !== shownQuery) {
     setShownQuery(query);
-    if (query !== typedQuery) setValue(query);
+    if (query === typedQuery) setTypedQuery(null);
+    else setValue(query);
   }
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
