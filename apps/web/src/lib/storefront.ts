@@ -13,6 +13,7 @@ import {
   getStoreProduct,
   listProductStock,
   listStoreCollections,
+  listStorePolicyPages,
   listStoreProducts,
   listStoreProductsByIds,
   listStoreSitemapEntries,
@@ -24,6 +25,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 
 import { cacheTags } from "@/lib/cache-tags";
+import { checkoutPolicyKinds } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
 import {
@@ -327,6 +329,19 @@ export async function getStorePageBySlug(
   cacheTag(cacheTags.store(store.id));
 
   return getStorePage(await getDb(), store, locale, slug);
+}
+
+export async function getStorePolicyPages(
+  store: StorefrontStore,
+  locale: Locale,
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  return listStorePolicyPages(await getDb(), store, locale, [
+    ...checkoutPolicyKinds,
+  ]);
 }
 
 export async function getStoreSitemapData(store: StorefrontStore) {
