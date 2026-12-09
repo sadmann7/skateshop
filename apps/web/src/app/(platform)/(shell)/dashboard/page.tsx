@@ -7,14 +7,19 @@ import {
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
 import { Button } from "@skateshop/ui/components/button";
-import { ExternalLinkIcon } from "lucide-react";
+import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 import { headers } from "next/headers";
+import Image from "next/image";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 
 import { Sparkline } from "@/components/sparkline";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
+import {
+  getStoreBrandInitial,
+  resolveAccentContrast,
+} from "@/lib/store-branding";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import {
@@ -98,90 +103,14 @@ async function StoreList() {
     <>
       {stores.length > 0 ? (
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {stores.map((store) => {
-            const storeUrl = getStoreUrl(store, host, getRootDomain());
-            const storeActivity = activity.get(store.id);
-            const toShip = storeActivity?.toShip ?? 0;
-
-            return (
-              <li
-                key={store.id}
-                className="flex flex-col gap-5 rounded-xl border bg-card p-5"
-              >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <Link
-                    href={`/dashboard/${store.slug}`}
-                    className="self-start rounded-sm text-base leading-6 font-medium text-foreground hover:underline hover:underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    {store.name}
-                  </Link>
-                  <a
-                    href={storeUrl}
-                    dir="ltr"
-                    translate="no"
-                    className="inline-flex min-w-0 items-center gap-1.5 self-start rounded-sm font-mono text-xs leading-4 break-all text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    {storeUrl.replace(/^https?:\/\//, "")}
-                    <ExternalLinkIcon
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0"
-                    />
-                  </a>
-                </div>
-                <div className="flex items-end justify-between gap-4">
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="text-[0.8125rem] leading-4 text-muted-foreground">
-                      Net sales, 30 days
-                    </span>
-                    <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
-                      {formatPrice(
-                        storeActivity?.sales ?? 0,
-                        store.currency,
-                        "en",
-                      )}
-                    </span>
-                  </div>
-                  <Sparkline
-                    values={storeActivity?.daily ?? []}
-                    className="h-9 w-28 shrink-0"
-                  />
-                </div>
-                <div className="mt-auto flex items-center justify-between gap-3 border-t pt-4">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-                    <Suspense
-                      fallback={
-                        <StoredPaymentStatus
-                          canAcceptPayments={store.canAcceptPayments}
-                        />
-                      }
-                    >
-                      <StorePaymentStatus
-                        stripeAccountId={store.stripeAccountId}
-                        currency={store.currency}
-                        canAcceptPayments={store.canAcceptPayments}
-                      />
-                    </Suspense>
-                    {toShip > 0 ? (
-                      <Link
-                        href={`/dashboard/${store.slug}/orders?status=paid`}
-                        className="rounded-sm text-xs leading-4 font-medium text-foreground hover:underline hover:underline-offset-4 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      >
-                        <bdi>{toShip} to ship</bdi>
-                      </Link>
-                    ) : null}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="shrink-0"
-                    render={<Link href={`/dashboard/${store.slug}`} />}
-                  >
-                    Open store
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
+          {stores.map((store) => (
+            <StoreCard
+              key={store.id}
+              store={store}
+              storeUrl={getStoreUrl(store, host, getRootDomain())}
+              activity={activity.get(store.id)}
+            />
+          ))}
         </ul>
       ) : (
         <div className="flex flex-col items-start gap-4 rounded-xl border border-dashed p-8">
@@ -200,5 +129,153 @@ async function StoreList() {
         </div>
       )}
     </>
+  );
+}
+
+type OwnerStore = Awaited<ReturnType<typeof listOwnerStores>>[number];
+type StoreActivity = ReturnType<
+  Awaited<ReturnType<typeof getOwnerStoresActivity>>["get"]
+>;
+
+interface StoreCardProps {
+  store: OwnerStore;
+  storeUrl: string;
+  activity: StoreActivity;
+}
+
+function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
+  const sales = activity?.sales ?? 0;
+  const toShip = activity?.toShip ?? 0;
+  const liveProducts = activity?.liveProducts ?? 0;
+  const hasSales = activity?.daily.some((value) => value !== 0) ?? false;
+
+  return (
+    <li className="group relative flex flex-col gap-5 rounded-xl border bg-card p-5 transition-colors hover:border-foreground/20 has-[[data-slot=store-card-link]:focus-visible]:border-ring has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50">
+      <div className="flex items-start gap-3">
+        <StoreTile store={store} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <Link
+            href={`/dashboard/${store.slug}`}
+            data-slot="store-card-link"
+            className="self-start text-base leading-6 font-medium text-foreground after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none"
+          >
+            {store.name}
+          </Link>
+          <a
+            href={storeUrl}
+            dir="ltr"
+            translate="no"
+            className="relative z-10 inline-flex min-w-0 items-center gap-1.5 self-start rounded-sm font-mono text-xs leading-4 break-all text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            {storeUrl.replace(/^https?:\/\//, "")}
+            <ExternalLinkIcon
+              aria-hidden="true"
+              className="size-3.5 shrink-0"
+            />
+          </a>
+        </div>
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+        />
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+              {formatPrice(sales, store.currency, "en")}
+            </span>
+            <span className="text-[0.8125rem] leading-4 text-muted-foreground">
+              {hasSales ? "Net sales, 30 days" : "No sales in the last 30 days"}
+            </span>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1 text-end">
+            <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+              {liveProducts}
+            </span>
+            <span className="text-[0.8125rem] leading-4 text-muted-foreground">
+              {liveProducts === 1 ? "Product live" : "Products live"}
+            </span>
+          </div>
+        </div>
+        {hasSales ? (
+          <Sparkline values={activity?.daily ?? []} className="h-10" />
+        ) : (
+          <div aria-hidden="true" className="flex h-10 items-end pb-0.5">
+            <div className="w-full border-t border-dashed border-muted-foreground/40" />
+          </div>
+        )}
+      </div>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-4">
+        <Link
+          href={`/dashboard/${store.slug}/payments`}
+          className="relative z-10 rounded-full transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <Suspense
+            fallback={
+              <StoredPaymentStatus
+                canAcceptPayments={store.canAcceptPayments}
+              />
+            }
+          >
+            <StorePaymentStatus
+              stripeAccountId={store.stripeAccountId}
+              currency={store.currency}
+              canAcceptPayments={store.canAcceptPayments}
+            />
+          </Suspense>
+        </Link>
+        {toShip > 0 ? (
+          <Link
+            href={`/dashboard/${store.slug}/orders?status=paid`}
+            className="relative z-10 rounded-sm text-xs leading-4 font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <bdi>{toShip} to ship</bdi>
+          </Link>
+        ) : (
+          <span className="text-xs leading-4 text-muted-foreground">
+            Nothing to ship
+          </span>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function StoreTile({ store }: { store: OwnerStore }) {
+  if (store.logo) {
+    return (
+      <span className="relative size-10 shrink-0 overflow-hidden rounded-lg">
+        <Image
+          src={store.logo}
+          alt=""
+          width={40}
+          height={40}
+          className="size-full object-cover"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-foreground/10 ring-inset"
+        />
+      </span>
+    );
+  }
+
+  const contrast = store.accentColor
+    ? resolveAccentContrast(store.accentColor)
+    : null;
+
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground ring-1 ring-foreground/10 ring-inset"
+      style={
+        contrast?.isAccessible
+          ? { backgroundColor: contrast.hex, color: contrast.foreground }
+          : undefined
+      }
+    >
+      {getStoreBrandInitial(store)}
+    </span>
   );
 }
