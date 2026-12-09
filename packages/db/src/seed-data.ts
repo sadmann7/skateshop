@@ -1,5 +1,9 @@
 import type { SocialPlatform } from "./navigation.ts";
-import type { NewStore, ShippingAddress } from "./schema/index.ts";
+import type {
+  NewStore,
+  ShippingAddress,
+  StorePageKind,
+} from "./schema/index.ts";
 
 import { type SeedImage, seedImages } from "./seed-images.ts";
 
@@ -35,6 +39,7 @@ interface SeedCollection {
 }
 
 interface SeedPage {
+  kind?: StorePageKind;
   translations: {
     locale: string;
     title: string;
@@ -762,6 +767,7 @@ export const demoStores: SeedStore[] = [
         ],
       },
       {
+        kind: "shipping",
         translations: [
           {
             locale: "en",
@@ -778,6 +784,7 @@ export const demoStores: SeedStore[] = [
         ],
       },
       {
+        kind: "refund",
         translations: [
           {
             locale: "en",
@@ -790,6 +797,40 @@ export const demoStores: SeedStore[] = [
             title: "Devoluciones",
             slug: "devoluciones",
             body: "<p>Puedes devolver tablas, ruedas y herrajes sin usar en un plazo de 30 días desde la entrega.</p><h2>Cómo iniciar una devolución</h2><p>Responde a tu correo de confirmación con el número de pedido y te enviaremos una etiqueta.</p>",
+          },
+        ],
+      },
+      {
+        kind: "terms",
+        translations: [
+          {
+            locale: "en",
+            title: "Terms of service",
+            slug: "terms",
+            body: "<p>These terms cover orders placed with Kickflip Supply. By placing an order, you agree to them.</p><h2>Orders and prices</h2><p>Prices are shown in US dollars and include any discounts at checkout. We may cancel an order if an item turns out to be out of stock, and we refund it in full when we do.</p><h2>Returns</h2><p>Unused items can be returned within 30 days of delivery, as described on our Returns page.</p>",
+          },
+          {
+            locale: "es",
+            title: "Términos del servicio",
+            slug: "terminos",
+            body: "<p>Estos términos cubren los pedidos hechos en Kickflip Supply. Al hacer un pedido, los aceptas.</p><h2>Pedidos y precios</h2><p>Los precios se muestran en dólares estadounidenses e incluyen los descuentos aplicados al pagar. Podemos cancelar un pedido si un artículo se agota, y en ese caso lo reembolsamos por completo.</p><h2>Devoluciones</h2><p>Puedes devolver artículos sin usar en un plazo de 30 días desde la entrega, como se explica en la página de Devoluciones.</p>",
+          },
+        ],
+      },
+      {
+        kind: "privacy",
+        translations: [
+          {
+            locale: "en",
+            title: "Privacy policy",
+            slug: "privacy",
+            body: "<p>We collect your name, email and shipping address to fulfil your order and send you updates about it.</p><h2>Payments</h2><p>Payments are handled by Stripe. We never see or store your card details.</p><h2>Your data</h2><p>We don’t sell your data. Reply to any order email to ask for a copy of what we hold or to have it deleted.</p>",
+          },
+          {
+            locale: "es",
+            title: "Política de privacidad",
+            slug: "privacidad",
+            body: "<p>Recogemos tu nombre, correo y dirección de envío para preparar tu pedido y avisarte de su estado.</p><h2>Pagos</h2><p>Stripe procesa los pagos. Nunca vemos ni guardamos los datos de tu tarjeta.</p><h2>Tus datos</h2><p>No vendemos tus datos. Responde a cualquier correo de tu pedido para pedir una copia de lo que guardamos o para que lo borremos.</p>",
           },
         ],
       },

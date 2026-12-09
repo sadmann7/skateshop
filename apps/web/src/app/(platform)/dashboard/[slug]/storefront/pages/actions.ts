@@ -15,6 +15,7 @@ import {
   type PageFormErrors,
   pageTranslationField,
   parsePageForm,
+  storePageKindLabels,
 } from "@/lib/page-form";
 import { isProductId } from "@/lib/product-id";
 
@@ -49,6 +50,13 @@ export async function savePageAction(
       : "slug";
     return {
       errors: { [field]: "Another page already uses this URL." },
+    };
+  }
+  if (result.error === "kind-taken" && parsed.page.kind) {
+    return {
+      errors: {
+        kind: `Another page is already your ${storePageKindLabels[parsed.page.kind].toLowerCase()}. Set that page to None first.`,
+      },
     };
   }
   if (result.error === "footer-full") {
