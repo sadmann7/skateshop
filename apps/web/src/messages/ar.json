@@ -97,6 +97,8 @@
   },
   "cart": {
     "label": "السلة",
+    "labelWithCountOne": "السلة، {count} منتج",
+    "labelWithCountMany": "السلة، {count} منتجات",
     "add": "أضف إلى السلة",
     "adding": "جارٍ الإضافة…",
     "added": "أُضيف إلى سلتك.",

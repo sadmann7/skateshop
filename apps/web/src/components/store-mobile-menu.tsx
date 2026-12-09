@@ -94,7 +94,7 @@ function StoreMobileMenuInner({
   const currentPath = normalizePath(pathname);
 
   useEffect(() => {
-    const desktopQuery = window.matchMedia("(min-width: 48rem)");
+    const desktopQuery = window.matchMedia("(min-width: 64rem)");
     function onChange(event: MediaQueryListEvent) {
       if (event.matches) setIsOpen(false);
     }
@@ -119,7 +119,7 @@ function StoreMobileMenuInner({
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger
         aria-label={menuLabel}
-        className="-ms-2.5 inline-flex size-11 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none md:hidden"
+        className="-ms-2.5 inline-flex size-11 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:hidden"
       >
         <svg
           aria-hidden="true"
