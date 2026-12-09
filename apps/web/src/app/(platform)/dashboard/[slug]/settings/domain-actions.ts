@@ -17,6 +17,7 @@ import { canRouteDomains, setDomainRoute } from "@/lib/domain-routes";
 import {
   getDomainErrorKind,
   getDomains,
+  isApexDomain,
   parseDomainInput,
 } from "@/lib/domains";
 import { checkStoreDomain, type StoreDomainStatus } from "@/lib/store-domain";
@@ -42,8 +43,7 @@ function expireStore(slug: string, storeId: string) {
 }
 
 const providerErrors = {
-  conflict:
-    "This domain is connected to another Vercel project. Remove it there first.",
+  conflict: "This domain is connected to another site. Remove it there first.",
   "rate-limited":
     "Too many domain changes right now. Try again in a few minutes.",
   invalid: "Enter a domain such as shop.kickflipsupply.com.",
@@ -71,6 +71,11 @@ export async function addDomainAction(
   }
   if (parsed.error) return { error: providerErrors.invalid };
   const { hostname } = parsed;
+  if (!domains.capabilities.apexDomains && isApexDomain(hostname)) {
+    return {
+      error: `That's an apex domain. Try shop.${hostname} instead.`,
+    };
+  }
 
   const db = await getDb();
   const claimed = await claimStoreDomain(db, store.id, hostname);

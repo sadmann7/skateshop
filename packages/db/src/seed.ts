@@ -294,7 +294,9 @@ export async function seed(
           )?.slug;
           if (!defaultSlug) continue;
           const pageId = seedId(`${storeValues.slug}:page:${defaultSlug}`);
-          await tx.insert(storePages).values({ id: pageId, storeId, position });
+          await tx
+            .insert(storePages)
+            .values({ id: pageId, storeId, kind: page.kind, position });
           await tx.insert(storePageTranslations).values(
             page.translations.map((translation) => ({
               ...translation,
