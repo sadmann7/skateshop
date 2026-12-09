@@ -65,7 +65,6 @@ import {
   storeHeadingFonts,
   type StoreStyle,
   storeStyleDefaults,
-  type StoreStyleDefaults,
   type StoreStyleOverrideKey,
   storeStyleOverrideKeys,
   storeStyles,
@@ -103,19 +102,15 @@ function countChanges(draft: StyleSaveInput, saved: StyleSaveInput) {
   ).length;
 }
 
-const pickLabels: {
-  [Key in StoreStyleOverrideKey]: (value: StoreStyleDefaults[Key]) => string;
-} = {
-  accentStrength: (value) => strengthOptions[value],
-  headingFont: (value) => headingFontOptions[value].name,
-  bodyFont: (value) => bodyFontOptions[value].name,
-};
-
-function describePick<Key extends StoreStyleOverrideKey>(
+function describePicks(
   settings: StyleSaveInput,
-  key: Key,
-) {
-  return pickLabels[key](resolveStoreStyle(settings)[key]);
+): Record<StoreStyleOverrideKey, string> {
+  const resolved = resolveStoreStyle(settings);
+  return {
+    accentStrength: strengthOptions[resolved.accentStrength],
+    headingFont: headingFontOptions[resolved.headingFont].name,
+    bodyFont: bodyFontOptions[resolved.bodyFont].name,
+  };
 }
 
 function describeAccentHex(hex: string) {
@@ -789,14 +784,15 @@ function SwitchStyleDialog({
 
   const styleName = styleOptions[shownStyle].name;
   const switched = normalizeStoreStyle({ ...draft, style: shownStyle });
+  const picks = describePicks(switched);
   const rows = storeStyleOverrideKeys.map((key) => {
     const isKept = !followsStoreStyle(switched, key);
     return {
       key,
       isKept,
       text: isKept
-        ? `${overrideLabels[key]} stays ${describePick(switched, key)} (your change)`
-        : `${overrideLabels[key]} follows ${styleName}: ${describePick(switched, key)}`,
+        ? `${overrideLabels[key]} stays ${picks[key]} (your change)`
+        : `${overrideLabels[key]} follows ${styleName}: ${picks[key]}`,
     };
   });
 
@@ -891,7 +887,7 @@ function FontSelect<Font extends string>({
     <Select
       value={value}
       onValueChange={(next) => {
-        if (next) onChange(next as Font);
+        if (next) onChange(next);
       }}
     >
       <ChoiceTrigger label={label}>{options[value].name}</ChoiceTrigger>
