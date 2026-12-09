@@ -26,6 +26,7 @@ interface CartSheetProps {
 export function CartSheet({ data, isRtl, cartHref, labels }: CartSheetProps) {
   const { sheetController, sheetAddedAt, setHasSheet } = useCartCount();
   const titleRef = React.useRef<HTMLHeadingElement>(null);
+  const itemCount = data.lines.reduce((sum, line) => sum + line.quantity, 0);
 
   React.useEffect(() => {
     setHasSheet(true);
@@ -43,7 +44,7 @@ export function CartSheet({ data, isRtl, cartHref, labels }: CartSheetProps) {
     >
       <DrawerContent
         initialFocus={() => titleRef.current}
-        className="w-full border-(--s-line) bg-(--s-background) text-(--s-foreground) data-[swipe-axis=x]:w-full data-[swipe-direction=left]:rounded-none data-[swipe-direction=right]:rounded-none data-[swipe-axis=x]:sm:max-w-md sm:data-[swipe-direction=left]:rounded-e-(--s-radius-tile) sm:data-[swipe-direction=right]:rounded-s-(--s-radius-tile)"
+        className="w-full border-(--s-line) bg-(--s-background) text-(--s-foreground) data-[swipe-axis=x]:w-full data-[swipe-direction=left]:rounded-none data-[swipe-direction=left]:border-0 data-[swipe-direction=right]:rounded-none data-[swipe-direction=right]:border-0 data-[swipe-axis=x]:sm:max-w-md sm:data-[swipe-direction=left]:rounded-r-(--s-radius-tile) sm:data-[swipe-direction=left]:border-r sm:data-[swipe-direction=right]:rounded-l-(--s-radius-tile) sm:data-[swipe-direction=right]:border-l"
       >
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-(--s-line) ps-4 pe-2 md:h-16 md:ps-6 md:pe-4">
           <DrawerTitle
@@ -60,7 +61,11 @@ export function CartSheet({ data, isRtl, cartHref, labels }: CartSheetProps) {
             <XIcon aria-hidden="true" className="size-5" />
           </DrawerClose>
         </div>
-        <AddedStatus key={sheetAddedAt} addedAt={sheetAddedAt}>
+        <AddedStatus
+          key={sheetAddedAt}
+          addedAt={sheetAddedAt}
+          itemCount={itemCount}
+        >
           {labels.added}
         </AddedStatus>
         <CartView
@@ -84,15 +89,18 @@ export function CartSheet({ data, isRtl, cartHref, labels }: CartSheetProps) {
 
 interface AddedStatusProps {
   addedAt: number | null;
+  itemCount: number;
   children: React.ReactNode;
 }
 
-function AddedStatus({ addedAt, children }: AddedStatusProps) {
-  const [isShown, setIsShown] = React.useState(false);
+function AddedStatus({ addedAt, itemCount, children }: AddedStatusProps) {
+  const [addedCount] = React.useState(itemCount);
+  const [hasDelayPassed, setHasDelayPassed] = React.useState(false);
+  const isShown = hasDelayPassed && itemCount === addedCount;
 
   React.useEffect(() => {
     if (addedAt === null) return;
-    const timeout = setTimeout(() => setIsShown(true), 150);
+    const timeout = setTimeout(() => setHasDelayPassed(true), 150);
     return () => clearTimeout(timeout);
   }, [addedAt]);
 
