@@ -56,6 +56,7 @@ function StoreHeaderNavInner({
       setIsOverflowing(nav.scrollWidth > nav.clientWidth + 1);
     });
     observer.observe(nav);
+    for (const link of nav.children) observer.observe(link);
     return () => observer.disconnect();
   }, []);
 
