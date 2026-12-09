@@ -84,6 +84,9 @@ test("style picks follow the style until the owner changes them", async ({
   await expect(
     page.getByText("Changed from the Plain style (Geist)"),
   ).toBeVisible();
+  await expect(field(page, "Heading font")).toHaveAccessibleDescription(
+    "Changed from the Plain style (Geist)",
+  );
 
   await page.getByRole("radio", { name: /^Workshop/ }).click();
   const dialog = page.getByRole("alertdialog");

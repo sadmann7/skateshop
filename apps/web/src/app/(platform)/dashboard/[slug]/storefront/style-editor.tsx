@@ -736,15 +736,12 @@ function ChoiceField({
       </div>
       {children(hintId)}
       {isChanged ? (
-        <p
-          id={hintId}
-          className="flex flex-wrap items-center gap-x-1.5 text-xs/4 text-muted-foreground"
-        >
+        <p className="flex flex-wrap items-center gap-x-1.5 text-xs/4 text-muted-foreground">
           <span
             aria-hidden="true"
             className="size-1.5 shrink-0 rounded-full bg-warning"
           />
-          <span>
+          <span id={hintId}>
             Changed from the {styleName} style ({defaultLabel})
           </span>
           <span aria-hidden="true">·</span>
