@@ -1,5 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -182,7 +183,7 @@ describe("mergeClerkUsers", () => {
 describe("users migration", () => {
   test("gives the owners of existing stores a user row", async (t) => {
     const folder = await mkdtemp(join(tmpdir(), "skateshop-migrations-"));
-    const upgraded = new PGlite({ extensions: { btree_gist } });
+    const upgraded = new PGlite({ extensions: { btree_gist, pg_trgm } });
     t.after(async () => {
       await upgraded.close();
       await rm(folder, { recursive: true });

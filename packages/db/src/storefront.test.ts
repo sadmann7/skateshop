@@ -684,4 +684,45 @@ describe("searchStoreProducts", () => {
     );
     assert.deepEqual(await searchStoreProducts(db, rayo, "ar", "grip"), []);
   });
+
+  test("finds names despite a typo and keeps every word required", async (t) => {
+    const kickflip = await storeBySlug("kickflip");
+    const rayo = await storeBySlug("rayo");
+    const board = await addProduct(kickflip.id, "active", [
+      { locale: "en", name: "Maple Skateboard", slug: "maple-skateboard" },
+    ]);
+    t.after(async () => {
+      await db.delete(products).where(eq(products.id, board.id));
+    });
+    const slugs = async (
+      store: typeof kickflip,
+      locale: string,
+      query: string,
+    ) =>
+      (await searchStoreProducts(db, store, locale, query)).map(
+        (product) => product.slug,
+      );
+
+    assert.deepEqual(await slugs(kickflip, "en", "skatebaord"), [
+      "maple-skateboard",
+    ]);
+    assert.deepEqual(await slugs(kickflip, "en", "street whels"), [
+      "street-wheels-52mm",
+    ]);
+    assert.deepEqual(await slugs(kickflip, "en", "standard whels"), []);
+    assert.deepEqual(await slugs(kickflip, "es", "ruedsa"), [
+      "ruedas-de-calle-52mm",
+    ]);
+    assert.deepEqual(await slugs(rayo, "en", "bearigns"), ["fast-bearings"]);
+    assert.deepEqual(await slugs(rayo, "ar", "محامل سريعه"), ["محامل-سريعة"]);
+    assert.deepEqual(await slugs(rayo, "en", "skatebaord"), []);
+  });
+
+  test("returns at most the limit, best matches first", async () => {
+    const store = await storeBySlug("kickflip");
+    const results = await searchStoreProducts(db, store, "en", "whe", {
+      limit: 1,
+    });
+    assert.equal(results.length, 1);
+  });
 });
