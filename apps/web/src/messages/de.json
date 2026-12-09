@@ -136,7 +136,8 @@
     "discountExpired": "Dieser Code ist abgelaufen.",
     "discountUsedUp": "Dieser Code ist schon aufgebraucht.",
     "discountMinimum": "Dieser Code gilt ab einer Zwischensumme von {amount}.",
-    "discountBusy": "Von hier wurden zu viele Codes probiert. Versuch es in ein paar Minuten noch einmal."
+    "discountBusy": "Von hier wurden zu viele Codes probiert. Versuch es in ein paar Minuten noch einmal.",
+    "network": "Der Shop ist gerade nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal."
   },
   "cartReminders": {
     "title": "Warenkorb-Erinnerungen abbestellen",

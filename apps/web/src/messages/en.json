@@ -136,7 +136,8 @@
     "discountExpired": "This code has expired.",
     "discountUsedUp": "This code has reached its limit.",
     "discountMinimum": "This code needs a subtotal of {amount} or more.",
-    "discountBusy": "Too many codes were tried from here. Try again in a few minutes."
+    "discountBusy": "Too many codes were tried from here. Try again in a few minutes.",
+    "network": "Couldn't reach the store. Check your connection and try again."
   },
   "cartReminders": {
     "title": "Stop cart reminders",

@@ -6,6 +6,7 @@ import {
 } from "@skateshop/db/catalog";
 import { getOwnerStore, setStoreLogo } from "@skateshop/db/dashboard";
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError, UTApi } from "uploadthing/server";
 import { z } from "zod";
@@ -14,6 +15,7 @@ import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { readImageSize } from "@/lib/product-images";
 import { signSectionImageUpload } from "@/lib/section-image-proof";
+import { prepareCheckoutLogo } from "@/lib/stripe-branding";
 
 const f = createUploadthing();
 
@@ -132,7 +134,7 @@ export const uploadRouter = {
     .input(z.object({ storeSlug: z.string() }))
     .middleware(async ({ input }) => {
       const store = await requireUploadStore(input.storeSlug);
-      return { storeId: store.id };
+      return { storeId: store.id, stripeAccountId: store.stripeAccountId };
     })
     .onUploadComplete(async ({ metadata, file }) => {
       const result = await setStoreLogo(await getDb(), metadata.storeId, {
@@ -147,6 +149,11 @@ export const uploadRouter = {
         await deleteUploadthingFile(result.previousKey);
       }
       revalidateTag(cacheTags.store(metadata.storeId), { expire: 0 });
+      const { stripeAccountId } = metadata;
+      // Checkout waits only a few seconds for the logo, too little for a first upload to Stripe.
+      if (stripeAccountId) {
+        after(() => prepareCheckoutLogo(stripeAccountId, file.ufsUrl));
+      }
       return { url: file.ufsUrl, error: null };
     }),
   sectionImage: f({

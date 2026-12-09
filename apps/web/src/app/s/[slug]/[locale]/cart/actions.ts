@@ -59,7 +59,7 @@ import {
 
 export type AddToCartState =
   | { status: "added"; at: number }
-  | { error: "soldOut" | "limit" | "full" | "unavailable" };
+  | { error: "soldOut" | "limit" | "full" | "unavailable" | "network" };
 
 export interface CheckoutState {
   error:
@@ -78,7 +78,7 @@ export interface CheckoutState {
 }
 
 export type DiscountCodeState = {
-  error: DiscountCodeError | "busy";
+  error: DiscountCodeError | "busy" | "network";
   at: number;
 } | null;
 

@@ -136,7 +136,8 @@
     "discountExpired": "Este código ha caducado.",
     "discountUsedUp": "Este código ya alcanzó su límite.",
     "discountMinimum": "Este código necesita un subtotal de {amount} o más.",
-    "discountBusy": "Se probaron demasiados códigos desde aquí. Inténtalo de nuevo en unos minutos."
+    "discountBusy": "Se probaron demasiados códigos desde aquí. Inténtalo de nuevo en unos minutos.",
+    "network": "No se pudo conectar con la tienda. Revisa tu conexión e inténtalo de nuevo."
   },
   "cartReminders": {
     "title": "Dejar de recibir recordatorios",

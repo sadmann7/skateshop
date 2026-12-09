@@ -5,6 +5,8 @@ import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
 import * as React from "react";
 
+import { withNetworkFallback } from "@/lib/store-action";
+
 import { stopCartReminders } from "../../actions";
 
 interface StopRemindersProps {
@@ -19,7 +21,8 @@ interface StopRemindersProps {
     | "done"
     | "doneIntro"
     | "invalid"
-    | "keepShopping",
+    | "keepShopping"
+    | "network",
     string
   >;
 }
@@ -32,7 +35,10 @@ export function StopReminders({
   labels,
 }: StopRemindersProps) {
   const [state, stopAction, isStopping] = React.useActionState(
-    stopCartReminders.bind(null, slug, locale, token),
+    () =>
+      withNetworkFallback(() => stopCartReminders(slug, locale, token), {
+        status: "network" as const,
+      }),
     null,
   );
   const isDone = state?.status === "done";
@@ -62,10 +68,12 @@ export function StopReminders({
             ? labels.doneIntro
             : state?.status === "invalid"
               ? labels.invalid
-              : labels.intro}
+              : state?.status === "network"
+                ? labels.network
+                : labels.intro}
         </p>
       </div>
-      {state ? (
+      {state && state.status !== "network" ? (
         <Link
           href={storeHref}
           className="self-start text-sm/5 text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"

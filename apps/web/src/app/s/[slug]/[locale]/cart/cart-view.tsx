@@ -24,6 +24,7 @@ import {
   getCartDiscount,
 } from "@/lib/cart-discount";
 import { formatPrice } from "@/lib/format";
+import { withNetworkFallback } from "@/lib/store-action";
 
 import {
   applyDiscountCode,
@@ -86,7 +87,7 @@ interface CartViewProps {
     | "discountApplied",
     string
   >;
-  errors: Record<CheckoutState["error"] | "discountBusy", string>;
+  errors: Record<CheckoutState["error"] | "discountBusy" | "network", string>;
 }
 
 const discountCodeErrors = {
@@ -95,6 +96,7 @@ const discountCodeErrors = {
   usedUp: "discountUsedUp",
   minimum: "discountMinimum",
   busy: "discountBusy",
+  network: "network",
 } as const satisfies Record<
   NonNullable<DiscountCodeState>["error"],
   keyof CartViewProps["errors"]
@@ -146,8 +148,18 @@ export function CartView({
     applyQuantityChange,
   );
   const { addPendingCount } = useCartCount();
+  const [networkFailure, setNetworkFailure] = React.useState<{
+    variantId: string | null;
+  } | null>(null);
+  const lastCallRef = React.useRef(0);
   const [state, checkoutAction, isCheckingOut] = React.useActionState(
-    checkoutCart.bind(null, slug, locale),
+    async (previous: CheckoutState | null, formData: FormData) => {
+      const result = await reachServer(
+        () => checkoutCart(slug, locale, previous, formData),
+        null,
+      );
+      return result.isReached ? result.value : null;
+    },
     null,
   );
   React.useEffect(() => {
@@ -156,7 +168,14 @@ export function CartView({
     }
   }, [state]);
   const [discountState, applyCodeAction, isApplyingCode] = React.useActionState(
-    applyDiscountCode.bind(null, slug, locale),
+    (previous: DiscountCodeState, formData: FormData) => {
+      lastCallRef.current += 1;
+      setNetworkFailure(null);
+      return withNetworkFallback(
+        () => applyDiscountCode(slug, locale, previous, formData),
+        { error: "network" as const, at: Date.now() },
+      );
+    },
     null,
   );
   const [isRemovingCode, startRemovingCode] = React.useTransition();
@@ -176,10 +195,32 @@ export function CartView({
   const price = (amount: number) =>
     formatPrice(amount, currency, displayLocale);
 
+  async function reachServer<T>(
+    call: () => Promise<T>,
+    variantId: string | null,
+  ) {
+    lastCallRef.current += 1;
+    const callId = lastCallRef.current;
+    setNetworkFailure(null);
+    const result = await withNetworkFallback(
+      async () => ({ isReached: true as const, value: await call() }),
+      { isReached: false as const },
+    );
+    if (!result.isReached && callId === lastCallRef.current) {
+      setNetworkFailure({ variantId });
+    }
+    return result;
+  }
+
   function removeCode() {
     startRemovingCode(async () => {
-      await removeDiscountCode(slug, locale);
-      codeRef.current?.focus();
+      const result = await reachServer(
+        () => removeDiscountCode(slug, locale),
+        null,
+      );
+      if (result.isReached) {
+        codeRef.current?.focus();
+      }
     });
   }
 
@@ -194,7 +235,7 @@ export function CartView({
     formData.set("email", next.email);
     if (next.wantsReminder) formData.set("wantsReminder", "on");
     React.startTransition(async () => {
-      await saveCartContact(slug, locale, formData);
+      await reachServer(() => saveCartContact(slug, locale, formData), null);
     });
   }
 
@@ -202,7 +243,10 @@ export function CartView({
     React.startTransition(async () => {
       setOptimisticLines({ variantId: line.variantId, quantity });
       addPendingCount(quantity - line.quantity);
-      await updateCartLine(slug, locale, line.variantId, quantity);
+      await reachServer(
+        () => updateCartLine(slug, locale, line.variantId, quantity),
+        line.variantId,
+      );
     });
   }
 
@@ -298,63 +342,73 @@ export function CartView({
                   />
                 </Link>
 
-                <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-start lg:gap-5">
-                  <div className="flex min-w-0 flex-1 items-start justify-between gap-2 lg:block">
-                    <div className="flex min-w-0 flex-col gap-0.5 lg:gap-1">
-                      <Link
-                        href={line.href}
-                        className="rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-base/6 lg:font-normal"
-                      >
-                        <bdi>{line.productName}</bdi>
-                      </Link>
-                      {isLineOverStock && line.stockNote ? (
-                        <>
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-start lg:gap-5">
+                    <div className="flex min-w-0 flex-1 items-start justify-between gap-2 lg:block">
+                      <div className="flex min-w-0 flex-col gap-0.5 lg:gap-1">
+                        <Link
+                          href={line.href}
+                          className="rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-base/6 lg:font-normal"
+                        >
+                          <bdi>{line.productName}</bdi>
+                        </Link>
+                        {isLineOverStock && line.stockNote ? (
+                          <>
+                            <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
+                              <bdi dir="ltr">{line.variantName}</bdi>
+                            </span>
+                            <span className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5">
+                              {line.stockNote}
+                            </span>
+                          </>
+                        ) : (
                           <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
                             <bdi dir="ltr">{line.variantName}</bdi>
+                            {line.stockNote ? ` · ${line.stockNote}` : null}
                           </span>
-                          <span className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5">
-                            {line.stockNote}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
-                          <bdi dir="ltr">{line.variantName}</bdi>
-                          {line.stockNote ? ` · ${line.stockNote}` : null}
-                        </span>
-                      )}
+                        )}
+                      </div>
+
+                      <span className="shrink-0 text-sm/5 font-medium text-(--s-foreground) tabular-nums lg:hidden">
+                        <bdi dir="ltr">
+                          {price(line.unitPrice * line.quantity)}
+                        </bdi>
+                      </span>
                     </div>
 
-                    <span className="shrink-0 text-sm/5 font-medium text-(--s-foreground) tabular-nums lg:hidden">
-                      <bdi dir="ltr">
-                        {price(line.unitPrice * line.quantity)}
-                      </bdi>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:items-center lg:gap-5">
-                    <LineQuantity
-                      line={line}
-                      isOverStock={isLineOverStock}
-                      labels={labels}
-                      onCommit={(quantity) => changeQuantity(line, quantity)}
-                    />
-                    <span className="hidden w-24 shrink-0 text-end text-base/9 text-(--s-foreground) tabular-nums lg:inline-block rtl:w-27.5">
-                      <bdi dir="ltr">
-                        {price(line.unitPrice * line.quantity)}
-                      </bdi>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => changeQuantity(line, 0)}
-                      className="cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-sm/9"
-                    >
-                      {labels.remove}
-                      <span className="sr-only">
-                        {" "}
-                        {line.productName}, {line.variantName}
+                    <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:items-center lg:gap-5">
+                      <LineQuantity
+                        line={line}
+                        isOverStock={isLineOverStock}
+                        labels={labels}
+                        onCommit={(quantity) => changeQuantity(line, quantity)}
+                      />
+                      <span className="hidden w-24 shrink-0 text-end text-base/9 text-(--s-foreground) tabular-nums lg:inline-block rtl:w-27.5">
+                        <bdi dir="ltr">
+                          {price(line.unitPrice * line.quantity)}
+                        </bdi>
                       </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => changeQuantity(line, 0)}
+                        className="cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-sm/9"
+                      >
+                        {labels.remove}
+                        <span className="sr-only">
+                          {" "}
+                          {line.productName}, {line.variantName}
+                        </span>
+                      </button>
+                    </div>
                   </div>
+                  {networkFailure?.variantId === line.variantId ? (
+                    <p
+                      role="alert"
+                      className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5"
+                    >
+                      {errors.network}
+                    </p>
+                  ) : null}
                 </div>
               </li>
             );
@@ -596,6 +650,10 @@ export function CartView({
         {isOverStock ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.soldOut}
+          </p>
+        ) : networkFailure && networkFailure.variantId === null ? (
+          <p role="alert" className="text-sm/5 text-(--s-error)">
+            {errors.network}
           </p>
         ) : state && !isEmailError ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">

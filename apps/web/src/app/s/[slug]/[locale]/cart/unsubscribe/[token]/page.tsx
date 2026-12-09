@@ -73,6 +73,7 @@ async function UnsubscribeContent({
         doneIntro: t("cartReminders.doneIntro", { store }),
         invalid: t("cartReminders.invalid"),
         keepShopping: t("cartReminders.keepShopping"),
+        network: t("cart.network"),
       }}
     />
   );
