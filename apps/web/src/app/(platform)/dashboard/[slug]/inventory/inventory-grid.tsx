@@ -98,6 +98,7 @@ function getColumns(currency: string) {
       id: "changes",
       header: () => <span className="sr-only">Changes</span>,
       size: 44,
+      minSize: 44,
       enableCellEditing: false,
       enableSorting: false,
       enableResizing: false,
