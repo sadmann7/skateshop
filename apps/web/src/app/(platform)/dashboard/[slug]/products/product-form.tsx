@@ -1827,7 +1827,7 @@ export function ProductForm({
             aria-label="Product details"
             className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
           >
-            <div className="flex flex-col gap-6 lg:sticky lg:top-20">
+            <div className="flex flex-col gap-6 lg:sticky lg:top-20 lg:-me-1 lg:-mb-1 lg:max-h-[calc(100svh-6.75rem)] lg:overflow-y-auto lg:pe-1 lg:pb-1">
               <dl className="flex flex-col gap-5 text-[0.8125rem] leading-4.5">
                 <div className="flex flex-col gap-1.5">
                   <dt
