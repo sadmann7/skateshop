@@ -353,7 +353,7 @@ function DomainDetails({
           {isActive
             ? "The store is live on this domain. Its links and search results point here from now on."
             : status.state === "ownership"
-              ? "Add the ownership record to prove this domain is yours, then check again."
+              ? "Add these records where your domain's DNS is managed to prove it's yours, then check again."
               : "Add this record where your domain's DNS is managed. Most changes show up within minutes, some take up to a day."}
         </p>
 

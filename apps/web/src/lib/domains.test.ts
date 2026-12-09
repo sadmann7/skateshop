@@ -10,6 +10,7 @@ import {
   createLocalProvider,
   getDomainErrorKind,
   getDomainRecords,
+  getDomains,
   getDomainState,
   getReservedDomainZones,
   isApexDomain,
@@ -267,15 +268,6 @@ describe("createDomains", () => {
         CLOUDFLARE_ZONE_ID: "zone_1",
         CLOUDFLARE_CNAME_TARGET: "fallback.skateshop.dev",
       },
-      netlify: { NETLIFY_AUTH_TOKEN: "token", NETLIFY_SITE_ID: "site_1" },
-      render: { RENDER_API_KEY: "key", RENDER_SERVICE_ID: "srv_1" },
-      railway: {
-        RAILWAY_API_TOKEN: "token",
-        RAILWAY_PROJECT_ID: "prj_1",
-        RAILWAY_ENVIRONMENT_ID: "env_1",
-        RAILWAY_SERVICE_ID: "srv_1",
-      },
-      bunny: { BUNNY_API_KEY: "key", BUNNY_PULL_ZONE_ID: "42" },
     } satisfies Record<DomainProviderId, Record<string, string>>;
     for (const [id, env] of Object.entries(settings)) {
       for (const environment of [{}, { VERCEL_ENV: "production" }]) {
@@ -299,8 +291,8 @@ describe("createDomains", () => {
 
   test("names the settings a chosen provider is missing", () => {
     assert.throws(
-      () => createDomains({ DOMAIN_PROVIDER: "fly" }),
-      /DOMAIN_PROVIDER must be one of vercel, cloudflare, netlify, render, railway, bunny, not "fly"\./,
+      () => createDomains({ DOMAIN_PROVIDER: "netlify" }),
+      /DOMAIN_PROVIDER must be one of vercel, cloudflare, not "netlify"\./,
     );
     assert.throws(
       () =>
@@ -317,18 +309,23 @@ describe("createDomains", () => {
       /needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID, CLOUDFLARE_CNAME_TARGET/,
     );
     assert.throws(
-      () =>
-        createDomains({ DOMAIN_PROVIDER: "railway", RAILWAY_API_TOKEN: "t" }),
-      /needs RAILWAY_PROJECT_ID, RAILWAY_ENVIRONMENT_ID, RAILWAY_SERVICE_ID/,
-    );
-    assert.throws(
-      () => createDomains({ DOMAIN_PROVIDER: "netlify" }),
-      /DOMAIN_PROVIDER=netlify needs NETLIFY_AUTH_TOKEN, NETLIFY_SITE_ID/,
-    );
-    assert.throws(
       () => createDomains({ DOMAIN_PROVIDER: "cloudflare" }),
       /DOMAIN_PROVIDER=cloudflare needs CLOUDFLARE_CNAME_TARGET, which is not set\./,
     );
+  });
+
+  test("turns custom domains off when the settings are wrong", (context) => {
+    const globalForDomains = globalThis as { domains?: unknown };
+    const previous = process.env.DOMAIN_PROVIDER;
+    context.mock.method(console, "error", () => {});
+    context.after(() => {
+      delete globalForDomains.domains;
+      if (previous === undefined) delete process.env.DOMAIN_PROVIDER;
+      else process.env.DOMAIN_PROVIDER = previous;
+    });
+    delete globalForDomains.domains;
+    process.env.DOMAIN_PROVIDER = "netlify";
+    assert.equal(getDomains(), null);
   });
 
   test("shows the chosen provider's records on local domains", async () => {

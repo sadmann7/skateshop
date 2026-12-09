@@ -10,11 +10,7 @@ import {
   type DomainStatus,
   normalizeHostname,
 } from "@opencoredev/domain-sdk";
-import { bunny } from "@opencoredev/domain-sdk/bunny";
 import { cloudflareSaaS } from "@opencoredev/domain-sdk/cloudflare";
-import { netlify } from "@opencoredev/domain-sdk/netlify";
-import { railway } from "@opencoredev/domain-sdk/railway";
-import { render } from "@opencoredev/domain-sdk/render";
 import { memoryProvider } from "@opencoredev/domain-sdk/testing";
 import { vercel } from "@opencoredev/domain-sdk/vercel";
 import { parse } from "tldts";
@@ -36,7 +32,7 @@ interface ProviderDefinition<Schema extends z.ZodObject> {
   credential: keyof z.infer<Schema> & string;
   schema: Schema;
   create: (env: z.infer<Schema>) => DomainProvider;
-  local?: (env: Env) => LocalSimulation;
+  local: (env: Env) => LocalSimulation;
 }
 
 function defineProvider<Schema extends z.ZodObject>(
@@ -129,52 +125,6 @@ export const domainProviders = {
         ],
       };
     },
-  }),
-  netlify: defineProvider({
-    credential: "NETLIFY_AUTH_TOKEN",
-    schema: z.object({
-      NETLIFY_AUTH_TOKEN: required,
-      NETLIFY_SITE_ID: required,
-    }),
-    create: (env) =>
-      netlify({
-        accessToken: env.NETLIFY_AUTH_TOKEN,
-        siteId: env.NETLIFY_SITE_ID,
-      }),
-  }),
-  render: defineProvider({
-    credential: "RENDER_API_KEY",
-    schema: z.object({
-      RENDER_API_KEY: required,
-      RENDER_SERVICE_ID: required,
-    }),
-    create: (env) =>
-      render({ apiKey: env.RENDER_API_KEY, serviceId: env.RENDER_SERVICE_ID }),
-  }),
-  railway: defineProvider({
-    credential: "RAILWAY_API_TOKEN",
-    schema: z.object({
-      RAILWAY_API_TOKEN: required,
-      RAILWAY_PROJECT_ID: required,
-      RAILWAY_ENVIRONMENT_ID: required,
-      RAILWAY_SERVICE_ID: required,
-    }),
-    create: (env) =>
-      railway({
-        token: env.RAILWAY_API_TOKEN,
-        projectId: env.RAILWAY_PROJECT_ID,
-        environmentId: env.RAILWAY_ENVIRONMENT_ID,
-        serviceId: env.RAILWAY_SERVICE_ID,
-      }),
-  }),
-  bunny: defineProvider({
-    credential: "BUNNY_API_KEY",
-    schema: z.object({
-      BUNNY_API_KEY: required,
-      BUNNY_PULL_ZONE_ID: required,
-    }),
-    create: (env) =>
-      bunny({ apiKey: env.BUNNY_API_KEY, pullZoneId: env.BUNNY_PULL_ZONE_ID }),
   }),
 };
 
@@ -283,20 +233,26 @@ export function createDomains(env: Env = process.env): DomainClient | null {
     if (env.DOMAIN_PROVIDER?.trim()) parseProviderEnv(id, definition, env);
     return null;
   }
-  if (!definition.local) parseProviderEnv(id, definition, env);
   return createDomainClient({
     provider: createLocalProvider({
       activationDelayMs: localActivationMs,
-      simulation: definition.local?.(env),
+      simulation: definition.local(env),
     }),
   });
 }
 
 const globalForDomains = globalThis as { domains?: DomainClient | null };
 
+// A bad setting turns custom domains off instead of failing every page and
+// action that touches them.
 export function getDomains() {
   if (globalForDomains.domains === undefined) {
-    globalForDomains.domains = createDomains();
+    try {
+      globalForDomains.domains = createDomains();
+    } catch (error) {
+      console.error("Custom domains are off:", error);
+      globalForDomains.domains = null;
+    }
   }
   return globalForDomains.domains;
 }
