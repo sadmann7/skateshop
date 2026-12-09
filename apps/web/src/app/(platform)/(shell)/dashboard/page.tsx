@@ -150,10 +150,10 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
   const hasSales = activity?.daily.some((value) => value !== 0) ?? false;
 
   return (
-    <li className="group relative flex flex-col gap-5 rounded-xl border bg-card p-5 transition-colors hover:border-foreground/20 has-[[data-slot=store-card-link]:focus-visible]:border-ring has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50">
+    <li className="group relative flex flex-col gap-5 rounded-xl border bg-card p-5 transition-colors has-[[data-slot=store-card-link]:focus-visible]:border-ring has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50 has-[[data-slot=store-card-link]:hover]:border-foreground/20">
       <div className="flex items-start gap-3">
         <StoreTile store={store} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col">
           <Link
             href={`/dashboard/${store.slug}`}
             data-slot="store-card-link"
@@ -165,7 +165,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
             href={storeUrl}
             dir="ltr"
             translate="no"
-            className="relative z-10 inline-flex min-w-0 items-center gap-1.5 self-start rounded-sm font-mono text-xs leading-4 break-all text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="relative z-10 -mx-1 inline-flex min-h-6 min-w-0 items-center gap-1.5 self-start rounded-sm px-1 font-mono text-xs leading-4 break-all text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             {storeUrl.replace(/^https?:\/\//, "")}
             <ExternalLinkIcon
@@ -176,7 +176,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
         </div>
         <ChevronRightIcon
           aria-hidden="true"
-          className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+          className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform group-has-[[data-slot=store-card-link]:hover]:translate-x-0.5 group-has-[[data-slot=store-card-link]:hover]:text-foreground rtl:rotate-180 rtl:group-has-[[data-slot=store-card-link]:hover]:-translate-x-0.5"
         />
       </div>
       <div className="flex flex-col gap-3">
@@ -211,6 +211,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
           href={`/dashboard/${store.slug}/payments`}
           className="relative z-10 rounded-full transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
+          <span className="sr-only">{store.name} payments: </span>
           <Suspense
             fallback={
               <StoredPaymentStatus
