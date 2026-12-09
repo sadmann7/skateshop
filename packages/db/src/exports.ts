@@ -12,6 +12,8 @@ import {
   type ListStoreCustomersOptions,
 } from "./customers.ts";
 import { getStoreOrdersQuery, type ListStoreOrdersOptions } from "./orders.ts";
+import { soldOrderStatuses } from "./sales-window.ts";
+import { getStoreItemName, loadStoreItemNames } from "./sales.ts";
 import {
   orderItems,
   orders,
@@ -28,14 +30,19 @@ export type ExportStoreOrdersOptions = Omit<
   "page" | "perPage" | "now"
 >;
 
-/** Reads every order of a store that matches the orders list's filters, in the list's order, a batch at a time with line items. */
+/** Reads every order of a store that matches the orders list's filters, only sold ones unless statuses are filtered, in the list's order, a batch at a time with line items named in the store's default language. */
 export async function* exportStoreOrders(
   db: Database,
   storeId: string,
   options: ExportStoreOrdersOptions = {},
   batchSize = 500,
 ) {
-  const { where, orderBy } = getStoreOrdersQuery(storeId, options);
+  const { where, orderBy } = getStoreOrdersQuery(storeId, {
+    ...options,
+    statuses: options.statuses?.length
+      ? options.statuses
+      : [...soldOrderStatuses],
+  });
   const ids = await db
     .select({ id: orders.id })
     .from(orders)
@@ -49,6 +56,16 @@ export async function* exportStoreOrders(
       ids.slice(start, start + batchSize).map((row) => row.id),
     );
   }
+}
+
+interface StoreOrderExportItem {
+  orderId: string;
+  productName: string;
+  variantName: string;
+  sku: string | null;
+  unitPrice: number;
+  quantity: number;
+  refundedQuantity: number;
 }
 
 async function loadOrderBatch(db: Database, storeId: string, ids: string[]) {
@@ -77,6 +94,8 @@ async function loadOrderBatch(db: Database, storeId: string, ids: string[]) {
     db
       .select({
         orderId: orderItems.orderId,
+        locale: orders.locale,
+        variantId: orderItems.variantId,
         productName: orderItems.productName,
         variantName: orderItems.variantName,
         sku: variants.sku,
@@ -85,6 +104,13 @@ async function loadOrderBatch(db: Database, storeId: string, ids: string[]) {
         refundedQuantity: orderItems.refundedQuantity,
       })
       .from(orderItems)
+      .innerJoin(
+        orders,
+        and(
+          eq(orders.id, orderItems.orderId),
+          eq(orders.storeId, orderItems.storeId),
+        ),
+      )
       .leftJoin(
         variants,
         and(
@@ -95,14 +121,27 @@ async function loadOrderBatch(db: Database, storeId: string, ids: string[]) {
       .where(
         and(eq(orderItems.storeId, storeId), inArray(orderItems.orderId, ids)),
       )
-      .orderBy(asc(orderItems.productName), asc(orderItems.id)),
+      .orderBy(asc(orderItems.id)),
   ]);
+  const itemNames = await loadStoreItemNames(
+    db,
+    storeId,
+    itemRows.map((item) => item.variantId),
+  );
 
-  const itemsByOrder = new Map<string, typeof itemRows>();
-  for (const item of itemRows) {
+  const itemsByOrder = new Map<string, StoreOrderExportItem[]>();
+  for (const { variantId, locale, ...row } of itemRows) {
+    const item = {
+      ...row,
+      ...getStoreItemName(itemNames, { ...row, variantId }, locale),
+    };
     const items = itemsByOrder.get(item.orderId);
     if (items) items.push(item);
     else itemsByOrder.set(item.orderId, [item]);
+  }
+
+  for (const items of itemsByOrder.values()) {
+    items.sort((a, b) => a.productName.localeCompare(b.productName));
   }
   const orderById = new Map(orderRows.map((order) => [order.id, order]));
   return ids.flatMap((id) => {

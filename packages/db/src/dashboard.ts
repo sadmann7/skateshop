@@ -14,7 +14,8 @@ import {
 import type { Database } from "./index.ts";
 
 import { storeVerifiedDomain } from "./domains.ts";
-import { getSalesWindow } from "./sales-window.ts";
+import { getSalesWindow, soldOrderStatuses } from "./sales-window.ts";
+import { netSalesSum, orderDate, orderDateBucket } from "./sales.ts";
 import {
   collections,
   type NewStore,
@@ -77,8 +78,7 @@ export async function getOwnerStoresActivity(
   options: { now?: Date } = {},
 ) {
   const salesWindow = getSalesWindow("30d", options.now ?? new Date());
-  const orderDateExpr = sql`coalesce(${orders.paidAt}, ${orders.createdAt})`;
-  const dayExpr = sql<string>`to_char((${orderDateExpr} at time zone 'UTC'), 'YYYY-MM-DD')`;
+  const dayExpr = orderDateBucket(salesWindow);
   const ownedStore = and(
     eq(stores.id, orders.storeId),
     eq(stores.ownerId, ownerId),
@@ -90,15 +90,15 @@ export async function getOwnerStoresActivity(
       .select({
         storeId: orders.storeId,
         day: dayExpr,
-        net: sql<number>`coalesce(sum(${orders.total} - ${orders.refundedAmount}), 0)::double precision`,
+        net: netSalesSum,
       })
       .from(orders)
       .innerJoin(stores, ownedStore)
       .where(
         and(
-          inArray(orders.status, ["paid", "fulfilled"]),
-          gte(orderDateExpr, salesWindow.start),
-          lt(orderDateExpr, salesWindow.end),
+          inArray(orders.status, [...soldOrderStatuses]),
+          gte(orderDate, salesWindow.start),
+          lt(orderDate, salesWindow.end),
         ),
       )
       .groupBy(orders.storeId, dayExpr),

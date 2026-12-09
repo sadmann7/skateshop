@@ -48,6 +48,7 @@ export async function GET(
       rows === "items" ? "order-items" : "orders",
       new Date(),
       timeZone,
+      options,
     ),
   );
 }

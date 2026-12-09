@@ -8,6 +8,7 @@ import type { CsvValue } from "./csv.ts";
 
 import { formatOrderNumber, getOrderStatusLabel } from "./orders.ts";
 import { getCurrencyDigits } from "./product-form.ts";
+import { getCalendarRange } from "./sales-range.ts";
 
 export type OrderExportRows = "orders" | "items";
 
@@ -38,8 +39,25 @@ export function getCsvFilename(
   name: string,
   now: Date,
   timeZone: string,
+  dates?: { from?: Date; to?: Date },
 ) {
-  return `${slug}-${name}-${formatCsvDate(now, timeZone).slice(0, 10)}.csv`;
+  return `${slug}-${name}-${getCsvDateLabel(now, timeZone, dates)}.csv`;
+}
+
+function getCsvDateLabel(
+  now: Date,
+  timeZone: string,
+  dates?: { from?: Date; to?: Date },
+) {
+  if (!dates?.from || !dates.to)
+    return formatCsvDate(now, timeZone).slice(0, 10);
+  const { firstDay, lastDay, isWholeMonth } = getCalendarRange(
+    dates.from,
+    dates.to,
+    timeZone,
+  );
+  if (isWholeMonth) return firstDay.slice(0, 7);
+  return firstDay === lastDay ? firstDay : `${firstDay}-to-${lastDay}`;
 }
 
 const orderColumns = [
