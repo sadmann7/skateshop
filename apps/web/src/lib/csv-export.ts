@@ -190,6 +190,7 @@ export const productExportHeader = [
   "Option2 Value",
   "Option3 Name",
   "Option3 Value",
+  "Variant Name",
   "Variant SKU",
   "Variant Inventory Qty",
   "Exported Inventory Qty",
@@ -236,6 +237,7 @@ export function getProductExportRows(
         ? textToHtml(product.description)
         : null,
       ...options,
+      product.options.length === 0 ? variant.name : null,
       variant.sku,
       variant.inventory,
       variant.inventory,

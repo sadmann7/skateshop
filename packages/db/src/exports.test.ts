@@ -332,8 +332,15 @@ describe("exportStoreProducts", () => {
         description: "Export Board A description",
         options: ["Width"],
         variants: [
-          { sku: null, price: 6000, inventory: 2, values: ["8.5"] },
           {
+            name: "8.5",
+            sku: null,
+            price: 6000,
+            inventory: 2,
+            values: ["8.5"],
+          },
+          {
+            name: "8.0",
             sku: "Export Board A-80",
             price: 5500,
             inventory: 1,
@@ -349,8 +356,15 @@ describe("exportStoreProducts", () => {
         description: "Export Board B description",
         options: ["Width"],
         variants: [
-          { sku: null, price: 6000, inventory: 2, values: ["8.5"] },
           {
+            name: "8.5",
+            sku: null,
+            price: 6000,
+            inventory: 2,
+            values: ["8.5"],
+          },
+          {
+            name: "8.0",
             sku: "Export Board B-80",
             price: 5500,
             inventory: 1,
