@@ -153,6 +153,7 @@ export function ProductGallery({
                   >
                     <Image
                       src={image.url}
+                      {...(image.alt ? {} : productLanguage)}
                       alt={image.alt ?? (index === 0 ? productName : "")}
                       fill
                       preload={index === 0}
@@ -191,10 +192,9 @@ export function ProductGallery({
               </CarouselNext>
               <span
                 aria-hidden="true"
-                dir="ltr"
                 className="pointer-events-none absolute inset-e-3 bottom-3 rounded-(--s-radius-button) bg-(--s-background)/85 px-2 py-0.5 text-xs/5 font-medium text-(--s-foreground) tabular-nums backdrop-blur-sm lg:hidden"
               >
-                {`${page} / ${images.length}`}
+                <bdi dir="ltr">{`${page} / ${images.length}`}</bdi>
               </span>
             </>
           ) : null}
@@ -205,7 +205,7 @@ export function ProductGallery({
             <CarouselIndicatorGroup
               aria-label={labels.choose}
               ref={thumbnailsRef}
-              className="relative flex scrollbar-none items-center justify-center gap-0.5 lg:col-start-1 lg:row-start-1 lg:h-0 lg:min-h-full lg:flex-col lg:items-stretch lg:justify-start lg:gap-2 lg:overflow-y-auto lg:p-0.5 [&::-webkit-scrollbar]:hidden"
+              className="relative flex scrollbar-none items-center justify-center gap-1 lg:col-start-1 lg:row-start-1 lg:h-0 lg:min-h-full lg:flex-col lg:items-stretch lg:justify-start lg:gap-2 lg:overflow-y-auto lg:p-0.5 [&::-webkit-scrollbar]:hidden"
             >
               {images.map((image, index) => (
                 <CarouselIndicator
@@ -282,6 +282,7 @@ export function ProductGallery({
                   >
                     <Image
                       src={image.url}
+                      {...(image.alt ? {} : productLanguage)}
                       alt={image.alt ?? (index === 0 ? productName : "")}
                       fill
                       sizes="100vw"
