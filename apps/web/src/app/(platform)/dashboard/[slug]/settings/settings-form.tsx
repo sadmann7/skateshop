@@ -296,7 +296,7 @@ export function SettingsForm({
                   required
                   maxLength={80}
                   autoComplete="organization"
-                  placeholder="Halfpipe Supply"
+                  placeholder="Kickflip Supply"
                   dir="auto"
                   value={name}
                   aria-invalid={errors.name ? true : undefined}
