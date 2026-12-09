@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
@@ -10,11 +11,12 @@ import {
   saveStoreNavigation,
   setPageVisibility,
 } from "./navigation.ts";
-import { storeLinks } from "./schema/index.ts";
+import { storeLinks, storePages } from "./schema/index.ts";
 import {
   getStoreBySlug,
   getStoreNavigation,
   getStorePage,
+  listStorePolicyPages,
   listStoreSitemapEntries,
 } from "./storefront.ts";
 import { createTestDb } from "./testing.ts";
@@ -433,5 +435,90 @@ describe("store pages and navigation", () => {
     });
     assert.ok(untyped.pageId);
     assert.ok(untypedTwo.pageId);
+  });
+  test("lists a store's visible policy pages in the asked order and locale", async () => {
+    const kickflip = await getStoreBySlug(ctx.db, "kickflip");
+    const rayo = await getStoreBySlug(ctx.db, "rayo");
+    assert.ok(kickflip);
+    assert.ok(rayo);
+    await ctx.db
+      .update(storePages)
+      .set({ kind: null })
+      .where(eq(storePages.storeId, kickflip.id));
+
+    const privacy = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "Privacy policy",
+      slug: "policy-privacy",
+      body: "",
+      kind: "privacy",
+      translations: [
+        {
+          locale: "es",
+          title: "Política de privacidad",
+          slug: "politica-privacidad",
+          body: "",
+        },
+      ],
+    });
+    const refund = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "Refund policy",
+      slug: "policy-refund",
+      body: "",
+      kind: "refund",
+      isVisible: false,
+    });
+    const shipping = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "Shipping policy",
+      slug: "policy-shipping",
+      body: "",
+      kind: "shipping",
+    });
+    await savePage(ctx.db, rayo.id, null, {
+      locale: "ar",
+      title: "الشروط",
+      slug: "policy-terms",
+      body: "",
+      kind: "terms",
+    });
+    assert.ok(privacy.pageId && refund.pageId && shipping.pageId);
+
+    const kinds = ["terms", "privacy", "refund"] as const;
+    assert.deepEqual(
+      await listStorePolicyPages(ctx.db, kickflip, "es", [...kinds]),
+      [
+        {
+          kind: "privacy",
+          title: "Política de privacidad",
+          slug: "politica-privacidad",
+        },
+      ],
+    );
+
+    const terms = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "Terms of service",
+      slug: "policy-terms",
+      body: "",
+      kind: "terms",
+    });
+    assert.ok(terms.pageId);
+    assert.deepEqual(
+      await listStorePolicyPages(ctx.db, kickflip, "es", [...kinds]),
+      [
+        { kind: "terms", title: "Terms of service", slug: "policy-terms" },
+        {
+          kind: "privacy",
+          title: "Política de privacidad",
+          slug: "politica-privacidad",
+        },
+      ],
+    );
+    assert.deepEqual(
+      await listStorePolicyPages(ctx.db, kickflip, "en", []),
+      [],
+    );
   });
 });
