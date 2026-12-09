@@ -6,12 +6,15 @@ import type {
   RowData,
 } from "@tanstack/react-table";
 
+import { Badge } from "@skateshop/ui/components/badge";
 import { useCellValue } from "@skateshop/ui/components/data-grid/data-grid-cell";
 import {
   CELL_TINTS,
   formatNumberForDisplay,
   getCellLayoutStyle,
   getNumberCellValue,
+  getOptionCellValue,
+  getOptionLabel,
   getTextCellValue,
 } from "@skateshop/ui/lib/data-grid-utils";
 import { cn } from "cn";
@@ -123,6 +126,18 @@ function getPreviewContent<TData extends RowData>({
             {number === null ? "" : formatNumberForDisplay(number, meta.format)}
           </div>
         ),
+      };
+    }
+    case "select": {
+      const option = getOptionCellValue(value);
+      return {
+        content: option ? (
+          <Badge dir="auto" variant="secondary" className="max-w-full">
+            <span className="truncate">
+              {getOptionLabel(meta.options, option)}
+            </span>
+          </Badge>
+        ) : null,
       };
     }
     default:

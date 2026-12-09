@@ -1,7 +1,9 @@
 "use client";
 
 import type {
+  ColumnSelectOption,
   DataGridCellProps,
+  NavigationDirection,
   StopEditingOptions,
 } from "@skateshop/ui/lib/data-grid-types";
 import type { RowData } from "@tanstack/react-table";
@@ -9,16 +11,24 @@ import type { RowData } from "@tanstack/react-table";
 import { ownerDocument } from "@base-ui/utils/owner";
 import { platform } from "@base-ui/utils/platform";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { Badge } from "@skateshop/ui/components/badge";
 import {
   DataGridCell,
   useCellValue,
 } from "@skateshop/ui/components/data-grid/data-grid-cell";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+} from "@skateshop/ui/components/select";
 import {
   execInsertText,
   formatNumberForDisplay,
   getColumnLabel,
   getColumnVariantOptions,
   getNumberCellValue,
+  getOptionCellValue,
+  getOptionLabel,
   getTextCellValue,
   moveCaretToEdge,
   moveCaretToEnd,
@@ -194,6 +204,98 @@ export function NumberCell<TData extends RowData>(
             : formatNumberForDisplay(displayNumber, format)}
         </span>
       )}
+    </DataGridCell>
+  );
+}
+
+const noOptions: ColumnSelectOption[] = [];
+
+export function SelectCell<TData extends RowData>(
+  props: DataGridCellProps<TData>,
+) {
+  const { cell, isEditing, readOnly } = props;
+  const value = getOptionCellValue(useCellValue(cell)) ?? null;
+  const cellRef = React.useRef<HTMLDivElement>(null);
+  const [anchor] = React.useState(() => ({
+    getBoundingClientRect: () =>
+      cellRef.current?.getBoundingClientRect() ?? new DOMRect(),
+  }));
+  const options =
+    getColumnVariantOptions(cell.column, "select")?.options ?? noOptions;
+  const label = value === null ? null : getOptionLabel(options, value);
+
+  const pendingDirectionRef = React.useRef<NavigationDirection | null>(null);
+
+  function onValueChange(newValue: string | null) {
+    if (!readOnly && newValue !== null && newValue !== value) {
+      cell.setValue(newValue);
+    }
+    cell.table.stopEditing();
+  }
+
+  function onOpenChange(open: boolean) {
+    if (!open) cell.table.stopEditing();
+  }
+
+  // The select returns focus to the cell as it closes, so Tab moves on after that.
+  function navigatePending() {
+    const direction = pendingDirectionRef.current;
+    pendingDirectionRef.current = null;
+    if (direction) cell.table.navigate(direction);
+  }
+
+  function onOpenChangeComplete(open: boolean) {
+    if (!open) navigatePending();
+  }
+
+  function onCellFocus(event: React.FocusEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget) navigatePending();
+  }
+
+  function onContentKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    event.stopPropagation();
+    pendingDirectionRef.current = event.shiftKey ? "shift+tab" : "tab";
+    cell.table.stopEditing();
+  }
+
+  return (
+    <DataGridCell<TData> {...props} ref={cellRef} onFocus={onCellFocus}>
+      <Select
+        items={options}
+        value={value}
+        open={isEditing && !readOnly}
+        onOpenChange={onOpenChange}
+        onOpenChangeComplete={onOpenChangeComplete}
+        onValueChange={onValueChange}
+      >
+        <SelectContent
+          data-grid-cell-editor=""
+          aria-label={getColumnLabel(cell.column)}
+          anchor={anchor}
+          align="start"
+          alignItemWithTrigger={false}
+          className="min-w-(--anchor-width) p-1"
+          onKeyDown={onContentKeyDown}
+        >
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {label ? (
+        <Badge
+          data-slot="data-grid-cell-content"
+          dir="auto"
+          variant="secondary"
+          className="max-w-full"
+        >
+          <span className="truncate">{label}</span>
+        </Badge>
+      ) : null}
     </DataGridCell>
   );
 }
