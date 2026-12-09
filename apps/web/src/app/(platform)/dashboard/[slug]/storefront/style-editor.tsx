@@ -2,6 +2,14 @@
 
 import type * as React from "react";
 
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@skateshop/ui/components/alert-dialog";
 import { Button } from "@skateshop/ui/components/button";
 import {
   Dialog,
@@ -31,7 +39,7 @@ import {
 import { cn } from "@skateshop/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useRef, useState, useTransition } from "react";
 
 import type { Locale } from "@/lib/locales";
 
@@ -47,7 +55,9 @@ import {
   storeAccentPresets,
 } from "@/lib/store-branding";
 import {
+  followsStoreStyle,
   getStoreStyleAttributes,
+  normalizeStoreStyle,
   resolveStoreStyle,
   storeAccentStrengths,
   storeBodyFonts,
@@ -55,6 +65,9 @@ import {
   storeHeadingFonts,
   type StoreStyle,
   storeStyleDefaults,
+  type StoreStyleDefaults,
+  type StoreStyleOverrideKey,
+  storeStyleOverrideKeys,
   storeStyles,
 } from "@/lib/store-styles";
 
@@ -76,12 +89,33 @@ interface StyleEditorProps {
   initialValues: StyleSaveInput;
 }
 
-const defaultOption = "default";
+const overrideLabels: Record<StoreStyleOverrideKey, string> = {
+  accentStrength: "Accent strength",
+  headingFont: "Heading font",
+  bodyFont: "Body font",
+};
 
 function countChanges(draft: StyleSaveInput, saved: StyleSaveInput) {
-  return (Object.keys(saved) as (keyof StyleSaveInput)[]).filter(
-    (key) => draft[key] !== saved[key],
+  const next = normalizeStoreStyle(draft);
+  const current = normalizeStoreStyle(saved);
+  return (Object.keys(current) as (keyof StyleSaveInput)[]).filter(
+    (key) => next[key] !== current[key],
   ).length;
+}
+
+const pickLabels: {
+  [Key in StoreStyleOverrideKey]: (value: StoreStyleDefaults[Key]) => string;
+} = {
+  accentStrength: (value) => strengthOptions[value],
+  headingFont: (value) => headingFontOptions[value].name,
+  bodyFont: (value) => bodyFontOptions[value].name,
+};
+
+function describePick<Key extends StoreStyleOverrideKey>(
+  settings: StyleSaveInput,
+  key: Key,
+) {
+  return pickLabels[key](resolveStoreStyle(settings)[key]);
 }
 
 function describeAccentHex(hex: string) {
@@ -105,6 +139,7 @@ export function StyleEditor({
   const [hexInput, setHexInput] = useState(initialValues.accentColor ?? "");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [pendingStyle, setPendingStyle] = useState<StoreStyle | null>(null);
 
   const trimmedHex = hexInput.trim();
   const accent = trimmedHex ? describeAccentHex(trimmedHex) : null;
@@ -117,6 +152,9 @@ export function StyleEditor({
   const hasChanges = changeCount > 0;
   const defaults = storeStyleDefaults[draft.style];
   const styleName = styleOptions[draft.style].name;
+  const hasOverrides = storeStyleOverrideKeys.some(
+    (key) => !followsStoreStyle(draft, key),
+  );
 
   useLeaveGuard(hasChanges);
 
@@ -135,6 +173,33 @@ export function StyleEditor({
     setDraft((current) => ({ ...current, ...patch }));
     setError("");
     setStatus("");
+  }
+
+  function pick<Key extends StoreStyleOverrideKey>(
+    key: Key,
+    value: NonNullable<StyleSaveInput[Key]>,
+  ) {
+    update({ [key]: value === defaults[key] ? null : value });
+  }
+
+  function requestStyle(style: StoreStyle) {
+    if (style === draft.style) return;
+    if (hasOverrides) setPendingStyle(style);
+    else update({ style });
+  }
+
+  function switchStyle(style: StoreStyle, isKeepingChanges: boolean) {
+    const next: StyleSaveInput = isKeepingChanges
+      ? { ...draft, style }
+      : {
+          ...draft,
+          style,
+          accentStrength: null,
+          headingFont: null,
+          bodyFont: null,
+        };
+    update(normalizeStoreStyle(next));
+    setPendingStyle(null);
   }
 
   function updateHex(value: string) {
@@ -169,7 +234,10 @@ export function StyleEditor({
     startTransition(async () => {
       let result: Awaited<ReturnType<typeof publishStoreStyleAction>>;
       try {
-        result = await publishStoreStyleAction(slug, draft);
+        result = await publishStoreStyleAction(
+          slug,
+          normalizeStoreStyle(draft),
+        );
       } catch {
         setError(
           "Changes couldn't be published. Reload the page and try again.",
@@ -220,7 +288,7 @@ export function StyleEditor({
               value={draft.style}
               onValueChange={(value) => {
                 if (storeStyles.includes(value as StoreStyle)) {
-                  update({ style: value as StoreStyle });
+                  requestStyle(value as StoreStyle);
                 }
               }}
               className="gap-2"
@@ -292,47 +360,47 @@ export function StyleEditor({
 
             <ChoiceField
               label="Strength"
-              value={draft.accentStrength}
+              isChanged={!followsStoreStyle(draft, "accentStrength")}
               defaultLabel={strengthOptions[defaults.accentStrength]}
               styleName={styleName}
-              description="Subtle, Standard, Bold or Tint."
-              changedDescription={null}
               onReset={() => update({ accentStrength: null })}
             >
               <Select
-                value={draft.accentStrength ?? defaultOption}
-                onValueChange={(value) =>
-                  update({
-                    accentStrength:
-                      value === defaultOption
-                        ? null
-                        : (value as StyleSaveInput["accentStrength"]),
-                  })
-                }
+                value={draft.accentStrength ?? defaults.accentStrength}
+                onValueChange={(value) => {
+                  if (value) {
+                    pick(
+                      "accentStrength",
+                      value as NonNullable<StyleSaveInput["accentStrength"]>,
+                    );
+                  }
+                }}
               >
                 <ChoiceTrigger label="Strength">
-                  {draft.accentStrength
-                    ? strengthOptions[draft.accentStrength]
-                    : `Style default · ${strengthOptions[defaults.accentStrength]}`}
+                  {
+                    strengthOptions[
+                      draft.accentStrength ?? defaults.accentStrength
+                    ]
+                  }
                 </ChoiceTrigger>
                 <SelectContent
                   alignItemWithTrigger={false}
                   className="rounded-lg"
                 >
                   <SelectGroup>
-                    <SelectItem
-                      value={defaultOption}
-                      className="h-8 rounded-md"
-                    >
-                      Style default
-                    </SelectItem>
                     {storeAccentStrengths.map((strength) => (
                       <SelectItem
                         key={strength}
                         value={strength}
-                        className="h-8 rounded-md"
+                        label={strengthOptions[strength]}
+                        className="h-8 gap-2 rounded-md"
                       >
-                        {strengthOptions[strength]}
+                        <span className="flex-1">
+                          {strengthOptions[strength]}
+                        </span>
+                        {strength === defaults.accentStrength ? (
+                          <StyleTag styleName={styleName} />
+                        ) : null}
                       </SelectItem>
                     ))}
                   </SelectGroup>
@@ -349,40 +417,38 @@ export function StyleEditor({
             <div className="flex flex-col gap-3.5">
               <ChoiceField
                 label="Heading font"
-                value={draft.headingFont}
+                description="Store name, cover and section headings."
+                isChanged={!followsStoreStyle(draft, "headingFont")}
                 defaultLabel={headingFontOptions[defaults.headingFont].name}
                 styleName={styleName}
-                description="Store name, cover and section headings."
-                changedDescription="Store name, cover and section headings."
                 onReset={() => update({ headingFont: null })}
               >
                 <FontSelect
                   label="Heading font"
-                  value={draft.headingFont}
+                  value={draft.headingFont ?? defaults.headingFont}
                   fonts={storeHeadingFonts}
                   options={headingFontOptions}
                   defaultFont={defaults.headingFont}
                   styleName={styleName}
-                  onChange={(headingFont) => update({ headingFont })}
+                  onChange={(headingFont) => pick("headingFont", headingFont)}
                 />
               </ChoiceField>
               <ChoiceField
                 label="Body font"
-                value={draft.bodyFont}
+                description="Product names, prices and text."
+                isChanged={!followsStoreStyle(draft, "bodyFont")}
                 defaultLabel={bodyFontOptions[defaults.bodyFont].name}
                 styleName={styleName}
-                description="Product names, prices and text."
-                changedDescription="Product names, prices and text."
                 onReset={() => update({ bodyFont: null })}
               >
                 <FontSelect
                   label="Body font"
-                  value={draft.bodyFont}
+                  value={draft.bodyFont ?? defaults.bodyFont}
                   fonts={storeBodyFonts}
                   options={bodyFontOptions}
                   defaultFont={defaults.bodyFont}
                   styleName={styleName}
-                  onChange={(bodyFont) => update({ bodyFont })}
+                  onChange={(bodyFont) => pick("bodyFont", bodyFont)}
                 />
               </ChoiceField>
             </div>
@@ -479,6 +545,13 @@ export function StyleEditor({
           </Button>
         </div>
       </div>
+
+      <SwitchStyleDialog
+        draft={draft}
+        style={pendingStyle}
+        onCancel={() => setPendingStyle(null)}
+        onSwitch={switchStyle}
+      />
 
       <div className="hidden min-w-0 flex-1 lg:flex">
         <div className="sticky top-0 flex h-svh w-full flex-col px-6 py-5">
@@ -632,51 +705,148 @@ function AccentNote({
 
 function ChoiceField({
   label,
-  value,
+  description,
+  isChanged,
   defaultLabel,
   styleName,
-  description,
-  changedDescription,
   onReset,
   children,
 }: {
   label: string;
-  value: string | null;
+  description?: string;
+  isChanged: boolean;
   defaultLabel: string;
   styleName: string;
-  description: string;
-  changedDescription: string | null;
   onReset: () => void;
   children: React.ReactNode;
 }) {
-  const isChanged = value !== null;
+  const fieldRef = useRef<HTMLDivElement>(null);
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between">
+    <div ref={fieldRef} className="flex flex-col gap-1.5">
+      <div className="flex flex-col">
         <span className="text-[13px]/5 font-medium">{label}</span>
-        {isChanged ? (
-          <button
-            type="button"
-            aria-label={`Reset ${label.toLowerCase()}`}
-            onClick={onReset}
-            className="rounded-sm text-xs/5 font-medium text-soft-foreground underline decoration-1 underline-offset-3 transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            Reset
-          </button>
+        {description ? (
+          <span className="text-xs/4 text-muted-foreground">{description}</span>
         ) : null}
       </div>
       {children}
-      <p className="text-xs/4 text-muted-foreground">
-        {isChanged
-          ? [
-              `Changed from ${styleName}’s default, ${defaultLabel}.`,
-              changedDescription,
-            ]
-              .filter(Boolean)
-              .join(" ")
-          : description}
-      </p>
+      {isChanged ? (
+        <p className="flex flex-wrap items-center gap-x-1.5 text-xs/4 text-muted-foreground">
+          <span
+            aria-hidden="true"
+            className="size-1.5 shrink-0 rounded-full bg-warning"
+          />
+          <span>
+            Changed from the {styleName} style ({defaultLabel})
+          </span>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            aria-label={`Reset ${label.toLowerCase()} to the ${styleName} style`}
+            onClick={() => {
+              onReset();
+              fieldRef.current
+                ?.querySelector<HTMLElement>('[role="combobox"]')
+                ?.focus();
+            }}
+            className="rounded-sm font-medium text-soft-foreground underline decoration-1 underline-offset-3 transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            Reset
+          </button>
+        </p>
+      ) : (
+        <p className="text-xs/4 text-muted-foreground">
+          From the {styleName} style
+        </p>
+      )}
     </div>
+  );
+}
+
+function StyleTag({ styleName }: { styleName: string }) {
+  return (
+    <span className="inline-flex h-4.5 shrink-0 items-center rounded-sm bg-secondary px-1.5 text-[11px]/4.5 font-medium text-soft-foreground">
+      {styleName} style
+    </span>
+  );
+}
+
+function SwitchStyleDialog({
+  draft,
+  style,
+  onCancel,
+  onSwitch,
+}: {
+  draft: StyleSaveInput;
+  style: StoreStyle | null;
+  onCancel: () => void;
+  onSwitch: (style: StoreStyle, isKeepingChanges: boolean) => void;
+}) {
+  const [lastStyle, setLastStyle] = useState(style);
+  if (style !== null && style !== lastStyle) setLastStyle(style);
+  const shownStyle = style ?? lastStyle;
+  if (!shownStyle) return null;
+
+  const styleName = styleOptions[shownStyle].name;
+  const switched = normalizeStoreStyle({ ...draft, style: shownStyle });
+  const rows = storeStyleOverrideKeys.map((key) => {
+    const isKept = !followsStoreStyle(switched, key);
+    return {
+      key,
+      isKept,
+      text: isKept
+        ? `${overrideLabels[key]} stays ${describePick(switched, key)} (your change)`
+        : `${overrideLabels[key]} follows ${styleName}: ${describePick(switched, key)}`,
+    };
+  });
+
+  return (
+    <AlertDialog
+      open={style !== null}
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <AlertDialogBackdrop />
+      <AlertDialogContent>
+        <div className="flex flex-col gap-1.5">
+          <AlertDialogTitle>Switch to the {styleName} style?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Settings that follow the style change with it. Your changes stay
+            unless you reset them too.
+          </AlertDialogDescription>
+        </div>
+        <ul className="flex flex-col gap-2 text-[13px]/5">
+          {rows.map((row) => (
+            <li key={row.key} className="flex items-start gap-2">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "mt-1.75 size-1.5 shrink-0 rounded-full",
+                  row.isKept ? "bg-warning" : "bg-muted-foreground/50",
+                )}
+              />
+              {row.text}
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <AlertDialogClose render={<Button type="button" variant="outline" />}>
+            Cancel
+          </AlertDialogClose>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onSwitch(shownStyle, false)}
+          >
+            Reset my changes too
+          </Button>
+          <Button type="button" onClick={() => onSwitch(shownStyle, true)}>
+            Switch
+          </Button>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -707,7 +877,7 @@ function FontSelect<Font extends string>({
   onChange,
 }: {
   label: string;
-  value: Font | null;
+  value: Font;
   fonts: readonly Font[];
   options: Record<
     Font,
@@ -715,56 +885,46 @@ function FontSelect<Font extends string>({
   >;
   defaultFont: Font;
   styleName: string;
-  onChange: (value: Font | null) => void;
+  onChange: (value: Font) => void;
 }) {
-  const rows = [
-    {
-      value: defaultOption,
-      name: "Style default",
-      kind: `${styleName} uses ${options[defaultFont].name}`,
-      sampleClassName: options[defaultFont].sampleClassName,
-    },
-    ...fonts.map((font) => ({ value: font as string, ...options[font] })),
-  ];
   return (
     <Select
-      value={value ?? defaultOption}
-      onValueChange={(next) =>
-        onChange(next === defaultOption ? null : (next as Font))
-      }
+      value={value}
+      onValueChange={(next) => {
+        if (next) onChange(next as Font);
+      }}
     >
-      <ChoiceTrigger label={label}>
-        {value
-          ? options[value].name
-          : `Style default · ${options[defaultFont].name}`}
-      </ChoiceTrigger>
+      <ChoiceTrigger label={label}>{options[value].name}</ChoiceTrigger>
       <SelectContent
         alignItemWithTrigger={false}
         sideOffset={4}
         className="rounded-lg dark:bg-popover"
       >
         <SelectGroup>
-          {rows.map((row) => (
+          {fonts.map((font) => (
             <SelectItem
-              key={row.value}
-              value={row.value}
-              label={row.name}
+              key={font}
+              value={font}
+              label={options[font].name}
               className="h-10 gap-2.5 rounded-md ps-2 pe-8 data-selected:bg-secondary"
             >
               <SelectItemIcon
                 className={cn(
                   "w-7 text-lg/6 text-foreground",
-                  row.sampleClassName,
+                  options[font].sampleClassName,
                 )}
               >
                 Aa
               </SelectItemIcon>
               <div className="flex flex-1 flex-col">
-                <span className="text-[13px]/4.5 font-medium">{row.name}</span>
+                <span className="text-[13px]/4.5 font-medium">
+                  {options[font].name}
+                </span>
                 <span className="text-xs/4 text-muted-foreground">
-                  {row.kind}
+                  {options[font].kind}
                 </span>
               </div>
+              {font === defaultFont ? <StyleTag styleName={styleName} /> : null}
             </SelectItem>
           ))}
         </SelectGroup>
