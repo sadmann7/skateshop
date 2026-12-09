@@ -95,7 +95,7 @@ describe("owner stores", () => {
     assert.deepEqual(slugs, ["kickflip", "rayo"]);
   });
 
-  test("sums each owned store's 30-day net sales by day and its orders waiting to ship", async () => {
+  test("sums each owned store's 30-day net sales by day, its orders waiting to ship and its live products", async () => {
     await ensureUser(db, "user_activity");
     const [storeOne, storeTwo, archived] = await db
       .insert(stores)
@@ -178,6 +178,14 @@ describe("owner stores", () => {
           4000,
         ),
       ]);
+    await db.insert(products).values([
+      { storeId: storeTwo.id, status: "active" },
+      { storeId: storeTwo.id, status: "active" },
+      { storeId: storeTwo.id, status: "draft" },
+      { storeId: storeTwo.id, status: "archived" },
+      { storeId: archived.id, status: "active" },
+      { storeId: other.id, status: "active" },
+    ]);
 
     const activity = await getOwnerStoresActivity(db, "user_activity", {
       now,
@@ -189,8 +197,14 @@ describe("owner stores", () => {
     assert.equal(activityOne.daily.at(-1), 7000);
     assert.equal(activityOne.sales, 9000);
     assert.equal(activityOne.toShip, 1);
+    assert.equal(activityOne.liveProducts, 0);
+    assert.deepEqual(activity.get(storeTwo.id), {
+      sales: 0,
+      daily: Array.from({ length: 30 }, () => 0),
+      toShip: 0,
+      liveProducts: 2,
+    });
     assert.equal(activity.has(other.id), false);
-    assert.equal(activity.has(storeTwo.id), false);
     assert.equal(activity.has(archived.id), false);
   });
 
