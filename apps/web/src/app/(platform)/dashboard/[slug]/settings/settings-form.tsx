@@ -249,11 +249,20 @@ export function SettingsForm({
   }, [state, firstLanguageSwitchId]);
 
   useShortcut("mod+s", () => formRef.current?.requestSubmit(), {
-    when: () => !isPending && !isArchiving,
+    when: () => {
+      const focused = document.activeElement;
+      const focusedForm = focused?.closest("form");
+      return (
+        !isPending &&
+        !isArchiving &&
+        !focused?.closest('[role="dialog"], [role="alertdialog"]') &&
+        (!focusedForm || focusedForm === formRef.current)
+      );
+    },
     description: "Save settings",
   });
 
-  useLeaveGuard(isDirty && !isPending);
+  useLeaveGuard(isDirty);
 
   function toggleLocale(locale: string) {
     if (locale === defaultLocale) return;

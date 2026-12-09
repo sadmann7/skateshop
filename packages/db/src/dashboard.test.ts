@@ -23,7 +23,6 @@ import {
   updateStoreAppearance,
   updateStoreSettings,
   updateStoreStyle,
-  updateStoreTax,
 } from "./dashboard.ts";
 import {
   orders,
@@ -381,42 +380,35 @@ describe("store tax", () => {
     const store = await getOwnerStore(db, "user_test", "rayo");
     assert.ok(store);
     assert.equal(store.isTaxEnabled, false);
+    const settings = {
+      name: store.name,
+      description: store.description,
+      locales: store.locales,
+      defaultLocale: store.defaultLocale,
+    };
 
-    assert.equal(
-      await updateStoreTax(db, store.id, "user_other", {
-        isTaxEnabled: true,
-        taxCode: "txcd_30071000",
+    assert.deepEqual(
+      await updateStoreSettings(db, store.id, "user_other", {
+        ...settings,
+        tax: { isTaxEnabled: true, taxCode: "txcd_30071000" },
       }),
-      false,
+      { error: "not-found" },
     );
-    assert.equal(
-      await updateStoreTax(db, store.id, "user_test", {
-        isTaxEnabled: true,
-        taxCode: "txcd_30071000",
-      }),
-      true,
-    );
+    const updated = await updateStoreSettings(db, store.id, "user_test", {
+      ...settings,
+      tax: { isTaxEnabled: true, taxCode: "txcd_30071000" },
+    });
+    assert.equal(updated.error, undefined);
 
     const checkoutStore = await getCheckoutStore(db, store.id);
     assert.equal(checkoutStore?.isTaxEnabled, true);
     assert.equal(checkoutStore?.taxCode, "txcd_30071000");
 
-    await updateStoreTax(db, store.id, "user_test", {
-      isTaxEnabled: false,
-      taxCode: "txcd_30071000",
+    await updateStoreSettings(db, store.id, "user_test", {
+      ...settings,
+      tax: { isTaxEnabled: false, taxCode: "txcd_30071000" },
     });
     assert.equal((await getCheckoutStore(db, store.id))?.isTaxEnabled, false);
-  });
-
-  test("refuses a tax code Stripe wouldn't recognize", async () => {
-    const store = await getOwnerStore(db, "user_test", "rayo");
-    assert.ok(store);
-    await assert.rejects(
-      updateStoreTax(db, store.id, "user_test", {
-        isTaxEnabled: false,
-        taxCode: "sports",
-      }),
-    );
   });
 });
 

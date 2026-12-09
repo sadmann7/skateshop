@@ -552,27 +552,6 @@ export async function updateStoreSettings(
   });
 }
 
-/** Turns tax on or off for a store an owner still has open, with the tax code its products use. */
-export async function updateStoreTax(
-  db: Database,
-  storeId: string,
-  ownerId: string,
-  tax: { isTaxEnabled: boolean; taxCode: string },
-) {
-  const [updated] = await db
-    .update(stores)
-    .set(tax)
-    .where(
-      and(
-        eq(stores.id, storeId),
-        eq(stores.ownerId, ownerId),
-        isNull(stores.archivedAt),
-      ),
-    )
-    .returning({ id: stores.id });
-  return Boolean(updated);
-}
-
 /** Archives a store so it goes offline and frees an owner slot while keeping its products and orders. */
 export async function archiveStore(
   db: Database,
