@@ -78,7 +78,6 @@ export function DataGridCellPreview<TData extends RowData>({
         "h-full cursor-default px-2 pt-1.75 pb-2 text-start text-sm",
         className,
         {
-          grow,
           "border-s": showStartBorder,
           "border-e": showEndBorder,
           "bg-background": !isTinted,
@@ -91,7 +90,7 @@ export function DataGridCellPreview<TData extends RowData>({
           [CELL_TINTS.darkSearchMatch]: isSearchMatch && !isActiveSearchMatch,
         },
       )}
-      style={getCellLayoutStyle({ width, pinned, pinnedOffset })}
+      style={getCellLayoutStyle({ width, pinned, pinnedOffset, grow })}
     >
       {content}
     </div>
