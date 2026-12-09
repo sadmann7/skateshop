@@ -3,11 +3,14 @@ import { createMockDomain } from "@opencoredev/domain-sdk/testing";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import type { DomainProviderId } from "./domains.ts";
+
 import {
   createDomains,
   createLocalProvider,
   getDomainErrorKind,
   getDomainRecords,
+  getDomains,
   getDomainState,
   getReservedDomainZones,
   isApexDomain,
@@ -225,6 +228,14 @@ describe("getDomainErrorKind", () => {
       "rate-limited",
     );
     assert.equal(getDomainErrorKind(new Error("network")), "unavailable");
+    assert.equal(
+      getDomainErrorKind(
+        new DomainSdkError("DOMAIN_CONFLICT", "taken", {
+          cause: new DomainSdkError("INVALID_CONFIGURATION", "no origin"),
+        }),
+      ),
+      "unavailable",
+    );
   });
 });
 
@@ -243,7 +254,119 @@ describe("createDomains", () => {
         ?.provider,
       "vercel",
     );
-    assert.throws(() => createDomains({ VERCEL_TOKEN: "token" }));
+    assert.throws(
+      () => createDomains({ VERCEL_TOKEN: "token" }),
+      /DOMAIN_PROVIDER=vercel needs VERCEL_PROJECT_ID, which is not set\./,
+    );
+  });
+
+  test("builds the adapter DOMAIN_PROVIDER names from its own settings", () => {
+    const settings = {
+      vercel: { VERCEL_TOKEN: "token", VERCEL_PROJECT_ID: "prj_1" },
+      cloudflare: {
+        CLOUDFLARE_API_TOKEN: "token",
+        CLOUDFLARE_ZONE_ID: "zone_1",
+        CLOUDFLARE_CNAME_TARGET: "fallback.skateshop.dev",
+      },
+    } satisfies Record<DomainProviderId, Record<string, string>>;
+    for (const [id, env] of Object.entries(settings)) {
+      for (const environment of [{}, { VERCEL_ENV: "production" }]) {
+        assert.equal(
+          createDomains({ DOMAIN_PROVIDER: id, ...env, ...environment })
+            ?.provider,
+          id,
+        );
+      }
+    }
+    assert.equal(
+      createDomains({ ...settings.vercel, ...settings.cloudflare })?.provider,
+      "vercel",
+    );
+    assert.equal(
+      createDomains({ DOMAIN_PROVIDER: " Cloudflare ", ...settings.cloudflare })
+        ?.provider,
+      "cloudflare",
+    );
+  });
+
+  test("names the settings a chosen provider is missing", () => {
+    assert.throws(
+      () => createDomains({ DOMAIN_PROVIDER: "netlify" }),
+      /DOMAIN_PROVIDER must be one of vercel, cloudflare, not "netlify"\./,
+    );
+    assert.throws(
+      () =>
+        createDomains({
+          DOMAIN_PROVIDER: "cloudflare",
+          CLOUDFLARE_API_TOKEN: "token",
+          CLOUDFLARE_ZONE_ID: " ",
+        }),
+      /DOMAIN_PROVIDER=cloudflare needs CLOUDFLARE_ZONE_ID, CLOUDFLARE_CNAME_TARGET, which are not set\./,
+    );
+    assert.throws(
+      () =>
+        createDomains({ DOMAIN_PROVIDER: "cloudflare", VERCEL_ENV: "preview" }),
+      /needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID, CLOUDFLARE_CNAME_TARGET/,
+    );
+    assert.throws(
+      () => createDomains({ DOMAIN_PROVIDER: "cloudflare" }),
+      /DOMAIN_PROVIDER=cloudflare needs CLOUDFLARE_CNAME_TARGET, which is not set\./,
+    );
+  });
+
+  test("turns custom domains off when the settings are wrong", (context) => {
+    const globalForDomains = globalThis as { domains?: unknown };
+    const previous = process.env.DOMAIN_PROVIDER;
+    context.mock.method(console, "error", () => {});
+    context.after(() => {
+      delete globalForDomains.domains;
+      if (previous === undefined) delete process.env.DOMAIN_PROVIDER;
+      else process.env.DOMAIN_PROVIDER = previous;
+    });
+    delete globalForDomains.domains;
+    process.env.DOMAIN_PROVIDER = "netlify";
+    assert.equal(getDomains(), null);
+  });
+
+  test("shows the chosen provider's records on local domains", async () => {
+    const domains = createDomains({
+      DOMAIN_PROVIDER: "cloudflare",
+      CLOUDFLARE_CNAME_TARGET: "fallback.skateshop.dev",
+    });
+    assert.ok(domains);
+    assert.equal(domains.provider, "memory");
+    assert.equal(domains.capabilities.apexDomains, false);
+    const added = await domains.add("shop.brand.com");
+    assert.equal(getDomainState(added), "ownership");
+    assert.deepEqual(
+      getDomainRecords(added).map(({ type, name, value, purpose }) => ({
+        type,
+        name,
+        value,
+        purpose,
+      })),
+      [
+        {
+          type: "CNAME",
+          name: "shop",
+          value: "fallback.skateshop.dev",
+          purpose: "routing",
+        },
+        {
+          type: "TXT",
+          name: "_cf-custom-hostname.shop",
+          value: "00000000-0000-0000-0000-000000000000",
+          purpose: "ownership",
+        },
+        {
+          type: "TXT",
+          name: "_acme-challenge.shop",
+          value: "local-certificate-challenge",
+          purpose: "certificate",
+        },
+      ],
+    );
+    await domains.remove("shop.brand.com");
   });
 
   test("keeps local domains across a dev server restart, but not a removal", async () => {

@@ -94,6 +94,7 @@ async function EditPageLoader({ params }: { params: EditPageParams }) {
               title: page.title,
               slug: page.slug,
               body: page.body,
+              kind: page.kind,
               isVisible: page.isVisible,
               linkInFooterHelp: page.isLinkedInFooterHelp,
               translations: Object.fromEntries(

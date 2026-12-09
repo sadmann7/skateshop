@@ -337,4 +337,101 @@ describe("store pages and navigation", () => {
     );
     assert.equal(footerFullSave.error, "footer-full");
   });
+  test("keeps one terms page and one privacy page per store", async () => {
+    const kickflip = await getStoreBySlug(ctx.db, "kickflip");
+    const rayo = await getStoreBySlug(ctx.db, "rayo");
+    assert.ok(kickflip);
+    assert.ok(rayo);
+
+    const terms = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "Terms",
+      slug: "kind-terms",
+      body: "",
+      kind: "terms",
+    });
+    assert.ok(terms.pageId);
+    const page = await getOwnerPage(ctx.db, kickflip.id, terms.pageId, "en");
+    assert.equal(page?.kind, "terms");
+
+    const secondTerms = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "More terms",
+      slug: "kind-more-terms",
+      body: "",
+      kind: "terms",
+    });
+    assert.equal(secondTerms.error, "kind-taken");
+
+    const privacy = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "Privacy",
+      slug: "kind-privacy",
+      body: "",
+      kind: "privacy",
+    });
+    assert.ok(privacy.pageId);
+    const switched = await savePage(ctx.db, kickflip.id, privacy.pageId, {
+      locale: "en",
+      title: "Privacy",
+      slug: "kind-privacy",
+      body: "",
+      kind: "terms",
+    });
+    assert.equal(switched.error, "kind-taken");
+
+    const otherStoreTerms = await savePage(ctx.db, rayo.id, null, {
+      locale: "ar",
+      title: "الشروط",
+      slug: "kind-terms",
+      body: "",
+      kind: "terms",
+    });
+    assert.ok(otherStoreTerms.pageId);
+
+    const untouched = await savePage(ctx.db, kickflip.id, terms.pageId, {
+      locale: "en",
+      title: "Terms of service",
+      slug: "kind-terms",
+      body: "",
+    });
+    assert.ok(untouched.pageId);
+    assert.equal(
+      (await getOwnerPage(ctx.db, kickflip.id, terms.pageId, "en"))?.kind,
+      "terms",
+    );
+
+    const cleared = await savePage(ctx.db, kickflip.id, terms.pageId, {
+      locale: "en",
+      title: "Terms of service",
+      slug: "kind-terms",
+      body: "",
+      kind: null,
+    });
+    assert.ok(cleared.pageId);
+    const reassigned = await savePage(ctx.db, kickflip.id, privacy.pageId, {
+      locale: "en",
+      title: "Privacy",
+      slug: "kind-privacy",
+      body: "",
+      kind: "terms",
+    });
+    assert.ok(reassigned.pageId);
+
+    const untyped = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "Untyped",
+      slug: "kind-untyped",
+      body: "",
+    });
+    const untypedTwo = await savePage(ctx.db, kickflip.id, null, {
+      locale: "en",
+      title: "Untyped two",
+      slug: "kind-untyped-two",
+      body: "",
+      kind: null,
+    });
+    assert.ok(untyped.pageId);
+    assert.ok(untypedTwo.pageId);
+  });
 });
