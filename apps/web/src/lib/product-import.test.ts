@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { maxVariants } from "./product-form.ts";
 import {
   decodeImportFile,
   type ExistingProduct,
@@ -125,6 +126,7 @@ describe("readProductImport", () => {
         {
           row: 2,
           sku: "WHL-52-99",
+          name: null,
           price: 3400,
           inventory: 12,
           exportedInventory: null,
@@ -133,6 +135,7 @@ describe("readProductImport", () => {
         {
           row: 3,
           sku: "WHL-54-99",
+          name: null,
           price: 3600,
           inventory: 0,
           exportedInventory: null,
@@ -170,6 +173,7 @@ describe("readProductImport", () => {
     assert.deepEqual(products[0]?.variants[0], {
       row: 2,
       sku: "DECK-1",
+      name: null,
       price: 4999,
       inventory: null,
       exportedInventory: null,
@@ -539,6 +543,223 @@ describe("planProductImport", () => {
         { id: deck.variants[1]?.id, name: '8.25"', price: 6199 },
       ],
     );
+  });
+
+  test("matches variants without options or SKUs by their variant name", () => {
+    const deck: ExistingProduct = {
+      id: "88888888-8888-4888-8888-888888888888",
+      status: "active",
+      name: "Classic Deck",
+      description: null,
+      slug: "classic-deck",
+      variants: [
+        {
+          id: "99999999-9999-4999-8999-999999999991",
+          name: "Small",
+          sku: null,
+          price: 5999,
+          inventory: 12,
+          optionValueIds: [],
+          isOrdered: true,
+        },
+        {
+          id: "99999999-9999-4999-8999-999999999992",
+          name: "Large",
+          sku: null,
+          price: 5999,
+          inventory: 8,
+          optionValueIds: [],
+          isOrdered: false,
+        },
+      ],
+      options: [],
+      images: [],
+    };
+    const { products, errors } = readProductImport(
+      "Handle,Title,Variant Name,Variant SKU,Variant Price,Variant Inventory Qty\n" +
+        "classic-deck,Classic Deck,large,,62.99,8\n" +
+        "classic-deck,,Small,,59.99,12\n" +
+        "classic-deck,,Medium,,60.99,5\n",
+      "usd",
+    );
+    assert.deepEqual(errors, []);
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map([["classic-deck", deck.id]]), bySku: new Map() },
+      new Map([[deck.id, deck]]),
+      "en",
+    );
+    assert.deepEqual(plan?.errors, []);
+    assert.deepEqual(plan?.removedVariants, []);
+    assert.deepEqual(
+      plan?.input.variants.map(({ id, name, price, inventory }) => ({
+        id,
+        name,
+        price,
+        inventory,
+      })),
+      [
+        { id: deck.variants[0]?.id, name: "Small", price: 5999, inventory: 12 },
+        { id: deck.variants[1]?.id, name: "large", price: 6299, inventory: 8 },
+        { id: undefined, name: "Medium", price: 6099, inventory: 5 },
+      ],
+    );
+  });
+
+  test("adds a named row that matches no variant, keeping the stock change of the one it matches", () => {
+    const beanie: ExistingProduct = {
+      id: "77777777-7777-4777-8777-777777777777",
+      status: "active",
+      name: "Beanie",
+      description: null,
+      slug: "beanie",
+      variants: [
+        {
+          id: "77777777-7777-4777-8777-777777777771",
+          name: "Black",
+          sku: null,
+          price: 2000,
+          inventory: 10,
+          optionValueIds: [],
+          isOrdered: true,
+        },
+      ],
+      options: [],
+      images: [],
+    };
+    const plan = (csv: string) =>
+      planProductImport(
+        readProductImport(csv, "usd").products,
+        { bySlug: new Map([["beanie", beanie.id]]), bySku: new Map() },
+        new Map([[beanie.id, beanie]]),
+        "en",
+      )[0];
+    const header =
+      "Handle,Title,Variant Name,Variant Price,Variant Inventory Qty,Exported Inventory Qty\n";
+    const variants = (csv: string) =>
+      plan(header + csv)?.input.variants.map(
+        ({ id, name, inventory, loadedInventory }) => ({
+          id,
+          name,
+          inventory,
+          loadedInventory,
+        }),
+      );
+
+    assert.deepEqual(variants("beanie,Beanie,Grey,21,5,4\n"), [
+      {
+        id: beanie.variants[0]?.id,
+        name: "Black",
+        inventory: 10,
+        loadedInventory: 10,
+      },
+      { id: undefined, name: "Grey", inventory: 5, loadedInventory: undefined },
+    ]);
+    assert.deepEqual(
+      variants("beanie,Beanie,Black,20,11,12\nbeanie,,Grey,21,5,4\n"),
+      [
+        {
+          id: beanie.variants[0]?.id,
+          name: "Black",
+          inventory: 11,
+          loadedInventory: 12,
+        },
+        {
+          id: undefined,
+          name: "Grey",
+          inventory: 5,
+          loadedInventory: undefined,
+        },
+      ],
+    );
+  });
+
+  test("creates a product without options from rows with different variant names", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Variant Name,Variant Price\nbeanie,Beanie,Black,20\nbeanie,,Grey,21\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map(), bySku: new Map() },
+      new Map(),
+      "en",
+    );
+    assert.deepEqual(plan?.errors, []);
+    assert.deepEqual(
+      plan?.input.variants.map(({ name, price }) => ({ name, price })),
+      [
+        { name: "Black", price: 2000 },
+        { name: "Grey", price: 2100 },
+      ],
+    );
+  });
+
+  test("keeps an existing product within the variant limit when named rows add variants", () => {
+    const socks: ExistingProduct = {
+      id: "55555555-5555-4555-8555-555555555555",
+      status: "active",
+      name: "Socks",
+      description: null,
+      slug: "socks",
+      variants: Array.from({ length: maxVariants - 1 }, (_, index) => ({
+        id: `55555555-5555-4555-8555-${String(index).padStart(12, "0")}`,
+        name: `Pair ${index}`,
+        sku: null,
+        price: 900,
+        inventory: 1,
+        optionValueIds: [],
+        isOrdered: false,
+      })),
+      options: [],
+      images: [],
+    };
+    const { products } = readProductImport(
+      "Handle,Title,Variant Name,Variant Price\nsocks,Socks,New A,9\nsocks,,New B,9\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map([["socks", socks.id]]), bySku: new Map() },
+      new Map([[socks.id, socks]]),
+      "en",
+    );
+    assert.deepEqual(plan?.errors, [
+      { row: 2, message: `Keep it to ${maxVariants} variants.` },
+    ]);
+  });
+
+  test("asks a new product to name every variant when only some rows have a name", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Variant Name,Variant Price\nbeanie,Beanie,Black,20\nbeanie,,,21\n",
+      "usd",
+    );
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map(), bySku: new Map() },
+      new Map(),
+      "en",
+    );
+    assert.deepEqual(plan?.errors, [
+      {
+        row: 3,
+        message:
+          "Give each variant of this product a variant name or option values.",
+      },
+    ]);
+  });
+
+  test("flags two rows of a product with the same variant name", () => {
+    const { products } = readProductImport(
+      "Handle,Title,Variant Name,Variant Price\nbeanie,Beanie,Black,20\nbeanie,,black,21\n",
+      "usd",
+    );
+    assert.deepEqual(products[0]?.errors, [
+      {
+        row: 3,
+        message: "Another row of this product has the same variant name.",
+      },
+    ]);
   });
 
   test("saves the stock change since the export, keeping sales made after it", () => {

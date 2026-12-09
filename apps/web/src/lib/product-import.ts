@@ -31,6 +31,8 @@ export interface ImportIssue {
 export interface ImportVariant {
   row: number;
   sku: string | null;
+  /** The file's name for a variant of a product without options, used to match it when it has no SKU. */
+  name: string | null;
   price: number;
   /** Null when the file leaves stock out, so an update keeps the current stock. */
   inventory: number | null;
@@ -65,6 +67,7 @@ const columnNames = {
   status: ["status"],
   published: ["published"],
   sku: ["variant sku", "sku"],
+  variantName: ["variant name"],
   price: ["variant price", "price"],
   inventory: ["variant inventory qty", "inventory", "stock", "quantity"],
   exportedInventory: ["exported inventory qty"],
@@ -95,6 +98,7 @@ const imageUrl = z.url({
 const rowSchema = z.object({
   name: z.string().max(120, "Keep the name to 120 characters."),
   sku: z.string().max(64, "Keep the SKU to 64 characters."),
+  variantName: z.string().max(80, "Keep the variant name to 80 characters."),
   inventory: z
     .string()
     .regex(/^-?\d*$/, "Enter stock as a whole number.")
@@ -387,6 +391,7 @@ function readProduct(
 
   const variants: ImportVariant[] = [];
   const seenCombinations = new Set<string>();
+  const seenNames = new Set<string>();
   let hasNegativeStock = false;
   for (const { row, values } of variantRows) {
     const optionValues = optionFields.map((field) => values[field.valueColumn]);
@@ -415,6 +420,16 @@ function readProduct(
       errors.push({ row, message: "Enter a price, such as 24.99." });
     }
 
+    const variantName =
+      optionNames.length === 0 ? values.variantName || null : null;
+    if (variantName && seenNames.has(variantName.toLowerCase())) {
+      errors.push({
+        row,
+        message: "Another row of this product has the same variant name.",
+      });
+    }
+    if (variantName) seenNames.add(variantName.toLowerCase());
+
     const sku = values.sku || null;
     if (sku && context.seenSkus.has(sku)) {
       errors.push({ row, message: `Another row already uses SKU ${sku}.` });
@@ -436,6 +451,7 @@ function readProduct(
     variants.push({
       row,
       sku,
+      name: variantName,
       price: price ?? 0,
       inventory: stock === null ? null : Math.max(stock, 0),
       exportedInventory:
@@ -568,8 +584,13 @@ function getOptionValueIndexes(
   });
 }
 
-function getVariantName(options: { name: string }[], values: string[]) {
-  return options.length > 0 ? values.join(" / ") : defaultVariantName;
+function getVariantName(
+  options: { name: string }[],
+  variant: { name: string | null; values: string[] },
+) {
+  return options.length > 0
+    ? variant.values.join(" / ")
+    : (variant.name ?? defaultVariantName);
 }
 
 function findProductId(product: ImportProduct, matches: ImportMatches) {
@@ -615,7 +636,7 @@ function planCreate(product: ImportProduct, locale: string): ProductInput {
       values: option.values.map((value) => ({ value })),
     })),
     variants: product.variants.map((variant) => ({
-      name: getVariantName(product.options, variant.values),
+      name: getVariantName(product.options, variant),
       sku: variant.sku,
       price: variant.price,
       inventory: variant.inventory ?? 0,
@@ -655,7 +676,7 @@ function planUpdate(
 
   const matched = new Set<string>();
   const variants: ProductVariantInput[] = product.variants.map((variant) => {
-    const name = getVariantName(product.options, variant.values);
+    const name = getVariantName(product.options, variant);
     const match =
       existing.variants.find(
         (item) =>
@@ -666,14 +687,17 @@ function planUpdate(
       existing.variants.find(
         (item) =>
           !matched.has(item.id) &&
-          (product.options.length > 0
+          (product.options.length > 0 || variant.name !== null
             ? item.name.toLowerCase() === name.toLowerCase()
             : existing.variants.length === 1 && product.variants.length === 1),
       );
     if (match) matched.add(match.id);
     return {
       id: match?.id,
-      name: product.options.length > 0 ? name : (match?.name ?? name),
+      name:
+        product.options.length > 0 || variant.name !== null
+          ? name
+          : (match?.name ?? name),
       sku: product.hasSkuColumn ? variant.sku : (match?.sku ?? null),
       price: variant.price,
       inventory: variant.inventory ?? match?.inventory ?? 0,
@@ -714,7 +738,7 @@ function planUpdate(
   return { input, errors, removed: removed.map((item) => item.name) };
 }
 
-/** Updates only the variants a file without option columns matches by SKU, or the only variant, keeping the product's options and other variants. */
+/** Updates only the variants a file without option columns matches by SKU, by name for a product without options, or the only variant, keeping the product's options and other variants. A named row that matches none adds a variant to a product without options. */
 function planKeptOptionsUpdate(
   product: ImportProduct,
   existing: ExistingProduct,
@@ -722,7 +746,10 @@ function planKeptOptionsUpdate(
 ) {
   const errors: ImportIssue[] = [];
   const updates = new Map<string, ImportVariant>();
+  const added: ImportVariant[] = [];
+  const hasNames = existing.options.length === 0;
   for (const variant of product.variants) {
+    const name = hasNames ? variant.name?.toLowerCase() : undefined;
     const match =
       existing.variants.find(
         (item) =>
@@ -730,19 +757,37 @@ function planKeptOptionsUpdate(
           item.sku === variant.sku &&
           !updates.has(item.id),
       ) ??
-      (existing.variants.length === 1 && product.variants.length === 1
+      existing.variants.find(
+        (item) =>
+          name !== undefined &&
+          item.name.toLowerCase() === name &&
+          !updates.has(item.id),
+      ) ??
+      (name === undefined &&
+      existing.variants.length === 1 &&
+      product.variants.length === 1
         ? existing.variants[0]
         : undefined);
     if (match) {
       updates.set(match.id, variant);
+    } else if (name !== undefined) {
+      added.push(variant);
     } else {
       errors.push({
         row: variant.row,
         message: variant.sku
           ? `No variant of this product has SKU ${variant.sku}. Add option columns to add variants.`
-          : "Add a SKU to match this row to a variant.",
+          : hasNames
+            ? "Add a SKU or a variant name to match this row to a variant."
+            : "Add a SKU to match this row to a variant.",
       });
     }
+  }
+  if (existing.variants.length + added.length > maxVariants) {
+    errors.push({
+      row: added[0]?.row ?? product.rows[0] ?? 1,
+      message: `Keep it to ${maxVariants} variants.`,
+    });
   }
 
   const options: ProductOptionInput[] = existing.options.map((option) => ({
@@ -750,11 +795,11 @@ function planKeptOptionsUpdate(
     name: option.name,
     values: option.values.map(({ id, value }) => ({ id, value })),
   }));
-  const variants: ProductVariantInput[] = existing.variants.map((item) => {
+  const kept: ProductVariantInput[] = existing.variants.map((item) => {
     const update = updates.get(item.id);
     return {
       id: item.id,
-      name: item.name,
+      name: (hasNames ? update?.name : null) ?? item.name,
       sku: update && product.hasSkuColumn ? update.sku : item.sku,
       price: update?.price ?? item.price,
       inventory: update?.inventory ?? item.inventory,
@@ -770,6 +815,15 @@ function planKeptOptionsUpdate(
         : {}),
     };
   });
+  const variants: ProductVariantInput[] = [
+    ...kept,
+    ...added.map((variant) => ({
+      name: getVariantName([], variant),
+      sku: variant.sku,
+      price: variant.price,
+      inventory: variant.inventory ?? 0,
+    })),
+  ];
 
   const input: ProductInput = {
     status: product.status ?? existing.status,
@@ -827,10 +881,15 @@ export function planProductImport(
     const warnings = [...product.warnings];
 
     if (!existing) {
-      if (product.options.length === 0 && product.variants.length > 1) {
+      if (
+        product.options.length === 0 &&
+        product.variants.length > 1 &&
+        product.variants.some((variant) => variant.name === null)
+      ) {
         found.errors.push({
           row: product.variants[1]?.row ?? product.rows[0] ?? 1,
-          message: "Give each variant of this product option values.",
+          message:
+            "Give each variant of this product a variant name or option values.",
         });
       }
       return {
