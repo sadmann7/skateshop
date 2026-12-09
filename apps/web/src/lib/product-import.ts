@@ -521,6 +521,8 @@ export type ImportPreview =
       error?: undefined;
       fileErrors: ImportIssue[];
       notices: string[];
+      /** The SHA-256 of the file's text, which records the products each import saves. */
+      fileHash: string;
       plans: ImportPlan[];
     };
 
@@ -566,6 +568,8 @@ export interface ImportPlan {
   removedVariants: string[];
   errors: ImportIssue[];
   warnings: string[];
+  /** When an import of the same file already saved this product, so importing the file again skips it. */
+  importedAt: string | null;
 }
 
 const defaultVariantName = "Default";
@@ -899,6 +903,7 @@ export function planProductImport(
         removedVariants: [],
         errors: [...product.errors, ...found.errors],
         warnings,
+        importedAt: null,
       };
     }
 
@@ -918,7 +923,7 @@ export function planProductImport(
     );
     if (addsStockChange) {
       warnings.push(
-        "Stock changed since this file was exported, so the file's stock changes are added to today's stock. Importing the file again adds them again.",
+        "Stock changed since this file was exported, so the file's stock changes are added to today's stock. An edited copy of a file you already imported adds them again.",
       );
     }
     return {
@@ -932,6 +937,7 @@ export function planProductImport(
       removedVariants: update.removed,
       errors: [...product.errors, ...found.errors, ...update.errors],
       warnings,
+      importedAt: null,
     };
   });
 }
