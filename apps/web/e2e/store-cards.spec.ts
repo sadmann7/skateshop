@@ -34,9 +34,9 @@ test("a store card opens the store's dashboard from anywhere outside its own lin
   const header = page.getByRole("navigation", { name: "Account" });
   await expect(header.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
 
-  const card = page
-    .getByRole("listitem")
-    .filter({ has: page.getByRole("link", { name: "Kickflip Supply" }) });
+  const card = page.getByRole("listitem").filter({
+    has: page.getByRole("link", { name: "Kickflip Supply", exact: true }),
+  });
   await expect(card.locator("a a")).toHaveCount(0);
   await expect(card.getByRole("link", { name: "Open store" })).toHaveCount(0);
 
