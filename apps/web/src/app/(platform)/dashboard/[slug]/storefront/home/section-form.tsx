@@ -37,19 +37,18 @@ import {
   SegmentedControlItem,
 } from "@skateshop/ui/components/segmented-control";
 import {
+  Sortable,
+  SortableHandle,
+  SortableItem,
+} from "@skateshop/ui/components/sortable";
+import {
   Tabs,
   TabsList,
   TabsPanel,
   TabsTab,
 } from "@skateshop/ui/components/tabs";
 import { Textarea } from "@skateshop/ui/components/textarea";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  ImageIcon,
-  PackageIcon,
-  XIcon,
-} from "lucide-react";
+import { GripVerticalIcon, ImageIcon, PackageIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import { useId, useState } from "react";
 
@@ -993,14 +992,6 @@ function FeaturedProductsPicker({
     onChange([...picked.map((item) => item.id), productId]);
   }
 
-  function moveProduct(index: number, offset: -1 | 1) {
-    const next = picked.map((item) => item.id);
-    const [moved] = next.splice(index, 1);
-    if (!moved) return;
-    next.splice(index + offset, 0, moved);
-    onChange(next);
-  }
-
   function removeProduct(productId: string) {
     onChange(
       picked.filter((item) => item.id !== productId).map((item) => item.id),
@@ -1071,60 +1062,56 @@ function FeaturedProductsPicker({
       )}
 
       {picked.length > 0 ? (
-        <ol className="flex flex-col overflow-hidden rounded-lg border border-border bg-card">
-          {picked.map((product, index) => (
-            <li
-              key={product.id}
-              className="flex items-center gap-2.5 border-b border-border px-2.5 py-2 last:border-b-0"
-            >
-              <ProductThumb url={product.imageUrl} />
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="truncate text-[13px]/5 font-medium">
-                  {product.name}
-                </span>
-                {product.status === "draft" ? (
-                  <Badge className="shrink-0 bg-muted text-muted-foreground">
-                    Draft
-                  </Badge>
-                ) : null}
-              </div>
-              <div className="flex shrink-0 items-center gap-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={index === 0}
-                  aria-label={`Move ${product.name} up`}
-                  onClick={() => moveProduct(index, -1)}
-                  className="size-7"
+        <Sortable
+          aria-label="Featured products"
+          value={picked.map((item) => item.id)}
+          onValueChange={onChange}
+          getItemLabel={(productId) => optionById.get(productId)?.name}
+          className="flex flex-col rounded-lg border border-border bg-card"
+        >
+          {({ order }) =>
+            order.map((productId) => {
+              const product = optionById.get(productId);
+              if (!product) return null;
+              return (
+                <SortableItem
+                  key={product.id}
+                  value={product.id}
+                  className="flex items-center gap-2.5 border-b border-border bg-card py-2 ps-1.5 pe-2.5 select-none first:rounded-t-lg last:rounded-b-lg last:border-b-0 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-lg data-dragging:shadow-lg data-moving:ring-2 data-moving:ring-ring"
                 >
-                  <ArrowUpIcon aria-hidden="true" className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={index === picked.length - 1}
-                  aria-label={`Move ${product.name} down`}
-                  onClick={() => moveProduct(index, 1)}
-                  className="size-7"
-                >
-                  <ArrowDownIcon aria-hidden="true" className="size-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove ${product.name}`}
-                  onClick={() => removeProduct(product.id)}
-                  className="size-7"
-                >
-                  <XIcon aria-hidden="true" className="size-3.5" />
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ol>
+                  <SortableHandle
+                    value={product.id}
+                    aria-label={`Reorder ${product.name}`}
+                    className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
+                  >
+                    <GripVerticalIcon aria-hidden="true" className="size-3.5" />
+                  </SortableHandle>
+                  <ProductThumb url={product.imageUrl} />
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="truncate text-[13px]/5 font-medium">
+                      {product.name}
+                    </span>
+                    {product.status === "draft" ? (
+                      <Badge className="shrink-0 bg-muted text-muted-foreground">
+                        Draft
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Remove ${product.name}`}
+                    onClick={() => removeProduct(product.id)}
+                    className="size-7 shrink-0"
+                  >
+                    <XIcon aria-hidden="true" className="size-3.5" />
+                  </Button>
+                </SortableItem>
+              );
+            })
+          }
+        </Sortable>
       ) : (
         <p className="rounded-lg border border-dashed border-border p-4 text-xs/4.5 text-muted-foreground">
           No products picked yet. Pick up to {maxFeaturedProducts} active

@@ -35,8 +35,6 @@ import { Tabs, TabsList, TabsTab } from "@skateshop/ui/components/tabs";
 import { useShortcut } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -259,16 +257,6 @@ function getLabelPatch(
 ): Partial<EditorLink> {
   if (locale === defaultLocale) return { label: value };
   return { labels: { ...link.labels, [locale]: value } };
-}
-
-function moveInList<T>(items: T[], index: number, offset: -1 | 1) {
-  const target = index + offset;
-  if (target < 0 || target >= items.length) return items;
-  const copy = [...items];
-  const [moved] = copy.splice(index, 1);
-  if (!moved) return items;
-  copy.splice(target, 0, moved);
-  return copy;
 }
 
 function draftKey(draft: NavigationDraft) {
@@ -1199,36 +1187,6 @@ export function NavigationEditor({
         onChange={(patch) => {
           if (activeHeaderLink) updateHeaderLink(activeHeaderLink.key, patch);
         }}
-        onMove={
-          activeHeaderLink
-            ? (offset) => {
-                const index = draft.headerLinks.findIndex(
-                  (item) => item.key === activeHeaderLink.key,
-                );
-                if (index !== -1) {
-                  updateDraft((current) => ({
-                    ...current,
-                    headerLinks: moveInList(current.headerLinks, index, offset),
-                  }));
-                }
-              }
-            : undefined
-        }
-        canMoveUp={
-          activeHeaderLink
-            ? draft.headerLinks.findIndex(
-                (item) => item.key === activeHeaderLink.key,
-              ) > 0
-            : false
-        }
-        canMoveDown={
-          activeHeaderLink
-            ? draft.headerLinks.findIndex(
-                (item) => item.key === activeHeaderLink.key,
-              ) <
-              draft.headerLinks.length - 1
-            : false
-        }
         onRemove={() => {
           if (activeHeaderLink) removeHeaderLink(activeHeaderLink.key);
         }}
@@ -1323,15 +1281,36 @@ export function NavigationEditor({
                     No links in this column yet.
                   </p>
                 ) : (
-                  <div className="flex flex-col divide-y divide-border rounded-md border border-border">
-                    {activeColumn.links.map((link, linkIndex) => (
-                      <div
+                  <Sortable
+                    value={activeColumn.links.map((item) => item.key)}
+                    onValueChange={(order) =>
+                      reorderFooterLinks(activeColumn.key, order)
+                    }
+                    getItemLabel={(key) =>
+                      activeColumn.links.find((item) => item.key === key)
+                        ?.label || "Footer link"
+                    }
+                    className="flex flex-col rounded-md border border-border"
+                  >
+                    {activeColumn.links.map((link) => (
+                      <SortableItem
                         key={link.key}
+                        value={link.key}
                         className={cn(
-                          "flex items-center gap-2 px-3 py-2",
+                          "flex items-center gap-2 border-b border-border bg-popover py-2 ps-1.5 pe-3 first:rounded-t-md last:rounded-b-md last:border-b-0 data-dragging:opacity-80 data-moving:ring-2 data-moving:ring-ring",
                           !link.isVisible && "opacity-55",
                         )}
                       >
+                        <SortableHandle
+                          value={link.key}
+                          aria-label={`Reorder ${link.label || "footer link"}`}
+                          className="inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing"
+                        >
+                          <GripVerticalIcon
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        </SortableHandle>
                         <button
                           type="button"
                           onClick={() =>
@@ -1357,65 +1336,9 @@ export function NavigationEditor({
                             {link.url || "/"}
                           </span>
                         </button>
-                        <button
-                          type="button"
-                          aria-label={`Move ${link.label || "link"} up`}
-                          disabled={linkIndex === 0}
-                          onClick={() =>
-                            updateDraft((current) => ({
-                              ...current,
-                              footerColumns: current.footerColumns.map((col) =>
-                                col.key === activeColumn.key
-                                  ? {
-                                      ...col,
-                                      links: moveInList(
-                                        col.links,
-                                        linkIndex,
-                                        -1,
-                                      ),
-                                    }
-                                  : col,
-                              ),
-                            }))
-                          }
-                          className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground disabled:opacity-40"
-                        >
-                          <ArrowUpIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Move ${link.label || "link"} down`}
-                          disabled={linkIndex === activeColumn.links.length - 1}
-                          onClick={() =>
-                            updateDraft((current) => ({
-                              ...current,
-                              footerColumns: current.footerColumns.map((col) =>
-                                col.key === activeColumn.key
-                                  ? {
-                                      ...col,
-                                      links: moveInList(
-                                        col.links,
-                                        linkIndex,
-                                        1,
-                                      ),
-                                    }
-                                  : col,
-                              ),
-                            }))
-                          }
-                          className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground disabled:opacity-40"
-                        >
-                          <ArrowDownIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        </button>
-                      </div>
+                      </SortableItem>
                     ))}
-                  </div>
+                  </Sortable>
                 )}
                 {activeColumn.links.length < maxFooterLinksPerColumn ? (
                   <button
@@ -1603,9 +1526,6 @@ function LinkEditDialog({
   activeLanguage,
   onOpenChange,
   onChange,
-  onMove,
-  canMoveUp,
-  canMoveDown,
   onRemove,
 }: {
   open: boolean;
@@ -1617,9 +1537,6 @@ function LinkEditDialog({
   activeLanguage: StoreLanguage | undefined;
   onOpenChange: (open: boolean) => void;
   onChange: (patch: Partial<EditorLink>) => void;
-  onMove?: (offset: -1 | 1) => void;
-  canMoveUp?: boolean;
-  canMoveDown?: boolean;
   onRemove: () => void;
 }) {
   const fieldId = useId();
@@ -1730,30 +1647,6 @@ function LinkEditDialog({
                 >
                   {link.isVisible ? "Hide" : "Show"}
                 </Button>
-                {onMove ? (
-                  <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      aria-label="Move link up"
-                      disabled={!canMoveUp}
-                      onClick={() => onMove(-1)}
-                    >
-                      <ArrowUpIcon aria-hidden="true" className="size-3.5" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      aria-label="Move link down"
-                      disabled={!canMoveDown}
-                      onClick={() => onMove(1)}
-                    >
-                      <ArrowDownIcon aria-hidden="true" className="size-3.5" />
-                    </Button>
-                  </>
-                ) : null}
                 <Button
                   type="button"
                   variant="destructive"

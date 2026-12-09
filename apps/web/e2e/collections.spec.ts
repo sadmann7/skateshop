@@ -79,15 +79,17 @@ test("an owner makes a translated collection, fills it, orders it and picks it f
   await page.getByRole("option", { name: "Ledge Wax" }).click();
   await expect(productRows(page)).toHaveText(["Curb Wax", "Ledge Wax"]);
 
-  await page.getByRole("button", { name: "Move Ledge Wax up" }).click();
+  await page.getByRole("button", { name: "Reorder Ledge Wax" }).focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Space");
   await expect(productRows(page)).toHaveText(["Ledge Wax", "Curb Wax"]);
-  await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Ledge Wax moved to position 1." }),
-  ).toBeAttached();
-  await page.reload();
-  await expect(productRows(page)).toHaveText(["Ledge Wax", "Curb Wax"]);
+  await expect(async () => {
+    await page.reload();
+    await expect(productRows(page)).toHaveText(["Ledge Wax", "Curb Wax"], {
+      timeout: 2_000,
+    });
+  }).toPass();
   await expect(
     page.getByRole("tab", { name: /Spanish/ }),
   ).not.toHaveAccessibleName(/not translated/);
