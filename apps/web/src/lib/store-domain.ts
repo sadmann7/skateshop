@@ -89,7 +89,10 @@ export async function checkStoreDomain(
     const routingReady = domain.records
       .filter((record) => record.purpose === "routing")
       .some((record) => record.status === "valid");
-    if (getDomainState(domain) === "ownership") {
+    if (
+      domains.capabilities.explicitVerification &&
+      getDomainState(domain) === "ownership"
+    ) {
       const interval = options.isVerifyRequested
         ? verifyIntervalMs
         : routingReady

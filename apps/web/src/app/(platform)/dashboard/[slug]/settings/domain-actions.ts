@@ -73,7 +73,7 @@ export async function addDomainAction(
   const { hostname } = parsed;
   if (!domains.capabilities.apexDomains && isApexDomain(hostname)) {
     return {
-      error: `Use a subdomain such as shop.${hostname}. Root domains aren't supported here.`,
+      error: `Use a subdomain such as shop.${hostname}. Apex domains aren't supported.`,
     };
   }
 

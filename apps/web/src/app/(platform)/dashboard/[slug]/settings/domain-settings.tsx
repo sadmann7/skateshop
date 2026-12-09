@@ -56,11 +56,13 @@ const stateLabels: Record<DomainStatus["state"], string> = {
 interface DomainSettingsProps {
   storeSlug: string;
   initialStatus: StoreDomainStatus;
+  canUseApex: boolean;
 }
 
 export function DomainSettings({
   storeSlug,
   initialStatus,
+  canUseApex,
 }: DomainSettingsProps) {
   const [status, setStatus] = useState(initialStatus);
   const [hasChanged, setHasChanged] = useState(false);
@@ -101,6 +103,7 @@ export function DomainSettings({
       ) : status.kind === "none" ? (
         <AddDomainForm
           storeSlug={storeSlug}
+          canUseApex={canUseApex}
           hasFocus={hasChanged}
           onStatusChange={onStatusChange}
         />
@@ -118,12 +121,14 @@ export function DomainSettings({
 
 interface AddDomainFormProps {
   storeSlug: string;
+  canUseApex: boolean;
   hasFocus: boolean;
   onStatusChange: (status: StoreDomainStatus) => void;
 }
 
 function AddDomainForm({
   storeSlug,
+  canUseApex,
   hasFocus,
   onStatusChange,
 }: AddDomainFormProps) {
@@ -170,8 +175,9 @@ function AddDomainForm({
           </Button>
         </div>
         <FieldDescription id="domain-hostname-help">
-          A subdomain such as shop.kickflipsupply.com is quickest to set up. An
-          apex domain such as kickflipsupply.com works too.
+          {canUseApex
+            ? "A subdomain such as shop.kickflipsupply.com is quickest to set up. An apex domain such as kickflipsupply.com works too."
+            : "Use a subdomain such as shop.kickflipsupply.com. Apex domains such as kickflipsupply.com aren't supported."}
         </FieldDescription>
         <FieldError id="domain-hostname-error">{state.error}</FieldError>
       </Field>

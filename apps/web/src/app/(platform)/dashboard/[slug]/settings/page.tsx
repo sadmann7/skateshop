@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
+import { getDomains } from "@/lib/domains";
 import { locales } from "@/lib/locales";
 import { storeCountries } from "@/lib/new-store";
 import { requireOwnerStore } from "@/lib/owner-store";
@@ -170,7 +171,13 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
 
 async function StoreDomain({ store }: { store: { id: string; slug: string } }) {
   const { status } = await checkStoreDomain(store, {});
-  return <DomainSettings storeSlug={store.slug} initialStatus={status} />;
+  return (
+    <DomainSettings
+      storeSlug={store.slug}
+      initialStatus={status}
+      canUseApex={getDomains()?.capabilities.apexDomains ?? true}
+    />
+  );
 }
 
 async function ReceiptSettings({
