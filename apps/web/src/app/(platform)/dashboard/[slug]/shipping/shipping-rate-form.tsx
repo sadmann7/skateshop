@@ -5,6 +5,8 @@ import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
 import { useActionState, useEffect, useId, useState } from "react";
 
+import { formatPriceInput } from "@/lib/product-form";
+
 import { addShippingRateAction, type ShippingRateFormState } from "./actions";
 
 interface ShippingRateFormProps {
@@ -92,7 +94,7 @@ function RateFields({ id, currency, errors }: RateFieldsProps) {
           name="amount"
           required
           inputMode="decimal"
-          placeholder="4.99"
+          placeholder={formatPriceInput(499, currency)}
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
           aria-invalid={errors.amount ? true : undefined}

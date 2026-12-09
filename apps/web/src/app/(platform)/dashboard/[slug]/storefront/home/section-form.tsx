@@ -400,7 +400,7 @@ export function SectionForm({
                 dir={dir}
                 value={getLocaleValue(section, panelLocale, "body")}
                 maxLength={maxImageWithTextBodyLength}
-                placeholder="Share a short story about your craft, materials or shipping."
+                placeholder="Every deck is pressed in Ohio from seven-ply maple and ships within two days."
                 onChange={(event) =>
                   onChange((current) =>
                     updateTranslationField(
@@ -563,7 +563,7 @@ export function SectionForm({
                 dir={dir}
                 value={getLocaleValue(section, panelLocale, "body")}
                 maxLength={maxRichTextBodyLength}
-                placeholder="Tell shoppers about your store. Leave a blank line between paragraphs."
+                placeholder="Kickflip Supply started in a garage in 2014. We still test every deck before it ships."
                 onChange={(event) =>
                   onChange((current) =>
                     updateTranslationField(

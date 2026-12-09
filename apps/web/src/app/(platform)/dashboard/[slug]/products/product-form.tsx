@@ -806,15 +806,19 @@ export function ProductForm({
           dir={defaultLanguage?.direction}
           rows={6}
           maxLength={5000}
-          placeholder="What it’s made of, its size and how it rides. For example: seven-ply Canadian maple, medium concave, 8.25 × 31.9 inches."
+          placeholder="Seven-ply Canadian maple with a medium concave. 8.25 × 31.9 inches, for street and park."
           value={description}
           className="min-h-36 resize-y"
           aria-invalid={errors.description ? true : undefined}
           aria-describedby={describedBy(
+            fieldId("description-hint"),
             errors.description && fieldId("description-error"),
           )}
           onChange={(event) => setDescription(event.target.value)}
         />
+        <FieldDescription id={fieldId("description-hint")}>
+          What it&apos;s made of, its size and how it rides.
+        </FieldDescription>
         <FieldError id={fieldId("description-error")}>
           {errors.description}
         </FieldError>
@@ -1632,14 +1636,14 @@ export function ProductForm({
                             label: `SKU for ${variantName}`,
                             short: "SKU",
                             input: "variantSku",
-                            placeholder: "SKU",
+                            placeholder: "SKU-001",
                           },
                           {
                             part: "price",
                             label: `Price for ${variantName}`,
                             short: "Price",
                             input: "variantPrice",
-                            placeholder: formatPriceInput(0, currency),
+                            placeholder: formatPriceInput(6000, currency),
                           },
                           {
                             part: "inventory",

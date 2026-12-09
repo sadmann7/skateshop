@@ -30,17 +30,17 @@ export const socialPlatformMeta: Record<
   instagram: {
     label: "Instagram",
     shortLabel: "IG",
-    placeholder: "instagram.com/…",
+    placeholder: "instagram.com/kickflipsupply",
   },
   youtube: {
     label: "YouTube",
     shortLabel: "YT",
-    placeholder: "youtube.com/@…",
+    placeholder: "youtube.com/@kickflipsupply",
   },
   tiktok: {
     label: "TikTok",
     shortLabel: "TT",
-    placeholder: "tiktok.com/@…",
+    placeholder: "tiktok.com/@kickflipsupply",
   },
 };
 

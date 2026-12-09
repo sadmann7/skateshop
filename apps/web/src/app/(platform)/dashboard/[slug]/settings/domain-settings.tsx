@@ -156,7 +156,7 @@ function AddDomainForm({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="shop.yourbrand.com"
+            placeholder="shop.kickflipsupply.com"
             className="font-mono text-[0.8125rem] sm:max-w-xs"
             aria-invalid={state.error ? true : undefined}
             aria-describedby={
@@ -170,8 +170,8 @@ function AddDomainForm({
           </Button>
         </div>
         <FieldDescription id="domain-hostname-help">
-          A subdomain such as shop.yourbrand.com is quickest to set up. An apex
-          domain such as yourbrand.com works too.
+          A subdomain such as shop.kickflipsupply.com is quickest to set up. An
+          apex domain such as kickflipsupply.com works too.
         </FieldDescription>
         <FieldError id="domain-hostname-error">{state.error}</FieldError>
       </Field>

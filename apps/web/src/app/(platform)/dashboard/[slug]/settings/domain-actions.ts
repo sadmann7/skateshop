@@ -46,7 +46,7 @@ const providerErrors = {
     "This domain is connected to another Vercel project. Remove it there first.",
   "rate-limited":
     "Too many domain changes right now. Try again in a few minutes.",
-  invalid: "Enter a domain such as shop.yourbrand.com.",
+  invalid: "Enter a domain such as shop.kickflipsupply.com.",
   unavailable: "Couldn't reach the domain service. Try again in a moment.",
 } as const;
 

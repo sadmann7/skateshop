@@ -621,7 +621,9 @@ function ImageEditor({
           value={alt}
           maxLength={maxImageAltLength}
           placeholder={
-            isMain && productName ? productName : "Describe the image"
+            isMain && productName
+              ? productName
+              : "Deck from above, showing the top graphic"
           }
           onChange={(event) => setAlt(event.target.value)}
           onKeyDown={(event) => {

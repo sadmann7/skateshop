@@ -21,7 +21,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@skateshop/ui/components/dialog";
-import { Field, FieldLabel } from "@skateshop/ui/components/field";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@skateshop/ui/components/field";
 import {
   NumberInput,
   NumberInputControl,
@@ -107,9 +111,13 @@ function ReasonField({ id, isDisabled }: { id: string; isDisabled: boolean }) {
         name="reason"
         maxLength={maxRefundReasonLength}
         disabled={isDisabled}
-        placeholder="Only you see this. It's saved with the refund in Stripe."
+        placeholder="Sent the wrong size"
         className="max-h-32"
+        aria-describedby={`${id}-hint`}
       />
+      <FieldDescription id={`${id}-hint`}>
+        Only you see this. It&apos;s saved with the refund in Stripe.
+      </FieldDescription>
     </Field>
   );
 }

@@ -43,7 +43,7 @@ interface CreateStoreFormProps {
 }
 
 const initialState: CreateStoreState = {};
-const slugPlaceholder = "halfpipe-supply";
+const slugPlaceholder = "kickflip-supply";
 const reservedSlugError = getSlugError("admin");
 
 const fieldIds = {
@@ -150,7 +150,7 @@ export function CreateStoreForm({
               required
               maxLength={80}
               autoComplete="organization"
-              placeholder="Halfpipe Supply"
+              placeholder="Kickflip Supply"
               value={name}
               aria-invalid={errors.name ? true : undefined}
               aria-describedby={describedBy(errors.name && "store-name-error")}

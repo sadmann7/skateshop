@@ -12,6 +12,7 @@ import {
 import { Button } from "@skateshop/ui/components/button";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -328,15 +329,19 @@ export function CollectionForm({
           dir={defaultLanguage?.direction}
           rows={4}
           maxLength={maxCollectionDescription}
-          placeholder="Shows above the products on the collection's page."
+          placeholder="Decks for street, park and everything in between, in widths from 7.75″ to 8.5″."
           value={description}
           className="min-h-24 resize-y"
           aria-invalid={errors.description ? true : undefined}
           aria-describedby={describedBy(
+            fieldId("description-hint"),
             errors.description && fieldId("description-error"),
           )}
           onChange={(event) => setDescription(event.target.value)}
         />
+        <FieldDescription id={fieldId("description-hint")}>
+          Shows above the products on the collection&apos;s page.
+        </FieldDescription>
         <FieldError id={fieldId("description-error")}>
           {errors.description}
         </FieldError>
