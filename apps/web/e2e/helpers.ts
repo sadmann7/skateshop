@@ -16,6 +16,10 @@ import {
   claimStripeAccount,
   setCanAcceptPayments,
 } from "@skateshop/db/dashboard";
+import {
+  saveStoreNavigation,
+  type StoreNavigationInput,
+} from "@skateshop/db/navigation";
 import { placeholderOwnerId, seed } from "@skateshop/db/seed";
 import {
   addShippingRate,
@@ -189,6 +193,19 @@ export async function removeStore(slug: string) {
     await db.$client.query("delete from skateshop.stores where slug = $1", [
       slug,
     ]);
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function setStoreNavigation(
+  storeId: string,
+  input: StoreNavigationInput,
+) {
+  const db = createE2eDb();
+  try {
+    const result = await saveStoreNavigation(db, storeId, input);
+    if (result.error) throw new Error(`Navigation not saved: ${result.error}`);
   } finally {
     await db.$client.end();
   }
