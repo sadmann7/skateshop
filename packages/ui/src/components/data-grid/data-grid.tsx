@@ -18,6 +18,7 @@ import { DataGridSearch } from "@skateshop/ui/components/data-grid/data-grid-sea
 import {
   getColumnBorderVisibility,
   getColumnPinningStyle,
+  getHeaderGrowVar,
   getHeaderSizeVar,
   getRowDisplayIndex,
   getWindowedColumns,
@@ -822,7 +823,6 @@ function DataGridHeaderImpl<TData extends RowData>({
                       tabIndex={-1}
                       onMouseDown={onHeaderCellMouseDown}
                       className={cn("group/header relative", {
-                        grow: stretchColumns && header.column.id !== "select",
                         "border-e":
                           showEndBorder && header.column.id !== "select",
                         "border-s":
@@ -831,6 +831,10 @@ function DataGridHeaderImpl<TData extends RowData>({
                       style={{
                         ...getColumnPinningStyle(header.column),
                         width: getHeaderSizeVar(header.id),
+                        flexGrow:
+                          stretchColumns && header.column.id !== "select"
+                            ? getHeaderGrowVar(header.id)
+                            : undefined,
                       }}
                     >
                       {header.isPlaceholder ? null : header.column.columnDef
