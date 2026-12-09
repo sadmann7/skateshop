@@ -137,7 +137,7 @@ function StoreSearchPanel({
       }}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="relative shrink-0 [&_[data-slot=command-input-wrapper]]:h-14 [&_[data-slot=command-input-wrapper]]:border-(--s-line) [&_[data-slot=command-input-wrapper]]:pe-14 [&_[data-slot=command-input-wrapper]>svg]:size-4.5 [&_[data-slot=command-input-wrapper]>svg]:text-(--s-soft)">
+      <div className="relative shrink-0 **:data-[slot=command-input-wrapper]:h-14 **:data-[slot=command-input-wrapper]:border-(--s-line) **:data-[slot=command-input-wrapper]:pe-14 [&_[data-slot=command-input-wrapper]>svg]:size-4.5 [&_[data-slot=command-input-wrapper]>svg]:text-(--s-soft)">
         <CommandInput
           aria-label={labels.input}
           placeholder={labels.placeholder}
