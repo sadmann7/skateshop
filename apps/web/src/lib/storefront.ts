@@ -346,17 +346,19 @@ export function getBlogHref(
 }
 
 // A scheduled post has to show up on time, so a cache that could show it
-// lasts until it goes live. One ending within five minutes renders on request.
+// expires before it goes live. One ending within five minutes renders on request.
 function cacheUntilNextPost(nextPublishAt: Date | null, now: Date) {
   if (!nextPublishAt) {
     cacheLife("days");
     return;
   }
-  const seconds = Math.max(
-    Math.ceil((nextPublishAt.getTime() - now.getTime()) / 1000),
-    1,
-  );
-  cacheLife({ revalidate: Math.min(seconds, 86_400), expire: seconds + 1 });
+  const seconds = Math.ceil((nextPublishAt.getTime() - now.getTime()) / 1000);
+  if (seconds >= 86_400) {
+    cacheLife("hours");
+    return;
+  }
+  const revalidate = Math.max(seconds, 1);
+  cacheLife({ revalidate, expire: revalidate + 1 });
 }
 
 export async function getStorePosts(store: StorefrontStore, locale: Locale) {
