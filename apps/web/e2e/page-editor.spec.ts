@@ -96,6 +96,17 @@ test("an owner edits a page in the rich text editor without changing what they d
     .toContain("<br");
   await expect(content.getByText("Typed then undone.")).toHaveCount(0);
 
+  await content.getByText("Decks").dblclick();
+  await toolbar.getByRole("button", { name: "Link" }).click();
+  const linkUrl = page.getByRole("textbox", { name: "Link URL" });
+  for (const rejected of ["http://insecure.example.com", "pages/returns"]) {
+    await linkUrl.fill(rejected);
+    await linkUrl.press("Enter");
+    await expect(linkUrl).toHaveAttribute("aria-invalid", "true");
+  }
+  await page.keyboard.press("Escape");
+  await expect(content.getByRole("link", { name: "Decks" })).toHaveCount(0);
+
   await content.getByText("Fast and careful.").click();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");

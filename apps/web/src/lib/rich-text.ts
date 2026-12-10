@@ -139,8 +139,8 @@ function decodeBasicEntities(value: string) {
   );
 }
 
-function isAllowedImage(
-  attribs: Record<string, string>,
+export function isAllowedRichTextImage(
+  attribs: Record<string, string | undefined>,
   imageOrigin: string | null | undefined,
 ) {
   if (!imageOrigin || !attribs.alt?.trim()) return false;
@@ -149,7 +149,7 @@ function isAllowedImage(
 
 function createImageFilter(imageOrigin: string | null | undefined) {
   return (frame: sanitizeHtml.IFrame) =>
-    frame.tag === "img" && !isAllowedImage(frame.attribs, imageOrigin);
+    frame.tag === "img" && !isAllowedRichTextImage(frame.attribs, imageOrigin);
 }
 
 function normalizeEditorMarkup(html: string) {

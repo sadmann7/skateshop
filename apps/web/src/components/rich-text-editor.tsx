@@ -34,16 +34,17 @@ import { Input } from "@skateshop/ui/components/input";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { FileUploadRow } from "@/components/file-upload-status";
 import { maxPageBody } from "@/lib/page-form";
 import {
+  createRichTextExtensions,
   richTextBlocks,
-  richTextExtensions,
   richTextSlashBlocks,
 } from "@/lib/rich-text-extensions";
 import { maxStoreCoverBytes, storeCoverTypes } from "@/lib/store-branding";
+import { sanitizeStoreUrl } from "@/lib/store-links";
 import { uploadFiles } from "@/lib/uploadthing";
 import {
   cancelFileUpload,
@@ -94,6 +95,15 @@ function describeRejected(rejected: FileRejection[]) {
     .join(" ");
 }
 
+function isAllowedLink(url: string) {
+  if (url === "#") return true;
+  const validated = sanitizeStoreUrl(url);
+  if (!validated) return false;
+  return (
+    validated.kind !== "url" || new URL(validated.href).hostname.includes(".")
+  );
+}
+
 interface UploadedImage {
   url: string;
   width: number | null;
@@ -105,6 +115,7 @@ interface RichTextEditorProps {
   name: string;
   labelId: string;
   storeSlug: string;
+  imageOrigin: string | null;
   value: string;
   lang?: string;
   dir?: string;
@@ -119,6 +130,7 @@ export function RichTextEditor({
   name,
   labelId,
   storeSlug,
+  imageOrigin,
   value,
   lang,
   dir,
@@ -128,15 +140,17 @@ export function RichTextEditor({
   onChange,
 }: RichTextEditorProps) {
   const [isImageOpen, setIsImageOpen] = useState(false);
+  const [extensions] = useState(() => createRichTextExtensions(imageOrigin));
 
   return (
     <Editor
       format="html"
       value={value}
       onValueChange={onChange}
-      extensions={richTextExtensions}
+      extensions={extensions}
       placeholder={placeholder}
       limit={maxPageBody}
+      isAllowedLink={isAllowedLink}
       labels={labels}
       lang={lang}
       dir={dir}
@@ -167,12 +181,11 @@ export function RichTextEditor({
         <EditorLink />
         <InsertImageButton onOpen={() => setIsImageOpen(true)} />
       </EditorToolbar>
-      <EditorContent
+      <RichTextContent
         id={id}
-        aria-labelledby={labelId}
-        aria-describedby={ariaDescribedBy}
-        aria-invalid={ariaInvalid || undefined}
-        className="min-h-48 text-sm [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-ring [&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:py-1 [&_td]:pe-4 [&_td]:align-top [&_td>p]:my-0 [&_th]:py-1 [&_th]:pe-4 [&_th]:text-start [&_th]:font-semibold [&_th>p]:my-0"
+        labelId={labelId}
+        ariaDescribedBy={ariaDescribedBy}
+        ariaInvalid={ariaInvalid}
       />
       <EditorBubbleMenu>
         <EditorMark mark="bold" />
@@ -202,6 +215,36 @@ export function RichTextEditor({
         onOpenChange={setIsImageOpen}
       />
     </Editor>
+  );
+}
+
+interface RichTextContentProps {
+  id: string;
+  labelId: string;
+  ariaDescribedBy?: string;
+  ariaInvalid?: boolean;
+}
+
+function RichTextContent({
+  id,
+  labelId,
+  ariaDescribedBy,
+  ariaInvalid,
+}: RichTextContentProps) {
+  const editor = useEditorInstance();
+
+  return (
+    <EditorContent
+      id={id}
+      tabIndex={-1}
+      onFocus={(event) => {
+        if (event.target === event.currentTarget) editor?.commands.focus();
+      }}
+      aria-labelledby={labelId}
+      aria-describedby={ariaDescribedBy}
+      aria-invalid={ariaInvalid || undefined}
+      className="min-h-48 text-sm [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-ring [&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:py-1 [&_td]:pe-4 [&_td]:align-top [&_td>p]:my-0 [&_th]:py-1 [&_th]:pe-4 [&_th]:text-start [&_th]:font-semibold [&_th>p]:my-0"
+    />
   );
 }
 
@@ -239,6 +282,7 @@ function ImageDialog({ storeSlug, open, onOpenChange }: ImageDialogProps) {
   const [error, setError] = useState("");
   const [altError, setAltError] = useState("");
   const scope = `${storeSlug}:rich-text-image:${uploadKey}`;
+  const uploadKeyRef = useRef(uploadKey);
   const { uploads, isUploading } = useFileUploads(scope);
 
   function reset() {
@@ -246,11 +290,13 @@ function ImageDialog({ storeSlug, open, onOpenChange }: ImageDialogProps) {
     setAlt("");
     setError("");
     setAltError("");
-    setUploadKey((key) => key + 1);
+    uploadKeyRef.current += 1;
+    setUploadKey(uploadKeyRef.current);
   }
 
   async function uploadImage(file: File) {
     setError("");
+    const startedKey = uploadKeyRef.current;
     const uploaded = await startFileUpload(
       scope,
       file,
@@ -271,7 +317,7 @@ function ImageDialog({ storeSlug, open, onOpenChange }: ImageDialogProps) {
       },
       "The image upload failed. Check your connection and try again.",
     );
-    if (uploaded) setImage(uploaded);
+    if (uploaded && uploadKeyRef.current === startedKey) setImage(uploaded);
   }
 
   function insertImage() {

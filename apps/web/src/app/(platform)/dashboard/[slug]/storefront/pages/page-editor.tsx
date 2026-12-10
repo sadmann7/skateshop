@@ -92,6 +92,7 @@ interface TranslationState {
 
 interface PageEditorProps {
   storeSlug: string;
+  imageOrigin: string | null;
   pageId: string | null;
   storeUrl: string;
   storeUrlPreview: string;
@@ -191,6 +192,7 @@ function buildPageUrl(
 
 export function PageEditor({
   storeSlug,
+  imageOrigin,
   pageId,
   storeUrl,
   storeUrlPreview,
@@ -432,6 +434,7 @@ export function PageEditor({
         </FieldLabel>
         <RichTextEditor
           storeSlug={storeSlug}
+          imageOrigin={imageOrigin}
           id={fieldId("body")}
           name="body"
           labelId={fieldId("body-label")}
@@ -561,6 +564,7 @@ export function PageEditor({
           </FieldLabel>
           <RichTextEditor
             storeSlug={storeSlug}
+            imageOrigin={imageOrigin}
             id={fieldId(field("body"))}
             name={field("body")}
             labelId={fieldId(`${field("body")}-label`)}

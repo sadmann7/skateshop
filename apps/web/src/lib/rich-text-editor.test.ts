@@ -5,7 +5,7 @@ import { StarterKit } from "@tiptap/starter-kit";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { richTextExtensions } from "./rich-text-extensions.ts";
+import { createRichTextExtensions } from "./rich-text-extensions.ts";
 import { sanitizeRichText } from "./rich-text.ts";
 
 const imageOrigin = "https://abc123.ufs.sh";
@@ -18,7 +18,7 @@ const editorExtensions = [
   }),
   TaskList,
   TaskItem.configure({ nested: true }),
-  ...richTextExtensions,
+  ...createRichTextExtensions(imageOrigin),
 ];
 
 function loadAndSave(html: string) {
@@ -73,6 +73,23 @@ describe("rich text editor round trip", () => {
 });
 
 describe("rich text images", () => {
+  test("the editor only loads images the sanitizer keeps", () => {
+    const html = [
+      `<img src="${imageOrigin}/f/key" alt="A deck">`,
+      '<img src="https://cdn.example.com/x.jpg" alt="Hotlinked">',
+      `<img src="${imageOrigin}/f/other">`,
+    ].join("");
+    const loaded = generateHTML(
+      generateJSON(html, editorExtensions),
+      editorExtensions,
+    );
+    assert.equal(
+      sanitizeRichText(loaded, { imageOrigin }),
+      `<img src="${imageOrigin}/f/key" alt="A deck" />`,
+    );
+    assert.equal(loaded.match(/<img /g)?.length, 1);
+  });
+
   test("keeps uploaded images that have alt text", () => {
     const html = `<img src="${imageOrigin}/f/key" alt="A deck" />`;
     assert.equal(sanitizeRichText(html, { imageOrigin }), html);

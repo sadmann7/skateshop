@@ -416,6 +416,7 @@ interface EditorProps<TFormat extends EditorFormat = "html"> extends Omit<
   extensions?: AnyExtension[];
   placeholder?: string;
   limit?: number;
+  isAllowedLink?: (href: string) => boolean;
   autoFocus?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
@@ -430,6 +431,7 @@ function Editor<TFormat extends EditorFormat = "html">({
   extensions = [],
   placeholder,
   limit,
+  isAllowedLink,
   autoFocus = false,
   disabled = false,
   readOnly = false,
@@ -451,11 +453,13 @@ function Editor<TFormat extends EditorFormat = "html">({
     onValueChange,
     placeholder,
     isControlled,
+    isAllowedLink,
   });
 
   const editor = useEditor(
     {
       extensions: [
+        // oxlint-disable-next-line react/refs -- read when tiptap checks a link, not during render
         StarterKit.configure({
           heading: { levels: [1, 2, 3] },
           trailingNode: false,
@@ -463,6 +467,9 @@ function Editor<TFormat extends EditorFormat = "html">({
             openOnClick: false,
             autolink: true,
             defaultProtocol: "https",
+            isAllowedUri: (href, { defaultValidate }) =>
+              defaultValidate(href) &&
+              (propsRef.current.isAllowedLink?.(href) ?? true),
           },
         }),
         TaskList,
@@ -1156,13 +1163,7 @@ function EditorLink({
           return focusEditor ? editor?.view.dom : undefined;
         }}
       >
-        <form
-          className="flex items-center gap-1"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onApply(url);
-          }}
-        >
+        <div className="flex items-center gap-1">
           <label htmlFor={inputId} className="sr-only">
             {labels.linkUrl}
           </label>
@@ -1178,13 +1179,19 @@ function EditorLink({
               setUrl(event.target.value);
               setInvalid(false);
             }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              onApply(url);
+            }}
             className="h-7 flex-1 border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
           <Button
-            type="submit"
+            type="button"
             variant="ghost"
             size="icon-sm"
             aria-label={labels.applyLink}
+            onClick={() => onApply(url)}
           >
             <CornerDownLeftIcon />
           </Button>
@@ -1199,7 +1206,7 @@ function EditorLink({
               <UnlinkIcon />
             </Button>
           )}
-        </form>
+        </div>
       </PopoverContent>
     </Popover>
   );

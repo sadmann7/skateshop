@@ -9,6 +9,7 @@ import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 import { Skeleton } from "../../../skeleton";
 import {
@@ -77,6 +78,7 @@ async function NewPageLoader({ params }: { params: NewPageParams }) {
           />
           <PageEditor
             storeSlug={slug}
+            imageOrigin={getUploadImageOrigin()}
             pageId={null}
             storeUrl={storeUrl}
             storeUrlPreview={storeUrlPreview}
