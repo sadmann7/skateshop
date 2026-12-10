@@ -1,9 +1,11 @@
+import { env } from "@skateshop/env/server";
+
 import { isLocale } from "./locales.ts";
 
 export const defaultLocaleSegment = "default";
 
 export function getRootDomain() {
-  return process.env.ROOT_DOMAIN || "localhost";
+  return env.ROOT_DOMAIN ?? "localhost";
 }
 
 export function getHostname(host: string) {
@@ -26,9 +28,9 @@ const loopbackHostnames = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export function getDeploymentHostnames() {
   return [
-    process.env.VERCEL_URL,
-    process.env.VERCEL_BRANCH_URL,
-    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    env.VERCEL_URL,
+    env.VERCEL_BRANCH_URL,
+    env.VERCEL_PROJECT_PRODUCTION_URL,
   ].filter((hostname): hostname is string => Boolean(hostname));
 }
 
@@ -96,7 +98,7 @@ function getProtocol(hostname: string) {
 }
 
 export function isStorePathRedirectEnabled() {
-  return process.env.REDIRECT_STORE_PATHS === "true";
+  return env.REDIRECT_STORE_PATHS === "true";
 }
 
 export function isRootHostname(hostname: string, rootDomain: string) {

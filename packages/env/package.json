@@ -1,0 +1,25 @@
+{
+  "name": "@skateshop/env",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./e2e": "./src/e2e.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@t3-oss/env-core": "0.13.11",
+    "@t3-oss/env-nextjs": "0.13.11",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@skateshop/config": "workspace:*",
+    "@types/node": "^24.19.4",
+    "typescript": "^6.0.3"
+  }
+}

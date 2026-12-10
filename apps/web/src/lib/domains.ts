@@ -13,6 +13,7 @@ import {
 import { cloudflareSaaS } from "@opencoredev/domain-sdk/cloudflare";
 import { memoryProvider } from "@opencoredev/domain-sdk/testing";
 import { vercel } from "@opencoredev/domain-sdk/vercel";
+import { env as serverEnv } from "@skateshop/env/server";
 import { parse } from "tldts";
 import * as z from "zod";
 
@@ -142,7 +143,7 @@ function presentEnv(env: Env) {
   );
 }
 
-function getDomainProviderId(env: Env = process.env): DomainProviderId {
+function getDomainProviderId(env: Env = serverEnv): DomainProviderId {
   const value = env.DOMAIN_PROVIDER?.trim().toLowerCase() || "vercel";
   if (!isProviderId(value)) {
     throw new Error(
@@ -221,7 +222,7 @@ export function createLocalProvider(
 
 // Without the provider's credentials, local runs keep domains in memory and
 // deployments turn custom domains off, unless DOMAIN_PROVIDER asks for one.
-export function createDomains(env: Env = process.env): DomainClient | null {
+export function createDomains(env: Env = serverEnv): DomainClient | null {
   const id = getDomainProviderId(env);
   const definition: ProviderDefinition<z.ZodObject> = domainProviders[id];
   if (env[definition.credential]?.trim()) {
@@ -245,10 +246,10 @@ const globalForDomains = globalThis as { domains?: DomainClient | null };
 
 // A bad setting turns custom domains off instead of failing every page and
 // action that touches them.
-export function getDomains() {
+export function getDomains(env: Env = serverEnv) {
   if (globalForDomains.domains === undefined) {
     try {
-      globalForDomains.domains = createDomains();
+      globalForDomains.domains = createDomains(env);
     } catch (error) {
       console.error("Custom domains are off:", error);
       globalForDomains.domains = null;
@@ -261,7 +262,7 @@ export type DomainInputError = "invalid" | "platform";
 
 export function getReservedDomainZones(
   rootDomain: string,
-  env: Env = process.env,
+  env: Env = serverEnv,
 ) {
   const zones = (env.RESERVED_DOMAIN_ZONES ?? "").split(",").flatMap((zone) => {
     const value = zone.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");

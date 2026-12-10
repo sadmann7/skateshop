@@ -1,3 +1,4 @@
+import { env as e2eEnv } from "@skateshop/env/e2e";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import net from "node:net";
 
@@ -34,7 +35,7 @@ function getFreePort(): Promise<number> {
 }
 
 function getStripeCliWebhookSecret(apiKey: string): string | null {
-  if (process.env.E2E_DISABLE_STRIPE_CLI === "1") return null;
+  if (e2eEnv.E2E_DISABLE_STRIPE_CLI === "1") return null;
   try {
     const secret = execFileSync(
       "stripe",
@@ -113,9 +114,7 @@ if (!stripeSecretKey) {
   process.exit(1);
 }
 
-const port = process.env.E2E_PORT
-  ? Number(process.env.E2E_PORT)
-  : await getFreePort();
+const port = e2eEnv.E2E_PORT ?? (await getFreePort());
 
 execFileSync("pnpm", ["-F", "@skateshop/db", "db:migrate"], {
   stdio: "inherit",

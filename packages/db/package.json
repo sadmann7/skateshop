@@ -38,8 +38,7 @@
     "./stripe-account": "./src/stripe-account.ts",
     "./users": "./src/users.ts",
     "./time-zone": "./src/time-zone.ts",
-    "./sales": "./src/sales.ts",
-    "./testing": "./src/testing.ts"
+    "./sales": "./src/sales.ts"
   },
   "scripts": {
     "db:deploy": "node src/deploy.ts",
@@ -53,6 +52,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@skateshop/env": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "pg": "^8.23.1",
     "stripe": "23.2.0",

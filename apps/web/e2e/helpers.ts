@@ -28,10 +28,11 @@ import {
 } from "@skateshop/db/shipping";
 import { getStoreBySlug, getStoreProduct } from "@skateshop/db/storefront";
 import { ensureUser } from "@skateshop/db/users";
+import { env as e2eEnv } from "@skateshop/env/e2e";
 import { Stripe } from "stripe";
 
 export function getE2ePort() {
-  return Number(process.env.E2E_PORT ?? "3100");
+  return e2eEnv.E2E_PORT ?? 3100;
 }
 
 export function getStoreSubdomainUrl(slug: string, path = "") {
@@ -56,7 +57,7 @@ export async function findActiveConnectedAccount(
   stripe: Stripe,
   country: string,
 ) {
-  const pinned = process.env.E2E_STRIPE_ACCOUNT_ID;
+  const pinned = e2eEnv.E2E_STRIPE_ACCOUNT_ID;
   if (pinned) return pinned;
 
   const expectedCountry = country.toUpperCase();

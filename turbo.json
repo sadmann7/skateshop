@@ -7,8 +7,41 @@
       "description": "Builds the Next.js app for production, running the database migrations first on Vercel production deploys",
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["ROOT_DOMAIN", "UPLOADTHING_TOKEN", "VERCEL_ENV"],
-      "passThroughEnv": ["DATABASE_URL", "DATABASE_URL_UNPOOLED"],
+      "env": [
+        "ROOT_DOMAIN",
+        "REDIRECT_STORE_PATHS",
+        "UPLOADTHING_TOKEN",
+        "VERCEL_ENV",
+        "SKIP_ENV_VALIDATION"
+      ],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "DATABASE_URL_UNPOOLED",
+        "SEED_OWNER_ID",
+        "STRIPE_DEMO_ACCOUNT_ID",
+        "CLERK_SECRET_KEY",
+        "CLERK_WEBHOOK_SIGNING_SECRET",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_CONNECT_WEBHOOK_SECRET",
+        "RESEND_API_KEY",
+        "EMAIL_FROM",
+        "CRON_SECRET",
+        "DOMAIN_PROVIDER",
+        "VERCEL_TOKEN",
+        "VERCEL_PROJECT_ID",
+        "VERCEL_TEAM_ID",
+        "CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_ZONE_ID",
+        "CLOUDFLARE_CNAME_TARGET",
+        "RESERVED_DOMAIN_ZONES",
+        "EDGE_CONFIG",
+        "VERCEL",
+        "VERCEL_URL",
+        "VERCEL_BRANCH_URL",
+        "VERCEL_PROJECT_PRODUCTION_URL",
+        "VERCEL_AUTOMATION_BYPASS_SECRET"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "lint": {
@@ -43,7 +76,8 @@
     },
     "test": {
       "description": "Runs the Node test suites in the app and the database package",
-      "dependsOn": ["^test"]
+      "dependsOn": ["^test"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/web/.env.example"]
     }
   }
 }

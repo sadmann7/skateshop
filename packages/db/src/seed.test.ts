@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { createServerEnv } from "@skateshop/env/server";
 import { asc, count, eq, isNull, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -326,10 +327,6 @@ describe("seed with a Stripe account another store uses", () => {
 });
 
 describe("loadDemoStripeAccount", () => {
-  const original = {
-    STRIPE_DEMO_ACCOUNT_ID: process.env.STRIPE_DEMO_ACCOUNT_ID,
-    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
-  };
   const activeAccount = {
     closed: false,
     configuration: {
@@ -342,40 +339,37 @@ describe("loadDemoStripeAccount", () => {
     return activeAccount;
   }
 
-  function setEnv(accountId?: string, secretKey?: string) {
+  function demoEnv(accountId?: string, secretKey?: string) {
     calls.length = 0;
-    for (const [name, value] of Object.entries({
+    return createServerEnv({
       STRIPE_DEMO_ACCOUNT_ID: accountId,
       STRIPE_SECRET_KEY: secretKey,
-    })) {
-      if (value === undefined) delete process.env[name];
-      else process.env[name] = value;
-    }
+    });
   }
 
-  after(() => {
-    setEnv(original.STRIPE_DEMO_ACCOUNT_ID, original.STRIPE_SECRET_KEY);
-  });
-
   test("says why there are no payments when the account is unset", async () => {
-    setEnv(undefined, "sk_test_123");
-    const result = await loadDemoStripeAccount(retrieve);
+    const result = await loadDemoStripeAccount(
+      retrieve,
+      demoEnv(undefined, "sk_test_123"),
+    );
     assert.equal(result.account, undefined);
     assert.match(result.note ?? "", /STRIPE_DEMO_ACCOUNT_ID is not set/);
     assert.equal(calls.length, 0);
 
-    setEnv("", "sk_test_123");
-    assert.equal((await loadDemoStripeAccount(retrieve)).account, undefined);
+    const empty = demoEnv("", "sk_test_123");
+    assert.equal(
+      (await loadDemoStripeAccount(retrieve, empty)).account,
+      undefined,
+    );
   });
 
-  test("rejects a value that isn't an account ID", async () => {
-    setEnv("cus_123", "sk_test_123");
-    await assert.rejects(loadDemoStripeAccount(retrieve), /acct_/);
+  test("rejects a value that isn't an account ID", () => {
+    assert.throws(() => demoEnv("cus_123", "sk_test_123"), /acct_/);
   });
 
   test("reads the account status from Stripe in test mode", async () => {
-    setEnv("acct_demo", "sk_test_123");
-    assert.deepEqual(await loadDemoStripeAccount(retrieve), {
+    const env = demoEnv("acct_demo", "sk_test_123");
+    assert.deepEqual(await loadDemoStripeAccount(retrieve, env), {
       account: { id: "acct_demo", canAcceptPayments: true },
       note: undefined,
     });
@@ -383,11 +377,10 @@ describe("loadDemoStripeAccount", () => {
   });
 
   test("reports an account that can't take payments yet", async () => {
-    setEnv("acct_demo", "sk_test_123");
-    const result = await loadDemoStripeAccount(async () => ({
-      closed: false,
-      configuration: {},
-    }));
+    const result = await loadDemoStripeAccount(
+      async () => ({ closed: false, configuration: {} }),
+      demoEnv("acct_demo", "sk_test_123"),
+    );
     assert.deepEqual(result.account, {
       id: "acct_demo",
       canAcceptPayments: false,
@@ -396,22 +389,28 @@ describe("loadDemoStripeAccount", () => {
   });
 
   test("skips the account with live keys", async () => {
-    setEnv("acct_demo", "sk_live_123");
-    const result = await loadDemoStripeAccount(retrieve);
+    const result = await loadDemoStripeAccount(
+      retrieve,
+      demoEnv("acct_demo", "sk_live_123"),
+    );
     assert.equal(result.account, undefined);
     assert.match(result.note ?? "", /live key/);
     assert.equal(calls.length, 0);
   });
 
   test("fails without a secret key or when Stripe can't find the account", async () => {
-    setEnv("acct_demo", undefined);
-    await assert.rejects(loadDemoStripeAccount(retrieve), /STRIPE_SECRET_KEY/);
-
-    setEnv("acct_missing", "sk_test_123");
     await assert.rejects(
-      loadDemoStripeAccount(async () => {
-        throw new Error("No such account: 'acct_missing'");
-      }),
+      loadDemoStripeAccount(retrieve, demoEnv("acct_demo", undefined)),
+      /STRIPE_SECRET_KEY/,
+    );
+
+    await assert.rejects(
+      loadDemoStripeAccount(
+        async () => {
+          throw new Error("No such account: 'acct_missing'");
+        },
+        demoEnv("acct_missing", "sk_test_123"),
+      ),
       /acct_missing \(No such account/,
     );
   });

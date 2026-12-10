@@ -1,3 +1,4 @@
+import { env as serverEnv } from "@skateshop/env/server";
 import { createClient, parseConnectionString } from "@vercel/edge-config";
 
 type Env = Record<string, string | undefined>;
@@ -5,7 +6,7 @@ type Env = Record<string, string | undefined>;
 // Edge Config keys allow only letters, digits, `_` and `-`, and hostnames
 // never contain `_`, so swapping dots for it can't make two hostnames collide.
 // Production and previews share one Edge Config, so each keeps its own keys.
-export function getDomainRouteKey(hostname: string, env: Env = process.env) {
+export function getDomainRouteKey(hostname: string, env: Env = serverEnv) {
   const scope = env.VERCEL_ENV ?? "development";
   return `domain_${scope}_${hostname.replaceAll(".", "_")}`;
 }
@@ -81,7 +82,7 @@ export function createEdgeConfigRouteStore(
   };
 }
 
-export function canRouteDomains(env: Env = process.env) {
+export function canRouteDomains(env: Env = serverEnv) {
   if (env.EDGE_CONFIG) return true;
   return (
     env.NODE_ENV !== "production" &&
@@ -90,7 +91,7 @@ export function canRouteDomains(env: Env = process.env) {
   );
 }
 
-function createRouteStore(env: Env = process.env) {
+function createRouteStore(env: Env = serverEnv) {
   return env.EDGE_CONFIG
     ? createEdgeConfigRouteStore(env.EDGE_CONFIG, env)
     : createLocalRouteStore();
@@ -144,6 +145,6 @@ export async function setDomainRoute(hostname: string, slug: string | null) {
 // Edge Config keeps routes across deploys; the local map loses them on a
 // restart, so the dashboard puts them back whenever it checks a domain.
 export async function ensureDomainRoute(hostname: string, slug: string) {
-  if (process.env.EDGE_CONFIG) return;
+  if (serverEnv.EDGE_CONFIG) return;
   await setDomainRoute(hostname, slug);
 }

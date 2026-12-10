@@ -1,12 +1,14 @@
 import type { NextRequest } from "next/server";
 
+import { env } from "@skateshop/env/server";
+
 import { expireTag } from "@/lib/cache-tags";
 import { getAccountId } from "@/lib/connect";
 import { syncStripeAccount } from "@/lib/connect-sync";
 import { getStripe } from "@/lib/stripe";
 
 export async function POST(request: NextRequest) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secret = env.STRIPE_WEBHOOK_SECRET;
   if (!secret) {
     console.error("STRIPE_WEBHOOK_SECRET is not set.");
     return new Response("Webhook not configured", { status: 500 });
