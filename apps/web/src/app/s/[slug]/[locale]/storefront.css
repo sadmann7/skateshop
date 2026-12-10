@@ -418,6 +418,14 @@
     border-top: 1px solid var(--s-line);
   }
 
+  [data-surface="store"] .s-prose img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--s-radius-tile);
+    background: var(--s-line);
+  }
+
   [data-surface="store"] .s-prose table {
     width: 100%;
     border-collapse: collapse;

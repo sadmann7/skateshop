@@ -11,6 +11,7 @@ import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
 import { isProductId } from "@/lib/product-id";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 import { Skeleton } from "../../../skeleton";
 import {
@@ -86,6 +87,7 @@ async function EditPageLoader({ params }: { params: EditPageParams }) {
           <PageEditor
             key={page.id}
             storeSlug={slug}
+            imageOrigin={getUploadImageOrigin()}
             pageId={page.id}
             storeUrl={storeUrl}
             storeUrlPreview={storeUrlPreview}

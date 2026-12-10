@@ -11,6 +11,7 @@ import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 import { Skeleton } from "../../skeleton";
 import {
@@ -83,6 +84,7 @@ async function PagesIndexLoader({ params }: { params: PagesParams }) {
               <PageEditor
                 key={firstPage.id}
                 storeSlug={slug}
+                imageOrigin={getUploadImageOrigin()}
                 pageId={firstPage.id}
                 storeUrl={storeUrl}
                 storeUrlPreview={storeUrlPreview}
