@@ -50,7 +50,8 @@ describe("createServerEnv", () => {
   });
 
   test("names each variable production is missing", () => {
-    assert.doesNotThrow(() => createServerEnv(production));
+    const env = createServerEnv(production);
+    assert.equal("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY" in env, false);
     const missing = {
       ...production,
       STRIPE_WEBHOOK_SECRET: undefined,

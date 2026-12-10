@@ -91,32 +91,40 @@ export const serverVariables = Object.keys(createServerShape("other"));
 export function createServerEnv(runtimeEnv: RuntimeEnv = process.env) {
   const target = getEnvTarget(runtimeEnv);
   const deployed = target === "production" || target === "preview";
+  const input = { ...runtimeEnv };
+  const clientShape = createClientShape(target);
 
   return createEnv({
     server: createServerShape(target),
-    clientPrefix: "NEXT_PUBLIC_",
-    client: createClientShape(target),
     shared: {
       NODE_ENV: z.enum(["development", "production", "test"]).optional(),
     },
     extends: [vercel()],
-    runtimeEnv: { ...runtimeEnv },
+    runtimeEnv: input,
     emptyStringAsUndefined: true,
     skipValidation: Boolean(runtimeEnv.SKIP_ENV_VALIDATION),
     onValidationError: throwInvalidEnv,
-    createFinalSchema: (shape) =>
-      z.object(shape).superRefine((value, context) => {
-        const provider = value.DOMAIN_PROVIDER;
-        if (!deployed || !provider) return;
-        for (const name of domainProviderCredentials[provider]) {
-          if (value[name]?.trim()) continue;
-          context.addIssue({
-            code: "custom",
-            path: [name],
-            message: `is required when DOMAIN_PROVIDER is ${provider}.`,
-          });
-        }
-      }),
+    createFinalSchema: (shape, isServer) =>
+      z
+        .object({ ...shape, ...(isServer ? clientShape : {}) })
+        .superRefine((value, context) => {
+          const provider = value.DOMAIN_PROVIDER;
+          if (!deployed || !provider) return;
+          for (const name of domainProviderCredentials[provider]) {
+            if (value[name]?.trim()) continue;
+            context.addIssue({
+              code: "custom",
+              path: [name],
+              message: `is required when DOMAIN_PROVIDER is ${provider}.`,
+            });
+          }
+        })
+        .transform(
+          (value) =>
+            Object.fromEntries(
+              Object.entries(value).filter(([name]) => !(name in clientShape)),
+            ) as z.output<z.ZodObject<typeof shape>>,
+        ),
   });
 }
 
