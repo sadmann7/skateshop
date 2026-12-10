@@ -38,7 +38,8 @@
     "./stripe-account": "./src/stripe-account.ts",
     "./users": "./src/users.ts",
     "./time-zone": "./src/time-zone.ts",
-    "./sales": "./src/sales.ts"
+    "./sales": "./src/sales.ts",
+    "./seed-data": "./src/seed-data.ts"
   },
   "scripts": {
     "db:deploy": "node src/deploy.ts",

@@ -50,6 +50,7 @@ import {
 
 import type { StoreLanguage } from "@/lib/locales";
 
+import { RichTextEditor } from "@/components/rich-text-editor";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
   getPageSlugError,
@@ -69,7 +70,6 @@ import {
   savePageAction,
   togglePageVisibilityAction,
 } from "./actions";
-import { RichTextEditor } from "./rich-text-editor";
 
 export interface PageFormText {
   title: string;
@@ -431,6 +431,7 @@ export function PageEditor({
           Content
         </FieldLabel>
         <RichTextEditor
+          storeSlug={storeSlug}
           id={fieldId("body")}
           name="body"
           labelId={fieldId("body-label")}
@@ -559,6 +560,7 @@ export function PageEditor({
             Content in {item.label}
           </FieldLabel>
           <RichTextEditor
+            storeSlug={storeSlug}
             id={fieldId(field("body"))}
             name={field("body")}
             labelId={fieldId(`${field("body")}-label`)}

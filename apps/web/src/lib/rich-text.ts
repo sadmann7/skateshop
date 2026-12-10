@@ -8,6 +8,7 @@ import { sanitizeStoreUrl } from "./store-links.ts";
 
 export interface SanitizeRichTextOptions {
   resolveHref?: (path: string) => string;
+  imageOrigin?: string | null;
 }
 
 const allowedTags = [
@@ -30,6 +31,7 @@ const allowedTags = [
   "tr",
   "th",
   "td",
+  "img",
 ];
 
 const nonTextTags = [
@@ -49,7 +51,10 @@ const nonTextTags = [
 
 const baseOptions: IOptions = {
   allowedTags,
-  allowedAttributes: { a: ["href", "target", "rel"] },
+  allowedAttributes: {
+    a: ["href", "target", "rel"],
+    img: ["src", "alt", "width", "height"],
+  },
   allowedSchemes: ["https"],
   allowProtocolRelative: false,
   disallowedTagsMode: "discard",
@@ -134,24 +139,57 @@ function decodeBasicEntities(value: string) {
   );
 }
 
+function isAllowedImage(
+  attribs: Record<string, string>,
+  imageOrigin: string | null | undefined,
+) {
+  if (!imageOrigin || !attribs.alt?.trim()) return false;
+  return attribs.src?.startsWith(`${imageOrigin}/f/`) ?? false;
+}
+
+function createImageFilter(imageOrigin: string | null | undefined) {
+  return (frame: sanitizeHtml.IFrame) =>
+    frame.tag === "img" && !isAllowedImage(frame.attribs, imageOrigin);
+}
+
+function normalizeEditorMarkup(html: string) {
+  return html
+    .replace(
+      /<(li|th|td)><p>((?:(?!<\/?p>)[\s\S])*?)<\/p>(?=<\/\1>|<ul>|<ol>)/g,
+      "<$1>$2",
+    )
+    .replace(
+      /<table><tbody>((?:<tr>(?:<th>(?:(?!<\/?t[hdr]>)[\s\S])*?<\/th>)+<\/tr>)+)/g,
+      "<table><thead>$1</thead><tbody>",
+    )
+    .replace(/<tbody><\/tbody>/g, "");
+}
+
 export function sanitizeRichText(
   html: string,
   options: SanitizeRichTextOptions = {},
 ): string {
-  const firstPass = sanitizeHtml(html, passOneOptions);
+  const exclusiveFilter = createImageFilter(options.imageOrigin);
+  const firstPass = sanitizeHtml(html, {
+    ...passOneOptions,
+    exclusiveFilter,
+  });
   const resolveHref = options.resolveHref;
   const secondPassOptions: IOptions = resolveHref
     ? {
         ...baseOptions,
+        exclusiveFilter,
         transformTags: {
           a: createAnchorTransformer(resolveHref),
         },
       }
-    : baseOptions;
+    : { ...baseOptions, exclusiveFilter };
 
-  return sanitizeHtml(firstPass, secondPassOptions).replace(
-    /<p>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/g,
-    "",
+  return normalizeEditorMarkup(
+    sanitizeHtml(firstPass, secondPassOptions).replace(
+      /<p>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/g,
+      "",
+    ),
   );
 }
 

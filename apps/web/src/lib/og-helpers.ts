@@ -1,9 +1,8 @@
-import { env } from "@skateshop/env/server";
-
 import {
   getStoreBrandInitial,
   resolveAccentContrast,
 } from "./store-branding.ts";
+import { getUploadthingAppId } from "./upload-origin.ts";
 
 export const ogSize = { width: 1200, height: 630 };
 
@@ -158,19 +157,6 @@ export function getStoreOgPalette(
 
 export function getStoreInitial(store: { name: string; slug: string }) {
   return getStoreBrandInitial(store);
-}
-
-function getUploadthingAppId() {
-  const token = env.UPLOADTHING_TOKEN;
-  if (!token) return null;
-  try {
-    const { appId } = JSON.parse(Buffer.from(token, "base64").toString("utf8"));
-    return typeof appId === "string" && appId.length > 0
-      ? appId.toLowerCase()
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 export function isAllowedOgImageUrl(

@@ -12,6 +12,7 @@ import { getTextLanguage } from "@/lib/locales";
 import { richTextToPlainText, sanitizeRichText } from "@/lib/rich-text";
 import { getStorePageBySlug, mapLocalePaths, pagePath } from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
+import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 type StoreCustomPageProps = PageProps<"/s/[slug]/[locale]/pages/[page]">;
 
@@ -87,6 +88,7 @@ export default async function StoreCustomPage({
   const alternates = mapLocalePaths(localePaths, storefront.href);
   const sanitizedBody = sanitizeRichText(page.body, {
     resolveHref: (path) => storefront.href(path),
+    imageOrigin: getUploadImageOrigin(),
   });
 
   return (

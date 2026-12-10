@@ -1,7 +1,7 @@
 import type { PageInput } from "@skateshop/db/navigation";
 import type { StorePageKind } from "@skateshop/db/schema";
 
-import { sanitizeRichText } from "./rich-text.ts";
+import { richTextToPlainText, sanitizeRichText } from "./rich-text.ts";
 import { toSlug } from "./slug.ts";
 
 export type PageFormErrors = Partial<Record<string, string>>;
@@ -55,19 +55,38 @@ function getRawText(formData: FormData, name: string) {
   return typeof value === "string" ? value : "";
 }
 
+export interface PageBodyOptions {
+  imageOrigin?: string | null;
+}
+
+export function parsePageBody(rawBody: string, options: PageBodyOptions) {
+  if (rawBody.length > maxRawPageBody) return { body: "", isTooLong: true };
+  const body = sanitizeRichText(rawBody, {
+    imageOrigin: options.imageOrigin,
+  }).trim();
+  return {
+    body,
+    isTooLong:
+      body.length > maxRawPageBody ||
+      richTextToPlainText(body, Number.POSITIVE_INFINITY).length > maxPageBody,
+  };
+}
+
 function parseTranslation(
   formData: FormData,
   locale: string,
   defaultSlug: string,
   errors: PageFormErrors,
+  bodyOptions: PageBodyOptions,
 ) {
   const field = (name: Parameters<typeof pageTranslationField>[1]) =>
     pageTranslationField(locale, name);
 
   const title = getText(formData, field("title"));
-  const rawBody = getRawText(formData, field("body"));
-  const isBodyTooLong = rawBody.length > maxRawPageBody;
-  const body = isBodyTooLong ? "" : sanitizeRichText(rawBody).trim();
+  const { body, isTooLong: isBodyTooLong } = parsePageBody(
+    getRawText(formData, field("body")),
+    bodyOptions,
+  );
   const typedSlug = getText(formData, field("slug")).toLowerCase();
 
   if (title.length > maxPageTitle) {
@@ -75,7 +94,7 @@ function parseTranslation(
   } else if (!title && (body || isBodyTooLong)) {
     errors[field("title")] = "Add a title, or clear this language's content.";
   }
-  if (isBodyTooLong || body.length > maxPageBody) {
+  if (isBodyTooLong) {
     errors[field("body")] = "Keep the page content under 50,000 characters.";
   }
 
@@ -98,7 +117,12 @@ export function parsePageForm(
   {
     locale,
     translationLocales = [],
-  }: { locale: string; translationLocales?: string[] },
+    imageOrigin = null,
+  }: {
+    locale: string;
+    translationLocales?: string[];
+    imageOrigin?: string | null;
+  },
 ):
   | { page: PageInput; errors?: undefined }
   | { page?: undefined; errors: PageFormErrors } {
@@ -114,10 +138,11 @@ export function parsePageForm(
   const slugError = getPageSlugError(slug);
   if (slugError) errors.slug = slugError;
 
-  const rawBody = getRawText(formData, "body");
-  const isBodyTooLong = rawBody.length > maxRawPageBody;
-  const body = isBodyTooLong ? "" : sanitizeRichText(rawBody).trim();
-  if (isBodyTooLong || body.length > maxPageBody) {
+  const { body, isTooLong: isBodyTooLong } = parsePageBody(
+    getRawText(formData, "body"),
+    { imageOrigin },
+  );
+  if (isBodyTooLong) {
     errors.body = "Keep the page content under 50,000 characters.";
   }
 
@@ -138,7 +163,9 @@ export function parsePageForm(
         formData.has(pageTranslationField(translationLocale, "title")),
     )
     .map((translationLocale) =>
-      parseTranslation(formData, translationLocale, slug, errors),
+      parseTranslation(formData, translationLocale, slug, errors, {
+        imageOrigin,
+      }),
     );
 
   if (Object.keys(errors).length > 0) return { errors };

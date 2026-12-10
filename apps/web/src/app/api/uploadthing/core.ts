@@ -175,6 +175,22 @@ export const uploadRouter = {
         error: null,
       };
     }),
+  richTextImage: f({
+    "image/jpeg": coverRoute,
+    "image/png": coverRoute,
+    "image/webp": coverRoute,
+    "image/avif": coverRoute,
+    "image/gif": coverRoute,
+  })
+    .input(z.object({ storeSlug: z.string() }))
+    .middleware(async ({ input }) => {
+      const store = await requireUploadStore(input.storeSlug);
+      return { storeId: store.id };
+    })
+    .onUploadComplete(async ({ file }) => {
+      const { width, height } = await fetchImageSize(file.ufsUrl);
+      return { url: file.ufsUrl, width, height, error: null };
+    }),
 } satisfies FileRouter;
 
 export type UploadRouter = typeof uploadRouter;

@@ -18,6 +18,7 @@ import {
   storePageKindLabels,
 } from "@/lib/page-form";
 import { isProductId } from "@/lib/product-id";
+import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 export interface PageFormState {
   errors?: PageFormErrors;
@@ -40,7 +41,11 @@ export async function savePageAction(
   const translationLocales = store.locales.filter(
     (item) => item !== store.defaultLocale,
   );
-  const parsed = parsePageForm(formData, { locale, translationLocales });
+  const parsed = parsePageForm(formData, {
+    locale,
+    translationLocales,
+    imageOrigin: getUploadImageOrigin(),
+  });
   if (!parsed.page) return { errors: parsed.errors };
 
   const result = await savePage(await getDb(), store.id, pageId, parsed.page);

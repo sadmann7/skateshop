@@ -26,6 +26,11 @@
     "@stripe/connect-js": "3.5.1",
     "@stripe/react-connect-js": "3.5.2",
     "@tanstack/react-table": "^9.3.1",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-list": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "@uploadthing/react": "7.3.3",
     "@uploadthing/shared": "7.1.10",
     "@vercel/edge-config": "1.4.3",
@@ -53,10 +58,12 @@
     "@playwright/test": "^1.65.2",
     "@skateshop/config": "workspace:*",
     "@tailwindcss/postcss": "^4",
+    "@tiptap/html": "^3.35.2",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/sanitize-html": "^2.16.2",
+    "happy-dom": "^21.0.4",
     "typescript": "^6.0.3"
   }
 }
