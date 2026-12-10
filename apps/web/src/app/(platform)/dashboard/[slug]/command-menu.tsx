@@ -35,6 +35,7 @@ import {
   MenuIcon,
   MonitorIcon,
   MoonIcon,
+  NewspaperIcon,
   PackageIcon,
   PlusIcon,
   ReceiptIcon,
@@ -389,6 +390,23 @@ function CommandMenuContent({
                 <FileTextIcon />
               </CommandItemIcon>
               <span className="flex-1 truncate">Pages</span>
+            </CommandItem>
+            <CommandItem
+              value={`/dashboard/${slug}/storefront/blog`}
+              label="Blog"
+              keywords={["posts", "articles", "news", "schedule"]}
+              render={
+                <Link
+                  href={`/dashboard/${slug}/storefront/blog`}
+                  tabIndex={-1}
+                />
+              }
+              onSelect={close}
+            >
+              <CommandItemIcon>
+                <NewspaperIcon />
+              </CommandItemIcon>
+              <span className="flex-1 truncate">Blog</span>
             </CommandItem>
             <CommandItem
               value={`/dashboard/${slug}/storefront/cart`}

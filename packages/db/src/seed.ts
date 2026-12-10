@@ -19,6 +19,8 @@ import {
   storeLinks,
   storePages,
   storePageTranslations,
+  storePosts,
+  storePostTranslations,
   stores,
   variants,
   variantTranslations,
@@ -119,6 +121,7 @@ export async function seed(
         products: storeProducts,
         collections: storeCollections,
         pages: storePagesData = [],
+        posts: storePostsData = [],
         navigation: storeNavigationData,
         shippingRates: storeRates,
         buyers,
@@ -306,6 +309,29 @@ export async function seed(
             })),
           );
           pageIds.set(defaultSlug, pageId);
+        }
+
+        for (const post of storePostsData) {
+          const defaultSlug = post.translations.find(
+            (translation) => translation.locale === summary.defaultLocale,
+          )?.slug;
+          if (!defaultSlug) continue;
+          const postId = seedId(`${storeValues.slug}:post:${defaultSlug}`);
+          const { publishedInDays, translations, ...postValues } = post;
+          await tx.insert(storePosts).values({
+            ...postValues,
+            id: postId,
+            storeId,
+            status: "published",
+            publishedAt: new Date(now.getTime() + publishedInDays * 86_400_000),
+          });
+          await tx.insert(storePostTranslations).values(
+            translations.map((translation) => ({
+              ...translation,
+              postId,
+              storeId,
+            })),
+          );
         }
 
         if (storeNavigationData) {

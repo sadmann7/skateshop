@@ -4,6 +4,7 @@ export * from "./domains.ts";
 export * from "./navigation.ts";
 export * from "./orders.ts";
 export * from "./pg-schema.ts";
+export * from "./posts.ts";
 export * from "./product-imports.ts";
 export * from "./products.ts";
 export * from "./rate-limits.ts";

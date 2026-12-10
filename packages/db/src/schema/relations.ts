@@ -8,6 +8,7 @@ import {
 import { storeDomains } from "./domains.ts";
 import { storeLinks, storePages, storePageTranslations } from "./navigation.ts";
 import { orderItems, orders } from "./orders.ts";
+import { storePosts, storePostTranslations } from "./posts.ts";
 import {
   productImages,
   productOptions,
@@ -35,6 +36,7 @@ export const storesRelations = relations(stores, ({ one, many }) => ({
   orders: many(orders),
   domains: many(storeDomains),
   pages: many(storePages),
+  posts: many(storePosts),
   links: many(storeLinks),
   sections: many(storeSections),
 }));
@@ -210,6 +212,24 @@ export const storePageTranslationsRelations = relations(
     page: one(storePages, {
       fields: [storePageTranslations.pageId],
       references: [storePages.id],
+    }),
+  }),
+);
+
+export const storePostsRelations = relations(storePosts, ({ one, many }) => ({
+  store: one(stores, {
+    fields: [storePosts.storeId],
+    references: [stores.id],
+  }),
+  translations: many(storePostTranslations),
+}));
+
+export const storePostTranslationsRelations = relations(
+  storePostTranslations,
+  ({ one }) => ({
+    post: one(storePosts, {
+      fields: [storePostTranslations.postId],
+      references: [storePosts.id],
     }),
   }),
 );
