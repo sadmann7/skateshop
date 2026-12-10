@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { cn } from "@skateshop/ui/lib/utils";
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, NewspaperIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -282,8 +282,8 @@ function PostCard({ storefront, post, t }: PostCardProps) {
   return (
     <li>
       <article className="group relative flex h-full flex-col gap-3.5 md:gap-4">
-        {post.coverImageUrl ? (
-          <div className="relative aspect-3/2 overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile)">
+        <div className="relative flex aspect-3/2 items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile)">
+          {post.coverImageUrl ? (
             <Image
               src={post.coverImageUrl}
               alt=""
@@ -291,8 +291,13 @@ function PostCard({ storefront, post, t }: PostCardProps) {
               sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
               className="object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
             />
-          </div>
-        ) : null}
+          ) : (
+            <NewspaperIcon
+              aria-hidden="true"
+              className="size-8 text-(--s-soft)/35"
+            />
+          )}
+        </div>
         <div className="flex flex-col gap-1.5">
           <PostMeta
             publishedAt={post.publishedAt}
