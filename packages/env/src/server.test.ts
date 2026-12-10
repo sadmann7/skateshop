@@ -10,6 +10,8 @@ const preview = {
   CLERK_SECRET_KEY: "sk_test_clerk",
   STRIPE_SECRET_KEY: "sk_test_stripe",
   UPLOADTHING_TOKEN: "token",
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_clerk",
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_stripe",
 };
 
 const production = {
@@ -53,6 +55,7 @@ describe("createServerEnv", () => {
       ...production,
       STRIPE_WEBHOOK_SECRET: undefined,
       CRON_SECRET: undefined,
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: undefined,
     };
     assert.throws(
       () => createServerEnv(missing),
@@ -61,6 +64,9 @@ describe("createServerEnv", () => {
           "- STRIPE_WEBHOOK_SECRET: is required in production.",
         ) &&
         error.message.includes("- CRON_SECRET: is required in production.") &&
+        error.message.includes(
+          "- NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: is required in production.",
+        ) &&
         !error.message.includes("RESEND_API_KEY"),
     );
   });
@@ -85,6 +91,9 @@ describe("createServerEnv", () => {
     assert.throws(
       () => createServerEnv({ STRIPE_DEMO_ACCOUNT_ID: "cus_123" }),
       /STRIPE_DEMO_ACCOUNT_ID: must be a Stripe account ID/,
+    );
+    assert.doesNotThrow(() =>
+      createServerEnv({ ...production, STRIPE_DEMO_ACCOUNT_ID: "acct_1 " }),
     );
   });
 

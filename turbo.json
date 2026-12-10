@@ -76,7 +76,8 @@
     },
     "test": {
       "description": "Runs the Node test suites in the app and the database package",
-      "dependsOn": ["^test"]
+      "dependsOn": ["^test"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/web/.env.example"]
     }
   }
 }

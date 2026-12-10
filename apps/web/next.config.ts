@@ -1,4 +1,3 @@
-import "@skateshop/env/client";
 import type { NextConfig } from "next";
 
 import { env } from "@skateshop/env/server";

@@ -2,6 +2,7 @@ import { createEnv } from "@t3-oss/env-core";
 import { vercel } from "@t3-oss/env-core/presets-zod";
 import * as z from "zod";
 
+import { createClientShape } from "./client-shape.ts";
 import {
   type EnvTarget,
   getEnvTarget,
@@ -14,6 +15,14 @@ type RuntimeEnv = Record<string, string | undefined>;
 const postgresUrl = z
   .string()
   .regex(/^postgres(ql)?:\/\//, "must be a Postgres URL.");
+
+// Only the seed reads it, so deployments don't fail over its format.
+const demoStripeAccountId = z
+  .string()
+  .regex(
+    /^acct_[A-Za-z0-9]+$/,
+    "must be a Stripe account ID starting with acct_.",
+  );
 
 const domainProviderCredentials = {
   vercel: ["VERCEL_TOKEN", "VERCEL_PROJECT_ID"],
@@ -33,7 +42,7 @@ function createServerShape(target: EnvTarget) {
   const string = z.string();
   return {
     ROOT_DOMAIN: requiredIn(target, ["production", "preview"], string),
-    REDIRECT_STORE_PATHS: z.enum(["true", "false"]).optional(),
+    REDIRECT_STORE_PATHS: string.optional(),
 
     DATABASE_URL: requiredIn(
       target,
@@ -42,13 +51,10 @@ function createServerShape(target: EnvTarget) {
     ),
     DATABASE_URL_UNPOOLED: requiredIn(target, ["production"], postgresUrl),
     SEED_OWNER_ID: string.optional(),
-    STRIPE_DEMO_ACCOUNT_ID: z
-      .string()
-      .regex(
-        /^acct_[A-Za-z0-9]+$/,
-        "must be a Stripe account ID starting with acct_.",
-      )
-      .optional(),
+    STRIPE_DEMO_ACCOUNT_ID:
+      target === "production" || target === "preview"
+        ? string.optional()
+        : demoStripeAccountId.optional(),
 
     CLERK_SECRET_KEY: requiredIn(target, ["production", "preview"], string),
     CLERK_WEBHOOK_SIGNING_SECRET: requiredIn(target, ["production"], string),
@@ -88,6 +94,8 @@ export function createServerEnv(runtimeEnv: RuntimeEnv = process.env) {
 
   return createEnv({
     server: createServerShape(target),
+    clientPrefix: "NEXT_PUBLIC_",
+    client: createClientShape(target),
     shared: {
       NODE_ENV: z.enum(["development", "production", "test"]).optional(),
     },

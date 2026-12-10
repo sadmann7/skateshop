@@ -1,30 +1,13 @@
 import { createEnv } from "@t3-oss/env-nextjs";
-import * as z from "zod";
 
-import { getEnvTarget, requiredIn, throwInvalidEnv } from "./target.ts";
+import { createClientShape } from "./client-shape.ts";
+import { getEnvTarget, throwInvalidEnv } from "./target.ts";
 
 const target = getEnvTarget({
   VERCEL_ENV: process.env.VERCEL_ENV,
   NODE_ENV: process.env.NODE_ENV,
 });
-const string = z.string();
-
-const clientShape = {
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: requiredIn(
-    target,
-    ["production", "preview"],
-    string,
-  ),
-  NEXT_PUBLIC_CLERK_SIGN_IN_URL: string.optional(),
-  NEXT_PUBLIC_CLERK_SIGN_UP_URL: string.optional(),
-  NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL: string.optional(),
-  NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL: string.optional(),
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: requiredIn(
-    target,
-    ["production", "preview"],
-    string,
-  ),
-};
+const clientShape = createClientShape(target);
 
 export const clientVariables = Object.keys(clientShape);
 
