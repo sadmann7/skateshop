@@ -1,6 +1,12 @@
 import { getCheckoutStore } from "@skateshop/db/checkout";
 import { getCartDiscountCode } from "@skateshop/db/discounts";
 import { storePolicyKinds } from "@skateshop/db/policies";
+import {
+  getNextPostPublishAt,
+  getStorefrontPost,
+  listStorefrontPosts,
+  normalizePostTags,
+} from "@skateshop/db/posts";
 import { listStorefrontHomeSections } from "@skateshop/db/sections";
 import { listShippingRates } from "@skateshop/db/shipping";
 import {
@@ -308,6 +314,84 @@ export function pagePath(slug: string) {
 }
 
 export const searchPath = "/search";
+
+export const blogPath = "/blog";
+
+export function postPath(slug: string) {
+  return `${blogPath}/${encodeURIComponent(slug)}`;
+}
+
+export const postsPerPage = 12;
+
+export function normalizeBlogTag(value: string | string[] | undefined) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw ? (normalizePostTags([raw])[0] ?? "") : "";
+}
+
+export function normalizeBlogPage(value: string | string[] | undefined) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw || !/^[1-9]\d{0,5}$/.test(raw)) return 1;
+  return Number(raw);
+}
+
+export function getBlogHref(
+  storefront: Pick<Storefront, "href">,
+  { tag, page }: { tag?: string; page?: number },
+) {
+  const query = new URLSearchParams();
+  if (tag) query.set("tag", tag);
+  if (page && page > 1) query.set("page", String(page));
+  const search = query.toString();
+  return `${storefront.href(blogPath)}${search ? `?${search}` : ""}`;
+}
+
+// A scheduled post has to show up on time, so caches that list posts last
+// only until the next one goes live.
+function cacheUntilNextPost(nextPublishAt: Date | null, now: Date) {
+  const seconds = nextPublishAt
+    ? Math.ceil((nextPublishAt.getTime() - now.getTime()) / 1000)
+    : Number.POSITIVE_INFINITY;
+  if (seconds >= 86_400) {
+    cacheLife("days");
+    return;
+  }
+  const revalidate = Math.max(seconds, 1);
+  cacheLife({ revalidate, expire: revalidate + 1 });
+}
+
+export async function getStorePosts(store: StorefrontStore, locale: Locale) {
+  "use cache";
+  cacheTag(cacheTags.store(store.id));
+
+  const db = await getDb();
+  const now = new Date();
+  const [posts, nextPublishAt] = await Promise.all([
+    listStorefrontPosts(db, store, locale, now),
+    getNextPostPublishAt(db, store.id, now),
+  ]);
+  cacheUntilNextPost(nextPublishAt, now);
+  return posts;
+}
+
+export type StorefrontPost = Awaited<ReturnType<typeof getStorePosts>>[number];
+
+export async function getStorePostBySlug(
+  store: StorefrontStore,
+  locale: Locale,
+  slug: string,
+) {
+  "use cache";
+  cacheTag(cacheTags.store(store.id));
+
+  const db = await getDb();
+  const now = new Date();
+  const [post, nextPublishAt] = await Promise.all([
+    getStorefrontPost(db, store, locale, slug, now),
+    getNextPostPublishAt(db, store.id, now),
+  ]);
+  cacheUntilNextPost(nextPublishAt, now);
+  return post ?? null;
+}
 
 export async function getStoreNavigationData(
   store: StorefrontStore,

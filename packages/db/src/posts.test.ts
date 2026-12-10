@@ -3,9 +3,12 @@ import { after, before, describe, test } from "node:test";
 
 import {
   deletePost,
+  getNextPostPublishAt,
   getOwnerPost,
+  getStorefrontPost,
   isPostLive,
   listOwnerPosts,
+  listStorefrontPosts,
   normalizePostTags,
   type PostInput,
   savePost,
@@ -370,5 +373,193 @@ describe("store posts", () => {
         publishedAt: null,
       }),
     );
+  });
+});
+
+describe("storefront posts", () => {
+  let ctx: Awaited<ReturnType<typeof createTestDb>>;
+
+  before(async () => {
+    ctx = await createTestDb();
+  });
+
+  after(async () => {
+    await ctx.client.close();
+  });
+
+  test("shows only live posts, newest first, until a scheduled one's time comes", async () => {
+    const kickflip = await getStoreBySlug(ctx.db, "kickflip");
+    assert.ok(kickflip);
+    const now = new Date("2026-06-01T12:00:00Z");
+    const hour = 3_600_000;
+    for (const [slug, status, offset] of [
+      ["older", "published", -2 * hour],
+      ["draft", "draft", null],
+      ["soon", "published", hour],
+      ["later", "published", 3 * hour],
+      ["newer", "published", -hour],
+    ] as const) {
+      await savePost(
+        ctx.db,
+        kickflip.id,
+        null,
+        postInput({
+          slug,
+          title: slug,
+          status,
+          publishedAt:
+            offset === null ? null : new Date(now.getTime() + offset),
+        }),
+      );
+    }
+
+    const live = await listStorefrontPosts(ctx.db, kickflip, "en", now);
+    assert.deepEqual(
+      live.map((post) => post.slug),
+      ["newer", "older"],
+    );
+    assert.equal(
+      (await getNextPostPublishAt(ctx.db, kickflip.id, now))?.toISOString(),
+      new Date(now.getTime() + hour).toISOString(),
+    );
+    assert.equal(
+      await getStorefrontPost(ctx.db, kickflip, "en", "soon", now),
+      undefined,
+    );
+    assert.equal(
+      await getStorefrontPost(ctx.db, kickflip, "en", "draft", now),
+      undefined,
+    );
+
+    const afterSoon = new Date(now.getTime() + hour);
+    assert.deepEqual(
+      (await listStorefrontPosts(ctx.db, kickflip, "en", afterSoon)).map(
+        (post) => post.slug,
+      ),
+      ["soon", "newer", "older"],
+    );
+    assert.equal(
+      (await getStorefrontPost(ctx.db, kickflip, "en", "soon", afterSoon))
+        ?.title,
+      "soon",
+    );
+    assert.equal(
+      (
+        await getNextPostPublishAt(ctx.db, kickflip.id, afterSoon)
+      )?.toISOString(),
+      new Date(now.getTime() + 3 * hour).toISOString(),
+    );
+    assert.equal(
+      await getNextPostPublishAt(
+        ctx.db,
+        kickflip.id,
+        new Date(now.getTime() + 3 * hour),
+      ),
+      null,
+    );
+  });
+
+  test("falls back to the default locale and finds a post by any of its slugs", async () => {
+    const kickflip = await getStoreBySlug(ctx.db, "kickflip");
+    assert.ok(kickflip);
+    assert.ok(kickflip.locales.includes("es"));
+    const now = new Date("2026-06-01T12:00:00Z");
+    await savePost(
+      ctx.db,
+      kickflip.id,
+      null,
+      postInput({
+        slug: "summer-hours",
+        status: "published",
+        publishedAt: new Date(now.getTime() - 60_000),
+        coverImageAlt: "A deck",
+        translations: [
+          {
+            locale: "es",
+            title: "Horario de verano",
+            slug: "horario-de-verano",
+            excerpt: "",
+            body: "",
+            coverImageAlt: "",
+          },
+        ],
+      }),
+    );
+    await savePost(
+      ctx.db,
+      kickflip.id,
+      null,
+      postInput({
+        title: "English only",
+        slug: "english-only",
+        status: "published",
+        publishedAt: new Date(now.getTime() - 120_000),
+      }),
+    );
+
+    const spanish = await getStorefrontPost(
+      ctx.db,
+      kickflip,
+      "es",
+      "summer-hours",
+      now,
+    );
+    assert.equal(spanish?.title, "Horario de verano");
+    assert.equal(spanish?.slug, "horario-de-verano");
+    assert.equal(spanish?.locale, "es");
+    assert.equal(spanish?.excerpt, "Open late through August.");
+    assert.equal(spanish?.body, "<p>Open until nine on weekdays.</p>");
+    assert.equal(spanish?.bodyLocale, "en");
+    assert.equal(spanish?.coverImageAlt, "A deck");
+    assert.deepEqual(spanish?.slugs, {
+      en: "summer-hours",
+      es: "horario-de-verano",
+    });
+
+    const list = await listStorefrontPosts(ctx.db, kickflip, "es", now);
+    const englishOnly = list.find((post) => post.id !== spanish?.id);
+    assert.equal(englishOnly?.title, "English only");
+    assert.equal(englishOnly?.locale, "en");
+    assert.equal(englishOnly?.slugs.es, "english-only");
+  });
+
+  test("keeps another store's posts off a storefront", async () => {
+    const kickflip = await getStoreBySlug(ctx.db, "kickflip");
+    const rayo = await getStoreBySlug(ctx.db, "rayo");
+    assert.ok(kickflip);
+    assert.ok(rayo);
+    const now = new Date("2026-06-01T12:00:00Z");
+    await savePost(
+      ctx.db,
+      kickflip.id,
+      null,
+      postInput({
+        slug: "kickflip-news",
+        status: "published",
+        publishedAt: new Date(now.getTime() - 60_000),
+      }),
+    );
+    await savePost(
+      ctx.db,
+      kickflip.id,
+      null,
+      postInput({
+        slug: "kickflip-upcoming",
+        status: "published",
+        publishedAt: new Date(now.getTime() + 60_000),
+      }),
+    );
+
+    assert.equal(
+      await getStorefrontPost(ctx.db, rayo, "en", "kickflip-news", now),
+      undefined,
+    );
+    assert.equal(
+      (await listStorefrontPosts(ctx.db, rayo, "en", now)).some(
+        (post) => post.slug === "kickflip-news",
+      ),
+      false,
+    );
+    assert.equal(await getNextPostPublishAt(ctx.db, rayo.id, now), null);
   });
 });

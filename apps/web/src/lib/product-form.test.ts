@@ -64,7 +64,7 @@ describe("getProductSlugError", () => {
   });
 
   test("refuses reserved paths and locale codes", () => {
-    for (const slug of ["checkout", "cart", "en", "es", "ar"]) {
+    for (const slug of ["checkout", "cart", "blog", "en", "es", "ar"]) {
       assert.equal(getProductSlugError(slug), "That URL is reserved.", slug);
     }
   });

@@ -65,7 +65,18 @@
     "closeMenu": "Cerrar menú",
     "breadcrumb": "Ruta de navegación",
     "pricesIn": "Precios en {currency}",
-    "policies": "Políticas"
+    "policies": "Políticas",
+    "blog": "Blog",
+    "blogEmpty": "Aún no hay entradas. Vuelve pronto.",
+    "blogTagEmpty": "No hay entradas con la etiqueta «{tag}».",
+    "blogAllPosts": "Todas las entradas",
+    "blogTags": "Etiquetas",
+    "blogTagTitle": "Entradas con la etiqueta «{tag}»",
+    "blogPagination": "Páginas",
+    "blogNewer": "Entradas más recientes",
+    "blogOlder": "Entradas anteriores",
+    "blogPageOf": "Página {page} de {count}",
+    "blogByAuthor": "Por {author}"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",

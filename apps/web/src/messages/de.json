@@ -65,7 +65,18 @@
     "closeMenu": "Menü schließen",
     "breadcrumb": "Brotkrümel",
     "pricesIn": "Preise in {currency}",
-    "policies": "Richtlinien"
+    "policies": "Richtlinien",
+    "blog": "Blog",
+    "blogEmpty": "Noch keine Beiträge. Schau bald wieder vorbei.",
+    "blogTagEmpty": "Keine Beiträge mit dem Schlagwort „{tag}“.",
+    "blogAllPosts": "Alle Beiträge",
+    "blogTags": "Schlagwörter",
+    "blogTagTitle": "Beiträge mit dem Schlagwort „{tag}“",
+    "blogPagination": "Seiten",
+    "blogNewer": "Neuere Beiträge",
+    "blogOlder": "Ältere Beiträge",
+    "blogPageOf": "Seite {page} von {count}",
+    "blogByAuthor": "Von {author}"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",

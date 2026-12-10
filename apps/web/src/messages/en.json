@@ -65,7 +65,18 @@
     "closeMenu": "Close menu",
     "breadcrumb": "Breadcrumb",
     "pricesIn": "Prices in {currency}",
-    "policies": "Policies"
+    "policies": "Policies",
+    "blog": "Blog",
+    "blogEmpty": "No posts yet. Check back soon.",
+    "blogTagEmpty": "No posts tagged “{tag}”.",
+    "blogAllPosts": "All posts",
+    "blogTags": "Tags",
+    "blogTagTitle": "Posts tagged “{tag}”",
+    "blogPagination": "Pages",
+    "blogNewer": "Newer posts",
+    "blogOlder": "Older posts",
+    "blogPageOf": "Page {page} of {count}",
+    "blogByAuthor": "By {author}"
   },
   "checkout": {
     "soldOut": "This just sold out.",
