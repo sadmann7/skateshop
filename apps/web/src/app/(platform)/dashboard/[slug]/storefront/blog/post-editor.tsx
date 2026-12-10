@@ -224,7 +224,8 @@ function getErrorLocale(key: string, defaultLocale: string) {
     field === "slug" ||
     field === "excerpt" ||
     field === "body" ||
-    field === "coverImageAlt"
+    field === "coverImageAlt" ||
+    field === "coverImageUrl"
   ) {
     return defaultLocale;
   }
@@ -523,6 +524,16 @@ export function PostEditor({
         />
         <FieldError>{errors.body}</FieldError>
       </Field>
+
+      <CoverImageField
+        id={fieldId("coverImageUrl")}
+        storeSlug={storeSlug}
+        uploadScope={postId ?? "new"}
+        imageUrl={cover.url}
+        error={errors.coverImageUrl}
+        onUploaded={(uploaded) => setCover(uploaded)}
+        onRemove={() => setCover({ url: null, key: null, proof: "" })}
+      />
 
       {cover.url ? (
         <Field data-invalid={errors.coverImageAlt ? true : undefined}>
@@ -887,16 +898,6 @@ export function PostEditor({
         ) : (
           defaultFields
         )}
-
-        <CoverImageField
-          id={fieldId("coverImageUrl")}
-          storeSlug={storeSlug}
-          uploadScope={postId ?? "new"}
-          imageUrl={cover.url}
-          error={errors.coverImageUrl}
-          onUploaded={(uploaded) => setCover(uploaded)}
-          onRemove={() => setCover({ url: null, key: null, proof: "" })}
-        />
 
         <div className="grid gap-4.5 sm:grid-cols-2">
           <Field data-invalid={errors.authorName ? true : undefined}>

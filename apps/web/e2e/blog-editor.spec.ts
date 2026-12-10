@@ -1,0 +1,177 @@
+import { expect, type Page, test } from "@playwright/test";
+import { createDb, getDatabaseUrl } from "@skateshop/db";
+import path from "node:path";
+
+import {
+  createStoreWithProduct,
+  getOwnerId,
+  getPlatformUrl,
+  removeStore,
+  signInAsOwner,
+} from "./helpers";
+
+const slug = "blog-editor-e2e";
+
+interface PostRow {
+  status: string;
+  published_at: Date | null;
+  tags: string[];
+  author_name: string | null;
+  cover_image_url: string | null;
+  locales: string[];
+}
+
+async function readPost(storeId: string) {
+  const db = createDb(getDatabaseUrl());
+  try {
+    const result = await db.$client.query<PostRow>(
+      `select p.status, p.published_at, p.tags, p.author_name, p.cover_image_url,
+        array_agg(t.locale order by t.locale) as locales
+      from skateshop.store_posts p
+      join skateshop.store_post_translations t on t.post_id = p.id
+      where p.store_id = $1
+      group by p.id`,
+      [storeId],
+    );
+    return result.rows;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+function toDateTimeInput(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+async function save(page: Page) {
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").first()).toHaveText("Saved");
+}
+
+test.afterAll(async () => {
+  await removeStore(slug);
+});
+
+test("an owner writes, schedules, publishes, translates and deletes a post", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const ownerId = await getOwnerId();
+  const { storeId } = await createStoreWithProduct(slug, ownerId, ["en", "es"]);
+
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront/blog`));
+  await expect(
+    page.getByRole("heading", { name: "Write your first post" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "New post" }).last().click();
+
+  await page
+    .getByRole("textbox", { name: "Title", exact: true })
+    .fill("Summer hours");
+  await expect(
+    page.getByRole("textbox", { name: "URL", exact: true }),
+  ).toHaveValue("summer-hours");
+  await page
+    .getByRole("textbox", { name: "Excerpt", exact: true })
+    .fill("Open late through August.");
+  await page
+    .getByRole("textbox", { name: "Content", exact: true })
+    .first()
+    .click();
+  await page.keyboard.type("We stay open until nine on weekdays.");
+
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles(
+      path.join(
+        import.meta.dirname,
+        "../public/images/seed/kickflip/cruiser-complete-22-1.webp",
+      ),
+    );
+  const coverAlt = page.getByRole("textbox", {
+    name: "Cover image description",
+    exact: true,
+  });
+  await expect(coverAlt).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole("textbox", { name: "Author" }).fill("Maya Ortiz");
+  await page.getByRole("textbox", { name: "Tags" }).fill("News, Summer Hours");
+  await expect(page.getByText("Saved as news, summer-hours.")).toBeVisible();
+
+  await page.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: "Published" }).click();
+  const publishOn = page.getByLabel("Publish on");
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await publishOn.fill(toDateTimeInput(tomorrow));
+  await expect(page.getByText(/^Goes live on /)).toBeVisible();
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(coverAlt).toBeFocused();
+  await expect(
+    page.getByText("Describe the cover image for people who can't see it."),
+  ).toBeVisible();
+  await coverAlt.fill("A red cruiser on a crosswalk");
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForURL(/\/storefront\/blog\/[0-9a-f-]{36}$/);
+  await page.reload();
+  await expect(
+    page.getByRole("textbox", { name: "Content", exact: true }).first(),
+  ).toBeVisible();
+  const list = page.getByRole("complementary", { name: "Posts" });
+  await expect(list.getByRole("link", { name: /Summer hours/ })).toContainText(
+    "Scheduled",
+  );
+  let [row] = await readPost(storeId);
+  expect(row?.status).toBe("published");
+  expect(row?.published_at?.getTime()).toBeGreaterThan(Date.now());
+  expect(row?.tags).toEqual(["news", "summer-hours"]);
+  expect(row?.author_name).toBe("Maya Ortiz");
+  expect(row?.cover_image_url).toMatch(/^https:\/\/[a-z0-9]+\.ufs\.sh\/f\//);
+
+  await publishOn.fill(toDateTimeInput(new Date(Date.now() - 60_000)));
+  await expect(page.getByText(/^Live since /)).toBeVisible();
+  await save(page);
+  await expect(list.getByRole("link", { name: /Summer hours/ })).toContainText(
+    "Published",
+  );
+  await expect(page.getByRole("link", { name: "View post" })).toHaveAttribute(
+    "href",
+    /\/blog\/summer-hours$/,
+  );
+
+  await page.getByRole("tab", { name: /Spanish/ }).click();
+  await page
+    .getByRole("textbox", { name: "Title in Spanish" })
+    .fill("Horario de verano");
+  await expect(
+    page.getByRole("textbox", { name: "URL in Spanish" }),
+  ).toHaveValue("horario-de-verano");
+  await save(page);
+  [row] = await readPost(storeId);
+  expect(row?.locales).toEqual(["en", "es"]);
+
+  await page.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: "Draft" }).click();
+  await save(page);
+  await expect(list.getByRole("link", { name: /Summer hours/ })).toContainText(
+    "Draft",
+  );
+  [row] = await readPost(storeId);
+  expect(row?.status).toBe("draft");
+  expect(row?.published_at).toBeNull();
+
+  await page.getByRole("button", { name: "Delete post" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete", exact: true })
+    .click();
+  await page.waitForURL(/\/storefront\/blog$/);
+  await expect(
+    page.getByRole("heading", { name: "Write your first post" }),
+  ).toBeVisible();
+  expect(await readPost(storeId)).toEqual([]);
+});
