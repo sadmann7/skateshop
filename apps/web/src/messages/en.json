@@ -76,7 +76,10 @@
     "blogNewer": "Newer posts",
     "blogOlder": "Older posts",
     "blogPageOf": "Page {page} of {count}",
-    "blogByAuthor": "By {author}"
+    "blogByAuthor": "By {author}",
+    "latestPosts": "Latest posts",
+    "blogViewAll": "View all posts",
+    "blogFeed": "{store} blog"
   },
   "checkout": {
     "soldOut": "This just sold out.",

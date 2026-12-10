@@ -267,6 +267,13 @@
       "when": 1796885190112,
       "tag": "0037_store_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796892155232,
+      "tag": "0038_latest_posts_section",
+      "breakpoints": true
     }
   ]
 }

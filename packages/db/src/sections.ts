@@ -25,6 +25,8 @@ export const maxRichTextHeadingLength = 120;
 export const maxImageWithTextBodyLength = 1000;
 export const maxRichTextBodyLength = 4000;
 export const maxButtonLabelLength = 40;
+export const maxLatestPosts = 6;
+export const defaultLatestPosts = 3;
 export const maxSectionLinkLength = 300;
 export const maxSectionImageUrlLength = 2048;
 
@@ -213,6 +215,19 @@ export const richTextTranslationSchema = z.object({
   body: trimmedMultilineText(maxRichTextBodyLength),
 });
 
+export const latestPostsSettingsSchema = z.object({
+  count: z
+    .number()
+    .int()
+    .min(1)
+    .max(maxLatestPosts)
+    .default(defaultLatestPosts),
+});
+
+export const latestPostsTranslationSchema = z.object({
+  heading: trimmedText(maxSectionHeadingLength),
+});
+
 export type AnnouncementBarSettings = z.output<
   typeof announcementBarSettingsSchema
 >;
@@ -239,6 +254,10 @@ export type ImageWithTextTranslation = z.output<
 >;
 export type RichTextSettings = z.output<typeof richTextSettingsSchema>;
 export type RichTextTranslation = z.output<typeof richTextTranslationSchema>;
+export type LatestPostsSettings = z.output<typeof latestPostsSettingsSchema>;
+export type LatestPostsTranslation = z.output<
+  typeof latestPostsTranslationSchema
+>;
 
 export type OwnerStoreSection =
   | {
@@ -282,6 +301,13 @@ export type OwnerStoreSection =
       isHidden: boolean;
       settings: RichTextSettings;
       translations: Record<string, RichTextTranslation>;
+    }
+  | {
+      id: string;
+      kind: "latest_posts";
+      isHidden: boolean;
+      settings: LatestPostsSettings;
+      translations: Record<string, LatestPostsTranslation>;
     };
 
 export const ownerSectionInputSchema = z.discriminatedUnion("kind", [
@@ -335,6 +361,15 @@ export const ownerSectionInputSchema = z.discriminatedUnion("kind", [
     settings: richTextSettingsSchema,
     translations: z.record(z.string(), richTextTranslationSchema).default({}),
   }),
+  z.object({
+    id: z.string().min(1),
+    kind: z.literal("latest_posts"),
+    isHidden: z.boolean().default(false),
+    settings: latestPostsSettingsSchema,
+    translations: z
+      .record(z.string(), latestPostsTranslationSchema)
+      .default({}),
+  }),
 ]);
 
 export const saveStoreSectionsInputSchema = z
@@ -387,6 +422,10 @@ function parseSettingsByKind(
         .parse(raw);
     case "rich_text":
       return richTextSettingsSchema.catch({}).parse(raw);
+    case "latest_posts":
+      return latestPostsSettingsSchema
+        .catch({ count: defaultLatestPosts })
+        .parse(raw);
   }
 }
 
@@ -418,6 +457,10 @@ function parseTranslationByKind(
     case "rich_text":
       return richTextTranslationSchema
         .catch({ heading: undefined, body: undefined })
+        .parse(raw);
+    case "latest_posts":
+      return latestPostsTranslationSchema
+        .catch({ heading: undefined })
         .parse(raw);
   }
 }
@@ -552,6 +595,12 @@ export type StorefrontHomeSection =
       kind: "rich_text";
       heading: LocalizedField | null;
       body: LocalizedField | null;
+    }
+  | {
+      id: string;
+      kind: "latest_posts";
+      heading: LocalizedField | null;
+      count: number;
     };
 
 function pickLocalizedField(
@@ -660,6 +709,18 @@ function toStorefrontSection(
           defaultLocale,
         ),
         body: pickLocalizedField(translations, "body", locale, defaultLocale),
+      };
+    case "latest_posts":
+      return {
+        id: section.id,
+        kind: "latest_posts",
+        heading: pickLocalizedField(
+          translations,
+          "heading",
+          locale,
+          defaultLocale,
+        ),
+        count: section.settings.count,
       };
   }
 }

@@ -6,11 +6,17 @@ import Link from "next/link";
 import { Fragment, Suspense } from "react";
 
 import type { Translator } from "@/lib/i18n";
-import type { CatalogProduct, Storefront } from "@/lib/storefront";
 
 import { getTextLanguage } from "@/lib/locales";
 import { hasStoreAccent } from "@/lib/store-branding";
+import {
+  blogPath,
+  type CatalogProduct,
+  getStorePosts,
+  type Storefront,
+} from "@/lib/storefront";
 
+import { PostCard } from "./blog/post-card";
 import { CollectionNav } from "./collection-nav";
 import {
   getCatalogItems,
@@ -44,6 +50,10 @@ type ImageWithTextSectionData = Extract<
 type RichTextSectionData = Extract<
   StorefrontHomeSection,
   { kind: "rich_text" }
+>;
+type LatestPostsSectionData = Extract<
+  StorefrontHomeSection,
+  { kind: "latest_posts" }
 >;
 
 interface SectionLinkProps {
@@ -237,6 +247,80 @@ export function FeaturedProductsSection({
       <ul className="grid grid-cols-2 gap-x-3 gap-y-7 md:grid-cols-3 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
         {items.map((item) => (
           <Fragment key={item.id}>{item.node}</Fragment>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+interface LatestPostsSectionProps {
+  storefront: Storefront;
+  section: LatestPostsSectionData;
+  t: Translator;
+}
+
+export function LatestPostsSection(props: LatestPostsSectionProps) {
+  return (
+    <Suspense>
+      <LatestPosts {...props} />
+    </Suspense>
+  );
+}
+
+async function LatestPosts({
+  storefront,
+  section,
+  t,
+}: LatestPostsSectionProps) {
+  const allPosts = await getStorePosts(storefront.store, storefront.locale);
+  const posts = allPosts.slice(0, section.count);
+  if (posts.length === 0) return null;
+
+  const headingId = `section-heading-${section.id}`;
+  const heading = section.heading?.value || t("store.latestPosts");
+  const headingLanguage = section.heading
+    ? getTextLanguage(section.heading.locale, storefront.locale)
+    : undefined;
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="mx-auto flex w-full max-w-360 flex-col gap-5 px-4 pt-8 pb-12 md:gap-6 md:px-6 md:pt-14 md:pb-18 lg:px-12"
+    >
+      <div className="flex items-baseline justify-between gap-4">
+        <h2
+          id={headingId}
+          {...headingLanguage}
+          className="s-heading text-[22px]/7 wrap-anywhere text-(--s-foreground) md:text-[32px]/10 rtl:md:text-[30px]/11"
+        >
+          {heading}
+        </h2>
+        <Link
+          href={storefront.href(blogPath)}
+          className="s-ui shrink-0 rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
+        >
+          {t("store.blogViewAll")}
+        </Link>
+      </div>
+
+      <ul
+        className={cn(
+          "grid gap-x-6 gap-y-10 md:grid-cols-2 md:gap-y-12",
+          posts.length === 2
+            ? "lg:grid-cols-2"
+            : posts.length === 4
+              ? "lg:grid-cols-4"
+              : "lg:grid-cols-3",
+        )}
+      >
+        {posts.map((post) => (
+          <PostCard
+            key={post.id}
+            storefront={storefront}
+            post={post}
+            t={t}
+            headingLevel={3}
+          />
         ))}
       </ul>
     </section>

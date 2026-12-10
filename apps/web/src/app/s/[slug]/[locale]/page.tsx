@@ -24,6 +24,7 @@ import {
   FeaturedProductsSection,
   getHomeSortLabels,
   ImageWithTextSection,
+  LatestPostsSection,
   ProductGridSection,
   RichTextSection,
 } from "./home-sections";
@@ -63,6 +64,8 @@ function pickPrimaryHeadingSectionId(
   if (cover) return cover.id;
 
   for (const section of sections) {
+    // A latest posts section may render empty, so no later section takes the h1.
+    if (section.kind === "latest_posts") return null;
     if (section.kind === "product_grid") return section.id;
     if (
       section.kind === "featured_products" &&
@@ -250,6 +253,15 @@ export default async function StorePage() {
                   storefront={storefront}
                   section={section}
                   headingLevel={headingLevel}
+                />
+              );
+            case "latest_posts":
+              return (
+                <LatestPostsSection
+                  key={section.id}
+                  storefront={storefront}
+                  section={section}
+                  t={t}
                 />
               );
           }

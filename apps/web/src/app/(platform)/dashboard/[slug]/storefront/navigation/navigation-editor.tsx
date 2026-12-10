@@ -1377,6 +1377,20 @@ function TargetPickerMenu({
           >
             Search (/search)
           </MenuItem>
+          <MenuItem
+            onSelect={() =>
+              onPick({
+                label: "Blog",
+                targetKind: "path",
+                pageId: null,
+                productId: null,
+                collectionId: null,
+                url: "/blog",
+              })
+            }
+          >
+            Blog (/blog)
+          </MenuItem>
         </MenuGroup>
 
         {targets.pages.length > 0 ? (

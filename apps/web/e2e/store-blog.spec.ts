@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
 import { type PostInput, savePost } from "@skateshop/db/posts";
+import { saveStoreSections } from "@skateshop/db/sections";
 
 import {
   createStoreWithProduct,
@@ -71,6 +72,14 @@ test.beforeAll(async () => {
         publishedAt: new Date(Date.now() + 7 * day),
       }),
     );
+    await saveStoreSections(db, storeId, [
+      {
+        id: "latest",
+        kind: "latest_posts",
+        settings: { count: 3 },
+        translations: { en: { heading: "From the shop floor" } },
+      },
+    ]);
     await savePost(
       db,
       storeId,
@@ -181,4 +190,45 @@ test("a post links its translation and scheduled posts stay hidden", async ({
   expect(sitemap).toMatch(loc("/es/blog/nota-13"));
   expect(sitemap).not.toContain("next-weeks-drop");
   expect(sitemap).not.toContain("unfinished-draft");
+});
+
+test("the home page shows the latest posts and the blog has a feed per language", async ({
+  page,
+  request,
+}) => {
+  await page.goto(`/s/${slug}`);
+  const latest = page.getByRole("region", { name: "From the shop floor" });
+  await expect(latest.getByRole("heading", { level: 2 })).toHaveText(
+    "From the shop floor",
+  );
+  await expect(latest.getByRole("heading", { level: 3 })).toHaveText([
+    "Shop note 13",
+    "Shop note 12",
+    "Shop note 11",
+  ]);
+  await latest.getByRole("link", { name: "View all posts" }).click();
+  await expect(page).toHaveURL(new RegExp(`/s/${slug}/blog$`));
+  await expect(
+    page.locator('link[rel="alternate"][type="application/rss+xml"]'),
+  ).toHaveAttribute("href", /\/blog\/rss\.xml$/);
+
+  const feed = await request.get(`/s/${slug}/blog/rss.xml`);
+  expect(feed.status()).toBe(200);
+  expect(feed.headers()["content-type"]).toContain("application/rss+xml");
+  const xml = await feed.text();
+  expect(xml).toContain("<title>Translation Test blog</title>");
+  expect([...xml.matchAll(/<item>/g)]).toHaveLength(13);
+  expect(xml.indexOf("Shop note 13")).toBeLessThan(xml.indexOf("Shop note 12"));
+  expect(xml).toMatch(/<link>[^<]*\/blog\/shop-note-13<\/link>/);
+  expect(xml).toContain("<dc:creator>Maya Ortiz</dc:creator>");
+  expect(xml).not.toContain("Next week's drop");
+  expect(xml).not.toContain("Unfinished draft");
+
+  const spanish = await (
+    await request.get(`/s/${slug}/es/blog/rss.xml`)
+  ).text();
+  expect(spanish).toContain("<title>Blog de Translation Test</title>");
+  expect(spanish).toContain("<language>es</language>");
+  expect(spanish).toContain("<title>Nota de la tienda 13</title>");
+  expect(spanish).toMatch(/<link>[^<]*\/es\/blog\/nota-13<\/link>/);
 });

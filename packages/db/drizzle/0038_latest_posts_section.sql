@@ -1,0 +1,1 @@
+ALTER TYPE "skateshop"."store_section_kind" ADD VALUE 'latest_posts';

@@ -303,3 +303,36 @@ describe("store sections", () => {
     );
   });
 });
+
+describe("latest posts section", () => {
+  test("saves a post count and heading and refuses counts past the limit", async () => {
+    const saved = await saveStoreSections(db, kickflip.id, [
+      {
+        id: "latest",
+        kind: "latest_posts",
+        settings: { count: 4 },
+        translations: { en: { heading: "From the blog" } },
+      },
+    ]);
+    assert.ok(saved);
+    const [owner] = await listOwnerStoreSections(db, kickflip);
+    assert.equal(owner?.kind, "latest_posts");
+    if (owner?.kind === "latest_posts") {
+      assert.equal(owner.settings.count, 4);
+    }
+
+    const [section] = await listStorefrontHomeSections(db, kickflip, "es");
+    assert.deepEqual(section, {
+      id: owner?.id,
+      kind: "latest_posts",
+      heading: { value: "From the blog", locale: "en" },
+      count: 4,
+    });
+
+    await assert.rejects(
+      saveStoreSections(db, kickflip.id, [
+        { id: "latest", kind: "latest_posts", settings: { count: 7 } },
+      ]),
+    );
+  });
+});
