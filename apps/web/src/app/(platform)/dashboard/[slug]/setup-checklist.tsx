@@ -6,6 +6,8 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import Link from "next/link";
 
+import { storePageKindLabels } from "@/lib/page-form";
+
 import { SetupProgress } from "./setup-progress";
 import { StoreTile } from "./store-tile";
 
@@ -20,20 +22,19 @@ interface SetupChecklistProps {
 
 const numberWords = ["Zero", "One", "Two", "Three", "Four"];
 
+const policyList = new Intl.ListFormat("en", { type: "conjunction" });
+
 function getPoliciesCopy(policies: StorePolicy[]) {
-  const published = policies.filter((policy) => policy.status === "published");
-  const drafts = policies.filter((policy) => policy.status === "draft");
-  const missing = policies.length - published.length - drafts.length;
-  const parts = [`${published.length} of ${policies.length} published`];
-  if (drafts.length > 0) {
-    parts.push(
-      drafts.length === 1
-        ? "1 is a hidden draft"
-        : `${drafts.length} are hidden drafts`,
-    );
+  const unpublished = policies.filter(
+    (policy) => policy.status !== "published",
+  );
+  if (unpublished.every((policy) => policy.status === "draft")) {
+    return "Starter drafts are ready. Review them, then publish them so buyers and Stripe can find them.";
   }
-  if (missing > 0) parts.push(`${missing} missing`);
-  return `${parts.join(", ")}. Buyers and Stripe look for your terms, privacy, refund and shipping policies.`;
+  const labels = unpublished.map((policy) =>
+    storePageKindLabels[policy.kind].toLowerCase(),
+  );
+  return `Still to publish: your ${policyList.format(labels)}. Buyers and Stripe look for them.`;
 }
 
 function getStripeRequirementsCopy(country: string) {
