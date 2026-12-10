@@ -78,7 +78,8 @@
     "blogPageOf": "Page {page} of {count}",
     "blogByAuthor": "By {author}",
     "latestPosts": "Latest posts",
-    "blogViewAll": "View all posts"
+    "blogViewAll": "View all posts",
+    "blogFeed": "{store} blog"
   },
   "checkout": {
     "soldOut": "This just sold out.",

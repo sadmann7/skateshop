@@ -31,6 +31,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { cache } from "react";
 
+import type { Translator } from "@/lib/i18n";
+
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
@@ -317,11 +319,27 @@ export const searchPath = "/search";
 
 export const blogPath = "/blog";
 
+export const blogFeedPath = `${blogPath}/rss.xml`;
+
 export function postPath(slug: string) {
   return `${blogPath}/${encodeURIComponent(slug)}`;
 }
 
 export const postsPerPage = 12;
+
+export function getBlogFeedTypes(
+  storefront: Pick<Storefront, "canonicalHref" | "store">,
+  t: Translator,
+) {
+  return {
+    "application/rss+xml": [
+      {
+        url: storefront.canonicalHref(blogFeedPath),
+        title: t("store.blogFeed", { store: storefront.store.name }),
+      },
+    ],
+  };
+}
 
 export function normalizeBlogTag(value: string | string[] | undefined) {
   const raw = Array.isArray(value) ? value[0] : value;

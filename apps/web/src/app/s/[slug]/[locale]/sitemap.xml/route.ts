@@ -3,7 +3,6 @@ import { connection, NextResponse } from "next/server";
 import type { Locale } from "@/lib/locales";
 
 import { getSitemapLanguages } from "@/lib/alternates";
-import { getSiteUrl } from "@/lib/site";
 import {
   blogPath,
   collectionPath,
@@ -15,20 +14,7 @@ import {
   postPath,
   productPath,
 } from "@/lib/storefront";
-
-function escapeXml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
-
-function toAbsoluteUrl(href: string, origin: string | undefined) {
-  if (/^https?:\/\//i.test(href)) return href;
-  return new URL(href, origin ?? getSiteUrl().origin).href;
-}
+import { escapeXml, toAbsoluteUrl } from "@/lib/xml";
 
 interface SitemapUrlEntry {
   loc: string;

@@ -15,6 +15,7 @@ import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getTranslator } from "@/lib/i18n";
 import {
   blogPath,
+  getBlogFeedTypes,
   getBlogHref,
   getStorePosts,
   mapLocalePaths,
@@ -54,25 +55,28 @@ export async function generateMetadata({
 
   return {
     title,
-    alternates: tag
-      ? {
-          canonical: getBlogHref(
-            { href: storefront.canonicalHref },
-            { tag, page },
-          ),
-        }
-      : page > 1
+    alternates: {
+      ...(tag
         ? {
             canonical: getBlogHref(
               { href: storefront.canonicalHref },
-              { page },
+              { tag, page },
             ),
           }
-        : getAlternates(
-            mapLocalePaths(localePaths, storefront.canonicalHref),
-            storefront.locale,
-            storefront.store.defaultLocale,
-          ),
+        : page > 1
+          ? {
+              canonical: getBlogHref(
+                { href: storefront.canonicalHref },
+                { page },
+              ),
+            }
+          : getAlternates(
+              mapLocalePaths(localePaths, storefront.canonicalHref),
+              storefront.locale,
+              storefront.store.defaultLocale,
+            )),
+      types: getBlogFeedTypes(storefront, t),
+    },
     robots: tag ? { index: false, follow: true } : undefined,
     openGraph: { siteName: storefront.store.name, title, type: "website" },
   };

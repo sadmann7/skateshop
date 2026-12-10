@@ -14,6 +14,7 @@ import { ogSize } from "@/lib/og";
 import { richTextToPlainText, sanitizeRichText } from "@/lib/rich-text";
 import {
   blogPath,
+  getBlogFeedTypes,
   getBlogHref,
   getStorePostBySlug,
   mapLocalePaths,
@@ -76,11 +77,14 @@ export async function generateMetadata({
   return {
     title: post.title,
     description,
-    alternates: getAlternates(
-      mapLocalePaths(localePaths, storefront.canonicalHref),
-      storefront.locale,
-      storefront.store.defaultLocale,
-    ),
+    alternates: {
+      ...getAlternates(
+        mapLocalePaths(localePaths, storefront.canonicalHref),
+        storefront.locale,
+        storefront.store.defaultLocale,
+      ),
+      types: getBlogFeedTypes(storefront, getTranslator(storefront.locale)),
+    },
     openGraph: {
       siteName: storefront.store.name,
       title: post.title,

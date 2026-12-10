@@ -78,7 +78,8 @@
     "blogPageOf": "Seite {page} von {count}",
     "blogByAuthor": "Von {author}",
     "latestPosts": "Neueste Beiträge",
-    "blogViewAll": "Alle Beiträge ansehen"
+    "blogViewAll": "Alle Beiträge ansehen",
+    "blogFeed": "Blog von {store}"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",
