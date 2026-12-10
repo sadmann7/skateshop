@@ -125,8 +125,8 @@ export function parsePostForm(
   if (!text.title) errors.title = "Give the post a title.";
 
   const slug = getText(formData, "slug").toLowerCase();
-  const slugError = getPageSlugError(slug);
-  if (slugError) errors.slug = slugError.replace("the page", "the post");
+  const slugError = getPostSlugError(slug);
+  if (slugError) errors.slug = slugError;
 
   const coverImageUrl = getText(formData, "coverImageUrl") || null;
   if (coverImageUrl && !text.coverImageAlt) {
@@ -170,7 +170,7 @@ export function parsePostForm(
     }
     const typedSlug = getText(formData, field("slug")).toLowerCase();
     if (translated.title && typedSlug) {
-      const translatedSlugError = getPageSlugError(typedSlug);
+      const translatedSlugError = getPostSlugError(typedSlug);
       if (translatedSlugError) errors[field("slug")] = translatedSlugError;
     }
     const translatedSlug = typedSlug || toSlug(translated.title) || slug;
@@ -219,4 +219,8 @@ export function getPostState(
 ): PostState {
   if (post.status === "draft" || !post.publishedAt) return "draft";
   return post.publishedAt > now ? "scheduled" : "published";
+}
+
+export function getPostSlugError(slug: string) {
+  return getPageSlugError(slug)?.replace("the page", "the post") ?? null;
 }

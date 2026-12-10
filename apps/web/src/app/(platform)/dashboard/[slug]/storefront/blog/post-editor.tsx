@@ -57,8 +57,9 @@ import type { StoreLanguage } from "@/lib/locales";
 
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
-import { getPageSlugError, maxPageTitle } from "@/lib/page-form";
+import { maxPageTitle } from "@/lib/page-form";
 import {
+  getPostSlugError,
   getPostState,
   postTranslationField,
   splitPostTags,
@@ -345,7 +346,7 @@ export function PostEditor({
   const isNew = postId === null;
   const isDirty = getValuesKey(currentValues) !== getValuesKey(savedValues);
   const handleError =
-    (isHandleTouched ? getPageSlugError(handle.value) : null) ?? errors.slug;
+    (isHandleTouched ? getPostSlugError(handle.value) : null) ?? errors.slug;
   const headingTitle = isNew
     ? title.trim() || "New post"
     : savedValues.title || "Untitled post";
@@ -578,7 +579,7 @@ export function PostEditor({
       (touchedHandles.includes(item.locale) &&
       translation?.title &&
       translation.handle.value
-        ? getPageSlugError(translation.handle.value)
+        ? getPostSlugError(translation.handle.value)
         : null) ?? errors[field("slug")];
     const showsDefaultText = item.direction === defaultLanguage?.direction;
 
@@ -943,7 +944,10 @@ export function PostEditor({
               onChange={(event) => setTags(event.target.value)}
               className="h-8 rounded-md px-2.5 text-[13px]"
             />
-            <FieldDescription id={fieldId("tags-description")}>
+            <FieldDescription
+              id={fieldId("tags-description")}
+              className="wrap-anywhere"
+            >
               {tagPreview.length > 0
                 ? `Saved as ${tagPreview.join(", ")}.`
                 : "Separate tags with commas. Shoppers can filter the blog by tag."}
