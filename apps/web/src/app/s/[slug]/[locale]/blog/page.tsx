@@ -149,7 +149,7 @@ async function BlogPosts({ storefront, searchParams, t }: BlogPostsProps) {
   return (
     <>
       <div className="flex flex-col gap-4 md:gap-5">
-        <h1 className="s-heading text-[22px]/7 text-(--s-foreground) md:text-[32px]/10 rtl:md:text-[30px]/11">
+        <h1 className="s-heading text-[22px]/7 wrap-anywhere text-(--s-foreground) md:text-[32px]/10 rtl:md:text-[30px]/11">
           {tag ? t("store.blogTagTitle", { tag }) : t("store.blog")}
         </h1>
         {tags.length > 0 ? (
