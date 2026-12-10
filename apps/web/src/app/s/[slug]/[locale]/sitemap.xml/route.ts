@@ -131,7 +131,7 @@ export async function GET(
       [
         {
           slugs: Object.fromEntries(
-            storefront.locales.map((storeLocale) => [storeLocale, ""]),
+            storefront.locales.map((storeLocale) => [storeLocale, blogPath]),
           ),
           updatedAt: blogUpdatedAt,
         },
