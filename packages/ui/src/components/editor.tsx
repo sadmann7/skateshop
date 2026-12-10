@@ -1182,7 +1182,11 @@ function EditorLink({
               setInvalid(false);
             }}
             onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+              if (
+                event.key !== "Enter" ||
+                event.nativeEvent.isComposing ||
+                event.keyCode === 229
+              ) {
                 return;
               }
               event.preventDefault();
