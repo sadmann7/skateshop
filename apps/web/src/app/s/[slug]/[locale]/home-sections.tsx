@@ -12,8 +12,8 @@ import { hasStoreAccent } from "@/lib/store-branding";
 import {
   blogPath,
   type CatalogProduct,
+  getStorePosts,
   type Storefront,
-  type StorefrontPost,
 } from "@/lib/storefront";
 
 import { PostCard } from "./blog/post-card";
@@ -253,22 +253,29 @@ export function FeaturedProductsSection({
   );
 }
 
-export function LatestPostsSection({
-  storefront,
-  section,
-  posts,
-  t,
-  headingLevel,
-}: {
+interface LatestPostsSectionProps {
   storefront: Storefront;
   section: LatestPostsSectionData;
-  posts: StorefrontPost[];
   t: Translator;
-  headingLevel: 1 | 2;
-}) {
+}
+
+export function LatestPostsSection(props: LatestPostsSectionProps) {
+  return (
+    <Suspense>
+      <LatestPosts {...props} />
+    </Suspense>
+  );
+}
+
+async function LatestPosts({
+  storefront,
+  section,
+  t,
+}: LatestPostsSectionProps) {
+  const allPosts = await getStorePosts(storefront.store, storefront.locale);
+  const posts = allPosts.slice(0, section.count);
   if (posts.length === 0) return null;
 
-  const Heading = headingLevel === 1 ? "h1" : "h2";
   const headingId = `section-heading-${section.id}`;
   const heading = section.heading?.value || t("store.latestPosts");
   const headingLanguage = section.heading
@@ -281,13 +288,13 @@ export function LatestPostsSection({
       className="mx-auto flex w-full max-w-360 flex-col gap-5 px-4 pt-8 pb-12 md:gap-6 md:px-6 md:pt-14 md:pb-18 lg:px-12"
     >
       <div className="flex items-baseline justify-between gap-4">
-        <Heading
+        <h2
           id={headingId}
           {...headingLanguage}
           className="s-heading text-[22px]/7 wrap-anywhere text-(--s-foreground) md:text-[32px]/10 rtl:md:text-[30px]/11"
         >
           {heading}
-        </Heading>
+        </h2>
         <Link
           href={storefront.href(blogPath)}
           className="s-ui shrink-0 rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
@@ -312,7 +319,7 @@ export function LatestPostsSection({
             storefront={storefront}
             post={post}
             t={t}
-            headingLevel={headingLevel === 1 ? 2 : 3}
+            headingLevel={3}
           />
         ))}
       </ul>
