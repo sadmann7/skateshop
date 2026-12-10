@@ -268,6 +268,7 @@ export function PostEditor({
     getServerTimeZone,
   );
   const [now, setNow] = useState(() => new Date());
+  const blogListHref = `/dashboard/${storeSlug}/storefront/blog`;
   const [savedValues, setSavedValues] = useState(initialValues);
   const [title, setTitle] = useState(initialValues.title);
   const [handle, setHandle] = useState<ProductHandle>({
@@ -333,9 +334,11 @@ export function PostEditor({
       if (result.savedAt) {
         setSavedValues(currentValues);
         setNow(new Date());
-        const postHref = `/dashboard/${storeSlug}/storefront/blog/${postId}`;
-        if (pathname === postHref) router.refresh();
-        else router.replace(postHref);
+        if (pathname === blogListHref) {
+          router.replace(`${blogListHref}?post=${postId}`, { scroll: false });
+        } else {
+          router.refresh();
+        }
       }
       return result;
     },
@@ -408,7 +411,6 @@ export function PostEditor({
 
   const fieldId = (field: string) => `${formId}-${field}`;
   const formElementId = fieldId("form");
-  const blogListHref = `/dashboard/${storeSlug}/storefront/blog`;
   const tagPreview = normalizePostTags(splitPostTags(tags));
 
   const defaultFields = (

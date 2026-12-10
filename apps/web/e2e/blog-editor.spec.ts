@@ -241,7 +241,8 @@ test("saving the post open on the blog index keeps it open after it moves down t
   await expect(page.getByText(/^Live since /)).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
-  await page.waitForURL(new RegExp(`/storefront/blog/${scheduledId}$`));
+  await page.waitForURL(new RegExp(`/storefront/blog\\?post=${scheduledId}$`));
+  await expect(page.getByRole("status").first()).toHaveText("Saved");
   await expect(
     page.getByRole("heading", { level: 1, name: "upcoming" }),
   ).toBeVisible();

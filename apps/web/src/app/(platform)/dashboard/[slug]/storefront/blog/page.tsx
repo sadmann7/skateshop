@@ -17,10 +17,11 @@ import { toPostFormValues } from "./post-values";
 
 export const metadata: Metadata = { title: "Blog" };
 
-type BlogParams = PageProps<"/dashboard/[slug]/storefront/blog">["params"];
+type BlogPageProps = PageProps<"/dashboard/[slug]/storefront/blog">;
 
 export default function StorefrontBlogPage({
   params,
+  searchParams,
 }: PageProps<"/dashboard/[slug]/storefront/blog">) {
   return (
     <main className="-mx-4 -my-5 flex min-h-[calc(100svh-3.5rem)] sm:-mx-6 md:-mx-10 md:-my-7 md:min-h-svh">
@@ -32,22 +33,30 @@ export default function StorefrontBlogPage({
           </div>
         }
       >
-        <BlogIndexLoader params={params} />
+        <BlogIndexLoader params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function BlogIndexLoader({ params }: { params: BlogParams }) {
-  const { slug } = await params;
+async function BlogIndexLoader({
+  params,
+  searchParams,
+}: Pick<BlogPageProps, "params" | "searchParams">) {
+  const [{ slug }, { post: requestedPostId }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const store = await requireOwnerStore(slug);
   const db = await getDb();
   const [posts, context] = await Promise.all([
     listOwnerPosts(db, store.id, store.defaultLocale),
     getBlogContext(store),
   ]);
-  const firstPost = posts[0]
-    ? await getOwnerPost(db, store.id, posts[0].id, store.defaultLocale)
+  const openPostId =
+    posts.find((post) => post.id === requestedPostId)?.id ?? posts[0]?.id;
+  const firstPost = openPostId
+    ? await getOwnerPost(db, store.id, openPostId, store.defaultLocale)
     : undefined;
 
   return (
