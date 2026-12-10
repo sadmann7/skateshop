@@ -163,7 +163,7 @@ async function BlogPosts({ storefront, searchParams, t }: BlogPostsProps) {
                       href={getBlogHref(storefront, { tag: item })}
                       aria-current={isCurrent ? "page" : undefined}
                       className={cn(
-                        "inline-flex h-8 items-center rounded-(--s-radius-button) px-3 text-[13px]/5 whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none md:h-9 md:px-3.5 md:text-sm/5",
+                        "inline-flex min-h-8 max-w-full items-center rounded-(--s-radius-button) px-3 py-1 text-[13px]/5 wrap-anywhere transition-colors focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none md:min-h-9 md:px-3.5 md:text-sm/5",
                         isCurrent
                           ? "bg-(--s-foreground) font-medium text-(--s-background)"
                           : "text-(--s-body) shadow-[inset_0_0_0_1px_var(--s-control-line)] hover:bg-(--s-subtle) hover:text-(--s-foreground)",

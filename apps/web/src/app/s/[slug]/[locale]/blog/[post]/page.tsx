@@ -196,7 +196,7 @@ export default async function StorePostPage({ params }: StorePostPageProps) {
                 <li key={tag}>
                   <Link
                     href={getBlogHref(storefront, { tag })}
-                    className="inline-flex h-8 items-center rounded-(--s-radius-button) px-3 text-[13px]/5 whitespace-nowrap text-(--s-body) shadow-[inset_0_0_0_1px_var(--s-control-line)] transition-colors hover:bg-(--s-subtle) hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
+                    className="inline-flex min-h-8 max-w-full items-center rounded-(--s-radius-button) px-3 py-1 text-[13px]/5 wrap-anywhere text-(--s-body) shadow-[inset_0_0_0_1px_var(--s-control-line)] transition-colors hover:bg-(--s-subtle) hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
                   >
                     {tag}
                   </Link>
