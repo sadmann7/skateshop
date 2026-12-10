@@ -42,7 +42,7 @@ import { useShortcut } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, ChevronLeftIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   useActionState,
   useEffect,
@@ -259,6 +259,7 @@ export function PostEditor({
   const [language, setLanguage] = useState<string>(defaultLocale);
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const formRef = useRef<HTMLFormElement>(null);
   const isSavingRef = useRef(false);
   const formId = useId();
@@ -334,7 +335,7 @@ export function PostEditor({
       if (result.savedAt) {
         setSavedValues(currentValues);
         setNow(new Date());
-        if (pathname === blogListHref) {
+        if (pathname === blogListHref && searchParams.get("post") !== postId) {
           router.replace(`${blogListHref}?post=${postId}`, { scroll: false });
         } else {
           router.refresh();

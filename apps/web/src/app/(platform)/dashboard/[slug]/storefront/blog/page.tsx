@@ -55,7 +55,7 @@ async function BlogIndexLoader({
   ]);
   const openPostId =
     posts.find((post) => post.id === requestedPostId)?.id ?? posts[0]?.id;
-  const firstPost = openPostId
+  const openPost = openPostId
     ? await getOwnerPost(db, store.id, openPostId, store.defaultLocale)
     : undefined;
 
@@ -64,20 +64,20 @@ async function BlogIndexLoader({
       slug={slug}
       storeUrl={context.storeUrl}
       posts={posts}
-      selectedPostId={firstPost?.id ?? null}
+      selectedPostId={openPost?.id ?? null}
       now={new Date()}
       isEditing={false}
     >
-      {firstPost ? (
+      {openPost ? (
         <div className="hidden min-w-0 flex-1 lg:flex">
           <PostEditor
-            key={firstPost.id}
+            key={openPost.id}
             storeSlug={slug}
             imageOrigin={getUploadImageOrigin()}
-            postId={firstPost.id}
+            postId={openPost.id}
             {...context}
-            initialValues={toPostFormValues(firstPost)}
-            deleteAction={deletePostAction.bind(null, slug, firstPost.id)}
+            initialValues={toPostFormValues(openPost)}
+            deleteAction={deletePostAction.bind(null, slug, openPost.id)}
           />
         </div>
       ) : (
