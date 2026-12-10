@@ -5,11 +5,14 @@ import type { Locale } from "@/lib/locales";
 import { getSitemapLanguages } from "@/lib/alternates";
 import { getSiteUrl } from "@/lib/site";
 import {
+  blogPath,
   collectionPath,
   getStorefront,
+  getStorePosts,
   getStoreSitemapData,
   mapLocalePaths,
   pagePath,
+  postPath,
   productPath,
 } from "@/lib/storefront";
 
@@ -68,7 +71,10 @@ export async function GET(
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const data = await getStoreSitemapData(storefront.store);
+  const [data, posts] = await Promise.all([
+    getStoreSitemapData(storefront.store),
+    getStorePosts(storefront.store, storefront.store.defaultLocale as Locale),
+  ]);
   const { defaultLocale } = storefront.store;
 
   function toAbsoluteHref(path: string, targetLocale: Locale) {
@@ -112,6 +118,28 @@ export async function GET(
   }
 
   pushLocalized(data.pages, pagePath);
+  if (posts.length > 0) {
+    const blogUpdatedAt = new Date(
+      Math.max(
+        ...posts.flatMap((post) => [
+          post.publishedAt.getTime(),
+          post.updatedAt.getTime(),
+        ]),
+      ),
+    );
+    pushLocalized(
+      [
+        {
+          slugs: Object.fromEntries(
+            storefront.locales.map((storeLocale) => [storeLocale, blogPath]),
+          ),
+          updatedAt: blogUpdatedAt,
+        },
+      ],
+      () => blogPath,
+    );
+    pushLocalized(posts, postPath);
+  }
   pushLocalized(data.collections, collectionPath);
   pushLocalized(data.products, productPath);
 

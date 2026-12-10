@@ -8,6 +8,7 @@ export type ProductFormErrors = Partial<Record<string, string>>;
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const reservedProductSlugs = new Set<string>([
+  "blog",
   "checkout",
   "cart",
   "collections",

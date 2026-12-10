@@ -65,7 +65,18 @@
     "closeMenu": "إغلاق القائمة",
     "breadcrumb": "مسار التنقل",
     "pricesIn": "الأسعار بـ {currency}",
-    "policies": "السياسات"
+    "policies": "السياسات",
+    "blog": "المدونة",
+    "blogEmpty": "لا توجد منشورات بعد. عُد قريبًا.",
+    "blogTagEmpty": "لا توجد منشورات بالوسم «{tag}».",
+    "blogAllPosts": "كل المنشورات",
+    "blogTags": "الوسوم",
+    "blogTagTitle": "منشورات بالوسم «{tag}»",
+    "blogPagination": "الصفحات",
+    "blogNewer": "منشورات أحدث",
+    "blogOlder": "منشورات أقدم",
+    "blogPageOf": "الصفحة {page} من {count}",
+    "blogByAuthor": "بقلم {author}"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",

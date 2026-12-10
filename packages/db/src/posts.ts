@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lte, min, ne, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -328,4 +328,218 @@ export async function deletePost(
     .where(and(eq(storePosts.id, postId), eq(storePosts.storeId, storeId)))
     .returning({ id: storePosts.id });
   return Boolean(deleted);
+}
+
+interface StorefrontPostStore {
+  id: string;
+  defaultLocale: string;
+  locales: string[];
+}
+
+function pickStoreTranslation<T extends { locale: string }>(
+  translations: T[],
+  locale: string,
+  defaultLocale: string,
+) {
+  return (
+    translations.find((item) => item.locale === locale) ??
+    translations.find((item) => item.locale === defaultLocale) ??
+    translations[0]
+  );
+}
+
+function getPostSlugs(
+  store: StorefrontPostStore,
+  translations: { locale: string; slug: string }[],
+) {
+  const slugs: Record<string, string> = {};
+  for (const storeLocale of store.locales) {
+    const localized = pickStoreTranslation(
+      translations,
+      storeLocale,
+      store.defaultLocale,
+    );
+    if (localized) slugs[storeLocale] = localized.slug;
+  }
+  return slugs;
+}
+
+function livePostsWhere(storeId: string, now: Date) {
+  return and(
+    eq(storePosts.storeId, storeId),
+    eq(storePosts.status, "published"),
+    lte(storePosts.publishedAt, now),
+  );
+}
+
+/** Lists the posts live on a store at the given time, newest first, in a locale with the default locale as fallback. */
+export async function listStorefrontPosts(
+  db: Database,
+  store: StorefrontPostStore,
+  locale: string,
+  now: Date,
+) {
+  const rows = await db.query.storePosts.findMany({
+    columns: {
+      id: true,
+      publishedAt: true,
+      coverImageUrl: true,
+      authorName: true,
+      tags: true,
+      updatedAt: true,
+    },
+    where: livePostsWhere(store.id, now),
+    orderBy: [desc(storePosts.publishedAt), desc(storePosts.id)],
+    with: {
+      translations: {
+        columns: {
+          locale: true,
+          title: true,
+          slug: true,
+          excerpt: true,
+          coverImageAlt: true,
+        },
+        orderBy: [asc(storePostTranslations.locale)],
+      },
+    },
+  });
+
+  return rows.flatMap((row) => {
+    const translation = pickStoreTranslation(
+      row.translations,
+      locale,
+      store.defaultLocale,
+    );
+    if (!translation || !row.publishedAt) return [];
+    return [
+      {
+        id: row.id,
+        title: translation.title,
+        slug: translation.slug,
+        locale: translation.locale,
+        excerpt: translation.excerpt,
+        coverImageUrl: row.coverImageUrl,
+        coverImageAlt: translation.coverImageAlt,
+        authorName: row.authorName,
+        tags: row.tags,
+        slugs: getPostSlugs(store, row.translations),
+        publishedAt: row.publishedAt,
+        updatedAt: row.updatedAt,
+      },
+    ];
+  });
+}
+
+/** Loads a post live on a store at the given time by its slug in any locale, translated with the default locale as fallback. */
+export async function getStorefrontPost(
+  db: Database,
+  store: StorefrontPostStore,
+  locale: string,
+  slug: string,
+  now: Date,
+) {
+  const matches = await db
+    .select({
+      postId: storePostTranslations.postId,
+      locale: storePostTranslations.locale,
+    })
+    .from(storePostTranslations)
+    .innerJoin(
+      storePosts,
+      and(
+        eq(storePosts.id, storePostTranslations.postId),
+        eq(storePosts.storeId, storePostTranslations.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(storePostTranslations.storeId, store.id),
+        eq(storePostTranslations.slug, slug),
+        eq(storePosts.status, "published"),
+        lte(storePosts.publishedAt, now),
+      ),
+    )
+    .orderBy(asc(storePostTranslations.locale));
+  const match = pickStoreTranslation(matches, locale, store.defaultLocale);
+  if (!match) return undefined;
+
+  const post = await db.query.storePosts.findFirst({
+    where: and(eq(storePosts.id, match.postId), livePostsWhere(store.id, now)),
+    with: {
+      translations: {
+        columns: {
+          locale: true,
+          title: true,
+          slug: true,
+          excerpt: true,
+          body: true,
+          coverImageAlt: true,
+        },
+        orderBy: [asc(storePostTranslations.locale)],
+      },
+    },
+  });
+  if (!post?.publishedAt) return undefined;
+
+  const translation = pickStoreTranslation(
+    post.translations,
+    locale,
+    store.defaultLocale,
+  );
+  if (!translation) return undefined;
+  const fallback = pickStoreTranslation(
+    post.translations,
+    store.defaultLocale,
+    store.defaultLocale,
+  );
+  const hasBody = translation.body.trim().length > 0;
+
+  return {
+    id: post.id,
+    title: translation.title,
+    slug: translation.slug,
+    locale: translation.locale,
+    excerpt: translation.excerpt || fallback?.excerpt || "",
+    body: hasBody ? translation.body : (fallback?.body ?? ""),
+    bodyLocale: !hasBody && fallback ? fallback.locale : translation.locale,
+    coverImageUrl: post.coverImageUrl,
+    coverImageAlt: translation.coverImageAlt || fallback?.coverImageAlt || "",
+    authorName: post.authorName,
+    tags: post.tags,
+    slugs: getPostSlugs(store, post.translations),
+    publishedAt: post.publishedAt,
+    updatedAt: post.updatedAt,
+  };
+}
+
+/** Finds when a store's next scheduled post goes live after the given time, optionally only the post with a slug. */
+export async function getNextPostPublishAt(
+  db: Database,
+  storeId: string,
+  now: Date,
+  slug?: string,
+) {
+  const where = and(
+    eq(storePosts.storeId, storeId),
+    eq(storePosts.status, "published"),
+    gt(storePosts.publishedAt, now),
+  );
+  const [row] =
+    slug === undefined
+      ? await db
+          .select({ publishedAt: min(storePosts.publishedAt) })
+          .from(storePosts)
+          .where(where)
+      : await db
+          .select({ publishedAt: min(storePosts.publishedAt) })
+          .from(storePosts)
+          .innerJoin(
+            storePostTranslations,
+            and(
+              eq(storePostTranslations.postId, storePosts.id),
+              eq(storePostTranslations.storeId, storePosts.storeId),
+            ),
+          )
+          .where(and(where, eq(storePostTranslations.slug, slug)));
+  return row?.publishedAt ?? null;
 }
