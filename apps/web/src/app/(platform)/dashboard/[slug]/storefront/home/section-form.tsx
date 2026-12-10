@@ -6,6 +6,7 @@ import {
   maxCoverTaglineLength,
   maxFeaturedProducts,
   maxImageWithTextBodyLength,
+  maxLatestPosts,
   maxRichTextBodyLength,
   maxRichTextHeadingLength,
   maxSectionHeadingLength,
@@ -70,7 +71,10 @@ import {
   isLocaleMissingPrimaryText,
 } from "./section-meta";
 
-const latestPostCounts = [2, 3, 4, 6];
+const latestPostCounts = Array.from(
+  { length: maxLatestPosts },
+  (_, index) => index + 1,
+);
 
 interface SectionFormProps {
   storeSlug: string;
@@ -329,7 +333,7 @@ export function SectionForm({
               dir={dir}
               value={getLocaleValue(section, panelLocale, "heading")}
               maxLength={maxSectionHeadingLength}
-              placeholder="From the blog"
+              placeholder="Latest posts"
               onChange={(event) =>
                 onChange((current) =>
                   updateTranslationField(
@@ -800,7 +804,7 @@ export function SectionForm({
                     : current,
                 );
               }}
-              className="grid w-full grid-cols-4"
+              className="grid w-full grid-cols-6"
             >
               {latestPostCounts.map((count) => (
                 <SegmentedControlItem key={count} value={String(count)}>

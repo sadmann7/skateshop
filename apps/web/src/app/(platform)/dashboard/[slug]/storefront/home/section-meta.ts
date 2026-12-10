@@ -163,10 +163,10 @@ export function getSectionSummary(
         section.translations[defaultLocale]?.heading?.trim() || "No heading yet"
       );
     case "latest_posts": {
-      const heading =
-        section.translations[defaultLocale]?.heading?.trim() || "Latest posts";
+      const heading = section.translations[defaultLocale]?.heading?.trim();
       const { count } = section.settings;
-      return `${heading} · ${count === 1 ? "1 post" : `${count} posts`}`;
+      const postCount = count === 1 ? "1 post" : `${count} posts`;
+      return heading ? `${heading} · ${postCount}` : postCount;
     }
   }
 }
