@@ -4,6 +4,7 @@ import {
   listMissingStoreTranslations,
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
+import { listStorePolicies } from "@skateshop/db/policies";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -27,6 +28,7 @@ import { Skeleton } from "../skeleton";
 import { StoreAppearanceForm } from "./appearance-form";
 import { DomainSettings } from "./domain-settings";
 import { EmailAlerts } from "./email-alerts";
+import { PolicySettings } from "./policy-settings";
 import { ReceiptBranding } from "./receipt-branding";
 import { SettingsForm } from "./settings-form";
 import { TaxForm } from "./tax-form";
@@ -83,14 +85,16 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
   const db = await getDb();
-  const [{ storeUrl, storeHost }, missingTranslations] = await Promise.all([
-    getStoreHost(slug),
-    listMissingStoreTranslations(db, {
-      id: store.id,
-      defaultLocale: store.defaultLocale,
-      locales,
-    }),
-  ]);
+  const [{ storeUrl, storeHost }, missingTranslations, policies] =
+    await Promise.all([
+      getStoreHost(slug),
+      listMissingStoreTranslations(db, {
+        id: store.id,
+        defaultLocale: store.defaultLocale,
+        locales,
+      }),
+      listStorePolicies(db, store.id, store.defaultLocale),
+    ]);
   const countryLabel = `${countryNames.of(store.country.toUpperCase()) ?? store.country.toUpperCase()} · ${store.currency.toUpperCase()}`;
 
   const countries = storeCountries
@@ -140,6 +144,7 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
           storeUrl={storeUrl}
         />
       }
+      policies={<PolicySettings slug={store.slug} policies={policies} />}
       receipts={
         <Suspense fallback={<Skeleton className="h-32 rounded-xl" />}>
           <ReceiptSettings store={store} />

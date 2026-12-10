@@ -983,7 +983,14 @@ export async function listStorePolicyPages(
     const translation =
       page && pickTranslation(page.translations, locale, store.defaultLocale);
     return translation
-      ? [{ kind, title: translation.title, slug: translation.slug }]
+      ? [
+          {
+            kind,
+            title: translation.title,
+            slug: translation.slug,
+            locale: translation.locale,
+          },
+        ]
       : [];
   });
 }

@@ -64,7 +64,8 @@
     "navigation": "Navegación de la tienda",
     "closeMenu": "Cerrar menú",
     "breadcrumb": "Ruta de navegación",
-    "pricesIn": "Precios en {currency}"
+    "pricesIn": "Precios en {currency}",
+    "policies": "Políticas"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",
@@ -384,6 +385,51 @@
       "signUpsUnavailable": "Ahora mismo no se pueden crear cuentas nuevas. Inténtalo más tarde.",
       "tooManyRequests": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
       "unknown": "Algo ha fallado. Inténtalo de nuevo."
+    }
+  },
+  "policyDrafts": {
+    "notice": "Plantilla inicial: revisa esta página, cambia lo que no se ajuste a cómo funciona {store} y luego borra esta nota. No es asesoramiento legal.",
+    "contactEmail": "escríbenos a {email}.",
+    "contactStore": "contáctanos a través de <link>{store}</link>.",
+    "terms": {
+      "title": "Términos del servicio",
+      "slug": "terminos-del-servicio",
+      "heading1": "Uso de esta tienda",
+      "body1": "Estos términos se aplican cuando navegas o compras en {store}. Al hacer un pedido, los aceptas.",
+      "heading2": "Pedidos y precios",
+      "body2": "Los precios y los gastos de envío se muestran en el pago antes de pagar. Si un artículo no está disponible o tenía un precio erróneo, podemos cancelar el pedido y reembolsar el pago completo.",
+      "heading3": "Preguntas",
+      "body3": "Si tienes alguna pregunta sobre estos términos, {contact}"
+    },
+    "privacy": {
+      "title": "Política de privacidad",
+      "slug": "politica-de-privacidad",
+      "heading1": "Qué datos recopilamos",
+      "body1": "Cuando haces un pedido, {store} recopila tu nombre, tu correo electrónico, tu dirección de envío y los artículos que compras. Stripe procesa los pagos, así que nunca vemos el número completo de tu tarjeta.",
+      "heading2": "Cómo los usamos",
+      "body2": "Usamos tus datos para preparar tu pedido, enviarte correos sobre él y responder a tus preguntas. No vendemos tu información personal.",
+      "heading3": "Tus opciones",
+      "body3": "Para ver, corregir o borrar los datos que tenemos sobre ti, {contact}"
+    },
+    "refund": {
+      "title": "Política de reembolso",
+      "slug": "politica-de-reembolso",
+      "heading1": "Devoluciones",
+      "body1": "Si algo no está bien, puedes pedir la devolución de artículos sin usar y en su estado original en un plazo de 30 días desde la entrega.",
+      "heading2": "Reembolsos",
+      "body2": "Cuando recibimos y revisamos tu devolución, la reembolsamos a tu método de pago original y te avisamos por correo.",
+      "heading3": "Cómo iniciar una devolución",
+      "body3": "Para iniciar una devolución, {contact}"
+    },
+    "shipping": {
+      "title": "Política de envío",
+      "slug": "politica-de-envio",
+      "heading1": "Preparación",
+      "body1": "Preparamos los pedidos en pocos días hábiles y te enviamos un correo cuando salen.",
+      "heading2": "Tarifas y entrega",
+      "body2": "Las tarifas y las opciones de envío se muestran en el pago antes de pagar.",
+      "heading3": "Problemas con una entrega",
+      "body3": "Si tu pedido llega dañado o no llega, {contact}"
     }
   }
 }

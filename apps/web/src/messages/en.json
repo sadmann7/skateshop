@@ -64,7 +64,8 @@
     "navigation": "Store navigation",
     "closeMenu": "Close menu",
     "breadcrumb": "Breadcrumb",
-    "pricesIn": "Prices in {currency}"
+    "pricesIn": "Prices in {currency}",
+    "policies": "Policies"
   },
   "checkout": {
     "soldOut": "This just sold out.",
@@ -384,6 +385,51 @@
       "signUpsUnavailable": "New accounts can't be created right now. Try again later.",
       "tooManyRequests": "Too many attempts. Wait a moment and try again.",
       "unknown": "Something went wrong. Try again."
+    }
+  },
+  "policyDrafts": {
+    "notice": "Starter template: review this page, change anything that doesn’t match how {store} works, then delete this note. It isn’t legal advice.",
+    "contactEmail": "email us at {email}.",
+    "contactStore": "contact us through <link>{store}</link>.",
+    "terms": {
+      "title": "Terms of service",
+      "slug": "terms-of-service",
+      "heading1": "Using this store",
+      "body1": "These terms apply when you browse or buy from {store}. By placing an order, you agree to them.",
+      "heading2": "Orders and prices",
+      "body2": "Prices and shipping costs are shown at checkout before you pay. If an item turns out to be unavailable or was priced by mistake, we may cancel the order and refund your payment in full.",
+      "heading3": "Questions",
+      "body3": "If you have a question about these terms, {contact}"
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "slug": "privacy-policy",
+      "heading1": "What we collect",
+      "body1": "When you place an order, {store} collects your name, email address, shipping address and the items you buy. Payments are processed by Stripe, so we never see your full card number.",
+      "heading2": "How we use it",
+      "body2": "We use your details to fulfill your order, send you emails about it and answer your questions. We don’t sell your personal information.",
+      "heading3": "Your choices",
+      "body3": "To see, correct or delete the details we hold about you, {contact}"
+    },
+    "refund": {
+      "title": "Refund policy",
+      "slug": "refund-policy",
+      "heading1": "Returns",
+      "body1": "If something isn’t right, you can ask to return unused items in their original condition within 30 days of delivery.",
+      "heading2": "Refunds",
+      "body2": "Once we receive and check your return, we refund it to your original payment method and let you know by email.",
+      "heading3": "Starting a return",
+      "body3": "To start a return, {contact}"
+    },
+    "shipping": {
+      "title": "Shipping policy",
+      "slug": "shipping-policy",
+      "heading1": "Processing",
+      "body1": "We pack orders within a few business days and email you when your order ships.",
+      "heading2": "Rates and delivery",
+      "body2": "Shipping rates and delivery options are shown at checkout before you pay.",
+      "heading3": "Problems with a delivery",
+      "body3": "If your order arrives damaged or doesn’t arrive, {contact}"
     }
   }
 }

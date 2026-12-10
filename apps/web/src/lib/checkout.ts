@@ -51,11 +51,15 @@ export function getCheckoutBranding(
   };
 }
 
-export const checkoutPolicyKinds = [
+const checkoutPolicyKinds = [
   "terms",
   "privacy",
   "refund",
 ] as const satisfies readonly StorePageKind[];
+
+export function isCheckoutPolicyKind(kind: StorePageKind) {
+  return (checkoutPolicyKinds as readonly StorePageKind[]).includes(kind);
+}
 
 const maxCheckoutCustomText = 1200;
 

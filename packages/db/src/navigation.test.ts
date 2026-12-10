@@ -493,6 +493,7 @@ describe("store pages and navigation", () => {
           kind: "privacy",
           title: "Política de privacidad",
           slug: "politica-privacidad",
+          locale: "es",
         },
       ],
     );
@@ -508,11 +509,17 @@ describe("store pages and navigation", () => {
     assert.deepEqual(
       await listStorePolicyPages(ctx.db, kickflip, "es", [...kinds]),
       [
-        { kind: "terms", title: "Terms of service", slug: "policy-terms" },
+        {
+          kind: "terms",
+          title: "Terms of service",
+          slug: "policy-terms",
+          locale: "en",
+        },
         {
           kind: "privacy",
           title: "Política de privacidad",
           slug: "politica-privacidad",
+          locale: "es",
         },
       ],
     );
