@@ -37,6 +37,11 @@ export const storeAccentStrength = skateshop.enum("store_accent_strength", [
   "tint",
 ]);
 
+export const storeCartBehavior = skateshop.enum("store_cart_behavior", [
+  "sheet",
+  "count",
+]);
+
 export const storeHeadingFont = skateshop.enum("store_heading_font", [
   "geist",
   "instrument_serif",
@@ -82,6 +87,7 @@ export const stores = skateshop.table(
     style: storeStyle().notNull().default("plain"),
     colorMode: storeColorMode().notNull().default("system"),
     accentStrength: storeAccentStrength(),
+    cartBehavior: storeCartBehavior().notNull().default("sheet"),
     headingFont: storeHeadingFont(),
     bodyFont: storeBodyFont(),
     coverImage: text(),

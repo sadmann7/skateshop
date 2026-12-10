@@ -28,6 +28,11 @@ function getItems(slug: string) {
       label: "Pages",
       isExact: false,
     },
+    {
+      href: `/dashboard/${slug}/storefront/cart`,
+      label: "Cart",
+      isExact: false,
+    },
   ];
 }
 

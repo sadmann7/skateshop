@@ -1,10 +1,11 @@
-import { SearchIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { type ComponentProps, Suspense } from "react";
 
 import type { Locale } from "@/lib/locales";
 
+import { CartSheet } from "@/app/s/[slug]/[locale]/cart/cart-sheet";
+import { getCartViewData } from "@/app/s/[slug]/[locale]/cart/cart-view-data";
 import { CartLink } from "@/components/cart-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import {
@@ -12,10 +13,11 @@ import {
   StoreHeaderNav,
 } from "@/components/store-header-nav";
 import { StoreMobileMenu } from "@/components/store-mobile-menu";
+import { StoreSearch } from "@/components/store-search";
 import { getCartCount } from "@/lib/cart-cookie";
 import { getTranslator, messages } from "@/lib/i18n";
 import { getLanguageLinks } from "@/lib/language-links";
-import { getTextLanguage } from "@/lib/locales";
+import { getDirection, getTextLanguage } from "@/lib/locales";
 import { getStoreBrandInitial, hasStoreAccent } from "@/lib/store-branding";
 import {
   collectionPath,
@@ -28,11 +30,13 @@ import {
 interface StoreHeaderProps {
   storefront: Storefront;
   alternates: Partial<Record<Locale, string>>;
+  hasCartSheet?: boolean;
 }
 
 export async function StoreHeader({
   storefront,
   alternates,
+  hasCartSheet = true,
 }: StoreHeaderProps) {
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
@@ -51,6 +55,8 @@ export async function StoreHeader({
     isExternal: link.isExternal,
     textLanguage: getTextLanguage(link.labelLocale, storefront.locale),
   }));
+
+  const storeMessages = messages[storefront.locale].store;
 
   const cartProps = {
     href: storefront.href("/cart"),
@@ -119,17 +125,25 @@ export async function StoreHeader({
         <StoreHeaderNav label={t("store.navigation")} links={navLinks} />
 
         <div className="ms-auto -me-2.5 flex shrink-0 items-center gap-0.5 md:gap-1">
-          <Link
-            href={storefront.href(searchPath)}
-            aria-label={t("store.search")}
-            className="inline-flex size-10 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
-          >
-            <SearchIcon
-              aria-hidden="true"
-              strokeWidth={1.5}
-              className="size-5 shrink-0"
-            />
-          </Link>
+          <StoreSearch
+            suggestionsUrl={storefront.href("/meta/search")}
+            searchHref={storefront.href(searchPath)}
+            labels={{
+              trigger: t("store.search"),
+              input: t("store.searchLabel"),
+              placeholder: t("store.searchPlaceholder"),
+              close: t("store.closeSearch"),
+              products: t("store.searchProducts"),
+              seeAll: storeMessages.searchSeeAll,
+              prompt: t("store.searchPrompt"),
+              searching: t("store.searchSearching"),
+              noResults: storeMessages.searchNoResults,
+              error: t("store.searchError"),
+              resultsOne: storeMessages.searchResultsOne,
+              resultsMany: storeMessages.searchResultsMany,
+              fromLabel: t("store.fromLabel"),
+            }}
+          />
           <div className="hidden lg:block">
             <LanguageSwitcher
               label={t("store.language")}
@@ -142,6 +156,11 @@ export async function StoreHeader({
           >
             <StoreCartLink storeId={store.id} {...cartProps} />
           </Suspense>
+          {hasCartSheet ? (
+            <Suspense>
+              <StoreCartSheet storefront={storefront} />
+            </Suspense>
+          ) : null}
         </div>
       </div>
     </header>
@@ -156,4 +175,22 @@ async function StoreCartLink({
 }) {
   const count = await getCartCount(storeId);
   return <CartLink {...props} count={count} />;
+}
+
+async function StoreCartSheet({ storefront }: { storefront: Storefront }) {
+  const t = getTranslator(storefront.locale);
+  const data = await getCartViewData(storefront, storefront.locale);
+  return (
+    <CartSheet
+      data={data}
+      isRtl={getDirection(storefront.locale) === "rtl"}
+      cartHref={storefront.href("/cart")}
+      labels={{
+        title: t("cart.title"),
+        close: t("cart.closeSheet"),
+        view: t("cart.view"),
+        added: t("cart.added"),
+      }}
+    />
+  );
 }

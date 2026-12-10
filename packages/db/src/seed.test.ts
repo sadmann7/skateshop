@@ -1,5 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { createServerEnv } from "@skateshop/env/server";
 import { asc, count, eq, isNull, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
@@ -28,7 +29,7 @@ import { demoStores } from "./seed-data.ts";
 import { demoOrderDays } from "./seed-orders.ts";
 import { loadDemoStripeAccount, seed } from "./seed.ts";
 
-const client = new PGlite({ extensions: { btree_gist } });
+const client = new PGlite({ extensions: { btree_gist, pg_trgm } });
 const db = drizzle(client, { schema, casing: "snake_case" });
 await migrate(db, {
   migrationsFolder: new URL("../drizzle", import.meta.url).pathname,

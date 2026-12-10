@@ -49,6 +49,9 @@ interface CartViewLine {
 }
 
 interface CartViewProps {
+  variant: "page" | "sheet";
+  onNavigate?: () => void;
+  footer?: React.ReactNode;
   slug: string;
   locale: string;
   displayLocale: string;
@@ -119,6 +122,9 @@ function applyQuantityChange(lines: CartViewLine[], change: QuantityChange) {
 }
 
 export function CartView({
+  variant,
+  onNavigate,
+  footer,
   slug,
   locale,
   displayLocale,
@@ -272,6 +278,26 @@ export function CartView({
         ? errors.discountMinimum
         : null;
 
+  const isSheet = variant === "sheet";
+  const [showsContactFields, setShowsContactFields] = React.useState(false);
+
+  if (lines.length === 0 && isSheet) {
+    return (
+      <div className="flex flex-col gap-3 px-4 py-6 md:px-6">
+        <p className="text-base/6 text-(--s-body) rtl:leading-7">
+          {labels.empty}
+        </p>
+        <Link
+          href={storeHref}
+          onClick={onNavigate}
+          className="self-start text-sm/5 text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
+        >
+          {labels.keepShopping}
+        </Link>
+      </div>
+    );
+  }
+
   if (lines.length === 0) {
     return (
       <main
@@ -297,33 +323,62 @@ export function CartView({
   const checkoutDisabled = isCheckingOut || isOverStock;
   const isEmailError =
     state?.error === "emailRequired" || state?.error === "emailInvalid";
+  if (isSheet && isEmailError && !showsContactFields) {
+    setShowsContactFields(true);
+  }
   const emailError =
     state && isEmailError && state !== settledState
       ? errors[state.error]
       : null;
 
+  const Root = isSheet ? "div" : "main";
+
   return (
-    <main
-      id={MAIN_CONTENT_ID}
-      className="mx-auto grid w-full max-w-360 flex-1 content-start items-start gap-4 bg-(--s-background) px-4 pt-6 pb-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-16 lg:px-12 lg:pt-14 lg:pb-24"
+    <Root
+      id={isSheet ? undefined : MAIN_CONTENT_ID}
+      className={
+        isSheet
+          ? "flex min-h-0 flex-1 flex-col"
+          : "mx-auto grid w-full max-w-360 flex-1 content-start items-start gap-4 bg-(--s-background) px-4 pt-6 pb-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-16 lg:px-12 lg:pt-14 lg:pb-24"
+      }
     >
-      <div className="flex flex-col gap-2 lg:gap-6">
-        <h1 className="s-heading text-[28px]/8.5 text-(--s-foreground) lg:text-[32px]/10">
-          {labels.title}
-        </h1>
-        <ul className="flex flex-col divide-y divide-(--s-line) border-y border-(--s-line)">
+      <div
+        className={
+          isSheet
+            ? "min-h-0 flex-1 overflow-y-auto px-4 md:px-6"
+            : "flex flex-col gap-2 lg:gap-6"
+        }
+      >
+        {isSheet ? null : (
+          <h1 className="s-heading text-[28px]/8.5 text-(--s-foreground) lg:text-[32px]/10">
+            {labels.title}
+          </h1>
+        )}
+        <ul
+          className={cn(
+            "flex flex-col divide-y divide-(--s-line)",
+            !isSheet && "border-y border-(--s-line)",
+          )}
+        >
           {lines.map((line) => {
             const isLineOverStock = line.quantity > line.available;
             return (
               <li
                 key={line.variantId}
-                className="flex items-start gap-3 py-4 lg:gap-5 lg:py-6"
+                className={cn(
+                  "flex items-start gap-3 py-4",
+                  !isSheet && "lg:gap-5 lg:py-6",
+                )}
               >
                 <Link
                   href={line.href}
+                  onClick={onNavigate}
                   tabIndex={-1}
                   aria-hidden="true"
-                  className="relative flex h-22 w-18 shrink-0 items-center justify-center overflow-hidden rounded-(--s-radius-button) bg-(--s-tile) shadow-(--s-tile-shadow-phone) lg:h-30 lg:w-24 lg:rounded-(--s-radius-tile)"
+                  className={cn(
+                    "relative flex h-22 w-18 shrink-0 items-center justify-center overflow-hidden rounded-(--s-radius-button) bg-(--s-tile) shadow-(--s-tile-shadow-phone)",
+                    !isSheet && "lg:h-30 lg:w-24 lg:rounded-(--s-radius-tile)",
+                  )}
                 >
                   {line.image ? (
                     <Image
@@ -343,47 +398,97 @@ export function CartView({
                 </Link>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-                  <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-start lg:gap-5">
-                    <div className="flex min-w-0 flex-1 items-start justify-between gap-2 lg:block">
-                      <div className="flex min-w-0 flex-col gap-0.5 lg:gap-1">
+                  <div
+                    className={cn(
+                      "flex min-w-0 flex-1 flex-col gap-2.5",
+                      !isSheet && "lg:flex-row lg:items-start lg:gap-5",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "flex min-w-0 flex-1 items-start justify-between gap-2",
+                        !isSheet && "lg:block",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "flex min-w-0 flex-col gap-0.5",
+                          !isSheet && "lg:gap-1",
+                        )}
+                      >
                         <Link
                           href={line.href}
-                          className="rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-base/6 lg:font-normal"
+                          onClick={onNavigate}
+                          className={cn(
+                            "rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none",
+                            !isSheet && "lg:text-base/6 lg:font-normal",
+                          )}
                         >
                           <bdi>{line.productName}</bdi>
                         </Link>
                         {isLineOverStock && line.stockNote ? (
                           <>
-                            <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
+                            <span
+                              className={cn(
+                                "text-[13px]/4.5 text-(--s-soft)",
+                                !isSheet && "lg:text-sm/5",
+                              )}
+                            >
                               <bdi dir="ltr">{line.variantName}</bdi>
                             </span>
-                            <span className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5">
+                            <span
+                              className={cn(
+                                "text-[13px]/4.5 text-(--s-error)",
+                                !isSheet && "lg:text-sm/5",
+                              )}
+                            >
                               {line.stockNote}
                             </span>
                           </>
                         ) : (
-                          <span className="text-[13px]/4.5 text-(--s-soft) lg:text-sm/5">
+                          <span
+                            className={cn(
+                              "text-[13px]/4.5 text-(--s-soft)",
+                              !isSheet && "lg:text-sm/5",
+                            )}
+                          >
                             <bdi dir="ltr">{line.variantName}</bdi>
                             {line.stockNote ? ` · ${line.stockNote}` : null}
                           </span>
                         )}
                       </div>
 
-                      <span className="shrink-0 text-sm/5 font-medium text-(--s-foreground) tabular-nums lg:hidden">
+                      <span
+                        className={cn(
+                          "shrink-0 text-sm/5 font-medium text-(--s-foreground) tabular-nums",
+                          !isSheet && "lg:hidden",
+                        )}
+                      >
                         <bdi dir="ltr">
                           {price(line.unitPrice * line.quantity)}
                         </bdi>
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:items-center lg:gap-5">
+                    <div
+                      className={cn(
+                        "flex items-center justify-between gap-3",
+                        !isSheet && "lg:shrink-0 lg:items-center lg:gap-5",
+                      )}
+                    >
                       <LineQuantity
                         line={line}
                         isOverStock={isLineOverStock}
                         labels={labels}
+                        isCompact={isSheet}
                         onCommit={(quantity) => changeQuantity(line, quantity)}
                       />
-                      <span className="hidden w-24 shrink-0 text-end text-base/9 text-(--s-foreground) tabular-nums lg:inline-block rtl:w-27.5">
+                      <span
+                        className={cn(
+                          "hidden w-24 shrink-0 text-end text-base/9 text-(--s-foreground) tabular-nums rtl:w-27.5",
+                          !isSheet && "lg:inline-block",
+                        )}
+                      >
                         <bdi dir="ltr">
                           {price(line.unitPrice * line.quantity)}
                         </bdi>
@@ -391,7 +496,10 @@ export function CartView({
                       <button
                         type="button"
                         onClick={() => changeQuantity(line, 0)}
-                        className="cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none lg:text-sm/9"
+                        className={cn(
+                          "cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none",
+                          !isSheet && "lg:text-sm/9",
+                        )}
                       >
                         {labels.remove}
                         <span className="sr-only">
@@ -404,7 +512,10 @@ export function CartView({
                   {networkFailure?.variantId === line.variantId ? (
                     <p
                       role="alert"
-                      className="text-[13px]/4.5 text-(--s-error) lg:text-sm/5"
+                      className={cn(
+                        "text-[13px]/4.5 text-(--s-error)",
+                        !isSheet && "lg:text-sm/5",
+                      )}
                     >
                       {errors.network}
                     </p>
@@ -417,24 +528,46 @@ export function CartView({
       </div>
 
       <section
-        aria-labelledby="cart-summary"
-        className="flex flex-col gap-3 rounded-(--s-radius-tile) bg-(--s-subtle) p-4 shadow-(--s-panel-ring) lg:sticky lg:top-24 lg:gap-4 lg:p-6"
+        aria-labelledby={`${id}-summary`}
+        className={
+          isSheet
+            ? "flex flex-col gap-3 border-t border-(--s-line) px-4 pt-4 pb-6 md:px-6"
+            : "flex flex-col gap-3 rounded-(--s-radius-tile) bg-(--s-subtle) p-4 shadow-(--s-panel-ring) lg:sticky lg:top-24 lg:gap-4 lg:p-6"
+        }
       >
         <h2
-          id="cart-summary"
-          className="text-[15px]/5 font-semibold text-(--s-foreground) lg:text-xl/7"
+          id={`${id}-summary`}
+          className={cn(
+            "text-[15px]/5 font-semibold text-(--s-foreground)",
+            !isSheet && "lg:text-xl/7",
+          )}
         >
           {labels.summary}
         </h2>
-        <div className="flex items-baseline justify-between gap-4 text-sm/5 lg:text-base/6">
+        <div
+          className={cn(
+            "flex items-baseline justify-between gap-4 text-sm/5",
+            !isSheet && "lg:text-base/6",
+          )}
+        >
           <span className="text-(--s-body)">{labels.subtotal}</span>
-          <span className="font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+          <span
+            className={cn(
+              "font-medium text-(--s-foreground) tabular-nums",
+              !isSheet && "lg:font-normal",
+            )}
+          >
             <bdi dir="ltr">{price(subtotal)}</bdi>
           </span>
         </div>
         {appliedCode ? (
           <div className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-4 text-sm/5 lg:text-base/6">
+            <div
+              className={cn(
+                "flex items-baseline justify-between gap-4 text-sm/5",
+                !isSheet && "lg:text-base/6",
+              )}
+            >
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-(--s-body)">
                 <span>
                   {labels.discount}{" "}
@@ -446,14 +579,22 @@ export function CartView({
                   type="button"
                   onClick={removeCode}
                   disabled={isRemovingCode}
-                  className="cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none disabled:cursor-default disabled:opacity-60 lg:text-sm/5"
+                  className={cn(
+                    "cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none disabled:cursor-default disabled:opacity-60",
+                    !isSheet && "lg:text-sm/5",
+                  )}
                 >
                   {labels.remove}
                   <span className="sr-only"> {appliedCode}</span>
                 </button>
               </span>
               {discountAmount !== null ? (
-                <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                <span
+                  className={cn(
+                    "shrink-0 font-medium text-(--s-foreground) tabular-nums",
+                    !isSheet && "lg:font-normal",
+                  )}
+                >
                   <bdi dir="ltr">{price(-discountAmount)}</bdi>
                 </span>
               ) : null}
@@ -461,7 +602,8 @@ export function CartView({
             {discountNote ? (
               <p
                 className={cn(
-                  "text-[13px]/4.5 lg:text-sm/5",
+                  "text-[13px]/4.5",
+                  !isSheet && "lg:text-sm/5",
                   discount && "error" in discount
                     ? "text-(--s-error)"
                     : "text-(--s-soft)",
@@ -473,7 +615,12 @@ export function CartView({
           </div>
         ) : null}
         {discountAmount !== null ? (
-          <div className="flex items-baseline justify-between gap-4 border-t border-(--s-line) pt-3 text-sm/5 font-medium text-(--s-foreground) lg:text-base/6">
+          <div
+            className={cn(
+              "flex items-baseline justify-between gap-4 border-t border-(--s-line) pt-3 text-sm/5 font-medium text-(--s-foreground)",
+              !isSheet && "lg:text-base/6",
+            )}
+          >
             <span>{labels.total}</span>
             <span className="tabular-nums">
               <bdi dir="ltr">{price(subtotal - discountAmount)}</bdi>
@@ -483,7 +630,12 @@ export function CartView({
         <p role="status" className="sr-only">
           {appliedCode ? (discountNote ?? labels.discountApplied) : ""}
         </p>
-        <p className="text-[13px]/4.5 text-(--s-soft) lg:border-b lg:border-(--s-line) lg:pb-2 lg:text-sm/5">
+        <p
+          className={cn(
+            "text-[13px]/4.5 text-(--s-soft)",
+            !isSheet && "lg:border-b lg:border-(--s-line) lg:pb-2 lg:text-sm/5",
+          )}
+        >
           {labels.shipping}
         </p>
         {canAcceptPayments && hasDiscountCodes ? (
@@ -494,7 +646,10 @@ export function CartView({
           >
             <label
               htmlFor={`${id}-code`}
-              className="text-[13px]/5 font-medium text-(--s-foreground) lg:text-sm/5"
+              className={cn(
+                "text-[13px]/5 font-medium text-(--s-foreground)",
+                !isSheet && "lg:text-sm/5",
+              )}
             >
               {labels.discountCode}
             </label>
@@ -517,7 +672,8 @@ export function CartView({
                   setSettledCodeError(discountState);
                 }}
                 className={cn(
-                  "h-11 w-0 min-w-0 flex-1 rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) uppercase transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6 rtl:text-right",
+                  "h-11 w-0 min-w-0 flex-1 rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) uppercase transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) rtl:text-right",
+                  !isSheet && "lg:h-10 lg:text-[15px]/6",
                   codeError
                     ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
                     : "shadow-[inset_0_0_0_1px_var(--s-control-line)] focus-visible:shadow-[inset_0_0_0_1px_var(--s-foreground)]",
@@ -526,7 +682,10 @@ export function CartView({
               <Button
                 type="submit"
                 disabled={isApplyingCode || !codeDraft.trim()}
-                className="h-11 shrink-0 rounded-(--s-radius-button) border-0 bg-(--s-background) px-4 text-[15px]/5 font-medium text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] transition-colors hover:bg-(--s-tile) focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid disabled:bg-(--s-background) disabled:text-(--s-disabled-foreground) disabled:opacity-100 lg:h-10 lg:text-base/6"
+                className={cn(
+                  "h-11 shrink-0 rounded-(--s-radius-button) border-0 bg-(--s-background) px-4 text-[15px]/5 font-medium text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] transition-colors hover:bg-(--s-tile) focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid disabled:bg-(--s-background) disabled:text-(--s-disabled-foreground) disabled:opacity-100",
+                  !isSheet && "lg:h-10 lg:text-base/6",
+                )}
               >
                 {labels.applyCode}
               </Button>
@@ -553,72 +712,98 @@ export function CartView({
               name="discountCodeId"
               value={discount && discountAmount !== null ? discount.id : ""}
             />
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor={`${id}-email`}
-                className="text-[13px]/5 font-medium text-(--s-foreground) lg:text-sm/5"
-              >
-                {labels.email}
-              </label>
-              <input
-                id={`${id}-email`}
-                name="email"
-                type="email"
-                dir="ltr"
-                inputMode="email"
-                autoComplete="email"
-                spellCheck={false}
-                maxLength={maxCartEmailLength}
-                value={email}
-                aria-invalid={emailError ? true : undefined}
-                aria-describedby={`${id}-email-hint${emailError ? ` ${id}-email-error` : ""}`}
-                ref={emailRef}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setSettledState(state);
-                }}
-                onBlur={() =>
-                  saveContact({ email: email.trim(), wantsReminder })
-                }
-                className={cn(
-                  "h-11 w-full rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) lg:h-10 lg:text-[15px]/6 rtl:text-right",
-                  emailError
-                    ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
-                    : "shadow-[inset_0_0_0_1px_var(--s-control-line)] focus-visible:shadow-[inset_0_0_0_1px_var(--s-foreground)]",
-                )}
-              />
-              {emailError ? (
-                <p
-                  id={`${id}-email-error`}
-                  role="alert"
-                  className="text-[13px]/4.5 text-(--s-error)"
-                >
-                  {emailError}
-                </p>
-              ) : null}
-              <p id={`${id}-email-hint`} className="text-xs/4 text-(--s-soft)">
-                {labels.emailHint}
-              </p>
-            </div>
-            {hasReminders ? (
-              <label className="flex cursor-pointer items-start gap-2.5 text-[13px]/5 text-(--s-body) lg:text-sm/5">
-                <Checkbox
-                  name="wantsReminder"
-                  value="on"
-                  checked={wantsReminder}
-                  onCheckedChange={(checked) => {
-                    const next = checked === true;
-                    setWantsReminder(next);
-                    if (!next && state?.error === "emailRequired") {
+            {isSheet && !showsContactFields ? (
+              <>
+                <input type="hidden" name="email" value={contact.email} />
+                {contact.wantsReminder ? (
+                  <input type="hidden" name="wantsReminder" value="on" />
+                ) : null}
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor={`${id}-email`}
+                    className={cn(
+                      "text-[13px]/5 font-medium text-(--s-foreground)",
+                      !isSheet && "lg:text-sm/5",
+                    )}
+                  >
+                    {labels.email}
+                  </label>
+                  <input
+                    id={`${id}-email`}
+                    name="email"
+                    type="email"
+                    dir="ltr"
+                    inputMode="email"
+                    autoComplete="email"
+                    spellCheck={false}
+                    maxLength={maxCartEmailLength}
+                    value={email}
+                    aria-invalid={emailError ? true : undefined}
+                    aria-describedby={`${id}-email-hint${emailError ? ` ${id}-email-error` : ""}`}
+                    ref={emailRef}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
                       setSettledState(state);
+                    }}
+                    onBlur={() =>
+                      saveContact({ email: email.trim(), wantsReminder })
                     }
-                    saveContact({ email: email.trim(), wantsReminder: next });
-                  }}
-                  className="mt-0.5 rounded-[min(var(--s-radius-badge),4px)] border-(--s-control-line) bg-(--s-background) focus-visible:ring-(--s-ring) dark:bg-(--s-background) data-checked:border-(--s-action) data-checked:bg-(--s-action) data-checked:text-(--s-action-foreground)"
-                />
-                <span className="text-pretty">{labels.reminder}</span>
-              </label>
-            ) : null}
+                    className={cn(
+                      "h-11 w-full rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) rtl:text-right",
+                      !isSheet && "lg:h-10 lg:text-[15px]/6",
+                      emailError
+                        ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
+                        : "shadow-[inset_0_0_0_1px_var(--s-control-line)] focus-visible:shadow-[inset_0_0_0_1px_var(--s-foreground)]",
+                    )}
+                  />
+                  {emailError ? (
+                    <p
+                      id={`${id}-email-error`}
+                      role="alert"
+                      className="text-[13px]/4.5 text-(--s-error)"
+                    >
+                      {emailError}
+                    </p>
+                  ) : null}
+                  <p
+                    id={`${id}-email-hint`}
+                    className="text-xs/4 text-(--s-soft)"
+                  >
+                    {labels.emailHint}
+                  </p>
+                </div>
+                {hasReminders ? (
+                  <label
+                    className={cn(
+                      "flex cursor-pointer items-start gap-2.5 text-[13px]/5 text-(--s-body)",
+                      !isSheet && "lg:text-sm/5",
+                    )}
+                  >
+                    <Checkbox
+                      name="wantsReminder"
+                      value="on"
+                      checked={wantsReminder}
+                      onCheckedChange={(checked) => {
+                        const next = checked === true;
+                        setWantsReminder(next);
+                        if (!next && state?.error === "emailRequired") {
+                          setSettledState(state);
+                        }
+                        saveContact({
+                          email: email.trim(),
+                          wantsReminder: next,
+                        });
+                      }}
+                      className="mt-0.5 rounded-[min(var(--s-radius-badge),4px)] border-(--s-control-line) bg-(--s-background) focus-visible:ring-(--s-ring) dark:bg-(--s-background) data-checked:border-(--s-action) data-checked:bg-(--s-action) data-checked:text-(--s-action-foreground)"
+                    />
+                    <span className="text-pretty">{labels.reminder}</span>
+                  </label>
+                ) : null}
+              </>
+            )}
             <Button
               type="submit"
               disabled={checkoutDisabled}
@@ -632,7 +817,8 @@ export function CartView({
                   : undefined
               }
               className={cn(
-                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid lg:h-10 lg:text-base/6",
+                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid",
+                !isSheet && "lg:h-10 lg:text-base/6",
                 checkoutDisabled
                   ? "bg-(--s-tile) text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)]"
                   : hasAccent
@@ -660,8 +846,9 @@ export function CartView({
             {errors[state.error]}
           </p>
         ) : null}
+        {footer}
       </section>
-    </main>
+    </Root>
   );
 }
 
@@ -669,6 +856,7 @@ interface LineQuantityProps {
   line: CartViewLine;
   isOverStock: boolean;
   labels: CartViewProps["labels"];
+  isCompact: boolean;
   onCommit: (quantity: number) => void;
 }
 
@@ -676,6 +864,7 @@ function LineQuantity({
   line,
   isOverStock,
   labels,
+  isCompact,
   onCommit,
 }: LineQuantityProps) {
   const [draft, setDraft] = React.useState<number | null>(null);
@@ -712,23 +901,36 @@ function LineQuantity({
     >
       <NumberInputGroup
         className={cn(
-          "h-8 rounded-(--s-radius-button) border-0 bg-(--s-background) focus-within:ring-2 focus-within:ring-(--s-ring) lg:h-9 dark:bg-(--s-background)",
+          "h-8 rounded-(--s-radius-button) border-0 bg-(--s-background) focus-within:ring-2 focus-within:ring-(--s-ring) dark:bg-(--s-background)",
+          !isCompact && "lg:h-9",
           isOverStock
             ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
-            : "shadow-[inset_0_0_0_1px_var(--s-control-line)] lg:shadow-[inset_0_0_0_1px_var(--s-line)]",
+            : cn(
+                "shadow-[inset_0_0_0_1px_var(--s-control-line)]",
+                !isCompact && "lg:shadow-[inset_0_0_0_1px_var(--s-line)]",
+              ),
         )}
       >
         <NumberInputDecrement
           aria-label={labels.decrease}
-          className="h-8 w-7.5 rounded-s-(--s-radius-button) text-(--s-body) hover:text-(--s-foreground) lg:size-9 data-disabled:text-(--s-control-line) data-disabled:opacity-100 [&_svg]:size-3.5"
+          className={cn(
+            "h-8 w-7.5 rounded-s-(--s-radius-button) text-(--s-body) hover:text-(--s-foreground) data-disabled:text-(--s-control-line) data-disabled:opacity-100 [&_svg]:size-3.5",
+            !isCompact && "lg:size-9",
+          )}
         />
         <NumberInputControl
           aria-label={`${labels.quantity}, ${line.productName} ${line.variantName}`}
-          className="w-6 text-[13px] font-medium text-(--s-foreground) lg:w-7 lg:text-sm lg:font-normal"
+          className={cn(
+            "w-6 text-[13px] font-medium text-(--s-foreground)",
+            !isCompact && "lg:w-7 lg:text-sm lg:font-normal",
+          )}
         />
         <NumberInputIncrement
           aria-label={labels.increase}
-          className="h-8 w-7.5 rounded-e-(--s-radius-button) text-(--s-body) hover:text-(--s-foreground) lg:size-9 data-disabled:text-(--s-control-line) data-disabled:opacity-100 [&_svg]:size-3.5"
+          className={cn(
+            "h-8 w-7.5 rounded-e-(--s-radius-button) text-(--s-body) hover:text-(--s-foreground) data-disabled:text-(--s-control-line) data-disabled:opacity-100 [&_svg]:size-3.5",
+            !isCompact && "lg:size-9",
+          )}
         />
       </NumberInputGroup>
     </NumberInput>

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -25,6 +25,7 @@ import {
   variants,
   variantTranslations,
 } from "./schema/index.ts";
+import { searchConfig } from "./schema/search-config.ts";
 
 const imageOrder = [asc(productImages.position), asc(productImages.createdAt)];
 const imageColumns = {
@@ -53,6 +54,7 @@ export async function getStoreBySlug(db: Database, slug: string) {
       style: true,
       colorMode: true,
       accentStrength: true,
+      cartBehavior: true,
       headingFont: true,
       bodyFont: true,
       coverImage: true,
@@ -357,15 +359,10 @@ export async function getStoreCollection(
   };
 }
 
-const searchConfigs: Record<string, string> = {
-  en: "english",
-  es: "spanish",
-  de: "german",
-  ar: "arabic",
-};
-
 const maxSearchTerms = 8;
 const maxSearchResults = 60;
+const minTypoLength = 3;
+const typoThreshold = 0.51;
 
 /** Splits a shopper's search into at most eight words of letters, marks and digits. */
 export function getSearchTerms(query: string) {
@@ -377,59 +374,64 @@ export function getSearchTerms(query: string) {
     .slice(0, maxSearchTerms);
 }
 
-function searchConfig(locale: typeof productTranslations.locale) {
-  const cases = Object.entries(searchConfigs).map(
-    ([code, config]) =>
-      sql`when ${code} then ${sql.raw(`'${config}'`)}::regconfig`,
-  );
-  return sql`(case ${locale} ${sql.join(cases, sql` `)} else 'simple'::regconfig end)`;
-}
-
-/** Searches the names and descriptions of a store's active products in a locale and the store's default locale, matching each word as a prefix, best matches first. */
+/** Searches the names and descriptions of a store's active products in a locale and the store's default locale, matching each word as a prefix and names despite small typos, best matches first. */
 export async function searchStoreProducts(
   db: Database,
   store: StorefrontStore,
   locale: string,
   query: string,
+  { limit = maxSearchResults }: { limit?: number } = {},
 ) {
   const terms = getSearchTerms(query);
   if (terms.length === 0) return [];
 
-  const config = searchConfig(productTranslations.locale);
-  const document = sql`setweight(to_tsvector(${config}, ${productTranslations.name}), 'A') || setweight(to_tsvector(${config}, coalesce(${productTranslations.description}, '')), 'B')`;
+  const text = terms.join(" ");
   const prefixes = terms.map((term) => `${term}:*`).join(" & ");
-  const tsquery = sql`to_tsquery(${config}, ${prefixes})`;
-  const plainDocument = sql`setweight(to_tsvector('simple', ${productTranslations.name}), 'A') || setweight(to_tsvector('simple', coalesce(${productTranslations.description}, '')), 'B')`;
-  const plainQuery = sql`to_tsquery('simple', ${prefixes})`;
-  const rank = sql<number>`max(ts_rank(${document}, ${tsquery}))`;
-  const plainRank = sql<number>`max(ts_rank(${plainDocument}, ${plainQuery}))`;
+  const locales = [...new Set([locale, store.defaultLocale])];
+  const localeMatches = locales.map((code) => {
+    const config = searchConfig(sql`${code}`);
+    const termMatches = terms.map((term) => {
+      const tsquery = sql`to_tsquery(${config}, ${`${term}:*`})`;
+      const wordMatch = sql`numnode(${tsquery}) = 0 or ${productTranslations.searchDocument} @@ (${tsquery} || to_tsquery('simple', ${`${term}:*`}))`;
+      return term.length >= minTypoLength
+        ? sql`(${wordMatch} or ${productTranslations.name} %> ${term})`
+        : sql`(${wordMatch})`;
+    });
+    return and(
+      eq(productTranslations.locale, code),
+      sql`numnode(to_tsquery(${config}, ${prefixes})) > 0`,
+      ...termMatches,
+    );
+  });
+  const config = searchConfig(productTranslations.locale);
+  const tsquery = sql`(to_tsquery(${config}, ${prefixes}) || to_tsquery('simple', ${prefixes}))`;
+  const rank = sql<number>`max(ts_rank(${productTranslations.searchDocument}, ${tsquery}) + word_similarity(${text}, ${productTranslations.name}))`;
 
-  const matches = await db
-    .select({ id: productTranslations.productId, rank })
-    .from(productTranslations)
-    .innerJoin(
-      products,
-      and(
-        eq(products.id, productTranslations.productId),
-        eq(products.storeId, productTranslations.storeId),
-      ),
-    )
-    .where(
-      and(
-        eq(productTranslations.storeId, store.id),
-        eq(products.status, "active"),
-        inArray(productTranslations.locale, [locale, store.defaultLocale]),
-        sql`numnode(${tsquery}) > 0`,
-        sql`(${document} @@ ${tsquery} or ${plainDocument} @@ ${plainQuery})`,
-      ),
-    )
-    .groupBy(productTranslations.productId)
-    .orderBy(
-      sql`${rank} desc`,
-      sql`${plainRank} desc`,
-      asc(productTranslations.productId),
-    )
-    .limit(maxSearchResults);
+  const matches = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select set_config('pg_trgm.word_similarity_threshold', ${String(typoThreshold)}, true)`,
+    );
+    return tx
+      .select({ id: productTranslations.productId })
+      .from(productTranslations)
+      .innerJoin(
+        products,
+        and(
+          eq(products.id, productTranslations.productId),
+          eq(products.storeId, productTranslations.storeId),
+        ),
+      )
+      .where(
+        and(
+          eq(productTranslations.storeId, store.id),
+          eq(products.status, "active"),
+          or(...localeMatches),
+        ),
+      )
+      .groupBy(productTranslations.productId)
+      .orderBy(sql`${rank} desc`, asc(productTranslations.productId))
+      .limit(limit);
+  });
 
   const ids = matches.map((match) => match.id);
   return inIdOrder(await loadProductTiles(db, store, locale, ids), ids);

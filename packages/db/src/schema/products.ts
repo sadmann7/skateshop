@@ -1,6 +1,7 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import {
   check,
+  customType,
   foreignKey,
   index,
   integer,
@@ -14,6 +15,7 @@ import {
 
 import { id, timestamps } from "./columns.ts";
 import { skateshop } from "./pg-schema.ts";
+import { searchConfig } from "./search-config.ts";
 import { stores } from "./stores.ts";
 
 export const productStatus = skateshop.enum("product_status", [
@@ -35,6 +37,10 @@ export const products = skateshop.table(
   (table) => [index().on(table.storeId), unique().on(table.id, table.storeId)],
 );
 
+const tsvector = customType<{ data: string }>({
+  dataType: () => "tsvector",
+});
+
 export const productTranslations = skateshop.table(
   "product_translations",
   {
@@ -46,10 +52,23 @@ export const productTranslations = skateshop.table(
     slug: text().notNull(),
     seoTitle: text(),
     seoDescription: text(),
+    // Stemmed in the locale's language for whole words, and unstemmed so a
+    // partial word still matches as a prefix.
+    searchDocument: tsvector()
+      .notNull()
+      .generatedAlwaysAs(
+        (): SQL =>
+          sql`setweight(to_tsvector(${searchConfig(sql.raw('"locale"'))}, "name"), 'A') || setweight(to_tsvector(${searchConfig(sql.raw('"locale"'))}, coalesce("description", '')), 'B') || setweight(to_tsvector('simple', "name"), 'A') || setweight(to_tsvector('simple', coalesce("description", '')), 'B')`,
+      ),
     ...timestamps,
   },
   (table) => [
     primaryKey({ columns: [table.productId, table.locale] }),
+    index().using("gin", table.searchDocument),
+    index("product_translations_name_trgm_index").using(
+      "gin",
+      table.name.op("gin_trgm_ops"),
+    ),
     foreignKey({
       name: "product_translations_product_fk",
       columns: [table.productId, table.storeId],

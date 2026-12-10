@@ -1,8 +1,8 @@
 "use client";
 
 import { SearchIcon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, useTransition } from "react";
 
 interface SearchFormProps {
   action: string;
@@ -10,6 +10,12 @@ interface SearchFormProps {
   placeholder: string;
   submitLabel: string;
   maxLength: number;
+}
+
+const typingDelay = 300;
+
+function normalize(value: string) {
+  return value.replace(/\s+/g, " ").trim();
 }
 
 export function SearchForm(props: SearchFormProps) {
@@ -22,7 +28,7 @@ export function SearchForm(props: SearchFormProps) {
 
 function SearchFormWithQuery(props: SearchFormProps) {
   const query = useSearchParams().get("q")?.trim() ?? "";
-  return <SearchFormInner key={query} {...props} query={query} />;
+  return <SearchFormInner {...props} query={query} />;
 }
 
 function SearchFormInner({
@@ -33,10 +39,41 @@ function SearchFormInner({
   maxLength,
   query,
 }: SearchFormProps & { query: string }) {
+  const router = useRouter();
+  const [value, setValue] = useState(query);
+  const [shownQuery, setShownQuery] = useState(query);
+  const [typedQuery, setTypedQuery] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const timer = useRef<number>(undefined);
+
+  if (query !== shownQuery) {
+    setShownQuery(query);
+    setTypedQuery(null);
+    if (query !== typedQuery) setValue(query);
+  }
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function showResults(text: string) {
+    window.clearTimeout(timer.current);
+    const next = normalize(text);
+    if (next === (typedQuery ?? query)) return;
+    setTypedQuery(next === query ? null : next);
+    const href = next
+      ? `${action}?${new URLSearchParams({ q: next })}`
+      : action;
+    startTransition(() => router.replace(href, { scroll: false }));
+  }
+
   return (
     <form
       role="search"
       action={action}
+      aria-busy={isPending}
+      onSubmit={(event) => {
+        event.preventDefault();
+        showResults(value);
+      }}
       className="flex w-full max-w-180 items-center gap-2"
     >
       <div className="relative min-w-0 flex-1">
@@ -47,7 +84,16 @@ function SearchFormInner({
         <input
           type="search"
           name="q"
-          defaultValue={query}
+          value={value}
+          onChange={(event) => {
+            const text = event.target.value;
+            setValue(text);
+            window.clearTimeout(timer.current);
+            timer.current = window.setTimeout(
+              () => showResults(text),
+              typingDelay,
+            );
+          }}
           aria-label={label}
           placeholder={placeholder}
           maxLength={maxLength}
