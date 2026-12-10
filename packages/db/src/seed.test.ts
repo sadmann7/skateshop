@@ -22,6 +22,8 @@ import {
   shippingRates,
   storePages,
   storePageTranslations,
+  storePosts,
+  storePostTranslations,
   stores,
   variants,
 } from "./schema/index.ts";
@@ -54,6 +56,8 @@ async function countRows() {
     shippingRates,
     orders,
     orderItems,
+    storePosts,
+    storePostTranslations,
   };
   const entries = await Promise.all(
     Object.entries(tables).map(async ([name, table]) => {
@@ -123,6 +127,18 @@ describe("seed", () => {
         "terms:terms",
       ],
     );
+    const kickflipPosts = await db
+      .select({ publishedAt: storePosts.publishedAt })
+      .from(storePosts)
+      .innerJoin(stores, eq(stores.id, storePosts.storeId))
+      .where(eq(stores.slug, "kickflip"));
+    assert.equal(kickflipPosts.length, 4);
+    assert.equal(
+      kickflipPosts.filter((post) => post.publishedAt && post.publishedAt > now)
+        .length,
+      1,
+    );
+    assert.equal(firstCounts.storePostTranslations, 8);
     assert.equal(firstCounts.products, productCount);
     assert.equal(firstCounts.orders, orderCount);
     assert.ok((firstCounts.orderItems ?? 0) >= orderCount);
@@ -225,6 +241,7 @@ describe("seed", () => {
     assert.equal(counts.orders, 0);
     assert.equal(counts.productImages, 0);
     assert.equal(counts.shippingRates, 0);
+    assert.equal(counts.storePosts, 0);
     assert.equal(
       counts.products,
       demoStores

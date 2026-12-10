@@ -5,7 +5,7 @@ import type {
   StorePageKind,
 } from "./schema/index.ts";
 
-import { type SeedImage, seedImages } from "./seed-images.ts";
+import { type SeedImage, seedImages, seedImageUrl } from "./seed-images.ts";
 
 interface SeedProduct {
   isShowcase?: boolean;
@@ -48,6 +48,22 @@ interface SeedPage {
   }[];
 }
 
+interface SeedPost {
+  /** Days from the seed time to publication: negative for past posts, positive for scheduled ones. */
+  publishedInDays: number;
+  coverImageUrl: string;
+  authorName: string;
+  tags: string[];
+  translations: {
+    locale: string;
+    title: string;
+    slug: string;
+    excerpt: string;
+    body: string;
+    coverImageAlt: string;
+  }[];
+}
+
 type SeedLinkTarget =
   | { kind: "path"; path: string }
   | { kind: "page"; slug: string }
@@ -83,6 +99,7 @@ interface SeedStore extends Omit<NewStore, "id" | "ownerId"> {
   products: SeedProduct[];
   collections: SeedCollection[];
   pages?: SeedPage[];
+  posts?: SeedPost[];
   navigation?: SeedNavigation;
   shippingRates: { name: string; amount: number }[];
   buyers: SeedBuyer[];
@@ -748,6 +765,115 @@ export const demoStores: SeedStore[] = [
       { name: "Local pickup", amount: 0 },
       { name: "Standard (5–7 days)", amount: 599 },
       { name: "Express (1–2 days)", amount: 1899 },
+    ],
+    posts: [
+      {
+        publishedInDays: -24,
+        coverImageUrl: seedImageUrl("kickflip/classic-deck", 0),
+        authorName: "Maya Ortiz",
+        tags: ["team", "news"],
+        translations: [
+          {
+            locale: "en",
+            title: "Meet the Kickflip team",
+            slug: "meet-the-team",
+            excerpt:
+              "Three skaters, one shop in Columbus. Here's who sets up your board and what we ride ourselves.",
+            body: "<p>Kickflip Supply started as a grip-tape table at the Saturday market. Today three of us run the shop, and every one of us still skates before opening.</p><h2>Who's behind the counter</h2><ul><li><strong>Maya</strong> sets up completes and knows every bushing we stock.</li><li><strong>Dre</strong> runs the online orders and packs every box.</li><li><strong>Sam</strong> picks the decks and tests them on the courthouse ledges.</li></ul><p>Come say hi. We're happy to talk shapes, even if you're not buying.</p>",
+            coverImageAlt:
+              "A deck with colorful graphics leaning against a yellow wall",
+          },
+          {
+            locale: "es",
+            title: "Conoce al equipo de Kickflip",
+            slug: "conoce-al-equipo",
+            excerpt:
+              "Tres skaters, una tienda en Columbus. Te contamos quién arma tu tabla y qué patinamos nosotros.",
+            body: "<p>Kickflip Supply empezó como una mesa de lijas en el mercado de los sábados. Hoy somos tres en la tienda, y todos seguimos patinando antes de abrir.</p><h2>Quién está detrás del mostrador</h2><ul><li><strong>Maya</strong> arma los completos y conoce cada goma que vendemos.</li><li><strong>Dre</strong> lleva los pedidos en línea y prepara cada caja.</li><li><strong>Sam</strong> elige las tablas y las prueba en los bordillos del juzgado.</li></ul><p>Pasa a saludar. Hablamos de formas aunque no vengas a comprar.</p>",
+            coverImageAlt:
+              "Una tabla con gráficos de colores apoyada en una pared amarilla",
+          },
+        ],
+      },
+      {
+        publishedInDays: -12,
+        coverImageUrl: seedImageUrl("kickflip/cruiser-complete-22", 0),
+        authorName: "Dre Williams",
+        tags: ["drops"],
+        translations: [
+          {
+            locale: "en",
+            title: "The 22-inch cruiser is back",
+            slug: "cruiser-restock",
+            excerpt:
+              "Our smallest complete sold out in a week last spring. The restock is in, with softer wheels this time.",
+            body: "<p>The 22-inch cruiser complete is back on the wall. It fits in a backpack and rolls over cracked sidewalks without a fuss.</p><h2>What changed</h2><p>We swapped the stock wheels for 78a ones, so it's quieter and grips better on rough pavement. The trucks and bearings stay the same.</p><blockquote><p>Light enough to carry to class, loose enough to carve the parking garage.</p></blockquote><p>Stock is limited to one batch, so grab one while they last.</p>",
+            coverImageAlt: "A red cruiser board on a striped crosswalk",
+          },
+          {
+            locale: "es",
+            title: "Vuelve el cruiser de 22 pulgadas",
+            slug: "vuelve-el-cruiser",
+            excerpt:
+              "Nuestro completo más pequeño se agotó en una semana la primavera pasada. Ya llegó la reposición, ahora con ruedas más blandas.",
+            body: "<p>El cruiser completo de 22 pulgadas vuelve a la pared. Cabe en una mochila y rueda por aceras agrietadas sin problemas.</p><h2>Qué cambió</h2><p>Cambiamos las ruedas de serie por unas de 78a, así que es más silencioso y agarra mejor en asfalto rugoso. Los ejes y rodamientos siguen igual.</p><blockquote><p>Ligero para llevarlo a clase, suelto para tallar el estacionamiento.</p></blockquote><p>Solo hay un lote, así que hazte con uno mientras duren.</p>",
+            coverImageAlt: "Un cruiser rojo sobre un paso de peatones",
+          },
+        ],
+      },
+      {
+        publishedInDays: -3,
+        coverImageUrl: seedImageUrl("kickflip/precision-bearings", 0),
+        authorName: "Sam Lee",
+        tags: ["news"],
+        translations: [
+          {
+            locale: "en",
+            title: "How to clean your bearings",
+            slug: "clean-your-bearings",
+            excerpt:
+              "Gritty bearings slow you down. Ten minutes and a few tools bring them back.",
+            body: "<p>If your board sounds like a coffee grinder, your bearings need a clean. Here's how we do it at the shop.</p><ol><li>Pop the bearings out with a skate tool.</li><li>Lift the shields with a pin and soak the bearings in citrus cleaner.</li><li>Dry them completely, then add two drops of speed oil each.</li><li>Press the shields back on and reinstall.</li></ol><p>Don't have the tools? Bring your board in and we'll do it while you wait.</p>",
+            coverImageAlt: "Eight red bearings in a clear case",
+          },
+          {
+            locale: "es",
+            title: "Cómo limpiar tus rodamientos",
+            slug: "limpiar-rodamientos",
+            excerpt:
+              "Los rodamientos con arena te frenan. Diez minutos y unas pocas herramientas los dejan como nuevos.",
+            body: "<p>Si tu tabla suena como un molinillo de café, tus rodamientos necesitan limpieza. Así lo hacemos en la tienda.</p><ol><li>Saca los rodamientos con una llave de skate.</li><li>Levanta las tapas con un alfiler y remójalos en limpiador cítrico.</li><li>Sécalos por completo y añade dos gotas de aceite a cada uno.</li><li>Vuelve a poner las tapas y móntalos.</li></ol><p>¿No tienes herramientas? Trae tu tabla y lo hacemos mientras esperas.</p>",
+            coverImageAlt: "Ocho rodamientos rojos en un estuche transparente",
+          },
+        ],
+      },
+      {
+        publishedInDays: 7,
+        coverImageUrl: seedImageUrl("kickflip/pro-deck", 0),
+        authorName: "Maya Ortiz",
+        tags: ["drops", "team"],
+        translations: [
+          {
+            locale: "en",
+            title: "Pro deck: the team shape",
+            slug: "team-shape",
+            excerpt:
+              "We worked with a local press on a shape of our own. It lands on the wall next week.",
+            body: "<p>After a year of sketches and test boards, the Kickflip team shape is done: a medium concave with a slightly longer nose for ledge tricks.</p><p>It drops in 8.25 and 8.5, pressed from the same seven-ply maple as our classic deck.</p>",
+            coverImageAlt:
+              "A deck with hand-drawn sailor graphics and orange wheels",
+          },
+          {
+            locale: "es",
+            title: "Tabla pro: la forma del equipo",
+            slug: "forma-del-equipo",
+            excerpt:
+              "Trabajamos con una prensa local en una forma propia. Llega a la pared la próxima semana.",
+            body: "<p>Tras un año de bocetos y tablas de prueba, la forma del equipo Kickflip está lista: concavidad media y un nose algo más largo para trucos en bordillos.</p><p>Sale en 8.25 y 8.5, prensada con el mismo arce de siete capas que nuestra tabla clásica.</p>",
+            coverImageAlt: "Una tabla con dibujos marineros y ruedas naranjas",
+          },
+        ],
+      },
     ],
     pages: [
       {

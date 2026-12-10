@@ -61,7 +61,7 @@ export function normalizeSectionLink(value: string | null | undefined) {
   }
 }
 
-function normalizeImageUrl(value: string | null | undefined) {
+export function normalizeImageUrl(value: string | null | undefined) {
   const trimmed = value?.trim() ?? "";
   if (!trimmed) return null;
   if (trimmed.length > maxSectionImageUrlLength || hasControlChars(trimmed)) {

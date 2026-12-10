@@ -29,6 +29,11 @@ function getItems(slug: string) {
       isExact: false,
     },
     {
+      href: `/dashboard/${slug}/storefront/blog`,
+      label: "Blog",
+      isExact: false,
+    },
+    {
       href: `/dashboard/${slug}/storefront/cart`,
       label: "Cart",
       isExact: false,
