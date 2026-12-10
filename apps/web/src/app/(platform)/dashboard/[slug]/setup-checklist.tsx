@@ -1,4 +1,5 @@
 import type { OwnerStore } from "@skateshop/db/dashboard";
+import type { StorePolicy } from "@skateshop/db/policies";
 
 import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
@@ -10,13 +11,30 @@ import { StoreTile } from "./store-tile";
 
 interface SetupChecklistProps {
   store: OwnerStore;
+  policies: StorePolicy[];
   storeUrl: string;
   storeHost: string;
   productCount: number;
   activeProductCount: number;
 }
 
-const numberWords = ["Zero", "One", "Two", "Three"];
+const numberWords = ["Zero", "One", "Two", "Three", "Four"];
+
+function getPoliciesCopy(policies: StorePolicy[]) {
+  const published = policies.filter((policy) => policy.status === "published");
+  const drafts = policies.filter((policy) => policy.status === "draft");
+  const missing = policies.length - published.length - drafts.length;
+  const parts = [`${published.length} of ${policies.length} published`];
+  if (drafts.length > 0) {
+    parts.push(
+      drafts.length === 1
+        ? "1 is a hidden draft"
+        : `${drafts.length} are hidden drafts`,
+    );
+  }
+  if (missing > 0) parts.push(`${missing} missing`);
+  return `${parts.join(", ")}. Buyers and Stripe look for your terms, privacy, refund and shipping policies.`;
+}
 
 function getStripeRequirementsCopy(country: string) {
   if (country === "ae") {
@@ -27,6 +45,7 @@ function getStripeRequirementsCopy(country: string) {
 
 export function SetupChecklist({
   store,
+  policies,
   storeUrl,
   storeHost,
   productCount,
@@ -70,7 +89,19 @@ export function SetupChecklist({
         href: `/dashboard/${store.slug}/payments`,
       },
     },
+    {
+      id: "policies",
+      title: "Publish your store policies",
+      isDone: policies.every((policy) => policy.status === "published"),
+      description: getPoliciesCopy(policies),
+      action: {
+        label: "Review policies",
+        href: `/dashboard/${store.slug}/settings#policies`,
+      },
+    },
   ];
+  const stepCountWord =
+    numberWords[steps.length]?.toLowerCase() ?? steps.length;
 
   const doneCount = steps.filter((step) => step.isDone).length;
   const firstPendingIndex = steps.findIndex((step) => !step.isDone);
@@ -87,7 +118,7 @@ export function SetupChecklist({
         <p className="text-sm leading-5 text-muted-foreground">
           {isReady ? (
             <>
-              All three steps done. Shoppers can buy at{" "}
+              All {stepCountWord} steps done. Shoppers can buy at{" "}
               <span dir="ltr" className="font-mono text-foreground">
                 {storeHost}
               </span>
@@ -95,8 +126,8 @@ export function SetupChecklist({
             </>
           ) : !store.canAcceptPayments ? (
             <>
-              {numberWords[doneCount] ?? doneCount} of three done. The store
-              goes live at{" "}
+              {numberWords[doneCount] ?? doneCount} of {stepCountWord} done. The
+              store goes live at{" "}
               <span dir="ltr" className="font-mono text-foreground">
                 {storeHost}
               </span>{" "}
@@ -104,8 +135,8 @@ export function SetupChecklist({
             </>
           ) : (
             <>
-              {numberWords[doneCount] ?? doneCount} of three done. Publish a
-              product so shoppers can buy at{" "}
+              {numberWords[doneCount] ?? doneCount} of {stepCountWord} done.
+              Publish a product so shoppers can buy at{" "}
               <span dir="ltr" className="font-mono text-foreground">
                 {storeHost}
               </span>

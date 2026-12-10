@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreOverview } from "@skateshop/db/overview";
+import { listStorePolicies } from "@skateshop/db/policies";
 import { cookies, headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -69,9 +70,11 @@ async function StoreOverview({
     overview.totalPaidOrders === 0;
 
   if (isSettingUp) {
+    const policies = await listStorePolicies(db, store.id, store.defaultLocale);
     return (
       <SetupChecklist
         store={store}
+        policies={policies}
         storeUrl={storeUrl}
         storeHost={storeHost}
         productCount={overview.productCount}

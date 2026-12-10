@@ -1,5 +1,6 @@
 import { getCheckoutStore } from "@skateshop/db/checkout";
 import { getCartDiscountCode } from "@skateshop/db/discounts";
+import { storePolicyKinds } from "@skateshop/db/policies";
 import { listStorefrontHomeSections } from "@skateshop/db/sections";
 import { listShippingRates } from "@skateshop/db/shipping";
 import {
@@ -25,7 +26,6 @@ import { connection } from "next/server";
 import { cache } from "react";
 
 import { cacheTags } from "@/lib/cache-tags";
-import { checkoutPolicyKinds } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
 import {
@@ -342,7 +342,7 @@ export async function getStorePolicyPages(
   cacheTag(cacheTags.store(store.id));
 
   return listStorePolicyPages(await getDb(), store, locale, [
-    ...checkoutPolicyKinds,
+    ...storePolicyKinds,
   ]);
 }
 

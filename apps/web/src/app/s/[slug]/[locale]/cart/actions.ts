@@ -35,7 +35,7 @@ import {
   getDiscountCodeError,
   parseDiscountCode,
 } from "@/lib/cart-discount";
-import { getCheckoutSessionParams } from "@/lib/checkout";
+import { getCheckoutSessionParams, isCheckoutPolicyKind } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isDemoCheckoutBlocked } from "@/lib/demo-store";
 import { getTranslator } from "@/lib/i18n";
@@ -359,10 +359,12 @@ export async function checkoutCart(
         notice: store.isDemo
           ? getTranslator(storefront.locale)("demo.stripeNotice")
           : undefined,
-        policyLinks: policyPages.map((page) => ({
-          label: page.title,
-          url: new URL(storefront.href(pagePath(page.slug)), origin).href,
-        })),
+        policyLinks: policyPages
+          .filter((page) => isCheckoutPolicyKind(page.kind))
+          .map((page) => ({
+            label: page.title,
+            url: new URL(storefront.href(pagePath(page.slug)), origin).href,
+          })),
         branding: {
           name: storefront.store.name,
           accentColor: storefront.store.accentColor,
