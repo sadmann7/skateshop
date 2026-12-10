@@ -64,7 +64,8 @@
     "navigation": "Shop-Navigation",
     "closeMenu": "Menü schließen",
     "breadcrumb": "Brotkrümel",
-    "pricesIn": "Preise in {currency}"
+    "pricesIn": "Preise in {currency}",
+    "policies": "Richtlinien"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",
@@ -384,6 +385,51 @@
       "signUpsUnavailable": "Neue Konten können gerade nicht erstellt werden. Versuche es später noch einmal.",
       "tooManyRequests": "Zu viele Versuche. Warte kurz und versuche es noch einmal.",
       "unknown": "Etwas ist schiefgelaufen. Versuche es noch einmal."
+    }
+  },
+  "policyDrafts": {
+    "notice": "Startvorlage: Prüfe diese Seite, ändere alles, was nicht zu {store} passt, und lösche dann diesen Hinweis. Dies ist keine Rechtsberatung.",
+    "contactEmail": "schreib uns an {email}.",
+    "contactStore": "kontaktiere uns über <link>{store}</link>.",
+    "terms": {
+      "title": "Nutzungsbedingungen",
+      "slug": "nutzungsbedingungen",
+      "heading1": "Nutzung dieses Shops",
+      "body1": "Diese Bedingungen gelten, wenn du bei {store} stöberst oder einkaufst. Mit deiner Bestellung stimmst du ihnen zu.",
+      "heading2": "Bestellungen und Preise",
+      "body2": "Preise und Versandkosten siehst du an der Kasse, bevor du bezahlst. Ist ein Artikel nicht verfügbar oder falsch ausgezeichnet, können wir die Bestellung stornieren und deine Zahlung vollständig erstatten.",
+      "heading3": "Fragen",
+      "body3": "Wenn du Fragen zu diesen Bedingungen hast, {contact}"
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung",
+      "slug": "datenschutz",
+      "heading1": "Welche Daten wir erheben",
+      "body1": "Wenn du bestellst, erhebt {store} deinen Namen, deine E-Mail-Adresse, deine Lieferadresse und die gekauften Artikel. Zahlungen wickelt Stripe ab, deine vollständige Kartennummer sehen wir also nie.",
+      "heading2": "Wofür wir sie nutzen",
+      "body2": "Wir nutzen deine Daten, um deine Bestellung auszuführen, dir E-Mails dazu zu schicken und deine Fragen zu beantworten. Wir verkaufen deine persönlichen Daten nicht.",
+      "heading3": "Deine Wahl",
+      "body3": "Wenn du die Daten, die wir über dich haben, sehen, korrigieren oder löschen möchtest, {contact}"
+    },
+    "refund": {
+      "title": "Rückerstattungsrichtlinie",
+      "slug": "rueckerstattung",
+      "heading1": "Rücksendungen",
+      "body1": "Wenn etwas nicht passt, kannst du unbenutzte Artikel im Originalzustand innerhalb von 30 Tagen nach der Lieferung zurückgeben.",
+      "heading2": "Erstattungen",
+      "body2": "Sobald deine Rücksendung bei uns ist und geprüft wurde, erstatten wir den Betrag auf deine ursprüngliche Zahlungsart und sagen dir per E-Mail Bescheid.",
+      "heading3": "Rücksendung starten",
+      "body3": "Um eine Rücksendung zu starten, {contact}"
+    },
+    "shipping": {
+      "title": "Versandrichtlinie",
+      "slug": "versand",
+      "heading1": "Bearbeitung",
+      "body1": "Wir packen Bestellungen innerhalb weniger Werktage und schicken dir eine E-Mail, sobald deine Bestellung unterwegs ist.",
+      "heading2": "Kosten und Lieferung",
+      "body2": "Versandkosten und Lieferoptionen siehst du an der Kasse, bevor du bezahlst.",
+      "heading3": "Probleme mit einer Lieferung",
+      "body3": "Wenn deine Bestellung beschädigt oder gar nicht ankommt, {contact}"
     }
   }
 }

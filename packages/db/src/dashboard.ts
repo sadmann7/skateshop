@@ -15,6 +15,7 @@ import type { Database } from "./index.ts";
 import type { StoreEmailAlerts } from "./store-alerts.ts";
 
 import { storeVerifiedDomain } from "./domains.ts";
+import { addStarterPolicyPages, type StarterPolicyDraft } from "./policies.ts";
 import { getSalesWindow, soldOrderStatuses } from "./sales-window.ts";
 import { netSalesSum, orderDate, orderDateBucket } from "./sales.ts";
 import {
@@ -283,6 +284,7 @@ export async function createStore(
     | "locales"
     | "defaultLocale"
   >,
+  policyDrafts: StarterPolicyDraft[] = [],
 ): Promise<CreateStoreResult> {
   return db.transaction(async (tx) => {
     await ensureUser(tx, store.ownerId);
@@ -316,6 +318,12 @@ export async function createStore(
         settings: {},
       },
     ]);
+    await addStarterPolicyPages(
+      tx,
+      created.id,
+      store.defaultLocale ?? "en",
+      policyDrafts,
+    );
     return { slug: created.slug };
   });
 }

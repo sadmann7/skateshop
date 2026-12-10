@@ -2,12 +2,50 @@ import Link from "next/link";
 
 import { getTranslator } from "@/lib/i18n";
 import { getTextLanguage } from "@/lib/locales";
-import { getStoreNavigationData, type Storefront } from "@/lib/storefront";
+import {
+  getStoreNavigationData,
+  getStorePolicyPages,
+  pagePath,
+  type Storefront,
+} from "@/lib/storefront";
+
+const policyLinkClass =
+  "s-ui inline-block rounded-(--s-radius-badge) text-xs/4 text-(--s-soft) transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none";
 
 export async function StoreFooter({ storefront }: { storefront: Storefront }) {
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
-  const navigation = await getStoreNavigationData(store, storefront.locale);
+  const [navigation, policyPages] = await Promise.all([
+    getStoreNavigationData(store, storefront.locale),
+    getStorePolicyPages(store, storefront.locale),
+  ]);
+  const footerHrefs = new Set(
+    navigation.footerColumns.flatMap((column) =>
+      column.links.map((link) => link.href),
+    ),
+  );
+  const policyLinks = policyPages
+    .map((page) => ({ ...page, href: pagePath(page.slug) }))
+    .filter((page) => !footerHrefs.has(page.href));
+  const policyNav =
+    policyLinks.length > 0 ? (
+      <nav aria-label={t("store.policies")}>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs/4">
+          {policyLinks.map((page) => (
+            <li key={page.kind}>
+              <Link
+                href={storefront.href(page.href)}
+                className={policyLinkClass}
+              >
+                <span {...getTextLanguage(page.locale, storefront.locale)}>
+                  {page.title}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ) : null;
   const hasFooterContent =
     navigation.footerColumns.length > 0 || navigation.socialLinks.length > 0;
   const currencyCode = store.currency.toUpperCase();
@@ -16,9 +54,12 @@ export async function StoreFooter({ storefront }: { storefront: Storefront }) {
     return (
       <footer className="border-t border-(--s-line) bg-(--s-subtle)">
         <div className="mx-auto flex max-w-360 flex-col gap-1.5 px-4 py-6 md:flex-row md:items-center md:justify-between md:gap-4 md:px-6 md:py-8 lg:px-12">
-          <span className="font-(family-name:--s-footer-name-font) text-xs/4 font-medium wrap-anywhere text-(--s-foreground) [text-transform:var(--s-footer-name-case)] md:text-xs/5">
-            {store.name}
-          </span>
+          <div className="flex flex-col gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-x-6">
+            <span className="font-(family-name:--s-footer-name-font) text-xs/4 font-medium wrap-anywhere text-(--s-foreground) [text-transform:var(--s-footer-name-case)] md:text-xs/5">
+              {store.name}
+            </span>
+            {policyNav}
+          </div>
           <span className="s-ui text-xs/4 text-(--s-soft) md:text-xs/5">
             {t("store.runsOn")}
           </span>
@@ -113,12 +154,15 @@ export async function StoreFooter({ storefront }: { storefront: Storefront }) {
         </div>
 
         <div className="flex flex-col gap-1.5 border-t border-(--s-line) pt-5 md:flex-row md:items-center md:justify-between md:gap-4">
-          <p className="s-ui text-xs/4 text-(--s-soft)">
-            <bdi dir="ltr">
-              © {navigation.year} {store.name}
-            </bdi>{" "}
-            · {t("store.pricesIn", { currency: currencyCode })}
-          </p>
+          <div className="flex flex-col gap-1.5 md:flex-row md:flex-wrap md:items-center md:gap-x-6">
+            <p className="s-ui text-xs/4 text-(--s-soft)">
+              <bdi dir="ltr">
+                © {navigation.year} {store.name}
+              </bdi>{" "}
+              · {t("store.pricesIn", { currency: currencyCode })}
+            </p>
+            {policyNav}
+          </div>
           <p className="s-ui text-xs/4 text-(--s-soft)">{t("store.runsOn")}</p>
         </div>
       </div>

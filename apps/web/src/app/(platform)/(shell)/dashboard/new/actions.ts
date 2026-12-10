@@ -2,6 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { createStore } from "@skateshop/db/dashboard";
+import { storePolicyKinds } from "@skateshop/db/policies";
 import { consumeRateLimit, refundRateLimit } from "@skateshop/db/rate-limits";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,6 +10,7 @@ import { redirect } from "next/navigation";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { type NewStoreErrors, parseNewStore } from "@/lib/new-store";
+import { getOwnerEmail, getStarterPolicyDrafts } from "@/lib/policy-drafts";
 import { formatRetryAfter, storeCreationLimit } from "@/lib/rate-limit";
 
 export interface CreateStoreState {
@@ -39,10 +41,16 @@ export async function createStoreAction(
     };
   }
 
-  const result = await createStore(db, {
-    ...store,
-    ownerId: userId,
+  const policyDrafts = getStarterPolicyDrafts(storePolicyKinds, {
+    locale: store.defaultLocale,
+    storeName: store.name,
+    ownerEmail: await getOwnerEmail(userId),
   });
+  const result = await createStore(
+    db,
+    { ...store, ownerId: userId },
+    policyDrafts,
+  );
   if (result.error) await refundRateLimit(db, rateLimitKey);
   if (result.error === "store-limit") redirect("/dashboard/new");
   if (result.error === "slug-taken") {

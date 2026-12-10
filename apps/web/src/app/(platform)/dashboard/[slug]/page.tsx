@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreOverview } from "@skateshop/db/overview";
+import { listStorePolicies } from "@skateshop/db/policies";
 import { cookies, headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -55,8 +56,9 @@ async function StoreOverview({
   const store = await requireOwnerStore(slug);
   const [db, cookieStore] = await Promise.all([getDb(), cookies()]);
   const timeZone = parseTimeZone(cookieStore.get(timeZoneCookie)?.value);
-  const [overview, requestHeaders] = await Promise.all([
+  const [overview, policies, requestHeaders] = await Promise.all([
     getStoreOverview(db, store, { range, timeZone }),
+    listStorePolicies(db, store.id, store.defaultLocale),
     headers(),
   ]);
 
@@ -65,13 +67,16 @@ async function StoreOverview({
   const storeHost = storeUrl.replace(/^https?:\/\//, "");
 
   const isSettingUp =
-    (!store.canAcceptPayments || overview.activeProductCount === 0) &&
+    (!store.canAcceptPayments ||
+      overview.activeProductCount === 0 ||
+      policies.some((policy) => policy.status !== "published")) &&
     overview.totalPaidOrders === 0;
 
   if (isSettingUp) {
     return (
       <SetupChecklist
         store={store}
+        policies={policies}
         storeUrl={storeUrl}
         storeHost={storeHost}
         productCount={overview.productCount}

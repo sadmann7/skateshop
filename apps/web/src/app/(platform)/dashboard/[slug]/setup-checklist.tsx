@@ -1,22 +1,41 @@
 import type { OwnerStore } from "@skateshop/db/dashboard";
+import type { StorePolicy } from "@skateshop/db/policies";
 
 import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import Link from "next/link";
 
+import { storePageKindLabels } from "@/lib/page-form";
+
 import { SetupProgress } from "./setup-progress";
 import { StoreTile } from "./store-tile";
 
 interface SetupChecklistProps {
   store: OwnerStore;
+  policies: StorePolicy[];
   storeUrl: string;
   storeHost: string;
   productCount: number;
   activeProductCount: number;
 }
 
-const numberWords = ["Zero", "One", "Two", "Three"];
+const numberWords = ["Zero", "One", "Two", "Three", "Four"];
+
+const policyList = new Intl.ListFormat("en", { type: "conjunction" });
+
+function getPoliciesCopy(policies: StorePolicy[]) {
+  const unpublished = policies.filter(
+    (policy) => policy.status !== "published",
+  );
+  if (unpublished.every((policy) => policy.status === "draft")) {
+    return "Starter drafts are ready. Review them, then publish them so buyers and Stripe can find them.";
+  }
+  const labels = unpublished.map((policy) =>
+    storePageKindLabels[policy.kind].toLowerCase(),
+  );
+  return `Still to publish: your ${policyList.format(labels)}. Buyers and Stripe look for them.`;
+}
 
 function getStripeRequirementsCopy(country: string) {
   if (country === "ae") {
@@ -27,6 +46,7 @@ function getStripeRequirementsCopy(country: string) {
 
 export function SetupChecklist({
   store,
+  policies,
   storeUrl,
   storeHost,
   productCount,
@@ -70,7 +90,19 @@ export function SetupChecklist({
         href: `/dashboard/${store.slug}/payments`,
       },
     },
+    {
+      id: "policies",
+      title: "Publish your store policies",
+      isDone: policies.every((policy) => policy.status === "published"),
+      description: getPoliciesCopy(policies),
+      action: {
+        label: "Review policies",
+        href: `/dashboard/${store.slug}/settings#policies`,
+      },
+    },
   ];
+  const stepCountWord =
+    numberWords[steps.length]?.toLowerCase() ?? steps.length;
 
   const doneCount = steps.filter((step) => step.isDone).length;
   const firstPendingIndex = steps.findIndex((step) => !step.isDone);
@@ -87,7 +119,7 @@ export function SetupChecklist({
         <p className="text-sm leading-5 text-muted-foreground">
           {isReady ? (
             <>
-              All three steps done. Shoppers can buy at{" "}
+              All {stepCountWord} steps done. Shoppers can buy at{" "}
               <span dir="ltr" className="font-mono text-foreground">
                 {storeHost}
               </span>
@@ -95,17 +127,26 @@ export function SetupChecklist({
             </>
           ) : !store.canAcceptPayments ? (
             <>
-              {numberWords[doneCount] ?? doneCount} of three done. The store
-              goes live at{" "}
+              {numberWords[doneCount] ?? doneCount} of {stepCountWord} done. The
+              store goes live at{" "}
               <span dir="ltr" className="font-mono text-foreground">
                 {storeHost}
               </span>{" "}
               once payments are on.
             </>
+          ) : hasActiveProduct ? (
+            <>
+              {numberWords[doneCount] ?? doneCount} of {stepCountWord} done.
+              Shoppers can buy at{" "}
+              <span dir="ltr" className="font-mono text-foreground">
+                {storeHost}
+              </span>
+              . Publish your policies so they know your terms.
+            </>
           ) : (
             <>
-              {numberWords[doneCount] ?? doneCount} of three done. Publish a
-              product so shoppers can buy at{" "}
+              {numberWords[doneCount] ?? doneCount} of {stepCountWord} done.
+              Publish a product so shoppers can buy at{" "}
               <span dir="ltr" className="font-mono text-foreground">
                 {storeHost}
               </span>
