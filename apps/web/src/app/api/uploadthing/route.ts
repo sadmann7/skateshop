@@ -1,11 +1,12 @@
+import { env } from "@skateshop/env/server";
 import { createRouteHandler } from "uploadthing/next";
 
 import { uploadRouter } from "./core";
 
 function getPreviewCallbackUrl() {
-  const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-  const deployment = process.env.VERCEL_URL;
-  if (process.env.VERCEL_ENV !== "preview" || !secret || !deployment) {
+  const secret = env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  const deployment = env.VERCEL_URL;
+  if (env.VERCEL_ENV !== "preview" || !secret || !deployment) {
     return undefined;
   }
   // Vercel Authentication blocks UploadThing's callback on previews unless it carries the bypass secret.

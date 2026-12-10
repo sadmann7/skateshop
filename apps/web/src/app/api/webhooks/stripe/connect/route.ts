@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import type Stripe from "stripe";
 
+import { env } from "@skateshop/env/server";
+
 import { cacheTags, expireTag } from "@/lib/cache-tags";
 import { isGoneStripeError } from "@/lib/checkout";
 import {
@@ -18,7 +20,7 @@ const syncedEvents = new Set<Stripe.Event.Type>([
 ]);
 
 export async function POST(request: NextRequest) {
-  const secret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+  const secret = env.STRIPE_CONNECT_WEBHOOK_SECRET;
   if (!secret) {
     console.error("STRIPE_CONNECT_WEBHOOK_SECRET is not set.");
     return new Response("Webhook not configured", { status: 500 });

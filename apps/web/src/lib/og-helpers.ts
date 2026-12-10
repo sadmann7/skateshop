@@ -1,3 +1,5 @@
+import { env } from "@skateshop/env/server";
+
 import {
   getStoreBrandInitial,
   resolveAccentContrast,
@@ -159,7 +161,7 @@ export function getStoreInitial(store: { name: string; slug: string }) {
 }
 
 function getUploadthingAppId() {
-  const token = process.env.UPLOADTHING_TOKEN;
+  const token = env.UPLOADTHING_TOKEN;
   if (!token) return null;
   try {
     const { appId } = JSON.parse(Buffer.from(token, "base64").toString("utf8"));

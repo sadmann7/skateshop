@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import {
-  signSectionImageUpload,
-  verifySectionImageUpload,
-} from "./section-image-proof.ts";
-
 process.env.UPLOADTHING_TOKEN ||= "test-signing-token";
+
+const { signSectionImageUpload, verifySectionImageUpload } =
+  await import("./section-image-proof.ts");
 
 describe("section image upload proof", () => {
   const url = "https://abc123.ufs.sh/f/file-key-1";

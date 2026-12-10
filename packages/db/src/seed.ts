@@ -1,7 +1,8 @@
+import { env, type ServerEnv } from "@skateshop/env/server";
 import { eq, inArray, or } from "drizzle-orm";
 import { Stripe } from "stripe";
 
-import { getDemoStripeAccountId, getUnpooledDatabaseUrl } from "./env.ts";
+import { getUnpooledDatabaseUrl } from "./database-url.ts";
 import { createDb, type Database } from "./index.ts";
 import { assertLocalDatabase } from "./local-database.ts";
 import { socialPlatformMeta } from "./navigation.ts";
@@ -462,15 +463,16 @@ async function retrieveStripeAccount(accountId: string, secretKey: string) {
 /** Loads the demo Stripe account from `STRIPE_DEMO_ACCOUNT_ID` and its status from Stripe, or says why the demo stores go without one. */
 export async function loadDemoStripeAccount(
   retrieve: RetrieveAccount = retrieveStripeAccount,
+  source: Pick<ServerEnv, "STRIPE_DEMO_ACCOUNT_ID" | "STRIPE_SECRET_KEY"> = env,
 ): Promise<{ account?: DemoStripeAccount; note?: string }> {
-  const accountId = getDemoStripeAccountId();
+  const accountId = source.STRIPE_DEMO_ACCOUNT_ID;
   if (!accountId) {
     return {
       note: "STRIPE_DEMO_ACCOUNT_ID is not set, so the demo stores won't take payments. Set it to a test-mode connected account to turn on their checkout.",
     };
   }
 
-  const secretKey = process.env.STRIPE_SECRET_KEY;
+  const secretKey = source.STRIPE_SECRET_KEY;
   if (!secretKey) {
     throw new Error(
       "STRIPE_DEMO_ACCOUNT_ID is set but STRIPE_SECRET_KEY is not, so the seed can't check the account. Nothing was seeded.",
@@ -507,7 +509,7 @@ function formatSummary(
   stripeNote?: string,
 ) {
   const port = process.env.PORT || "3000";
-  const rootDomain = process.env.ROOT_DOMAIN || "localhost";
+  const rootDomain = env.ROOT_DOMAIN ?? "localhost";
   const isLocalRoot = rootDomain === "localhost";
   const platform = isLocalRoot
     ? `http://localhost:${port}`
@@ -541,7 +543,7 @@ function formatSummary(
 }
 
 export async function runSeed(db: Database) {
-  const ownerId = process.env.SEED_OWNER_ID || placeholderOwnerId;
+  const ownerId = env.SEED_OWNER_ID ?? placeholderOwnerId;
   const { account, note } = await loadDemoStripeAccount();
   const seeded = await seed(db, ownerId, { stripeAccount: account });
   console.log(formatSummary(seeded, ownerId, note));

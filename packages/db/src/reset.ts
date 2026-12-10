@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-import { getUnpooledDatabaseUrl } from "./env.ts";
+import { getUnpooledDatabaseUrl } from "./database-url.ts";
 import { createDb } from "./index.ts";
 import { isLocalDatabaseUrl } from "./local-database.ts";
 import { runSeed } from "./seed.ts";

@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 
-import { getUnpooledDatabaseUrl } from "./env.ts";
+import { getUnpooledDatabaseUrl } from "./database-url.ts";
 
 const databaseUrl = getUnpooledDatabaseUrl();
 const { hostname, port } = new URL(databaseUrl);

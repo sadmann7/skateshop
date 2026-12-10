@@ -21,6 +21,7 @@
     "@opencoredev/domain-sdk": "0.3.0",
     "@react-email/render": "^2.3.1",
     "@skateshop/db": "workspace:*",
+    "@skateshop/env": "workspace:*",
     "@skateshop/ui": "workspace:*",
     "@stripe/connect-js": "3.5.1",
     "@stripe/react-connect-js": "3.5.2",

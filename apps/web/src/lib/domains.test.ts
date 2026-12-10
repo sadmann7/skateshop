@@ -316,16 +316,12 @@ describe("createDomains", () => {
 
   test("turns custom domains off when the settings are wrong", (context) => {
     const globalForDomains = globalThis as { domains?: unknown };
-    const previous = process.env.DOMAIN_PROVIDER;
     context.mock.method(console, "error", () => {});
     context.after(() => {
       delete globalForDomains.domains;
-      if (previous === undefined) delete process.env.DOMAIN_PROVIDER;
-      else process.env.DOMAIN_PROVIDER = previous;
     });
     delete globalForDomains.domains;
-    process.env.DOMAIN_PROVIDER = "netlify";
-    assert.equal(getDomains(), null);
+    assert.equal(getDomains({ DOMAIN_PROVIDER: "netlify" }), null);
   });
 
   test("shows the chosen provider's records on local domains", async () => {

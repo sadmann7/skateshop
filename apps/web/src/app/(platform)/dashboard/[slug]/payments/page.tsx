@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { env as publicEnv } from "@skateshop/env/client";
 import { buttonVariants } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
@@ -124,7 +125,7 @@ function ExternalAction({
 async function Payments({ params }: { params: PaymentsParams }) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
-  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null;
+  const publishableKey = publicEnv.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null;
   const payments = store.stripeAccountId
     ? await loadPayments(store.stripeAccountId, store.currency)
     : null;

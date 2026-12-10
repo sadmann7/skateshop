@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { env as e2eEnv } from "@skateshop/env/e2e";
 
 import {
   completeStripeCheckout,
@@ -217,7 +218,7 @@ test.describe("storefront and checkout end-to-end", () => {
       )
       .toBe("canceled");
 
-    if (process.env.E2E_STRIPE_WEBHOOK_MODE !== "cli") {
+    if (e2eEnv.E2E_STRIPE_WEBHOOK_MODE !== "cli") {
       await deliverSignedConnectWebhook(stripe, {
         accountId: state.stripeAccountId,
         sessionId,

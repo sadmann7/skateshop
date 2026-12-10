@@ -1,8 +1,8 @@
+import { env } from "@skateshop/env/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 function getSigningSecret() {
-  const secret =
-    process.env.UPLOADTHING_TOKEN || process.env.CLERK_SECRET_KEY || "";
+  const secret = env.UPLOADTHING_TOKEN ?? env.CLERK_SECRET_KEY ?? "";
   if (!secret) {
     throw new Error("Missing signing secret for section image proofs.");
   }

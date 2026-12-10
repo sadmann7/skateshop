@@ -1,3 +1,4 @@
+import { env, type ServerEnv } from "@skateshop/env/server";
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -93,16 +94,18 @@ export function createLogSender(
   };
 }
 
-type EmailEnv = Partial<Record<string, string>>;
+type EmailEnv = Partial<
+  Pick<ServerEnv, "RESEND_API_KEY" | "EMAIL_FROM" | "VERCEL">
+>;
 
-export function getEmailSender(env: EmailEnv = process.env): EmailSender {
-  if (env.RESEND_API_KEY) return createResendSender(env.RESEND_API_KEY);
-  return createLogSender(env.VERCEL ? null : undefined);
+export function getEmailSender(source: EmailEnv = env): EmailSender {
+  if (source.RESEND_API_KEY) return createResendSender(source.RESEND_API_KEY);
+  return createLogSender(source.VERCEL ? null : undefined);
 }
 
-export function getEmailFromAddress(env: EmailEnv = process.env) {
-  if (env.EMAIL_FROM) return env.EMAIL_FROM;
-  if (env.RESEND_API_KEY) {
+export function getEmailFromAddress(source: EmailEnv = env) {
+  if (source.EMAIL_FROM) return source.EMAIL_FROM;
+  if (source.RESEND_API_KEY) {
     throw createEmailError(
       "EMAIL_FROM is not set, so Resend has no verified sender.",
       "account",

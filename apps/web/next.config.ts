@@ -1,7 +1,10 @@
+import "@skateshop/env/client";
 import type { NextConfig } from "next";
 
+import { env } from "@skateshop/env/server";
+
 function getUploadthingAppId() {
-  const token = process.env.UPLOADTHING_TOKEN;
+  const token = env.UPLOADTHING_TOKEN;
   if (!token) return null;
   try {
     const { appId } = JSON.parse(Buffer.from(token, "base64").toString("utf8"));
@@ -32,7 +35,7 @@ const previousSeedImageUrls = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  transpilePackages: ["@skateshop/db", "@skateshop/ui"],
+  transpilePackages: ["@skateshop/db", "@skateshop/env", "@skateshop/ui"],
   images: {
     remotePatterns: [
       ...(uploadthingAppId

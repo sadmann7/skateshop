@@ -4,6 +4,7 @@ import {
   listCheckoutVariants,
   listPendingHold,
 } from "@skateshop/db/checkout";
+import { env } from "@skateshop/env/server";
 import { cookies } from "next/headers";
 
 import type { Storefront } from "@/lib/storefront";
@@ -35,7 +36,7 @@ export async function writeCart(storeId: string, cart: Cart) {
   cookieStore.set(name, serializeCart(cart), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: env.NODE_ENV === "production",
     path: "/",
     maxAge: cartMaxAgeSeconds,
   });

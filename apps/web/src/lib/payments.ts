@@ -1,5 +1,8 @@
 import type { Stripe } from "stripe";
 
+import { env as publicEnv } from "@skateshop/env/client";
+import { env } from "@skateshop/env/server";
+
 type PaymentsAccount = Pick<
   Stripe.Account,
   "charges_enabled" | "payouts_enabled" | "details_submitted"
@@ -302,8 +305,8 @@ export function describePayoutSchedule(
 export function getStripeDashboardUrl(
   stripeAccountId: string,
   isTestMode = (
-    process.env.STRIPE_SECRET_KEY ??
-    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ??
+    env.STRIPE_SECRET_KEY ??
+    publicEnv.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ??
     ""
   ).includes("_test_"),
 ) {

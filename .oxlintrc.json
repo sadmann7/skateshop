@@ -109,6 +109,7 @@
       {
         "allow": [
           "**/*.css",
+          "@skateshop/env/*",
           "@testing-library/jest-dom",
           "@testing-library/jest-dom/**"
         ]
