@@ -8,8 +8,7 @@ import { revalidatePath } from "next/cache";
 
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
-import { getStarterPolicyDrafts } from "@/lib/policy-drafts";
-import { getSignedInUserEmail } from "@/lib/users";
+import { getOwnerEmail, getStarterPolicyDrafts } from "@/lib/policy-drafts";
 
 export interface StarterPolicyState {
   error?: string;
@@ -28,9 +27,9 @@ export async function addStarterPolicyAction(
   const drafts = getStarterPolicyDrafts([kind], {
     locale: store.defaultLocale,
     storeName: store.name,
-    ownerEmail: await getSignedInUserEmail(store.ownerId),
+    ownerEmail: await getOwnerEmail(store.ownerId),
   });
-  await addStarterPolicyPages(
+  const added = await addStarterPolicyPages(
     await getDb(),
     store.id,
     store.defaultLocale,
@@ -38,5 +37,8 @@ export async function addStarterPolicyAction(
   );
 
   revalidatePath(`/dashboard/${slug}`, "layout");
+  if (added.length === 0) {
+    return { error: "This policy already has a page. Reload to see it." };
+  }
   return { savedAt: Date.now() };
 }

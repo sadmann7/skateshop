@@ -30,7 +30,7 @@ export async function StoreFooter({ storefront }: { storefront: Storefront }) {
   const policyNav =
     policyLinks.length > 0 ? (
       <nav aria-label={t("store.policies")}>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs/4">
           {policyLinks.map((page) => (
             <li key={page.kind}>
               <Link

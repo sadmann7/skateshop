@@ -134,6 +134,15 @@ export function SetupChecklist({
               </span>{" "}
               once payments are on.
             </>
+          ) : hasActiveProduct ? (
+            <>
+              {numberWords[doneCount] ?? doneCount} of {stepCountWord} done.
+              Shoppers can buy at{" "}
+              <span dir="ltr" className="font-mono text-foreground">
+                {storeHost}
+              </span>
+              . Publish your policies so they know your terms.
+            </>
           ) : (
             <>
               {numberWords[doneCount] ?? doneCount} of {stepCountWord} done.

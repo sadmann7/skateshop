@@ -4,6 +4,7 @@ import type { StorePageKind } from "@skateshop/db/schema";
 import { getTranslator } from "@/lib/i18n";
 import { isLocale } from "@/lib/locales";
 import { sanitizeRichText } from "@/lib/rich-text";
+import { getSignedInUserEmail } from "@/lib/users";
 
 export interface StarterPolicyOptions {
   locale: string;
@@ -12,6 +13,15 @@ export interface StarterPolicyOptions {
 }
 
 const sections = [1, 2, 3] as const;
+
+export async function getOwnerEmail(userId: string) {
+  try {
+    return await getSignedInUserEmail(userId);
+  } catch (error) {
+    console.error("Could not read the owner's email for policy drafts", error);
+    return null;
+  }
+}
 
 function escapeHtml(value: string) {
   return value

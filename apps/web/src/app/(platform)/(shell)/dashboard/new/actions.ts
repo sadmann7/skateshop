@@ -10,9 +10,8 @@ import { redirect } from "next/navigation";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { type NewStoreErrors, parseNewStore } from "@/lib/new-store";
-import { getStarterPolicyDrafts } from "@/lib/policy-drafts";
+import { getOwnerEmail, getStarterPolicyDrafts } from "@/lib/policy-drafts";
 import { formatRetryAfter, storeCreationLimit } from "@/lib/rate-limit";
-import { getSignedInUserEmail } from "@/lib/users";
 
 export interface CreateStoreState {
   errors?: NewStoreErrors;
@@ -45,7 +44,7 @@ export async function createStoreAction(
   const policyDrafts = getStarterPolicyDrafts(storePolicyKinds, {
     locale: store.defaultLocale,
     storeName: store.name,
-    ownerEmail: await getSignedInUserEmail(userId),
+    ownerEmail: await getOwnerEmail(userId),
   });
   const result = await createStore(
     db,

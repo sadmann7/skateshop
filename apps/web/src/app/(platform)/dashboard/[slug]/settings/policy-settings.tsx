@@ -5,7 +5,7 @@ import type { StorePolicy, StorePolicyStatus } from "@skateshop/db/policies";
 import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { storePageKindLabels } from "@/lib/page-form";
 
@@ -31,9 +31,17 @@ export function PolicySettings({ slug, policies }: PolicySettingsProps) {
       addStarterPolicyAction(slug, previous, formData),
     {},
   );
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (window.location.hash === "#policies") {
+      formRef.current?.scrollIntoView({ block: "start" });
+    }
+  }, []);
 
   return (
     <form
+      ref={formRef}
       id="policies"
       action={formAction}
       className="scroll-mt-6 overflow-hidden rounded-xl border border-border bg-card"
@@ -71,7 +79,10 @@ export function PolicySettings({ slug, policies }: PolicySettingsProps) {
                   />
                   {copy.label}
                   {policy.title && policy.title !== label ? (
-                    <span className="truncate">· {policy.title}</span>
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{policy.title}</span>
+                    </>
                   ) : null}
                 </p>
               </div>
