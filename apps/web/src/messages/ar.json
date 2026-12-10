@@ -76,7 +76,9 @@
     "blogNewer": "منشورات أحدث",
     "blogOlder": "منشورات أقدم",
     "blogPageOf": "الصفحة {page} من {count}",
-    "blogByAuthor": "بقلم {author}"
+    "blogByAuthor": "بقلم {author}",
+    "latestPosts": "أحدث المنشورات",
+    "blogViewAll": "عرض كل المنشورات"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",

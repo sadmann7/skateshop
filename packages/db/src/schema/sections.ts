@@ -23,6 +23,7 @@ export const storeSectionKinds = [
   "product_grid",
   "image_with_text",
   "rich_text",
+  "latest_posts",
 ] as const;
 
 export const storeSectionKind = skateshop.enum(

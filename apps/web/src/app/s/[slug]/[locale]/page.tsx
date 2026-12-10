@@ -13,9 +13,11 @@ import {
   getStoreCollections,
   getStoreFeaturedProducts,
   getStoreHomeSections,
+  getStorePosts,
   getStoreProducts,
   mapLocalePaths,
   type Storefront,
+  type StorefrontPost,
 } from "@/lib/storefront";
 
 import {
@@ -24,6 +26,7 @@ import {
   FeaturedProductsSection,
   getHomeSortLabels,
   ImageWithTextSection,
+  LatestPostsSection,
   ProductGridSection,
   RichTextSection,
 } from "./home-sections";
@@ -58,6 +61,7 @@ function splitLeadingAnnouncements(sections: StorefrontHomeSection[]) {
 function pickPrimaryHeadingSectionId(
   sections: StorefrontHomeSection[],
   featuredBySection: Map<string, CatalogProduct[]>,
+  hasPosts: boolean,
 ) {
   const cover = sections.find((section) => section.kind === "cover");
   if (cover) return cover.id;
@@ -76,6 +80,7 @@ function pickPrimaryHeadingSectionId(
     ) {
       return section.id;
     }
+    if (section.kind === "latest_posts" && hasPosts) return section.id;
   }
   return null;
 }
@@ -113,7 +118,10 @@ export default async function StorePage() {
     ),
   ];
 
-  const [allProducts, collections, pickedProducts] = await Promise.all([
+  const hasLatestPosts = sections.some(
+    (section) => section.kind === "latest_posts",
+  );
+  const [allProducts, collections, pickedProducts, posts] = await Promise.all([
     hasProductGrid
       ? getStoreProducts(store, storefront.locale)
       : Promise.resolve([] as CatalogProduct[]),
@@ -123,6 +131,9 @@ export default async function StorePage() {
     !hasProductGrid && featuredIds.length > 0
       ? getStoreFeaturedProducts(store, storefront.locale, featuredIds)
       : Promise.resolve([] as CatalogProduct[]),
+    hasLatestPosts
+      ? getStorePosts(store, storefront.locale)
+      : Promise.resolve([] as StorefrontPost[]),
   ]);
 
   const productPool = hasProductGrid ? allProducts : pickedProducts;
@@ -147,6 +158,7 @@ export default async function StorePage() {
   const primaryHeadingSectionId = pickPrimaryHeadingSectionId(
     mainSections,
     featuredBySection,
+    posts.length > 0,
   );
   const firstCoverId = mainSections.find(
     (section) => section.kind === "cover",
@@ -249,6 +261,17 @@ export default async function StorePage() {
                   key={section.id}
                   storefront={storefront}
                   section={section}
+                  headingLevel={headingLevel}
+                />
+              );
+            case "latest_posts":
+              return (
+                <LatestPostsSection
+                  key={section.id}
+                  storefront={storefront}
+                  section={section}
+                  posts={posts.slice(0, section.count)}
+                  t={t}
                   headingLevel={headingLevel}
                 />
               );

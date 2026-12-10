@@ -70,6 +70,8 @@ import {
   isLocaleMissingPrimaryText,
 } from "./section-meta";
 
+const latestPostCounts = [2, 3, 4, 6];
+
 interface SectionFormProps {
   storeSlug: string;
   storeName: string;
@@ -297,6 +299,37 @@ export function SectionForm({
               value={getLocaleValue(section, panelLocale, "heading")}
               maxLength={maxSectionHeadingLength}
               placeholder="Everything in the shop"
+              onChange={(event) =>
+                onChange((current) =>
+                  updateTranslationField(
+                    current,
+                    panelLocale,
+                    "heading",
+                    event.target.value,
+                  ),
+                )
+              }
+              className="h-8 rounded-md text-[13px]"
+            />
+          </div>
+        );
+
+      case "latest_posts":
+        return (
+          <div className="flex flex-col gap-1.5">
+            <Label
+              htmlFor={fieldId("heading")}
+              className="text-[13px]/5 font-medium"
+            >
+              Heading
+            </Label>
+            <Input
+              id={fieldId("heading")}
+              lang={panelLocale}
+              dir={dir}
+              value={getLocaleValue(section, panelLocale, "heading")}
+              maxLength={maxSectionHeadingLength}
+              placeholder="From the blog"
               onChange={(event) =>
                 onChange((current) =>
                   updateTranslationField(
@@ -744,6 +777,42 @@ export function SectionForm({
             Shows every active product ({activeProductCount}). Sort appears
             automatically when the store has 9 or more products.
           </p>
+        );
+
+      case "latest_posts":
+        return (
+          <div className="flex flex-col gap-1.5">
+            <span
+              id={`${id}-count-label`}
+              className="text-[13px]/5 font-medium"
+            >
+              Posts to show
+            </span>
+            <SegmentedControl
+              aria-labelledby={`${id}-count-label`}
+              value={String(section.settings.count)}
+              onValueChange={(value) => {
+                const count = Number(value);
+                if (!latestPostCounts.includes(count)) return;
+                onChange((current) =>
+                  current.kind === "latest_posts"
+                    ? { ...current, settings: { ...current.settings, count } }
+                    : current,
+                );
+              }}
+              className="grid w-full grid-cols-4"
+            >
+              {latestPostCounts.map((count) => (
+                <SegmentedControlItem key={count} value={String(count)}>
+                  {count}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+            <p className="text-xs/4.5 text-muted-foreground">
+              Shows your newest published posts, with a link to the blog. The
+              section stays hidden until a post is live.
+            </p>
+          </div>
         );
 
       case "image_with_text":

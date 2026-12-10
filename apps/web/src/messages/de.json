@@ -76,7 +76,9 @@
     "blogNewer": "Neuere Beiträge",
     "blogOlder": "Ältere Beiträge",
     "blogPageOf": "Seite {page} von {count}",
-    "blogByAuthor": "Von {author}"
+    "blogByAuthor": "Von {author}",
+    "latestPosts": "Neueste Beiträge",
+    "blogViewAll": "Alle Beiträge ansehen"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",

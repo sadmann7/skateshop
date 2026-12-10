@@ -1,6 +1,7 @@
-import type {
-  OwnerStoreSection,
-  StoreSectionKind,
+import {
+  defaultLatestPosts,
+  type OwnerStoreSection,
+  type StoreSectionKind,
 } from "@skateshop/db/sections";
 
 import type { Locale } from "@/lib/locales";
@@ -44,6 +45,11 @@ export const sectionKindOptions: readonly SectionKindMeta[] = [
     label: "Rich text",
     description: "A heading and paragraphs.",
   },
+  {
+    kind: "latest_posts",
+    label: "Latest posts",
+    description: "Your newest blog posts.",
+  },
 ];
 
 export const sectionKindLabels: Record<StoreSectionKind, string> = {
@@ -53,6 +59,7 @@ export const sectionKindLabels: Record<StoreSectionKind, string> = {
   product_grid: "Product grid",
   image_with_text: "Image with text",
   rich_text: "Rich text",
+  latest_posts: "Latest posts",
 };
 
 export function createBlankSection(kind: StoreSectionKind): OwnerStoreSection {
@@ -111,6 +118,14 @@ export function createBlankSection(kind: StoreSectionKind): OwnerStoreSection {
         settings: {},
         translations: {},
       };
+    case "latest_posts":
+      return {
+        id,
+        kind: "latest_posts",
+        isHidden: false,
+        settings: { count: defaultLatestPosts },
+        translations: {},
+      };
   }
 }
 
@@ -147,6 +162,12 @@ export function getSectionSummary(
       return (
         section.translations[defaultLocale]?.heading?.trim() || "No heading yet"
       );
+    case "latest_posts": {
+      const heading =
+        section.translations[defaultLocale]?.heading?.trim() || "Latest posts";
+      const { count } = section.settings;
+      return `${heading} · ${count === 1 ? "1 post" : `${count} posts`}`;
+    }
   }
 }
 
