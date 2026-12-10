@@ -128,8 +128,9 @@ test("an owner edits a page in the rich text editor without changing what they d
   await expect(insert).toBeEnabled({ timeout: 60_000 });
   await insert.click();
   await expect(dialog.getByText(/Describe the image/)).toBeVisible();
-  await dialog.getByRole("textbox", { name: "Alt text" }).fill("A desert deck");
-  await insert.click();
+  const altText = dialog.getByRole("textbox", { name: "Alt text" });
+  await altText.fill("A desert deck");
+  await altText.press("Enter");
   await expect(dialog).toBeHidden();
   await expect(
     content.getByRole("img", { name: "A desert deck" }),

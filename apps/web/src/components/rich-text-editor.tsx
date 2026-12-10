@@ -340,9 +340,12 @@ function ImageDialog({ storeSlug, open, onOpenChange }: ImageDialogProps) {
     onOpenChange(false);
   }
 
+  if (!editor) return null;
+
   return (
     <Dialog
       open={open}
+      container={document.body}
       onOpenChange={onOpenChange}
       onOpenChangeComplete={(isOpen) => {
         if (!isOpen) reset();
@@ -435,7 +438,11 @@ function ImageDialog({ storeSlug, open, onOpenChange }: ImageDialogProps) {
               setAltError("");
             }}
             onKeyDown={(event) => {
-              if (event.key === "Enter") {
+              if (
+                event.key === "Enter" &&
+                !event.nativeEvent.isComposing &&
+                event.keyCode !== 229
+              ) {
                 event.preventDefault();
                 insertImage();
               }
