@@ -198,7 +198,10 @@ test("the home page shows the latest posts and the blog has a feed per language"
 }) => {
   await page.goto(`/s/${slug}`);
   const latest = page.getByRole("region", { name: "From the shop floor" });
-  await expect(latest.getByRole("heading", { level: 2 })).toHaveText([
+  await expect(latest.getByRole("heading", { level: 2 })).toHaveText(
+    "From the shop floor",
+  );
+  await expect(latest.getByRole("heading", { level: 3 })).toHaveText([
     "Shop note 13",
     "Shop note 12",
     "Shop note 11",
