@@ -42,7 +42,7 @@ import { useShortcut } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, ChevronLeftIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   useActionState,
   useEffect,
@@ -257,6 +257,7 @@ export function PostEditor({
   const defaultLocale = defaultLanguage?.locale ?? "en";
   const [language, setLanguage] = useState<string>(defaultLocale);
   const router = useRouter();
+  const pathname = usePathname();
   const formRef = useRef<HTMLFormElement>(null);
   const isSavingRef = useRef(false);
   const formId = useId();
@@ -265,7 +266,7 @@ export function PostEditor({
     getTimeZone,
     getServerTimeZone,
   );
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
   const [savedValues, setSavedValues] = useState(initialValues);
   const [title, setTitle] = useState(initialValues.title);
   const [handle, setHandle] = useState<ProductHandle>({
@@ -330,7 +331,10 @@ export function PostEditor({
       }
       if (result.savedAt) {
         setSavedValues(currentValues);
-        router.refresh();
+        setNow(new Date());
+        const postHref = `/dashboard/${storeSlug}/storefront/blog/${postId}`;
+        if (pathname === postHref) router.refresh();
+        else router.replace(postHref);
       }
       return result;
     },
@@ -961,6 +965,7 @@ export function PostEditor({
               onValueChange={(value) => {
                 if (value !== "draft" && value !== "published") return;
                 setStatus(value);
+                setNow(new Date());
                 if (value === "published" && !publishedAt) {
                   setPublishedAt(startOfMinute());
                 }
@@ -1003,9 +1008,10 @@ export function PostEditor({
                 value={publishedAtInput}
                 aria-invalid={errors.publishedAt ? true : undefined}
                 aria-describedby={fieldId("publishedAt-description")}
-                onChange={(event) =>
-                  setPublishedAt(fromDateTimeInput(event.target.value))
-                }
+                onChange={(event) => {
+                  setPublishedAt(fromDateTimeInput(event.target.value));
+                  setNow(new Date());
+                }}
                 className="h-8 rounded-md px-2.5 text-[13px]"
               />
               <FieldDescription id={fieldId("publishedAt-description")}>
