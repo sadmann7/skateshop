@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
+import { type PostInput, savePost } from "@skateshop/db/posts";
 import path from "node:path";
 
 import {
@@ -11,6 +12,7 @@ import {
 } from "./helpers";
 
 const slug = "blog-editor-e2e";
+const indexSlug = "blog-index-e2e";
 
 interface PostRow {
   status: string;
@@ -54,6 +56,7 @@ async function save(page: Page) {
 
 test.afterAll(async () => {
   await removeStore(slug);
+  await removeStore(indexSlug);
 });
 
 test("an owner writes, schedules, publishes, translates and deletes a post", async ({
@@ -177,4 +180,70 @@ test("an owner writes, schedules, publishes, translates and deletes a post", asy
     page.getByRole("heading", { name: "Write your first post" }),
   ).toBeVisible();
   expect(await readPost(storeId)).toEqual([]);
+});
+
+function seededPost(slug: string, publishedAt: Date): PostInput {
+  return {
+    locale: "en",
+    title: slug,
+    slug,
+    excerpt: "",
+    body: "",
+    coverImageAlt: "",
+    status: "published",
+    publishedAt,
+    coverImageUrl: null,
+    coverImageKey: null,
+    authorName: null,
+    tags: [],
+  };
+}
+
+test("saving the post open on the blog index keeps it open after it moves down the list", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const ownerId = await getOwnerId();
+  const { storeId } = await createStoreWithProduct(indexSlug, ownerId, ["en"]);
+  const db = createDb(getDatabaseUrl());
+  let scheduledId: string;
+  try {
+    await savePost(
+      db,
+      storeId,
+      null,
+      seededPost("older", new Date(Date.now() - 86_400_000)),
+    );
+    const scheduled = await savePost(
+      db,
+      storeId,
+      null,
+      seededPost("upcoming", new Date(Date.now() + 86_400_000)),
+    );
+    if (!scheduled.postId) throw new Error("Could not create the post.");
+    scheduledId = scheduled.postId;
+  } finally {
+    await db.$client.end();
+  }
+
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${indexSlug}/storefront/blog`));
+  await expect(
+    page.getByRole("heading", { level: 1, name: "upcoming" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Content", exact: true }).first(),
+  ).toBeVisible();
+
+  await page
+    .getByRole("textbox", { name: "Publish on" })
+    .fill(toDateTimeInput(new Date(Date.now() - 2 * 86_400_000)));
+  await expect(page.getByText(/^Live since /)).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await page.waitForURL(new RegExp(`/storefront/blog/${scheduledId}$`));
+  await expect(
+    page.getByRole("heading", { level: 1, name: "upcoming" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "View post" })).toBeVisible();
 });
