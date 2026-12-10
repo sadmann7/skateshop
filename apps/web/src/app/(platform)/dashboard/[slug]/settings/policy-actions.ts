@@ -37,8 +37,5 @@ export async function addStarterPolicyAction(
   );
 
   revalidatePath(`/dashboard/${slug}`, "layout");
-  if (added.length === 0) {
-    return { error: "This policy already has a page. Reload to see it." };
-  }
-  return { savedAt: Date.now() };
+  return added.length > 0 ? { savedAt: Date.now() } : {};
 }

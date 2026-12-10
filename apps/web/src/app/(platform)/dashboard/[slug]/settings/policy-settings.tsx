@@ -34,9 +34,27 @@ export function PolicySettings({ slug, policies }: PolicySettingsProps) {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (window.location.hash === "#policies") {
-      formRef.current?.scrollIntoView({ block: "start" });
+    const form = formRef.current;
+    if (!form || window.location.hash !== "#policies") return;
+
+    const scroll = () => form.scrollIntoView({ block: "start" });
+    scroll();
+    form.querySelector("h2")?.focus({ preventScroll: true });
+
+    // Sections above stream in after this one, so keep it in view until they settle.
+    const observer = new ResizeObserver(scroll);
+    observer.observe(document.body);
+    const userEvents = ["wheel", "touchstart", "keydown", "pointerdown"];
+    function stop() {
+      observer.disconnect();
+      for (const type of userEvents) window.removeEventListener(type, stop);
     }
+    for (const type of userEvents) window.addEventListener(type, stop);
+    const timeout = window.setTimeout(stop, 5000);
+    return () => {
+      window.clearTimeout(timeout);
+      stop();
+    };
   }, []);
 
   return (
@@ -47,7 +65,10 @@ export function PolicySettings({ slug, policies }: PolicySettingsProps) {
       className="scroll-mt-6 overflow-hidden rounded-xl border border-border bg-card"
     >
       <div className="border-b border-border px-5 py-4">
-        <h2 className="text-sm leading-4.5 font-medium text-foreground">
+        <h2
+          tabIndex={-1}
+          className="text-sm leading-4.5 font-medium text-foreground outline-none"
+        >
           Policies
         </h2>
         <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
