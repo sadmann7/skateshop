@@ -427,6 +427,16 @@ describe("storefront posts", () => {
       undefined,
     );
     assert.equal(
+      (
+        await getNextPostPublishAt(ctx.db, kickflip.id, now, "later")
+      )?.toISOString(),
+      new Date(now.getTime() + 3 * hour).toISOString(),
+    );
+    assert.equal(
+      await getNextPostPublishAt(ctx.db, kickflip.id, now, "newer"),
+      null,
+    );
+    assert.equal(
       await getStorefrontPost(ctx.db, kickflip, "en", "draft", now),
       undefined,
     );

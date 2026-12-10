@@ -345,8 +345,8 @@ export function getBlogHref(
   return `${storefront.href(blogPath)}${search ? `?${search}` : ""}`;
 }
 
-// A scheduled post has to show up on time, so caches that list posts last
-// only until the next one goes live.
+// A scheduled post has to show up on time, so a cache that could show it
+// lasts until it goes live. One ending within five minutes renders on request.
 function cacheUntilNextPost(nextPublishAt: Date | null, now: Date) {
   const seconds = nextPublishAt
     ? Math.ceil((nextPublishAt.getTime() - now.getTime()) / 1000)
@@ -387,7 +387,7 @@ export async function getStorePostBySlug(
   const now = new Date();
   const [post, nextPublishAt] = await Promise.all([
     getStorefrontPost(db, store, locale, slug, now),
-    getNextPostPublishAt(db, store.id, now),
+    getNextPostPublishAt(db, store.id, now, slug),
   ]);
   cacheUntilNextPost(nextPublishAt, now);
   return post ?? null;

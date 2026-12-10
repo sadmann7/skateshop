@@ -512,21 +512,34 @@ export async function getStorefrontPost(
   };
 }
 
-/** Finds when a store's next scheduled post goes live after the given time. */
+/** Finds when a store's next scheduled post goes live after the given time, optionally only the post with a slug. */
 export async function getNextPostPublishAt(
   db: Database,
   storeId: string,
   now: Date,
+  slug?: string,
 ) {
-  const [row] = await db
-    .select({ publishedAt: min(storePosts.publishedAt) })
-    .from(storePosts)
-    .where(
-      and(
-        eq(storePosts.storeId, storeId),
-        eq(storePosts.status, "published"),
-        gt(storePosts.publishedAt, now),
-      ),
-    );
+  const where = and(
+    eq(storePosts.storeId, storeId),
+    eq(storePosts.status, "published"),
+    gt(storePosts.publishedAt, now),
+  );
+  const [row] =
+    slug === undefined
+      ? await db
+          .select({ publishedAt: min(storePosts.publishedAt) })
+          .from(storePosts)
+          .where(where)
+      : await db
+          .select({ publishedAt: min(storePosts.publishedAt) })
+          .from(storePosts)
+          .innerJoin(
+            storePostTranslations,
+            and(
+              eq(storePostTranslations.postId, storePosts.id),
+              eq(storePostTranslations.storeId, storePosts.storeId),
+            ),
+          )
+          .where(and(where, eq(storePostTranslations.slug, slug)));
   return row?.publishedAt ?? null;
 }
