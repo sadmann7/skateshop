@@ -154,8 +154,9 @@ export function RichTextEditor({
       lang={lang}
       dir={dir}
       className={cn(
-        "rounded-md border-input bg-card",
-        ariaInvalid && "border-destructive",
+        "rounded-md border-input bg-card has-aria-invalid:border-input has-aria-invalid:ring-ring/50 dark:has-aria-invalid:ring-ring/50",
+        ariaInvalid &&
+          "border-destructive ring-destructive/20 focus-within:border-destructive has-aria-invalid:border-destructive dark:ring-destructive/40",
       )}
     >
       <input type="hidden" name={name} value={value} />
@@ -166,7 +167,7 @@ export function RichTextEditor({
         <EditorBlockSelect
           blocks={[...richTextBlocks]}
           size="sm"
-          className="w-30"
+          className="w-auto min-w-30"
         />
         <EditorToolbarSeparator />
         <EditorMark mark="bold" />
@@ -242,7 +243,7 @@ function RichTextContent({
       aria-labelledby={labelId}
       aria-describedby={ariaDescribedBy}
       aria-invalid={ariaInvalid || undefined}
-      className="min-h-48 text-sm [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-ring [&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:py-1 [&_td]:pe-4 [&_td]:align-top [&_td>p]:my-0 [&_th]:py-1 [&_th]:pe-4 [&_th]:text-start [&_th]:font-semibold [&_th>p]:my-0"
+      className="min-h-48 text-sm [&_blockquote]:not-italic [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-ring [&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:py-1 [&_td]:pe-4 [&_td]:align-top [&_td>p]:my-0 [&_th]:py-1 [&_th]:pe-4 [&_th]:text-start [&_th]:font-semibold [&_th>p]:my-0"
     />
   );
 }
