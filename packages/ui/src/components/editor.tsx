@@ -469,7 +469,9 @@ function Editor<TFormat extends EditorFormat = "html">({
             defaultProtocol: "https",
             isAllowedUri: (href, { defaultValidate }) =>
               defaultValidate(href) &&
-              (propsRef.current.isAllowedLink?.(href) ?? true),
+              (propsRef.current.isAllowedLink?.(normalizeHref(href)) ?? true),
+            shouldAutoLink: (url) =>
+              propsRef.current.isAllowedLink?.(normalizeHref(url)) ?? true,
           },
         }),
         TaskList,
@@ -1050,7 +1052,7 @@ function EditorLink({
       editor
         ? {
             active: editor.isActive("link"),
-            can: editor.can().chain().setLink({ href: "#" }).run(),
+            can: editor.can().chain().setLink({ href: "/" }).run(),
           }
         : null,
   });
@@ -1180,7 +1182,9 @@ function EditorLink({
               setInvalid(false);
             }}
             onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+                return;
+              }
               event.preventDefault();
               onApply(url);
             }}

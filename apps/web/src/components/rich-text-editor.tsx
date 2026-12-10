@@ -96,7 +96,6 @@ function describeRejected(rejected: FileRejection[]) {
 }
 
 function isAllowedLink(url: string) {
-  if (url === "#") return true;
   const validated = sanitizeStoreUrl(url);
   if (!validated) return false;
   return (
