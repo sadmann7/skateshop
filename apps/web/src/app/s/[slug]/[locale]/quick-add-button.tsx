@@ -31,7 +31,7 @@ export function QuickAddButton({
   labels,
   errors,
 }: QuickAddButtonProps) {
-  const [state, formAction, isPending] = useAddToCart();
+  const [state, formAction, isPending, opensSheet] = useAddToCart();
   const addedAt = state && "status" in state ? state.at : null;
   const [settledAt, setSettledAt] = React.useState<number | null>(null);
   const isAdded = !isPending && addedAt !== null && settledAt !== addedAt;
@@ -68,7 +68,7 @@ export function QuickAddButton({
         <span className="sr-only"> {productName}</span>
       </Button>
       <span role="status" className="sr-only">
-        {isAdded ? labels.addedStatus : null}
+        {isAdded && !opensSheet ? labels.addedStatus : null}
       </span>
     </form>
   );

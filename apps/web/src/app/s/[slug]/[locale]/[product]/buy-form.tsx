@@ -63,7 +63,8 @@ export function BuyForm({
   hasStickyBar = true,
 }: BuyFormProps) {
   const { selectedVariantId, onSelectVariant } = useProductSelection();
-  const [state, formAction, isPending] = useAddToCart();
+  const [state, formAction, isPending, opensSheet] = useAddToCart();
+  const isAdded = state !== null && "status" in state && !opensSheet;
   const formId = React.useId();
   const labelId = React.useId();
   const ctaRef = React.useRef<HTMLDivElement>(null);
@@ -252,7 +253,7 @@ export function BuyForm({
             )}
 
             <p role="status" className="text-sm/5 text-(--s-body) empty:hidden">
-              {state && "status" in state ? (
+              {isAdded ? (
                 <>
                   {labels.added}{" "}
                   <Link
@@ -286,7 +287,7 @@ export function BuyForm({
               <span className="truncate text-xs/4 text-(--s-error)">
                 {errors[state.error]}
               </span>
-            ) : state && "status" in state ? (
+            ) : isAdded ? (
               <Link
                 href={cartHref}
                 className="self-start truncate text-xs/4 text-(--s-foreground) underline underline-offset-4"

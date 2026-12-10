@@ -86,7 +86,7 @@ export default async function StoreLayout({
       <body>
         {forcedTheme ? null : <StoreSystemTheme />}
         <SkipNav>{t("store.skipToContent")}</SkipNav>
-        <CartProvider>
+        <CartProvider opensSheetOnAdd={store.cartBehavior === "sheet"}>
           <div className="flex min-h-dvh flex-col">
             <DemoStoreBanner storefront={storefront} />
             <div className="flex flex-1 flex-col">{children}</div>

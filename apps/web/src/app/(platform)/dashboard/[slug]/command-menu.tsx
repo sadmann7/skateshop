@@ -41,6 +41,7 @@ import {
   RepeatIcon,
   RotateCwIcon,
   SearchIcon,
+  ShoppingBagIcon,
   SunIcon,
   SunMoonIcon,
   UserIcon,
@@ -388,6 +389,23 @@ function CommandMenuContent({
                 <FileTextIcon />
               </CommandItemIcon>
               <span className="flex-1 truncate">Pages</span>
+            </CommandItem>
+            <CommandItem
+              value={`/dashboard/${slug}/storefront/cart`}
+              label="Cart"
+              keywords={["cart sheet", "add to cart", "storefront"]}
+              render={
+                <Link
+                  href={`/dashboard/${slug}/storefront/cart`}
+                  tabIndex={-1}
+                />
+              }
+              onSelect={close}
+            >
+              <CommandItemIcon>
+                <ShoppingBagIcon />
+              </CommandItemIcon>
+              <span className="flex-1 truncate">Cart</span>
             </CommandItem>
           </CommandGroup>
           <CommandGroup>

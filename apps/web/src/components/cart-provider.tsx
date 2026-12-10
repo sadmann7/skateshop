@@ -1,23 +1,35 @@
 "use client";
 
+import { createDrawerController } from "@skateshop/ui/components/drawer";
 import Link from "next/link";
 import * as React from "react";
 
 import { getDirection, type Locale } from "@/lib/locales";
 
+type CartSheetReason = "added" | "icon";
+
 interface CartCountContextValue {
   pendingCount: number;
   addPendingCount: (delta: number) => void;
   reportCount: (count: number, name: string) => void;
+  sheetController: ReturnType<typeof createDrawerController<unknown, string>>;
+  sheetAddedAt: number | null;
+  hasSheet: boolean;
+  setHasSheet: (hasSheet: boolean) => void;
+  opensSheetOnAdd: boolean;
+  openSheet: (reason: CartSheetReason) => void;
 }
 
-const CartCountContext = React.createContext<CartCountContextValue>({
-  pendingCount: 0,
-  addPendingCount: () => {},
-  reportCount: () => {},
-});
+const CartCountContext = React.createContext<CartCountContextValue | null>(
+  null,
+);
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+interface CartProviderProps {
+  opensSheetOnAdd: boolean;
+  children: React.ReactNode;
+}
+
+export function CartProvider({ opensSheetOnAdd, children }: CartProviderProps) {
   const [pendingCount, addPendingCount] = React.useOptimistic(
     0,
     (current, delta: number) => current + delta,
@@ -30,9 +42,32 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
     lastCountRef.current = count;
   }, []);
+  const [sheetController] = React.useState(() => createDrawerController());
+  const [sheetAddedAt, setSheetAddedAt] = React.useState<number | null>(null);
+  const [hasSheet, setHasSheet] = React.useState(false);
+
+  const openSheet = React.useCallback(
+    (reason: CartSheetReason) => {
+      setSheetAddedAt(reason === "added" ? Date.now() : null);
+      void sheetController.open();
+    },
+    [sheetController],
+  );
 
   return (
-    <CartCountContext value={{ pendingCount, addPendingCount, reportCount }}>
+    <CartCountContext
+      value={{
+        pendingCount,
+        addPendingCount,
+        reportCount,
+        sheetController,
+        sheetAddedAt,
+        hasSheet,
+        setHasSheet,
+        opensSheetOnAdd,
+        openSheet,
+      }}
+    >
       {children}
       <span role="status" className="sr-only">
         {announcement}
@@ -42,7 +77,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useCartCount() {
-  return React.use(CartCountContext);
+  const context = React.use(CartCountContext);
+  if (!context) throw new Error("useCartCount needs a CartProvider.");
+  return context;
 }
 
 type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & {
@@ -66,7 +103,7 @@ export function CartLink({
   count,
   isPlaceholder = false,
 }: CartLinkProps) {
-  const { pendingCount, reportCount } = useCartCount();
+  const { pendingCount, reportCount, hasSheet, openSheet } = useCartCount();
   const total = Math.max(count + pendingCount, 0);
   const numberFormat = new Intl.NumberFormat(
     getDirection(locale) === "rtl" ? "en-US" : locale,
@@ -86,6 +123,20 @@ export function CartLink({
   return (
     <Link
       href={href}
+      onClick={(event) => {
+        if (
+          !hasSheet ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        ) {
+          return;
+        }
+        event.preventDefault();
+        openSheet("icon");
+      }}
+      aria-haspopup={hasSheet ? "dialog" : undefined}
       aria-label={total === 0 ? label : getName(total)}
       className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
     >
