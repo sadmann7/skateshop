@@ -258,6 +258,7 @@ export function StorePreview({
 
   function handleLoad(id: number, frame: HTMLIFrameElement) {
     const loadedRoot = getStoreRoot(frame);
+    if (loadedRoot) forwardEscape(frame, loadedRoot);
     if (id === shown.id) {
       const loadedLocale = settings.locales.find(
         (item) => item === loadedRoot?.lang,
@@ -336,6 +337,24 @@ function getPreviewSrc(
   locale: Locale,
 ) {
   return locale === defaultLocale ? storePath : `${storePath}/${locale}`;
+}
+
+function forwardEscape(frame: HTMLIFrameElement, root: HTMLElement) {
+  // Keys pressed in the frame never reach the dashboard. The window hears
+  // them after the store's own popups, which mark an Escape they used.
+  root.ownerDocument.defaultView?.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) {
+      return;
+    }
+    frame.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        code: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
 }
 
 function getStoreRoot(frame: HTMLIFrameElement | null) {
