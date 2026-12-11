@@ -184,7 +184,7 @@ export function OgText({
       {tokens.map((token, index) => {
         const next = tokens[index + 1];
         const isPunctuationBefore = Boolean(next && /^[.!؟،,:;]+$/.test(next));
-        // Satori already pads Arabic words, so only a Latin neighbour needs a gap.
+        // Satori already pads Arabic words, so only a Latin neighbor needs a gap.
         const isArabicPair = isRtlToken(token) && isRtlToken(next);
         const hasGap = next && !isPunctuationBefore && !isArabicPair;
         return (
