@@ -60,7 +60,7 @@ test("an owner edits a shipping rate in place", async ({ page }) => {
   ).toBeFocused();
   await expect(
     page.getByRole("complementary", { name: "Checkout" }),
-  ).toContainText("Cheapest: $8.99");
+  ).toContainText("Delivery from $8.99");
 });
 
 test("an owner adds a pickup rate that keeps its type through a typo", async ({
