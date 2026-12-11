@@ -1,5 +1,7 @@
 "use client";
 
+import type { ShippingRateKind } from "@skateshop/db/schema";
+
 import { Button } from "@skateshop/ui/components/button";
 import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
@@ -68,10 +70,11 @@ interface RateFieldsProps {
 function RateFields({ id, currency, errors }: RateFieldsProps) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [kind, setKind] = useState<ShippingRateKind>("delivery");
 
   return (
     <div className="flex flex-col gap-4">
-      <RateKindField defaultValue="delivery" />
+      <RateKindField value={kind} onValueChange={setKind} />
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
         <Field data-invalid={errors.name ? true : undefined}>
           <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>

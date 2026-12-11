@@ -126,6 +126,7 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
     },
     {},
   );
+  const [kind, setKind] = useState(rate.kind);
   const [name, setName] = useState(rate.name);
   const [amount, setAmount] = useState(formatPriceInput(rate.amount, currency));
   const id = useId();
@@ -156,7 +157,7 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
       }}
       className="flex flex-col gap-3"
     >
-      <RateKindField defaultValue={rate.kind} />
+      <RateKindField value={kind} onValueChange={setKind} />
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
         <Field data-invalid={errors.name ? true : undefined}>
           <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>

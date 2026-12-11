@@ -8,14 +8,18 @@ import {
 } from "@skateshop/ui/components/radio-group";
 
 interface RateKindFieldProps {
-  defaultValue: ShippingRateKind;
+  value: ShippingRateKind;
+  onValueChange: (value: ShippingRateKind) => void;
 }
 
-export function RateKindField({ defaultValue }: RateKindFieldProps) {
+export function RateKindField({ value, onValueChange }: RateKindFieldProps) {
   return (
     <RadioGroup
       name="kind"
-      defaultValue={defaultValue}
+      value={value}
+      onValueChange={(next) =>
+        onValueChange(next === "pickup" ? "pickup" : "delivery")
+      }
       aria-label="Rate type"
       className="flex flex-wrap gap-x-5 gap-y-2"
     >
