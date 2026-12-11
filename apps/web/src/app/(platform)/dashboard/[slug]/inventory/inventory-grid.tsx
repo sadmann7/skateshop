@@ -38,6 +38,7 @@ import {
   parseGridStock,
   productStatusOptions,
   stockFilterOptions,
+  untouchSettledRows,
 } from "@/lib/inventory-grid";
 
 import { saveInventoryAction } from "./actions";
@@ -72,6 +73,7 @@ function getColumns(slug: string, currency: string) {
         <Link
           href={`/dashboard/${slug}/products/${row.original.productId}`}
           tabIndex={-1}
+          dir="auto"
           data-slot="data-grid-cell-content"
           className="underline-offset-2 hover:text-foreground hover:underline"
           onClick={(event) => event.stopPropagation()}
@@ -174,6 +176,12 @@ export function InventoryGrid({
   const editedCount = rows.filter(getIsRowEdited).length;
   useLeaveGuard(editedCount > 0);
   const { columnFilters } = table.state;
+  const filtersKey = JSON.stringify(columnFilters);
+  const [touchedFiltersKey, setTouchedFiltersKey] = useState(filtersKey);
+  if (filtersKey !== touchedFiltersKey) {
+    setTouchedFiltersKey(filtersKey);
+    setRows(untouchSettledRows);
+  }
   const shownCount = table.getRowModel().rows.length;
   const keptCount = rows.filter(
     (row) =>
@@ -194,6 +202,7 @@ export function InventoryGrid({
         ...row.saved,
         error: null,
         isSaved: false,
+        isTouched: false,
       })),
     );
     setSummary(null);
@@ -229,15 +238,12 @@ export function InventoryGrid({
       toast.error(response.error);
       return;
     }
-    const nextRows = applyInventoryResults(
-      rows,
-      {
-        results: response.results,
-        statusResults: response.statusResults,
-        errors,
-      },
-      currency,
-    );
+    const savedResults = {
+      results: response.results,
+      statusResults: response.statusResults,
+      errors,
+    };
+    const nextRows = applyInventoryResults(rows, savedResults, currency);
     const variantIds = new Set(changes.map((change) => change.variantId));
     const productIds = new Set(statusChanges.map((change) => change.productId));
     const sentRows = nextRows.filter(
@@ -250,7 +256,9 @@ export function InventoryGrid({
       (row) => getRowSaveState(row) === "saved",
     ).length;
     const failedCount = sentRows.length - savedCount;
-    setRows(nextRows);
+    setRows((current) =>
+      applyInventoryResults(current, savedResults, currency),
+    );
     const message = getSummary(savedCount, failedCount);
     setSummary(message);
     if (failedCount > 0) toast.error(message);
@@ -327,8 +335,8 @@ export function InventoryGrid({
       {keptCount > 0 && (
         <p className="text-sm leading-5 text-muted-foreground">
           {keptCount === 1
-            ? "1 edited variant outside these filters stays in view until you save or discard it."
-            : `${keptCount} edited variants outside these filters stay in view until you save or discard them.`}
+            ? "1 variant you edited stays in view, though it doesn't match these filters."
+            : `${keptCount} variants you edited stay in view, though they don't match these filters.`}
         </p>
       )}
       <DataGrid

@@ -39,6 +39,8 @@ export interface InventoryRow {
   saved: SavedValues;
   error: string | null;
   isSaved: boolean;
+  /** Whether the row keeps its place in view until the filters next change, once edited. */
+  isTouched: boolean;
 }
 
 export type InventoryRowSaveState = "unchanged" | "edited" | "saved" | "error";
@@ -102,6 +104,7 @@ export function toInventoryRows(
       saved,
       error: null,
       isSaved: false,
+      isTouched: false,
     };
   });
 }
@@ -136,7 +139,7 @@ export function applyInventoryEdits(
     const status = hasStatusChange
       ? (statusByProductId.get(row.productId) ?? null)
       : row.status;
-    return { ...row, status, error: null, isSaved: false };
+    return { ...row, status, error: null, isSaved: false, isTouched: true };
   });
 }
 
@@ -194,14 +197,23 @@ export function getRowMatchesFilters(
   });
 }
 
-/** Keeps rows with unsaved edits or a failed save in view whatever the filters, so a filter never hides work that isn't saved. */
+/** Keeps touched rows, edited rows and rows with a failed save in view whatever the filters, so a filter never hides work that isn't saved. */
 export function getIsRowShown(row: InventoryRow, filters: InventoryFilter[]) {
   const state = getRowSaveState(row);
   return (
+    row.isTouched ||
     state === "edited" ||
     state === "error" ||
     getRowMatchesFilters(row, filters)
   );
+}
+
+/** Lets rows with nothing left to save leave the view once the filters change, keeping the rest. */
+export function untouchSettledRows(rows: InventoryRow[]): InventoryRow[] {
+  return rows.map((row) => {
+    const isTouched = ["edited", "error"].includes(getRowSaveState(row));
+    return row.isTouched === isTouched ? row : { ...row, isTouched };
+  });
 }
 
 /** Reads a price pasted or typed in the currency's main unit, such as "$24.99" or "24,99", or returns undefined to skip it. */

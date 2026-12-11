@@ -15,6 +15,7 @@ import {
   parseGridPrice,
   parseGridStock,
   toInventoryRows,
+  untouchSettledRows,
 } from "./inventory-grid.ts";
 
 const items: InventoryItem[] = [
@@ -133,6 +134,29 @@ describe("filters", () => {
       ),
       true,
     );
+  });
+
+  test("keeps rows still being edited touched when the filters change", () => {
+    const touched = rows.map((row) => ({ ...row, isTouched: true }));
+    const settled = untouchSettledRows(edit(touched, "v1", { price: 30 }));
+
+    assert.deepEqual(
+      settled.map((row) => row.isTouched),
+      [true, false, false],
+    );
+  });
+
+  test("keeps a row in view after its edit is undone", () => {
+    const outOfStock = [{ id: "inventory", value: ["out"] }];
+    const typed = applyInventoryEdits(edit(rows, "v1", { inventory: 9 }), [
+      { rowId: "v1", columnId: "inventory", previousValue: 4, newValue: 9 },
+    ]);
+    const undone = applyInventoryEdits(edit(typed, "v1", { inventory: 4 }), [
+      { rowId: "v1", columnId: "inventory", previousValue: 9, newValue: 4 },
+    ]);
+
+    assert.equal(getRowSaveState(undone[0] as InventoryRow), "unchanged");
+    assert.equal(getIsRowShown(undone[0] as InventoryRow, outOfStock), true);
   });
 });
 

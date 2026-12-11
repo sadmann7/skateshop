@@ -276,7 +276,7 @@ test("filters by stock, status and collection without hiding unsaved edits", asy
   await page.goto(getPlatformUrl(`/dashboard/${slug}/inventory`));
   const variants = getShownVariants(page);
   const summary = page.locator("p[role=status]");
-  const kept = page.getByText(/outside these filters stays? in view/);
+  const kept = page.getByText(/you edited stays? in view/);
   await expect(variants).toHaveText(["Original", "Coconut", "Black", "Clear"]);
   await expect(summary).toHaveText("No unsaved changes");
   await expect(
@@ -296,19 +296,20 @@ test("filters by stock, status and collection without hiding unsaved edits", asy
   await pickFilter(page, "Collection", /Griptape/);
   await expect(variants).toHaveText(["Original", "Coconut", "Black", "Clear"]);
   await expect(kept).toHaveText(
-    "2 edited variants outside these filters stay in view until you save or discard them.",
+    "2 variants you edited stay in view, though they don't match these filters.",
   );
   await expect(getCell(page, "Coconut", "price")).toHaveText("$10.50");
 
   await getCell(page, "Original", "sku").click();
   await page.keyboard.press("Delete");
   await expect(summary).toHaveText("1 variant edited");
-  await expect(variants).toHaveText(["Coconut", "Black", "Clear"]);
+  await expect(variants).toHaveText(["Original", "Coconut", "Black", "Clear"]);
+  await expect(getCell(page, "Original", "sku")).toBeFocused();
 
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(summary).toHaveText("Saved 1 variant.");
-  await expect(variants).toHaveText(["Black", "Clear"]);
-  await expect(kept).toBeHidden();
+  await expect(getCell(page, "Coconut", "changes")).toHaveText("Saved");
+  await expect(variants).toHaveText(["Original", "Coconut", "Black", "Clear"]);
   const saved = Object.fromEntries(
     (await getStoreVariants(storeId)).map(({ name, sku, price }) => [
       name,
