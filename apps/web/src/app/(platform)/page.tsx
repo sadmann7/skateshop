@@ -77,7 +77,7 @@ const stack = [
   { name: "Next.js", detail: "Stores, dashboard and this page in one app" },
   { name: "Postgres and Drizzle", detail: "Every row scoped to its store" },
   { name: "Stripe Connect", detail: "One Stripe account per store" },
-  { name: "Clerk", detail: "Sign-in for sellers, guest checkout for buyers" },
+  { name: "Clerk", detail: "Sign-in for sellers; buyers check out as guests" },
   { name: "Uploadthing", detail: "Product and store images" },
 ];
 
@@ -226,9 +226,9 @@ export default function Page() {
               id="dashboard-heading"
               title="One dashboard for every store"
             >
-              Sales, orders and your Stripe balance over the last 7 days or up
-              to 12 months, with sold-out sizes listed beside the latest orders.
-              A switcher moves between your stores.
+              Sales and orders over the last 7 days or up to 12 months, your
+              Stripe balance, and sold-out sizes listed beside the latest
+              orders. A switcher moves between your stores.
             </SectionHead>
             <figure
               className={cn(frameClassName, "min-h-80 flex-1 lg:min-h-96")}
@@ -351,7 +351,7 @@ export default function Page() {
                   />
                 </div>
               </article>
-              <div className="grid gap-6 max-sm:grid-rows-[4fr_3fr] sm:max-lg:grid-cols-2 lg:col-span-6 lg:grid-rows-2">
+              <div className="grid gap-6 max-sm:grid-rows-[1fr_auto] sm:max-lg:grid-cols-2 lg:col-span-6 lg:grid-rows-2">
                 <article className={cardClassName}>
                   <div className="flex flex-col gap-2 p-6 xl:p-8">
                     <h3 className="text-xl/7 font-medium tracking-[-0.01em]">
@@ -390,7 +390,7 @@ export default function Page() {
                   <div
                     className={cn(
                       frameClassName,
-                      "ms-6 min-h-20 flex-1 rounded-none rounded-ss-lg xl:ms-8",
+                      "ms-6 min-h-20 flex-1 rounded-none rounded-ss-lg max-sm:h-32 max-sm:flex-none xl:ms-8",
                     )}
                   >
                     <Capture
