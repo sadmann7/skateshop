@@ -298,7 +298,11 @@
 }
 
 [data-surface="store"].dark[data-accent="tint"] {
-  --s-cover-bg: color-mix(in srgb, var(--store-accent) 14%, oklch(0.141 0.004 285.823));
+  --s-cover-bg: color-mix(
+    in srgb,
+    var(--store-accent) 14%,
+    oklch(0.141 0.004 285.823)
+  );
 }
 
 @layer components {

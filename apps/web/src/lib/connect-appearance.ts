@@ -87,14 +87,29 @@ export function getConnectAppearance(tokens: ConnectTokens): AppearanceOptions {
   };
 }
 
+// Computed colors keep the token's color space, such as lab(), so each one is
+// read back as an sRGB pixel for Stripe and withAlpha.
+function toRgb(context: CanvasRenderingContext2D | null, color: string) {
+  if (!context) return color;
+  context.clearRect(0, 0, 1, 1);
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+  if (alpha === 255) return `rgb(${red}, ${green}, ${blue})`;
+  return `rgba(${red}, ${green}, ${blue}, ${Number((alpha / 255).toFixed(2))})`;
+}
+
 export function readConnectTokens(root: HTMLElement): ConnectTokens {
   const probe = document.createElement("span");
   probe.style.display = "none";
   root.append(probe);
+  const context = document
+    .createElement("canvas")
+    .getContext("2d", { willReadFrequently: true });
   const tokens = {} as ConnectTokens;
   for (const name of tokenNames) {
     probe.style.color = `var(--${name})`;
-    tokens[name] = getComputedStyle(probe).color;
+    tokens[name] = toRgb(context, getComputedStyle(probe).color);
   }
   probe.remove();
   return tokens;
