@@ -13,7 +13,7 @@ const addedDisplayMs = 2000;
 export const cardActionClassName =
   "s-ui relative inline-flex size-10 shrink-0 items-center justify-center rounded-(--s-radius-button) border-0 bg-(--s-background) p-0 text-(--s-foreground) shadow-(--s-badge-shadow) transition-[background-color,scale] duration-150 ease-out outline-none before:absolute before:-inset-1 hover:bg-(--s-subtle) focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-(--s-ring) active:scale-95 disabled:opacity-100 aria-expanded:bg-(--s-subtle) motion-reduce:transition-none dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/36%)] md:size-9 md:before:-inset-1.5 [&_svg]:size-4.5";
 
-export type CardActionStatus = "idle" | "pending" | "added";
+type CardActionStatus = "idle" | "pending" | "added";
 
 export function CardActionIcon({ status }: { status: CardActionStatus }) {
   return (
@@ -37,7 +37,7 @@ export function CardActionIcon({ status }: { status: CardActionStatus }) {
   );
 }
 
-export function CardActionError({ children }: { children: React.ReactNode }) {
+function CardActionError({ children }: { children: React.ReactNode }) {
   return (
     <p
       role="alert"
@@ -48,10 +48,7 @@ export function CardActionError({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useAddedStatus(
-  state: AddToCartState | null,
-  isPending: boolean,
-) {
+function useAddedStatus(state: AddToCartState | null, isPending: boolean) {
   const addedAt = state && "status" in state ? state.at : null;
   const [settledAt, setSettledAt] = React.useState<number | null>(null);
 
@@ -101,7 +98,6 @@ export function QuickAddButton({
         type="submit"
         disabled={isPending}
         focusableWhenDisabled
-        data-status={status}
         className={cardActionClassName}
       >
         <CardActionIcon status={status} />

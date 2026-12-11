@@ -56,7 +56,7 @@ export function QuickView({
   const [state, setState] = React.useState<QuickViewState>({
     status: "idle",
   });
-  const request = React.useRef<AbortController | null>(null);
+  const isLoading = React.useRef(false);
   const content = React.useRef<HTMLDivElement>(null);
   const { hasSheet, opensSheetOnAdd } = useCartCount();
 
@@ -75,29 +75,29 @@ export function QuickView({
   }
 
   function load() {
-    if (state.status === "loading") return;
+    if (isLoading.current) return;
     if (
       state.status === "ready" &&
       (open || Date.now() - state.loadedAt < freshForMs)
     ) {
       return;
     }
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
+    isLoading.current = true;
     if (state.status !== "ready") setState({ status: "loading" });
-    fetch(dataUrl, { cache: "no-store", signal: controller.signal })
+    fetch(dataUrl, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error(`Quick view ${response.status}`);
         return response.json() as Promise<QuickViewData>;
       })
       .then((data) => setState({ status: "ready", data, loadedAt: Date.now() }))
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
         console.error(error);
         setState((current) =>
           current.status === "ready" ? current : { status: "error" },
         );
+      })
+      .finally(() => {
+        isLoading.current = false;
       });
   }
 
