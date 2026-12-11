@@ -45,17 +45,20 @@ export async function getCartViewData(
     canAcceptPayments,
     hasReminders,
     hasDiscountCodes,
-    products,
-    stocks,
   ] = await Promise.all([
     loadCart(storefront),
     isEmpty ? [] : listShippingRates(db, store.id),
     isEmpty ? false : getLiveCanAcceptPayments(store.id),
     isEmpty ? false : getLiveHasCartReminders(store.id),
     isEmpty ? false : getLiveHasDiscountCodes(store.id),
-    isEmpty ? getStoreProducts(store, storefront.locale) : [],
-    isEmpty ? getLiveProductStocks(store.id) : new Map<string, number>(),
   ]);
+  const [products, stocks] =
+    lines.length === 0
+      ? await Promise.all([
+          getStoreProducts(store, storefront.locale),
+          getLiveProductStocks(store.id),
+        ])
+      : [[], new Map<string, number>()];
   const [cheapestRate] = shippingRates;
   const discountCode = cart.discountCodeId
     ? await getLiveCartDiscountCode(store.id, cart.discountCodeId)
