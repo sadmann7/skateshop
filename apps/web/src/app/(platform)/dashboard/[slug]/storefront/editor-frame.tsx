@@ -61,9 +61,7 @@ export function EditorFrame({ back, viewStore, children }: EditorFrameProps) {
           ref={setPreview}
           className="hidden min-w-0 flex-1 items-center justify-center gap-2 empty:hidden lg:flex"
         />
-        <div className="ms-auto flex items-center gap-2">
-          {viewStore}
-        </div>
+        <div className="ms-auto flex items-center gap-2">{viewStore}</div>
         <div
           ref={setActions}
           className="flex min-w-0 basis-full items-center justify-end gap-2 empty:hidden md:basis-auto"

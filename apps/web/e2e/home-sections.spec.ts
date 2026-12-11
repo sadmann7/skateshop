@@ -49,9 +49,7 @@ test("an owner adds, configures, reorders, hides and publishes home page section
   const backToSections = page.getByRole("button", {
     name: /^Back to sections/,
   });
-  const published = page
-    .getByRole("status")
-    .filter({ hasText: /^Published$/ });
+  const published = page.getByRole("status").filter({ hasText: /^Published$/ });
   await expect(sectionList.getByRole("listitem")).toHaveCount(2);
 
   await page.getByRole("button", { name: "Add section" }).first().click();
