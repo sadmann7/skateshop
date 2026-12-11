@@ -41,6 +41,13 @@ test("an owner edits a shipping rate in place", async ({ page }) => {
   ).toBeFocused();
 
   await page.getByRole("button", { name: "Edit Standard" }).click();
+  await page.getByLabel("Name").first().fill("");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByText("Name the rate, such as Standard."),
+  ).toBeVisible();
+
+  await page.getByLabel("Name").first().fill("Standard");
   await page.getByLabel("Price (USD)").first().fill("abc");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(

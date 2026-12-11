@@ -34,7 +34,7 @@ import { LaptopIcon, SmartphoneIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { FormAlert, readField } from "@/components/auth/auth-fields";
+import { checkForm, FormAlert, readField } from "@/components/auth/auth-fields";
 import {
   useAuthErrorMessage,
   useAuthMessages,
@@ -118,6 +118,12 @@ export function PasswordSection({
     event.preventDefault();
     if (isPending) return;
     const form = event.currentTarget;
+    const invalid = checkForm(form);
+    if (invalid) {
+      setError(invalid);
+      setStatus(null);
+      return;
+    }
     const currentPassword = hasPassword
       ? readField(form, "currentPassword")
       : undefined;
@@ -158,6 +164,7 @@ export function PasswordSection({
 
       <form
         key={formKey}
+        noValidate
         onSubmit={onSubmit}
         className="flex flex-col gap-4 p-5"
       >
