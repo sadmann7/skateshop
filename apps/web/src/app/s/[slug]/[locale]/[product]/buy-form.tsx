@@ -233,17 +233,17 @@ export function BuyForm({
                   <label
                     key={variant.id}
                     className={cn(
-                      "relative cursor-pointer transition-[box-shadow,background-color,color] duration-150 has-focus-visible:ring-2 has-focus-visible:ring-(--s-ring) has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-(--s-background)",
+                      "relative cursor-pointer transition-[box-shadow,background-color,color] duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--s-ring) has-focus-visible:outline-solid motion-reduce:transition-none",
                       buyFormLayout.optionChip,
                       variant.isSoldOut
-                        ? "cursor-not-allowed border border-dashed border-(--s-control-line) text-(--s-disabled-foreground) line-through"
-                        : "bg-(--s-background) text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] hover:text-(--s-foreground) hover:shadow-[inset_0_0_0_1px_var(--s-foreground)] has-data-checked:font-medium has-data-checked:text-(--s-foreground) has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] lg:text-(--s-body) lg:shadow-[inset_0_0_0_1px_var(--s-line)] lg:hover:shadow-[inset_0_0_0_1px_var(--s-foreground)] lg:has-data-checked:bg-(--s-subtle) lg:has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] dark:lg:has-data-checked:bg-(--s-tile)",
+                        ? "cursor-not-allowed text-(--s-disabled-foreground) line-through after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-dashed after:border-(--s-control-line)"
+                        : "bg-(--s-background) text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] hover:bg-(--s-subtle) has-data-checked:text-(--s-foreground) has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] lg:text-(--s-body) lg:shadow-[inset_0_0_0_1px_var(--s-line)] lg:hover:text-(--s-foreground) lg:has-data-checked:bg-(--s-subtle) lg:has-data-checked:text-(--s-foreground) lg:has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] dark:lg:has-data-checked:bg-(--s-tile)",
                     )}
                   >
                     <RadioGroupItem
                       value={variant.id}
                       disabled={variant.isSoldOut}
-                      className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
+                      className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden disabled:opacity-0"
                     />
                     <bdi dir="ltr">{variant.name}</bdi>
                   </label>
