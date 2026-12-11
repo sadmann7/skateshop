@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { getOwnerPost, listOwnerPosts } from "@skateshop/db/posts";
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -24,11 +25,11 @@ export default function StorefrontBlogPage({
   searchParams,
 }: PageProps<"/dashboard/[slug]/storefront/blog">) {
   return (
-    <main className="flex min-w-0 flex-1">
+    <Main className="flex min-w-0 flex-1">
       <Suspense fallback={<SplitEditorSkeleton variant="blog" />}>
         <BlogIndexLoader params={params} searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

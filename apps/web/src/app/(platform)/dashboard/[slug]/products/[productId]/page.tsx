@@ -6,6 +6,7 @@ import {
   listOwnerCollections,
 } from "@skateshop/db/collections";
 import { listShippingRates } from "@skateshop/db/shipping";
+import { Main } from "@skateshop/ui/components/main";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
@@ -59,11 +60,11 @@ export default function EditProductPage({
   searchParams,
 }: PageProps<"/dashboard/[slug]/products/[productId]">) {
   return (
-    <main>
+    <Main>
       <Suspense fallback={<ProductEditorSkeleton />}>
         <ProductEditor params={params} searchParams={searchParams} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

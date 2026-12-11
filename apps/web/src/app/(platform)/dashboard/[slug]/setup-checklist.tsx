@@ -2,6 +2,7 @@ import type { OwnerStore } from "@skateshop/db/dashboard";
 import type { StorePolicy } from "@skateshop/db/policies";
 
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import Link from "next/link";
@@ -109,7 +110,7 @@ export function SetupChecklist({
   const isReady = doneCount === steps.length;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <div className="flex flex-col gap-1.5">
         <h1 className="text-2xl leading-7.5 font-semibold tracking-tight text-foreground">
           {isReady
@@ -295,6 +296,6 @@ export function SetupChecklist({
           </p>
         </aside>
       </div>
-    </main>
+    </Main>
   );
 }

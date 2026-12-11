@@ -10,6 +10,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@skateshop/ui/components/empty";
+import { Main } from "@skateshop/ui/components/main";
 import {
   NumberInput,
   NumberInputControl,
@@ -304,7 +305,7 @@ export function CartView({
     );
     if (isSheet) return emptyCart;
     return (
-      <main
+      <Main
         id={MAIN_CONTENT_ID}
         className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-6 pb-12 md:px-6 lg:gap-8 lg:px-12 lg:pt-14 lg:pb-24"
       >
@@ -312,7 +313,7 @@ export function CartView({
           {labels.title}
         </h1>
         {emptyCart}
-      </main>
+      </Main>
     );
   }
 
@@ -327,7 +328,7 @@ export function CartView({
       ? errors[state.error]
       : null;
 
-  const Root = isSheet ? "div" : "main";
+  const Root = isSheet ? "div" : Main;
 
   return (
     <Root

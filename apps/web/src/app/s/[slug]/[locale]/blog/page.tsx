@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Main } from "@skateshop/ui/components/main";
 import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { cn } from "@skateshop/ui/lib/utils";
@@ -96,7 +97,7 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
   return (
     <>
       <StoreHeader storefront={storefront} alternates={alternates} />
-      <main
+      <Main
         id={MAIN_CONTENT_ID}
         className="flex flex-1 flex-col bg-(--s-background)"
       >
@@ -109,7 +110,7 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
             />
           </Suspense>
         </div>
-      </main>
+      </Main>
     </>
   );
 }

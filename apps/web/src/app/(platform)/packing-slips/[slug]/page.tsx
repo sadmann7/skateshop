@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreOrder, type StoreOrderDetail } from "@skateshop/db/orders";
+import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import { cookies } from "next/headers";
 import Image from "next/image";
@@ -77,7 +78,7 @@ export default async function PackingSlipsPage({
             : `/dashboard/${store.slug}/orders`
         }
       />
-      <main
+      <Main
         id="main-content"
         className="mx-auto flex max-w-208 flex-col gap-6 px-4 pt-6 pb-16 print:max-w-none print:gap-0 print:p-0"
       >
@@ -90,7 +91,7 @@ export default async function PackingSlipsPage({
             showPrices={showPrices}
           />
         ))}
-      </main>
+      </Main>
     </div>
   );
 }

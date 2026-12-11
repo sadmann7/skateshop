@@ -1,5 +1,6 @@
 import { Show } from "@clerk/nextjs";
 import { Button, buttonVariants } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 
@@ -108,7 +109,7 @@ export default function Page() {
   return (
     <>
       <LandingHeader />
-      <main className="overflow-x-clip">
+      <Main className="overflow-x-clip">
         <section
           aria-labelledby="hero-heading"
           className="mx-auto flex max-w-300 flex-col items-center px-4 pt-20 text-center sm:px-6 sm:pt-32 lg:pt-40"
@@ -302,7 +303,7 @@ export default function Page() {
             </div>
           </div>
         </section>
-      </main>
+      </Main>
       <LandingFooter />
     </>
   );

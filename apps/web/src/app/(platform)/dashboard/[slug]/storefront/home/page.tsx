@@ -4,6 +4,7 @@ import {
   listOwnerStoreSections,
   listSectionProductOptions,
 } from "@skateshop/db/sections";
+import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
@@ -22,7 +23,7 @@ export default function HomeSectionsPage({
   params,
 }: PageProps<"/dashboard/[slug]/storefront/home">) {
   return (
-    <main className="flex min-w-0 flex-1">
+    <Main className="flex min-w-0 flex-1">
       <Suspense
         fallback={
           <div aria-busy="true" className="flex min-w-0 flex-1">
@@ -56,7 +57,7 @@ export default function HomeSectionsPage({
       >
         <HomeSectionsContent params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

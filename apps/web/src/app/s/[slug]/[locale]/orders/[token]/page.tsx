@@ -5,6 +5,7 @@ import {
   getOrderByStatusToken,
   type OrderStatusEntry,
 } from "@skateshop/db/order-status";
+import { Main } from "@skateshop/ui/components/main";
 import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import {
@@ -77,7 +78,7 @@ export default async function OrderStatusPage({
 
 function OrderStatusSkeleton() {
   return (
-    <main
+    <Main
       id={MAIN_CONTENT_ID}
       aria-busy="true"
       className={orderStatusMainClassName}
@@ -143,7 +144,7 @@ function OrderStatusSkeleton() {
         aria-hidden="true"
         className="h-5 w-28 rounded-(--s-radius-badge)"
       />
-    </main>
+    </Main>
   );
 }
 
@@ -180,7 +181,7 @@ async function OrderStatus({
   const number = formatOrderNumber(order.id);
 
   return (
-    <main id={MAIN_CONTENT_ID} className={orderStatusMainClassName}>
+    <Main id={MAIN_CONTENT_ID} className={orderStatusMainClassName}>
       <div className="flex flex-col gap-3.5">
         <StatusIcon status={status} />
         <div className="flex flex-col gap-2">
@@ -368,7 +369,7 @@ async function OrderStatus({
       >
         {t("orderStatus.backToStore")}
       </Link>
-    </main>
+    </Main>
   );
 }
 

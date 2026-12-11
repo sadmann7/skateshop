@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Main } from "@skateshop/ui/components/main";
 import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
@@ -66,7 +67,7 @@ export default async function CartPage({
 
 function CartPageSkeleton({ title }: { title: string }) {
   return (
-    <main id={MAIN_CONTENT_ID} aria-busy="true" className={cartLayout.pageMain}>
+    <Main id={MAIN_CONTENT_ID} aria-busy="true" className={cartLayout.pageMain}>
       <div className={cartLayout.pageItemsColumn}>
         <h1 className={cartLayout.pageHeading}>{title}</h1>
         <ul aria-hidden="true" className={cartLayout.pageList}>
@@ -121,7 +122,7 @@ function CartPageSkeleton({ title }: { title: string }) {
           <Skeleton className="h-4 w-52 rounded-(--s-radius-badge)" />
         </div>
       </div>
-    </main>
+    </Main>
   );
 }
 

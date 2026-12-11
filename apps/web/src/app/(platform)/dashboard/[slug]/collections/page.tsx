@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { listOwnerCollections } from "@skateshop/db/collections";
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { cache, Suspense } from "react";
@@ -35,7 +36,7 @@ async function loadCollections({ params }: CollectionsPageProps) {
 
 export default function CollectionsPage(props: CollectionsPageProps) {
   return (
-    <main className="flex flex-col gap-6 md:gap-8">
+    <Main className="flex flex-col gap-6 md:gap-8">
       <PageHeader
         title="Collections"
         description={
@@ -90,7 +91,7 @@ export default function CollectionsPage(props: CollectionsPageProps) {
       >
         <Collections {...props} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

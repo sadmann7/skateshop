@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getOwnerNavigation } from "@skateshop/db/navigation";
+import { Main } from "@skateshop/ui/components/main";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -21,7 +22,7 @@ export default function StorefrontNavigationPage({
   params,
 }: PageProps<"/dashboard/[slug]/storefront/navigation">) {
   return (
-    <main className="flex min-w-0 flex-1">
+    <Main className="flex min-w-0 flex-1">
       <Suspense
         fallback={
           <div aria-busy="true" className="flex min-w-0 flex-1 flex-col">
@@ -82,7 +83,7 @@ export default function StorefrontNavigationPage({
       >
         <NavigationLoader params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

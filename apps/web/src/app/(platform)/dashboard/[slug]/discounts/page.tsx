@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { listDiscountCodes } from "@skateshop/db/discounts";
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -19,7 +20,7 @@ type DiscountsPageProps = PageProps<"/dashboard/[slug]/discounts">;
 
 export default function DiscountsPage({ params }: DiscountsPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <Suspense
         fallback={
           <>
@@ -72,7 +73,7 @@ export default function DiscountsPage({ params }: DiscountsPageProps) {
       >
         <Discounts params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

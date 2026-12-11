@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Main } from "@skateshop/ui/components/main";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -17,11 +18,11 @@ export default function NewCollectionPage({
   params,
 }: PageProps<"/dashboard/[slug]/collections/new">) {
   return (
-    <main>
+    <Main>
       <Suspense fallback={<CollectionEditorSkeleton />}>
         <NewCollectionForm params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 
