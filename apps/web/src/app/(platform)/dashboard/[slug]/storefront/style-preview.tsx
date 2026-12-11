@@ -17,7 +17,7 @@ import {
 import { Toggle } from "@skateshop/ui/components/toggle";
 import { cn } from "@skateshop/ui/lib/utils";
 import { MonitorIcon, MoonIcon, SmartphoneIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { StoreColorMode } from "@/lib/store-styles";
 
@@ -66,11 +66,16 @@ export function usePreviewSettings({
   initialDevice?: PreviewDevice;
 }): PreviewSettings {
   const [device, setDevice] = useState<PreviewDevice>(initialDevice);
-  const [chosenTheme, setChosenTheme] = useState<PreviewTheme>("light");
+  const systemTheme = useSyncExternalStore(
+    subscribeToSystemTheme,
+    getSystemTheme,
+    getServerTheme,
+  );
+  const [chosenTheme, setChosenTheme] = useState<PreviewTheme | null>(null);
   const [locale, setLocale] = useState<Locale>(defaultLocale);
   return {
     device,
-    theme: colorMode === "system" ? chosenTheme : colorMode,
+    theme: colorMode === "system" ? (chosenTheme ?? systemTheme) : colorMode,
     isThemeLocked: colorMode !== "system",
     locale,
     locales,
@@ -78,6 +83,22 @@ export function usePreviewSettings({
     onThemeChange: setChosenTheme,
     onLocaleChange: setLocale,
   };
+}
+
+const darkSchemeQuery = "(prefers-color-scheme: dark)";
+
+function subscribeToSystemTheme(onChange: () => void) {
+  const query = window.matchMedia(darkSchemeQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function getSystemTheme(): PreviewTheme {
+  return window.matchMedia(darkSchemeQuery).matches ? "dark" : "light";
+}
+
+function getServerTheme(): PreviewTheme {
+  return "light";
 }
 
 export function PreviewControls({ settings }: { settings: PreviewSettings }) {
@@ -259,7 +280,10 @@ export function StorePreview({
         className="relative min-h-0 flex-1"
       >
         <div
-          className="absolute top-0 left-1/2 overflow-clip rounded-lg bg-white shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
+          className={cn(
+            "absolute top-0 left-1/2 overflow-clip rounded-lg shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]",
+            theme === "dark" ? "bg-zinc-950" : "bg-white",
+          )}
           style={{
             width: frameWidth * scale,
             height: stage.height,
