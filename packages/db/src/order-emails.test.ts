@@ -25,6 +25,10 @@ import { deleteClerkUser } from "./users.ts";
 
 const { client, db } = await createTestDb();
 
+function isClaimed(email: Awaited<ReturnType<typeof claimOrderEmail>>) {
+  return email !== null && email !== "skipped";
+}
+
 after(async () => {
   await client.close();
 });
@@ -99,7 +103,7 @@ async function claimAll(scope: Parameters<typeof listUnsentOrderEmails>[1]) {
   const claimed = [];
   for (const id of ids) {
     const email = await claimOrderEmail(db, id);
-    if (email) claimed.push(email);
+    if (email && email !== "skipped") claimed.push(email);
   }
   return claimed;
 }
@@ -136,11 +140,11 @@ describe("order emails", () => {
     assert.equal(ids.length, 2);
     const [first] = ids;
     assert.ok(first);
-    assert.ok(await claimOrderEmail(db, first));
+    assert.ok(isClaimed(await claimOrderEmail(db, first)));
     assert.equal(await claimOrderEmail(db, first), null);
 
     await releaseOrderEmail(db, first);
-    assert.ok(await claimOrderEmail(db, first));
+    assert.ok(isClaimed(await claimOrderEmail(db, first)));
     for (const id of ids) await markOrderEmailSent(db, id);
 
     assert.equal(
@@ -161,13 +165,15 @@ describe("order emails", () => {
     assert.ok(id);
 
     const now = new Date();
-    assert.ok(await claimOrderEmail(db, id, now));
+    assert.ok(isClaimed(await claimOrderEmail(db, id, now)));
     assert.equal(
       await claimOrderEmail(db, id, new Date(now.getTime() + 60_000)),
       null,
     );
     assert.ok(
-      await claimOrderEmail(db, id, new Date(now.getTime() + 10 * 60_000)),
+      isClaimed(
+        await claimOrderEmail(db, id, new Date(now.getTime() + 10 * 60_000)),
+      ),
     );
   });
 
@@ -198,6 +204,13 @@ describe("order emails", () => {
     await markOrderPaid(db, "acct_rayo", payment("cs_email_deleted"));
     await deleteClerkUser(db, ownerId);
 
+    const owner = (await emailsOf(order.orderId)).find(
+      (email) => email.kind === "new_order",
+    );
+    assert.ok(owner);
+    assert.equal(await claimOrderEmail(db, owner.id), "skipped");
+    assert.equal(await claimOrderEmail(db, owner.id), null);
+
     const claimed = await claimAll({
       stripeAccountId: "acct_rayo",
       sessionId: "cs_email_deleted",
@@ -206,11 +219,11 @@ describe("order emails", () => {
       claimed.map((email) => email.kind),
       ["order_confirmation"],
     );
-    const owner = (await emailsOf(order.orderId)).find(
+    const [skipped] = (await emailsOf(order.orderId)).filter(
       (email) => email.kind === "new_order",
     );
-    assert.ok(owner?.skippedAt);
-    assert.equal(owner?.sentAt, null);
+    assert.ok(skipped?.skippedAt);
+    assert.equal(skipped?.sentAt, null);
   });
 
   test("queues the shipped email once, not on a tracking number change", async () => {
@@ -298,7 +311,7 @@ describe("order emails", () => {
     const [failed, stale] = await listUnsentOrderEmails(db, scope);
     assert.ok(failed && stale);
 
-    assert.ok(await claimOrderEmail(db, failed));
+    assert.ok(isClaimed(await claimOrderEmail(db, failed)));
     await markOrderEmailFailed(db, failed, "Resend: validation_error");
     assert.deepEqual(await listUnsentOrderEmails(db, scope), [stale]);
 
@@ -313,7 +326,7 @@ describe("order emails", () => {
     });
     assert.ok(!skipped.includes(stale));
 
-    assert.ok(await claimOrderEmail(db, stale));
+    assert.ok(isClaimed(await claimOrderEmail(db, stale)));
     assert.ok(!(await listStaleOrderEmails(db, later)).includes(stale));
 
     await releaseOrderEmail(db, stale, "Resend: monthly_quota_exceeded");
