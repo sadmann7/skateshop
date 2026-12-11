@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { maxProductImages } from "@skateshop/db/catalog";
 import { listOwnerCollections } from "@skateshop/db/collections";
 import { listShippingRates } from "@skateshop/db/shipping";
+import { Main } from "@skateshop/ui/components/main";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -22,11 +23,11 @@ export default function NewProductPage({
   params,
 }: PageProps<"/dashboard/[slug]/products/new">) {
   return (
-    <main>
+    <Main>
       <Suspense fallback={<ProductEditorSkeleton />}>
         <NewProductForm params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

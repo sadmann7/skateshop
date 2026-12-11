@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { env as publicEnv } from "@skateshop/env/client";
 import { buttonVariants } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
@@ -48,7 +49,7 @@ export default function PaymentsPage({
   params,
 }: PageProps<"/dashboard/[slug]/payments">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 sm:gap-7">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-4 sm:gap-7">
       <PageHeader
         title="Payments"
         description="Your store sells through its own Stripe account. Money goes to you; skateshop never holds it."
@@ -56,7 +57,7 @@ export default function PaymentsPage({
       <Suspense fallback={<PaymentsSkeleton />}>
         <Payments params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

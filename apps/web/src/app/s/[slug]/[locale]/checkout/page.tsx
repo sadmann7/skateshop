@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { getOrderBySession } from "@skateshop/db/checkout";
+import { Main } from "@skateshop/ui/components/main";
 import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import {
@@ -75,7 +76,7 @@ export default async function CheckoutPage({
 
 function CheckoutSummarySkeleton() {
   return (
-    <main
+    <Main
       id={MAIN_CONTENT_ID}
       aria-busy="true"
       className={checkoutMainClassName}
@@ -107,7 +108,7 @@ function CheckoutSummarySkeleton() {
         aria-hidden="true"
         className="h-5 w-28 rounded-(--s-radius-badge)"
       />
-    </main>
+    </Main>
   );
 }
 
@@ -148,7 +149,7 @@ async function CheckoutSummary({
           sessionId={sessionId}
         />
       )}
-      <main id={MAIN_CONTENT_ID} className={checkoutMainClassName}>
+      <Main id={MAIN_CONTENT_ID} className={checkoutMainClassName}>
         <StatusIcon status={status} />
 
         <div className="flex flex-col gap-2">
@@ -262,7 +263,7 @@ async function CheckoutSummary({
         >
           {t("checkout.backToStore")}
         </Link>
-      </main>
+      </Main>
     </>
   );
 }

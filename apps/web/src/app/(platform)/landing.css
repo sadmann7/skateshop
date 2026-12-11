@@ -1,4 +1,4 @@
-html:has([data-landing]) {
+html:has([data-landing]:not([hidden])) {
   --background: #f6f1e7;
   --foreground: #2b241e;
   --soft-foreground: #4d443b;
@@ -31,7 +31,7 @@ html:has([data-landing]) {
   scroll-padding-top: 0;
 }
 
-html.dark:has([data-landing]) {
+html.dark:has([data-landing]:not([hidden])) {
   --background: #1c1814;
   --foreground: #f3ede2;
   --soft-foreground: #cfc7ba;
@@ -57,7 +57,7 @@ html.dark:has([data-landing]) {
 }
 
 @media (min-width: 640px) {
-  html:has([data-landing]) {
+  html:has([data-landing]:not([hidden])) {
     --landing-gutter: 3rem;
     --landing-pad-top: 7.5rem;
     --landing-pad-bottom: 4.5rem;
@@ -65,19 +65,19 @@ html.dark:has([data-landing]) {
 }
 
 @media (min-width: 768px) {
-  html:has([data-landing]) {
+  html:has([data-landing]:not([hidden])) {
     --landing-gutter: 4rem;
   }
 }
 
 @media (min-width: 1280px) {
-  html:has([data-landing]) {
+  html:has([data-landing]:not([hidden])) {
     --landing-gutter: 5rem;
   }
 }
 
 @media (min-width: 1024px) and (max-height: 800px) {
-  html:has([data-landing]) {
+  html:has([data-landing]:not([hidden])) {
     --landing-pad-top: 6rem;
     --landing-pad-bottom: 2rem;
   }

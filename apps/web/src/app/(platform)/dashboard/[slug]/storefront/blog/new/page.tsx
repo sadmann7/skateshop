@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { listOwnerPosts } from "@skateshop/db/posts";
+import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
@@ -21,11 +22,11 @@ export default function StorefrontNewPost({
   params,
 }: PageProps<"/dashboard/[slug]/storefront/blog/new">) {
   return (
-    <main className="flex min-w-0 flex-1">
+    <Main className="flex min-w-0 flex-1">
       <Suspense fallback={<SplitEditorSkeleton isEditing variant="blog" />}>
         <NewPostLoader params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

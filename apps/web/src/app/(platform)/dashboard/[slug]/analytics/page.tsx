@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreAnalytics } from "@skateshop/db/analytics";
+import { Main } from "@skateshop/ui/components/main";
 import {
   Table,
   TableBody,
@@ -84,7 +85,7 @@ export default function AnalyticsPage(props: AnalyticsPageProps) {
   return (
     <Suspense
       fallback={
-        <main
+        <Main
           aria-busy="true"
           className="group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
         >
@@ -203,7 +204,7 @@ export default function AnalyticsPage(props: AnalyticsPageProps) {
               </div>
             </div>
           </div>
-        </main>
+        </Main>
       }
     >
       <StoreAnalytics {...props} />
@@ -281,7 +282,7 @@ async function StoreAnalytics({ params, searchParams }: AnalyticsPageProps) {
   ];
 
   return (
-    <main className="group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
+    <Main className="group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Analytics"
         description={`${getSalesRangeDescription(range, analytics.firstDay)} · prices in ${currency.toUpperCase()}`}
@@ -582,6 +583,6 @@ async function StoreAnalytics({ params, searchParams }: AnalyticsPageProps) {
           </div>
         </div>
       )}
-    </main>
+    </Main>
   );
 }

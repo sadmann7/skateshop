@@ -1,6 +1,7 @@
 import "./landing.css";
 import type { Viewport } from "next";
 
+import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowRightIcon, LockIcon } from "lucide-react";
 
@@ -139,7 +140,7 @@ export default function Page() {
   return (
     <>
       <LandingHeader className={fontClassName} />
-      <main
+      <Main
         id="main-content"
         data-landing=""
         className={cn("landing overflow-x-clip", fontClassName)}
@@ -494,7 +495,7 @@ export default function Page() {
             </div>
           </div>
         </section>
-      </main>
+      </Main>
       <LandingFooter className={fontClassName} />
     </>
   );
