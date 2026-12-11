@@ -89,6 +89,21 @@ test("signs in with a password, passes the new device check and shows Clerk erro
   await page.waitForURL(getPlatformUrl("/dashboard/new"));
 });
 
+test("an empty or malformed email gets the form's own error", async ({
+  page,
+}) => {
+  await page.goto(getPlatformUrl("/sign-in"));
+  const email = page.getByLabel("Email address");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByText("Fill in this field.")).toBeVisible();
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+
+  await enterEmail(page, "not-an-email");
+  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(page).toHaveURL(getPlatformUrl("/sign-in"));
+});
+
 test("signs in with an email code and rejects a wrong one", async ({
   page,
 }) => {
