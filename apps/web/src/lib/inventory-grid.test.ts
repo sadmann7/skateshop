@@ -183,8 +183,8 @@ describe("parsing pasted cells", () => {
     assert.equal(parseGridStock("\u22123", 12), 9);
     assert.equal(parseGridStock("+ 1,000", 0), 1000);
     assert.equal(parseGridStock("-3", 2), -1);
-    assert.equal(parseGridStock("+10", null), undefined);
-    assert.equal(parseGridStock("+1", 1_000_000), undefined);
+    assert.equal(parseGridStock("+10", null), 10);
+    assert.equal(parseGridStock("+1", 1_000_000), 1_000_001);
   });
 });
 
@@ -246,6 +246,17 @@ describe("getInventoryChanges", () => {
       statusChanges: [{ productId: "p1", status: "draft" }],
       errors: new Map(),
     });
+  });
+
+  test("flags stock typed past the limit instead of dropping it", () => {
+    let rows = toInventoryRows(items, "usd");
+    rows = edit(rows, "v1", {
+      inventory: parseGridStock("1500000", 4),
+    });
+    assert.equal(
+      getInventoryChanges(rows, "usd").errors.get("v1"),
+      "Enter stock as a whole number, 0 or more.",
+    );
   });
 
   test("flags rows that can't be saved as typed", () => {

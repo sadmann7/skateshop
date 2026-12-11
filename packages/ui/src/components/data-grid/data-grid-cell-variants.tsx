@@ -87,10 +87,8 @@ export function NumberCell<TData extends RowData>(
       const parsed =
         value.trim() === ""
           ? null
-          : parseValue
-            ? parseValue(value, initialValue)
-            : Number(value);
-      if (!readOnly && parsed !== undefined && parsed !== initialValue) {
+          : (parseValue?.(value, initialValue) ?? Number(value));
+      if (!readOnly && parsed !== initialValue) {
         cell.setValue(parsed);
       }
       clearDraft();

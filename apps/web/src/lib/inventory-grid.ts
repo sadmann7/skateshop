@@ -240,16 +240,15 @@ export function parseGridPrice(text: string, currency: string) {
   return amount === null ? undefined : toMainUnit(amount, currency);
 }
 
-/** Reads a whole stock count, or a change to the cell's stock such as "+10" or "−3", or returns undefined to skip it. */
+/** Reads a whole stock count, or a change to the cell's stock such as "+10" or "−3", or returns undefined to skip it. Counts out of range come back for the row to flag. */
 export function parseGridStock(text: string, previousValue?: unknown) {
   const match = /^([+\-\u2212])?(\d+)$/.exec(text.replaceAll(/[\s,]/g, ""));
   if (!match) return undefined;
   const [, sign, digits] = match;
   const amount = Number(digits);
-  if (!sign) return amount <= maxInventory ? amount : undefined;
-  if (typeof previousValue !== "number") return undefined;
-  const value = sign === "+" ? previousValue + amount : previousValue - amount;
-  return value <= maxInventory ? value : undefined;
+  if (!sign) return amount;
+  const base = typeof previousValue === "number" ? previousValue : 0;
+  return sign === "+" ? base + amount : base - amount;
 }
 
 function getPriceAmount(price: number | null, currency: string) {
