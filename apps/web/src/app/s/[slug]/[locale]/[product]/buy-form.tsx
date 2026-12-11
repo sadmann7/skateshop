@@ -263,7 +263,10 @@ export function BuyForm({
               <Button
                 type="button"
                 disabled
-                className="h-12 w-full rounded-(--s-radius-button) border-0 bg-(--s-tile) text-[15px]/5 font-medium text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)] lg:h-10 lg:text-base/6"
+                className={cn(
+                  buyFormLayout.ctaHeight,
+                  "rounded-(--s-radius-button) border-0 bg-(--s-tile) text-[15px]/5 font-medium text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)] lg:text-base/6",
+                )}
               >
                 {labels.soldOut}
               </Button>
@@ -276,7 +279,8 @@ export function BuyForm({
                   style={primaryButtonStyle}
                   className={cn(
                     primaryButtonClassName,
-                    "h-12 w-full text-[15px]/5 lg:h-10 lg:text-base/6",
+                    buyFormLayout.ctaHeight,
+                    "text-[15px]/5 lg:text-base/6",
                   )}
                 >
                   {isPending ? labels.adding : labels.addToCart}

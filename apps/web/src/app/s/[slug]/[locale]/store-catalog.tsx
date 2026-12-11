@@ -226,15 +226,15 @@ export function StoreCatalogFallback({
 
 export function StoreCatalogSkeleton({ count = 2 }: { count?: number }) {
   return (
-    <div aria-hidden="true" className={catalogContainerClassName}>
-      <div className={catalogHeaderClassName}>
+    <div aria-busy="true" className={catalogContainerClassName}>
+      <div aria-hidden="true" className={catalogHeaderClassName}>
         <div className={catalogTitleGroupClassName}>
-          <Skeleton className="h-7 w-48 rounded-(--s-radius-badge) md:h-10 md:w-64" />
+          <Skeleton className="h-7 w-48 rounded-(--s-radius-badge) md:h-10 md:w-64 rtl:md:h-11" />
           <Skeleton className="h-5 w-16 rounded-(--s-radius-badge)" />
         </div>
       </div>
 
-      <ul className={catalogGridClassName}>
+      <ul aria-hidden="true" className={catalogGridClassName}>
         {Array.from({ length: count }, (_, index) => (
           <li key={index} className="flex h-full flex-col gap-2.5 md:gap-3">
             <Skeleton className="aspect-4/5 w-full rounded-(--s-radius-tile)" />

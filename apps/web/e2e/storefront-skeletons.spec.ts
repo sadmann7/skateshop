@@ -576,12 +576,16 @@ test("cart page skeleton matches loaded cart with items", async ({
             waitUntil: "load",
           });
           await setupPage.getByRole("button", { name: /Add to cart/i }).click();
-          await setupPage.waitForTimeout(600);
+          await expect(
+            setupPage.getByRole("link", { name: /Cart, 1 item/i }),
+          ).toBeVisible();
           await setupPage.goto(getPlatformUrl(`/s/${storeSlug}/skate-tool`), {
             waitUntil: "load",
           });
           await setupPage.getByRole("button", { name: /Add to cart/i }).click();
-          await setupPage.waitForTimeout(600);
+          await expect(
+            setupPage.getByRole("link", { name: /Cart, 2 items/i }),
+          ).toBeVisible();
         },
       });
       for (const [key, before] of Object.entries(result.before)) {

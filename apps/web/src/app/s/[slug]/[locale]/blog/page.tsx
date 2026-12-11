@@ -251,9 +251,9 @@ async function BlogPosts({ storefront, searchParams, t }: BlogPostsProps) {
 
 function BlogPostsSkeleton() {
   return (
-    <>
+    <div aria-busy="true" className="contents">
       <div aria-hidden="true" className="flex flex-col gap-4 md:gap-5">
-        <Skeleton className="h-7 w-24 rounded-(--s-radius-badge) md:h-10 md:w-32" />
+        <Skeleton className="h-7 w-24 rounded-(--s-radius-badge) md:h-10 md:w-32 rtl:md:h-11" />
         <div className="flex flex-wrap gap-1.5 md:gap-2">
           <Skeleton className="h-8 w-20 rounded-(--s-radius-button) md:h-9" />
           <Skeleton className="h-8 w-16 rounded-(--s-radius-button) md:h-9" />
@@ -266,7 +266,7 @@ function BlogPostsSkeleton() {
         <PostCardSkeleton />
         <PostCardSkeleton />
       </ul>
-    </>
+    </div>
   );
 }
 

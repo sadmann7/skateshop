@@ -83,7 +83,7 @@ function CartPageSkeleton({ title }: { title: string }) {
                 </div>
                 <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:gap-5">
                   <Skeleton className="h-8 w-21 rounded-(--s-radius-button) lg:h-9 lg:w-25" />
-                  <Skeleton className="hidden h-6 w-24 shrink-0 rounded-(--s-radius-badge) lg:block" />
+                  <Skeleton className="hidden h-6 w-24 shrink-0 rounded-(--s-radius-badge) lg:block rtl:w-27.5" />
                   <Skeleton className="h-5 w-12 rounded-(--s-radius-badge) lg:h-6" />
                 </div>
               </div>

@@ -85,7 +85,7 @@ function OrderStatusSkeleton() {
         <div className="flex flex-col gap-2">
           <Skeleton className="h-5 w-48 rounded-(--s-radius-badge)" />
           <Skeleton className="h-8.5 w-60 rounded-(--s-radius-badge) lg:h-10 lg:w-72" />
-          <Skeleton className="h-5.5 w-64 rounded-(--s-radius-badge) lg:h-6" />
+          <Skeleton className="h-5.5 w-64 rounded-(--s-radius-badge) lg:h-6 rtl:lg:h-7" />
         </div>
       </div>
 

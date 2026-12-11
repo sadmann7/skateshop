@@ -121,6 +121,7 @@ export function QuickView({
       <DialogBackdrop className="bg-black/30 dark:bg-black/60" />
       <DialogContent
         ref={content}
+        aria-busy={state.status === "loading" || undefined}
         className={cn(
           "s-ui flex flex-col overflow-y-auto bg-(--s-background) text-(--s-foreground)",
           "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-(--s-radius-tile) data-[presentation=sheet]:pb-[env(safe-area-inset-bottom)]",
@@ -175,7 +176,7 @@ export function QuickView({
                         )?.id ?? null
                       }
                     />
-                  ) : (
+                  ) : state.status === "error" ? null : (
                     <Skeleton
                       aria-hidden="true"
                       className="h-8 w-24 rounded-(--s-radius-badge)"

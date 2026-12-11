@@ -40,7 +40,7 @@ export function StopRemindersSkeleton() {
     >
       <div aria-hidden="true" className="flex flex-col gap-2">
         <Skeleton className="h-8.5 w-60 rounded-(--s-radius-badge) lg:h-10 lg:w-72" />
-        <div className="flex flex-col gap-1.5 py-0.5 lg:gap-2">
+        <div className="flex flex-col gap-1.5 py-0.5 lg:gap-2 rtl:lg:gap-3">
           <Skeleton className="h-4.5 w-full rounded-(--s-radius-badge) lg:h-5" />
           <Skeleton className="h-4.5 w-2/5 rounded-(--s-radius-badge) lg:h-5" />
         </div>
