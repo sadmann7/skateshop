@@ -19,7 +19,7 @@ import {
 import type { StoreCatalogItem, StoreSortLabels } from "./store-catalog";
 
 import { QuickAddButton } from "./quick-add-button";
-import { QuickView } from "./quick-view";
+import { QuickAddOptions } from "./quick-add-options";
 
 const lowStockThreshold = 5;
 
@@ -58,9 +58,12 @@ export function getCatalogItems(
     unavailable: t("checkout.unavailable"),
     network: t("cart.network"),
   };
-  const quickViewLabels = {
+  const quickAddOptionsLabels = {
     trigger: t("store.chooseOptions"),
-    close: t("store.closeQuickView"),
+    adding: quickAddLabels.adding,
+    added: quickAddLabels.added,
+    addedStatus: quickAddLabels.addedStatus,
+    soldOut: t("store.soldOut"),
     details: t("store.viewDetails"),
     error: t("store.quickViewError"),
     retry: t("store.quickViewRetry"),
@@ -156,14 +159,13 @@ export function getCatalogItems(
                   errors={quickAddErrors}
                 />
               ) : (
-                <QuickView
+                <QuickAddOptions
                   dataUrl={storefront.href(
                     `/meta/product/${encodeURIComponent(product.slug)}/quick-view`,
                   )}
                   productName={product.name}
                   productLanguage={productLanguage}
-                  image={product.image}
-                  labels={quickViewLabels}
+                  labels={quickAddOptionsLabels}
                 />
               )}
             </LiveProductCardAction>
@@ -229,8 +231,8 @@ async function LiveProductCardAction({
   if (!canAcceptPayments || (stocks.get(productId) ?? 0) < 1) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-4/5 flex-col justify-end p-2.5 md:p-3">
-      <div className="pointer-events-auto">{children}</div>
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-4/5 flex-col items-end justify-end p-2 md:p-3">
+      <div className="pointer-events-auto max-w-full">{children}</div>
     </div>
   );
 }

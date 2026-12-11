@@ -7,7 +7,7 @@ import {
 } from "@/lib/storefront";
 import { decodeSegment } from "@/lib/tenancy";
 
-import type { QuickViewData } from "../../../../quick-view";
+import type { QuickAddData } from "../../../../quick-add-options";
 
 import {
   getBuyFormProps,
@@ -33,7 +33,7 @@ export async function GET(
 
   const stock = await getLiveProductStock(storefront.store.id, product.id);
   const t = getTranslator(storefront.locale);
-  const data: QuickViewData = {
+  const data: QuickAddData = {
     href: storefront.href(productPath(product.slug)),
     buyForm: withLiveStock(getBuyFormProps(storefront, product, t), stock),
   };
