@@ -35,37 +35,58 @@ function Calendar({
       {...props}
     >
       {children ?? (
-        <div className="relative flex flex-col gap-4 md:flex-row">
-          <div className="absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1">
-            <CalendarPrimitive.CalendarPrevious
-              className={cn(
-                buttonVariants({ variant: buttonVariant }),
-                "z-10 size-(--cell-size) p-0 select-none data-disabled:opacity-50",
-              )}
-            >
-              <ChevronLeftIcon className="size-4 rtl:rotate-180" />
-            </CalendarPrimitive.CalendarPrevious>
-            <CalendarPrimitive.CalendarNext
-              className={cn(
-                buttonVariants({ variant: buttonVariant }),
-                "z-10 size-(--cell-size) p-0 select-none data-disabled:opacity-50",
-              )}
-            >
-              <ChevronRightIcon className="size-4 rtl:rotate-180" />
-            </CalendarPrimitive.CalendarNext>
-          </div>
-          {Array.from({ length: months }, (_, offset) => (
-            <CalendarMonth
-              key={offset}
-              offset={offset}
-              months={months}
-              captionLayout={captionLayout}
-              shortWeekdays={weekdayFormat === undefined}
-            />
-          ))}
-        </div>
+        <CalendarMonths
+          months={months}
+          captionLayout={captionLayout}
+          buttonVariant={buttonVariant}
+          shortWeekdays={weekdayFormat === undefined}
+        />
       )}
     </CalendarPrimitive.Calendar>
+  );
+}
+
+function CalendarMonths({
+  months = 1,
+  captionLayout = "label",
+  buttonVariant = "ghost",
+  shortWeekdays = true,
+}: {
+  months?: number;
+  captionLayout?: "label" | "dropdown";
+  buttonVariant?: React.ComponentProps<typeof Button>["variant"];
+  shortWeekdays?: boolean;
+}) {
+  return (
+    <div className="relative flex flex-col gap-4 md:flex-row">
+      <div className="absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1">
+        <CalendarPrimitive.CalendarPrevious
+          className={cn(
+            buttonVariants({ variant: buttonVariant }),
+            "z-10 size-(--cell-size) p-0 select-none data-disabled:opacity-50",
+          )}
+        >
+          <ChevronLeftIcon className="size-4 rtl:rotate-180" />
+        </CalendarPrimitive.CalendarPrevious>
+        <CalendarPrimitive.CalendarNext
+          className={cn(
+            buttonVariants({ variant: buttonVariant }),
+            "z-10 size-(--cell-size) p-0 select-none data-disabled:opacity-50",
+          )}
+        >
+          <ChevronRightIcon className="size-4 rtl:rotate-180" />
+        </CalendarPrimitive.CalendarNext>
+      </div>
+      {Array.from({ length: months }, (_, offset) => (
+        <CalendarMonth
+          key={offset}
+          offset={offset}
+          months={months}
+          captionLayout={captionLayout}
+          shortWeekdays={shortWeekdays}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -203,4 +224,4 @@ function CalendarDay({
   );
 }
 
-export { Calendar, CalendarDay };
+export { Calendar, CalendarDay, CalendarMonths };

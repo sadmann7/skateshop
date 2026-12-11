@@ -45,8 +45,43 @@ function pad(value: number) {
   return String(value).padStart(2, "0");
 }
 
-function toDateTimeInput(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+async function setPublishOn(page: Page, date: Date) {
+  const trigger = page.getByRole("button", { name: /^Publish on/ });
+  await trigger.click();
+  const calendar = page.getByRole("dialog", { name: "Choose date" });
+  const day = calendar.getByRole("gridcell", {
+    name: date.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    }),
+    exact: true,
+  });
+  const shown = new Date(
+    (await calendar.getByRole("heading").textContent()) ?? "",
+  );
+  const monthsAway =
+    (date.getFullYear() - shown.getFullYear()) * 12 +
+    date.getMonth() -
+    shown.getMonth();
+  const step = calendar.getByRole("button", {
+    name: monthsAway < 0 ? "Previous month" : "Next month",
+  });
+  for (let index = 0; index < Math.abs(monthsAway); index++) {
+    await step.click();
+  }
+  await day.click();
+  await expect(trigger).toBeFocused();
+
+  const hours = date.getHours();
+  await page
+    .getByRole("group", { name: "Publish time" })
+    .getByRole("spinbutton", { name: "hour" })
+    .click();
+  await page.keyboard.type(
+    `${pad(hours % 12 || 12)}${pad(date.getMinutes())}${hours < 12 ? "A" : "P"}`,
+  );
 }
 
 async function save(page: Page) {
@@ -109,9 +144,8 @@ test("an owner writes, schedules, publishes, translates and deletes a post", asy
 
   await page.getByRole("combobox", { name: "Status" }).click();
   await page.getByRole("option", { name: "Published" }).click();
-  const publishOn = page.getByLabel("Publish on");
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  await publishOn.fill(toDateTimeInput(tomorrow));
+  await setPublishOn(page, tomorrow);
   await expect(page.getByText(/^Goes live on /)).toBeVisible();
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -138,7 +172,7 @@ test("an owner writes, schedules, publishes, translates and deletes a post", asy
   expect(row?.author_name).toBe("Maya Ortiz");
   expect(row?.cover_image_url).toMatch(/^https:\/\/[a-z0-9]+\.ufs\.sh\/f\//);
 
-  await publishOn.fill(toDateTimeInput(new Date(Date.now() - 60_000)));
+  await setPublishOn(page, new Date(Date.now() - 60_000));
   await expect(page.getByText(/^Live since /)).toBeVisible();
   await save(page);
   await expect(list.getByRole("link", { name: /Summer hours/ })).toContainText(
@@ -235,9 +269,7 @@ test("saving the post open on the blog index keeps it open after it moves down t
     page.getByRole("textbox", { name: "Content", exact: true }).first(),
   ).toBeVisible();
 
-  await page
-    .getByRole("textbox", { name: "Publish on" })
-    .fill(toDateTimeInput(new Date(Date.now() - 2 * 86_400_000)));
+  await setPublishOn(page, new Date(Date.now() - 2 * 86_400_000));
   await expect(page.getByText(/^Live since /)).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
