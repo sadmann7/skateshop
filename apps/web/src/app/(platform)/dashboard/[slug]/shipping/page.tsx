@@ -54,12 +54,16 @@ export default function ShippingPage({
                   <Skeleton className="h-4 w-26" />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-                  <div className="flex flex-col gap-1.5">
-                    <Skeleton className="h-4 w-14" />
+                  <div className="flex flex-col gap-2">
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-4 w-14" />
+                    </div>
                     <Skeleton className="h-9 w-full rounded-lg" />
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Skeleton className="h-4 w-16" />
+                  <div className="flex flex-col gap-2">
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-4 w-16" />
+                    </div>
                     <Skeleton className="h-9 w-full rounded-lg" />
                   </div>
                 </div>
@@ -127,10 +131,7 @@ async function ShippingRates({
   const store = await requireOwnerStore(slug);
   const rates = await listShippingRates(await getDb(), store.id);
 
-  const cheapest = rates.reduce<(typeof rates)[number] | undefined>(
-    (min, rate) => (!min || rate.amount < min.amount ? rate : min),
-    undefined,
-  );
+  const cheapestDelivery = rates.find((rate) => rate.kind === "delivery");
   const countries = getShippingCountries(store.country, rates);
   const formatRate = (amount: number) =>
     amount === 0 ? "Free" : formatPrice(amount, store.currency, "en");
@@ -193,13 +194,15 @@ async function ShippingRates({
             </dt>
             <dd className="flex flex-col gap-1">
               <span className="font-medium text-foreground">
-                {cheapest
+                {rates.length > 0
                   ? `${rates.length} ${rates.length === 1 ? "rate" : "rates"}`
                   : "Free shipping"}
               </span>
-              {cheapest ? (
+              {cheapestDelivery ? (
                 <span className="text-muted-foreground">
-                  Cheapest: {formatRate(cheapest.amount)}
+                  {cheapestDelivery.amount === 0
+                    ? "Free delivery"
+                    : `Delivery from ${formatRate(cheapestDelivery.amount)}`}
                 </span>
               ) : null}
             </dd>
