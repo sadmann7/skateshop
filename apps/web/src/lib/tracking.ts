@@ -3,39 +3,39 @@ export interface TrackingLink {
   href: string;
 }
 
-const carriers: {
-  carrier: TrackingLink["carrier"];
-  pattern: RegExp;
-  url: string;
-}[] = [
-  {
-    carrier: "UPS",
-    pattern: /^1Z[0-9A-Z]{16}$/,
-    url: "https://www.ups.com/track?tracknum=",
-  },
-  {
-    carrier: "USPS",
-    pattern: /^(9[2-5]\d{20}|9[2-5]\d{24}|[A-Z]{2}\d{9}US)$/,
-    url: "https://tools.usps.com/go/TrackConfirmAction?tLabels=",
-  },
-  {
-    carrier: "FedEx",
-    pattern: /^(\d{12}|\d{15}|96\d{20})$/,
-    url: "https://www.fedex.com/fedextrack/?trknbr=",
-  },
-  {
-    carrier: "DHL",
-    pattern: /^(\d{10}|JJD\d{18})$/,
-    url: "https://www.dhl.com/global-en/home/tracking/tracking-express.html?tracking-id=",
-  },
+const trackingUrls: Record<TrackingLink["carrier"], string> = {
+  UPS: "https://www.ups.com/track?tracknum=",
+  USPS: "https://tools.usps.com/go/TrackConfirmAction?tLabels=",
+  FedEx: "https://www.fedex.com/fedextrack/?trknbr=",
+  DHL: "https://www.dhl.com/global-en/home/tracking/tracking-express.html?tracking-id=",
+};
+
+const carrierPatterns: [TrackingLink["carrier"], RegExp][] = [
+  ["UPS", /^1Z[0-9A-Z]{16}$/],
+  ["USPS", /^(9[2-5]\d{20}|9[2-5]\d{24}|[A-Z]{2}\d{9}US)$/],
+  ["FedEx", /^96\d{20}$/],
+  ["DHL", /^JJD\d{18}$/],
 ];
 
-export function getTrackingLink(trackingNumber: string): TrackingLink | null {
+// Regional carriers elsewhere use the same digit counts, so these only hold for US stores.
+const usDigitPatterns: [TrackingLink["carrier"], RegExp][] = [
+  ["FedEx", /^(\d{12}|\d{15})$/],
+  ["DHL", /^\d{10}$/],
+];
+
+export function getTrackingLink(
+  trackingNumber: string,
+  storeCountry: string,
+): TrackingLink | null {
   const number = trackingNumber.replace(/[\s-]/g, "").toUpperCase();
-  const match = carriers.find(({ pattern }) => pattern.test(number));
-  if (!match) return null;
+  const patterns =
+    storeCountry === "us"
+      ? [...carrierPatterns, ...usDigitPatterns]
+      : carrierPatterns;
+  const carrier = patterns.find(([, pattern]) => pattern.test(number))?.[0];
+  if (!carrier) return null;
   return {
-    carrier: match.carrier,
-    href: `${match.url}${encodeURIComponent(number)}`,
+    carrier,
+    href: `${trackingUrls[carrier]}${encodeURIComponent(number)}`,
   };
 }

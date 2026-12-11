@@ -205,7 +205,10 @@ async function OrderStatus({
           <span className="text-[13px]/5 text-(--s-soft)">
             {t("orderStatus.tracking")}
           </span>
-          <TrackingNumber trackingNumber={order.trackingNumber} />
+          <TrackingNumber
+            trackingNumber={order.trackingNumber}
+            storeCountry={storefront.store.country}
+          />
         </div>
       ) : null}
 
@@ -407,27 +410,38 @@ function EventLabel({
   return t(`orderStatus.event.${entry.kind}`);
 }
 
-function TrackingNumber({ trackingNumber }: { trackingNumber: string }) {
-  const link = getTrackingLink(trackingNumber);
-  const number = (
-    <bdi
-      dir="ltr"
-      className="font-mono text-[15px]/6 font-medium wrap-anywhere select-all"
-    >
-      {trackingNumber}
-    </bdi>
-  );
+function TrackingNumber({
+  trackingNumber,
+  storeCountry,
+}: {
+  trackingNumber: string;
+  storeCountry: string;
+}) {
+  const link = getTrackingLink(trackingNumber, storeCountry);
+  const numberClassName = "font-mono text-[15px]/6 font-medium wrap-anywhere";
   if (!link) {
-    return <span className="self-start text-(--s-foreground)">{number}</span>;
+    return (
+      <bdi
+        dir="ltr"
+        className={`${numberClassName} self-start text-(--s-foreground) select-all`}
+      >
+        {trackingNumber}
+      </bdi>
+    );
   }
   return (
     <a
       href={link.href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1.5 self-start text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
+      className="group/tracking inline-flex items-center gap-1.5 self-start text-(--s-foreground)"
     >
-      {number}
+      <bdi
+        dir="ltr"
+        className={`${numberClassName} underline underline-offset-4 transition-colors group-hover/tracking:text-(--s-body)`}
+      >
+        {trackingNumber}
+      </bdi>
       <span className="text-[13px]/5 text-(--s-soft)">{link.carrier}</span>
       <ArrowUpRightIcon
         aria-hidden="true"
