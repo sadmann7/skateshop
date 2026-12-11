@@ -56,7 +56,7 @@
     "searchNoResultsHint": "Prüf die Schreibweise oder versuch es mit weniger Wörtern.",
     "searchPrompt": "Gib ein, wonach du suchst.",
     "searchSeeAll": "Alle Ergebnisse für „{query}“",
-    "searchSearching": "Suche läuft…",
+    "searchLoading": "Ergebnisse werden geladen",
     "searchError": "Die Ergebnisse konnten nicht geladen werden. Drück die Eingabetaste, um alle Ergebnisse zu sehen.",
     "searchProducts": "Produkte",
     "closeSearch": "Suche schließen",

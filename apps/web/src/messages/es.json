@@ -56,7 +56,7 @@
     "searchNoResultsHint": "Revisa la ortografía o prueba con menos palabras.",
     "searchPrompt": "Escribe lo que buscas.",
     "searchSeeAll": "Ver todos los resultados de «{query}»",
-    "searchSearching": "Buscando…",
+    "searchLoading": "Cargando resultados",
     "searchError": "Los resultados no se pudieron cargar. Pulsa Intro para verlos todos.",
     "searchProducts": "Productos",
     "closeSearch": "Cerrar búsqueda",

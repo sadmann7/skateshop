@@ -136,7 +136,7 @@ export async function StoreHeader({
               products: t("store.searchProducts"),
               seeAll: storeMessages.searchSeeAll,
               prompt: t("store.searchPrompt"),
-              searching: t("store.searchSearching"),
+              loading: t("store.searchLoading"),
               noResults: storeMessages.searchNoResults,
               error: t("store.searchError"),
               resultsOne: storeMessages.searchResultsOne,

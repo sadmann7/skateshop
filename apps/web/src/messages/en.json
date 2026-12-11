@@ -56,7 +56,7 @@
     "searchNoResultsHint": "Check the spelling or try fewer words.",
     "searchPrompt": "Type what you're looking for.",
     "searchSeeAll": "See all results for “{query}”",
-    "searchSearching": "Searching…",
+    "searchLoading": "Loading results",
     "searchError": "Results couldn't load. Press Enter to see all results.",
     "searchProducts": "Products",
     "closeSearch": "Close search",
