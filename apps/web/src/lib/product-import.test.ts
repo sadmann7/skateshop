@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { textToHtml } from "./csv-export.ts";
 import { maxVariants } from "./product-form.ts";
 import {
   decodeImportFile,
   type ExistingProduct,
+  getImportNotices,
   htmlToText,
   planProductImport,
   readProductImport,
@@ -120,6 +122,8 @@ describe("readProductImport", () => {
       seoTitle: undefined,
       seoDescription: undefined,
       status: "active",
+      isUnpublished: false,
+      hasLostFormatting: false,
       options: [
         { name: "Size", values: ["52mm", "54mm"] },
         { name: "Hardness", values: ["99A"] },
@@ -1031,7 +1035,7 @@ describe("readProductImport with Shopify's full export", () => {
   }
 
   test("keeps active products that aren't published as drafts", () => {
-    const { products, notices } = readProductImport(
+    const { products } = readProductImport(
       toCsv(fullHeader, [
         ...productRows("live-deck", { Published: "true", Status: "active" }),
         ...productRows("hidden-deck", { Published: "false", Status: "active" }),
@@ -1050,7 +1054,7 @@ describe("readProductImport with Shopify's full export", () => {
       ],
     );
     assert.ok(
-      notices.includes(
+      getImportNotices(products).includes(
         "1 active product isn't published to the online store, so it's imported as a draft.",
       ),
     );
@@ -1148,7 +1152,7 @@ describe("readProductImport with Shopify's full export", () => {
   });
 
   test("says which descriptions lose their formatting", () => {
-    const { products, notices } = readProductImport(
+    const { products } = readProductImport(
       toCsv(fullHeader, [
         ...productRows("street-deck", {
           "Body (HTML)": "<p>Built for <strong>parks</strong>.</p>",
@@ -1159,11 +1163,36 @@ describe("readProductImport with Shopify's full export", () => {
     );
     assert.equal(products[0]?.description, "Built for parks.");
     assert.equal(products[1]?.description, "Grippy & sharp");
-    assert.ok(
-      notices.includes(
-        "1 description has formatting such as bold or lists. It's imported as plain text.",
-      ),
+    assert.deepEqual(getImportNotices(products), [
+      "1 description has formatting such as bold or lists. It's imported as plain text.",
+    ]);
+  });
+
+  test("keeps paragraphs and line breaks without calling them lost formatting", () => {
+    const { products } = readProductImport(
+      toCsv(fullHeader, [
+        ...productRows("street-deck", {
+          "Body (HTML)": "<p>Built for parks.</p><p>Ships in 2 days.</p>",
+        }),
+        ...productRows("grip-tape", {
+          "Body (HTML)": textToHtml("Line one\nLine two"),
+        }),
+      ]),
+      "usd",
     );
+    assert.equal(products[1]?.description, "Line one\nLine two");
+    assert.deepEqual(getImportNotices(products), []);
+  });
+
+  test("reads Shopify's newer Published on online store column", () => {
+    const [product] = readProductImport(
+      "Title,URL handle,Description,Published on online store,Status,Price\nDeck,deck,hi,FALSE,Active,10\n",
+      "usd",
+    ).products;
+    assert.equal(product?.status, "draft");
+    assert.deepEqual(getImportNotices(product ? [product] : []), [
+      "1 active product isn't published to the online store, so it's imported as a draft.",
+    ]);
   });
 
   test("imports the first 1,000 products of a bigger file and lists the rest", () => {

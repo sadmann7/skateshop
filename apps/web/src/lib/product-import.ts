@@ -54,6 +54,10 @@ export interface ImportProduct {
   seoDescription: string | null | undefined;
   /** Null when the file has no status, so an update keeps the current one and a new product starts as a draft. */
   status: ProductStatus | null;
+  /** Whether the file marks the product active but not published to the online store, so it comes in as a draft. */
+  isUnpublished: boolean;
+  /** Whether the description has formatting, such as bold or lists, that plain text drops. */
+  hasLostFormatting: boolean;
   options: { name: string; values: string[] }[];
   variants: ImportVariant[];
   images: string[];
@@ -73,7 +77,7 @@ const columnNames = {
   seoTitle: ["seo title", "search title"],
   seoDescription: ["seo description", "search description"],
   status: ["status"],
-  published: ["published"],
+  published: ["published", "published on online store"],
   sku: ["variant sku", "sku"],
   variantName: ["variant name"],
   price: ["variant price", "price"],
@@ -257,14 +261,14 @@ export interface SkippedProduct {
 export interface ProductImportFile {
   products: ImportProduct[];
   errors: ImportIssue[];
-  notices: string[];
   ignoredColumns: IgnoredColumn[];
   /** Products past the first `maxImportProducts`, left for another file. */
   skippedProducts: SkippedProduct[];
 }
 
-function hasHtmlTags(text: string) {
-  return /<\/?[a-z][^>]*>/i.test(text);
+/** Whether the HTML has tags beyond the paragraphs and line breaks that plain text keeps as new lines. */
+function hasFormatting(html: string) {
+  return /<\/?(?!(?:p|br|div)\b)[a-z][^>]*>/i.test(html);
 }
 
 /** Reads products from a CSV in skateshop's or Shopify's product export format, grouping rows by handle and checking each one. */
@@ -274,7 +278,7 @@ export function readProductImport(
 ): ProductImportFile {
   const { delimiter, body } = detectDelimiter(text);
   const [header, ...records] = parseCsv(body, delimiter);
-  const empty = { notices: [], ignoredColumns: [], skippedProducts: [] };
+  const empty = { ignoredColumns: [], skippedProducts: [] };
   if (!header) {
     return {
       products: [],
@@ -333,7 +337,7 @@ export function readProductImport(
     }));
 
   const seenSkus = new Set<string>();
-  const read = groupList.slice(0, maxImportProducts).map(([handle, rows]) =>
+  const products = groupList.slice(0, maxImportProducts).map(([handle, rows]) =>
     readProduct(handle, rows, {
       currency,
       hasDescription: indexes.description !== undefined,
@@ -348,28 +352,9 @@ export function readProductImport(
     }),
   );
 
-  const notices: string[] = [];
-  const hidden = read.filter((item) => item.isUnpublished).length;
-  if (hidden > 0) {
-    notices.push(
-      hidden === 1
-        ? "1 active product isn't published to the online store, so it's imported as a draft."
-        : `${hidden.toLocaleString("en")} active products aren't published to the online store, so they're imported as drafts.`,
-    );
-  }
-  const converted = read.filter((item) => item.hasFormattedDescription).length;
-  if (converted > 0) {
-    notices.push(
-      converted === 1
-        ? "1 description has formatting such as bold or lists. It's imported as plain text."
-        : `${converted.toLocaleString("en")} descriptions have formatting such as bold or lists. They're imported as plain text.`,
-    );
-  }
-
   return {
-    products: read.map((item) => item.product),
+    products,
     errors,
-    notices,
     ignoredColumns,
     skippedProducts,
   };
@@ -388,11 +373,7 @@ function readProduct(
     hasSkuColumn: boolean;
     seenSkus: Set<string>;
   },
-): {
-  product: ImportProduct;
-  isUnpublished: boolean;
-  hasFormattedDescription: boolean;
-} {
+): ImportProduct {
   const errors: ImportIssue[] = [];
   const warnings: string[] = [];
   const [first] = rows;
@@ -602,25 +583,23 @@ function readProduct(
   }
 
   return {
-    product: {
-      handle,
-      name,
-      description,
-      seoTitle,
-      seoDescription,
-      status,
-      options,
-      variants,
-      images: imageUrls.slice(0, maxImportImages),
-      hasOptionColumns,
-      hasSkuColumn: context.hasSkuColumn,
-      rows: rows.map(({ row }) => row),
-      errors,
-      warnings,
-    },
+    handle,
+    name,
+    description,
+    seoTitle,
+    seoDescription,
+    status,
     isUnpublished,
-    hasFormattedDescription:
-      description !== undefined && hasHtmlTags(descriptionHtml),
+    hasLostFormatting:
+      description !== undefined && hasFormatting(descriptionHtml),
+    options,
+    variants,
+    images: imageUrls.slice(0, maxImportImages),
+    hasOptionColumns,
+    hasSkuColumn: context.hasSkuColumn,
+    rows: rows.map(({ row }) => row),
+    errors,
+    warnings,
   };
 }
 
@@ -670,6 +649,8 @@ export interface ExistingProduct {
 export interface ImportPlan {
   handle: string;
   name: string;
+  isUnpublished: boolean;
+  hasLostFormatting: boolean;
   rows: number[];
   action: "create" | "update";
   productId: string | null;
@@ -1018,6 +999,8 @@ export function planProductImport(
       return {
         handle: product.handle,
         name: product.name,
+        isUnpublished: product.isUnpublished,
+        hasLostFormatting: product.hasLostFormatting,
         rows: product.rows,
         action: "create",
         productId: null,
@@ -1052,6 +1035,8 @@ export function planProductImport(
     return {
       handle: product.handle,
       name: product.name,
+      isUnpublished: product.isUnpublished,
+      hasLostFormatting: product.hasLostFormatting,
       rows: product.rows,
       action: "update",
       productId: existing.id,
@@ -1063,4 +1048,28 @@ export function planProductImport(
       importedAt: null,
     };
   });
+}
+
+/** Says what the import changes about the products it saves: hidden ones that come in as drafts, and descriptions that lose formatting. */
+export function getImportNotices(
+  plans: Pick<ImportPlan, "isUnpublished" | "hasLostFormatting">[],
+) {
+  const notices: string[] = [];
+  const hidden = plans.filter((plan) => plan.isUnpublished).length;
+  if (hidden > 0) {
+    notices.push(
+      hidden === 1
+        ? "1 active product isn't published to the online store, so it's imported as a draft."
+        : `${hidden.toLocaleString("en")} active products aren't published to the online store, so they're imported as drafts.`,
+    );
+  }
+  const converted = plans.filter((plan) => plan.hasLostFormatting).length;
+  if (converted > 0) {
+    notices.push(
+      converted === 1
+        ? "1 description has formatting such as bold or lists. It's imported as plain text."
+        : `${converted.toLocaleString("en")} descriptions have formatting such as bold or lists. They're imported as plain text.`,
+    );
+  }
+  return notices;
 }
