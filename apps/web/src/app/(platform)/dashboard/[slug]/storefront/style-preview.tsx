@@ -17,7 +17,7 @@ import {
 import { Toggle } from "@skateshop/ui/components/toggle";
 import { cn } from "@skateshop/ui/lib/utils";
 import { MonitorIcon, MoonIcon, SmartphoneIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { StoreColorMode } from "@/lib/store-styles";
 
@@ -66,11 +66,16 @@ export function usePreviewSettings({
   initialDevice?: PreviewDevice;
 }): PreviewSettings {
   const [device, setDevice] = useState<PreviewDevice>(initialDevice);
-  const [chosenTheme, setChosenTheme] = useState<PreviewTheme>("light");
+  const systemTheme = useSyncExternalStore(
+    subscribeToSystemTheme,
+    getSystemTheme,
+    getServerTheme,
+  );
+  const [chosenTheme, setChosenTheme] = useState<PreviewTheme | null>(null);
   const [locale, setLocale] = useState<Locale>(defaultLocale);
   return {
     device,
-    theme: colorMode === "system" ? chosenTheme : colorMode,
+    theme: colorMode === "system" ? (chosenTheme ?? systemTheme) : colorMode,
     isThemeLocked: colorMode !== "system",
     locale,
     locales,
@@ -78,6 +83,22 @@ export function usePreviewSettings({
     onThemeChange: setChosenTheme,
     onLocaleChange: setLocale,
   };
+}
+
+const darkSchemeQuery = "(prefers-color-scheme: dark)";
+
+function subscribeToSystemTheme(onChange: () => void) {
+  const query = window.matchMedia(darkSchemeQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function getSystemTheme(): PreviewTheme {
+  return window.matchMedia(darkSchemeQuery).matches ? "dark" : "light";
+}
+
+function getServerTheme(): PreviewTheme {
+  return "light";
 }
 
 export function PreviewControls({ settings }: { settings: PreviewSettings }) {
@@ -159,6 +180,7 @@ interface ShownFrame {
   key: string;
   src: string;
   root: HTMLElement | null;
+  hasLoaded: boolean;
 }
 
 interface StorePreviewProps {
@@ -190,6 +212,7 @@ export function StorePreview({
     key: frameKey,
     src,
     root: null,
+    hasLoaded: false,
   });
   const pending =
     frameKey === shown.key ? null : { id: shown.id + 1, key: frameKey, src };
@@ -223,8 +246,14 @@ export function StorePreview({
   const frameHeight = scale > 0 ? stage.height / scale : 0;
   const frames = pending ? [shown, pending] : [shown];
 
-  if (scale === 0 && (pending || shown.src !== src)) {
-    setShown({ id: shown.id + 1, key: frameKey, src, root: null });
+  if (scale === 0 && (pending || shown.src !== src || shown.hasLoaded)) {
+    setShown({
+      id: shown.id + 1,
+      key: frameKey,
+      src,
+      root: null,
+      hasLoaded: false,
+    });
   }
 
   function handleLoad(id: number, frame: HTMLIFrameElement) {
@@ -240,14 +269,16 @@ export function StorePreview({
         : shown.key;
       if (loadedRoot) applyDraftAtOnce(loadedRoot, draft, theme);
       setShown((current) =>
-        current.id === id ? { ...current, key, root: loadedRoot } : current,
+        current.id === id
+          ? { ...current, key, root: loadedRoot, hasLoaded: true }
+          : current,
       );
       if (isOtherLocale) settings.onLocaleChange(loadedLocale);
       return;
     }
     if (id !== pending?.id) return;
     if (loadedRoot) applyDraftAtOnce(loadedRoot, draft, theme);
-    setShown({ ...pending, root: loadedRoot });
+    setShown({ ...pending, root: loadedRoot, hasLoaded: true });
   }
 
   return (
@@ -259,7 +290,10 @@ export function StorePreview({
         className="relative min-h-0 flex-1"
       >
         <div
-          className="absolute top-0 left-1/2 overflow-clip rounded-lg bg-white shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
+          className={cn(
+            "absolute top-0 left-1/2 overflow-clip rounded-lg shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]",
+            theme === "dark" ? "bg-zinc-950" : "bg-white",
+          )}
           style={{
             width: frameWidth * scale,
             height: stage.height,
@@ -280,7 +314,7 @@ export function StorePreview({
                   onLoad={(event) => handleLoad(frame.id, event.currentTarget)}
                   className={cn(
                     "absolute top-0 left-0 origin-top-left border-0",
-                    frame === pending && "invisible",
+                    (frame === pending || !shown.hasLoaded) && "invisible",
                   )}
                   style={{
                     width: frameWidth,

@@ -228,6 +228,38 @@ test("the style preview keeps the page on screen while a language loads", async 
   await expect(html).toHaveAttribute("lang", "es");
 });
 
+test("the style preview of a system store follows the viewer's color scheme", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ colorScheme: "dark" });
+  const page = await context.newPage();
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(
+    getPlatformUrl(`/dashboard/${getThemeSlug("system")}/storefront`),
+  );
+  const html = page
+    .frameLocator('iframe[title="Store preview"]')
+    .locator("html");
+  const toggle = page.getByRole("button", { name: "Dark preview" });
+
+  await expect(html).toHaveAttribute("data-surface", "store");
+  await expect
+    .poll(() => html.evaluate((root) => root.ownerDocument.readyState))
+    .toBe("complete");
+  await expect(html).toHaveClass(/\bdark\b/);
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await html.evaluate((root) => root.setAttribute("data-e2e-loaded", ""));
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(html).toHaveClass(/\blight\b/);
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(html).toHaveClass(/\bdark\b/);
+  await expect(html).toHaveAttribute("data-e2e-loaded", "");
+  await context.close();
+});
+
 const firstLoadCases = [
   { colorMode: "system", scheme: "light", theme: "light" },
   { colorMode: "system", scheme: "dark", theme: "dark" },
