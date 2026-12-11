@@ -3,6 +3,7 @@
 import type { DiscountCodeListItem } from "@skateshop/db/discounts";
 
 import { Button } from "@skateshop/ui/components/button";
+import { DatePicker } from "@skateshop/ui/components/date-picker";
 import {
   DialogClose,
   DialogDescription,
@@ -28,6 +29,7 @@ import {
 import { type ChangeEvent, useActionState, useId, useState } from "react";
 
 import type { DiscountField } from "@/lib/discount-codes";
+import type { StoreLanguage } from "@/lib/locales";
 
 import { getEndsOn } from "@/lib/discount-codes";
 import { formatPriceInput } from "@/lib/product-form";
@@ -41,6 +43,7 @@ import {
 interface DiscountFormProps {
   slug: string;
   currency: string;
+  language?: StoreLanguage;
   discount?: DiscountCodeListItem;
   onSaved: () => void;
 }
@@ -88,6 +91,7 @@ function getInitialValues(
 export function DiscountForm({
   slug,
   currency,
+  language,
   discount,
   onSaved,
 }: DiscountFormProps) {
@@ -268,14 +272,25 @@ export function DiscountForm({
       </div>
 
       <Field data-invalid={errors.endsOn ? true : undefined}>
-        <FieldLabel htmlFor={`${id}-endsOn`}>
+        <FieldLabel id={`${id}-endsOn-label`} htmlFor={`${id}-endsOn`}>
           Last day{" "}
           <span className="font-normal text-muted-foreground">optional</span>
         </FieldLabel>
-        <Input
-          {...fieldProps("endsOn")}
-          type="date"
+        <DatePicker
+          id={`${id}-endsOn`}
+          name="endsOn"
+          value={values.endsOn || null}
+          onValueChange={(value) => setValue("endsOn", value ?? "")}
           min={today}
+          locale={language?.locale}
+          dir={language?.direction}
+          placeholder="No end date"
+          clearLabel="Clear date"
+          aria-labelledby={`${id}-endsOn-label`}
+          aria-invalid={errors.endsOn ? true : undefined}
+          aria-describedby={
+            errors.endsOn ? `${id}-endsOn-error` : `${id}-endsOn-description`
+          }
           className="sm:max-w-48"
         />
         <FieldDescription id={`${id}-endsOn-description`}>

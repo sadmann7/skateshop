@@ -83,6 +83,7 @@ export function DataGridCellPreview<TData extends RowData>({
         {
           "border-s": showStartBorder,
           "border-e": showEndBorder,
+          "text-muted-foreground": readOnly,
           "bg-background": !isTinted,
           [CELL_TINTS.tinted]: isTinted,
           [CELL_TINTS.selected]: isSelected,

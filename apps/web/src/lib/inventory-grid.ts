@@ -2,6 +2,7 @@ import type {
   InventoryChange,
   InventoryChangeError,
   InventoryChangeResult,
+  InventoryCollection,
   InventoryItem,
   InventoryProductStatus,
   ProductStatusChange,
@@ -13,6 +14,8 @@ import { getCurrencyDigits, parsePrice } from "./product-form.ts";
 
 export const maxInventory = 1_000_000;
 export const maxSkuLength = 64;
+// The same level as the store overview's low-stock list and the storefront's "only a few left" badge.
+export const lowStockLevel = 5;
 
 interface SavedValues {
   status: InventoryProductStatus;
@@ -31,13 +34,21 @@ export interface InventoryRow {
   sku: string;
   price: number | null;
   inventory: number | null;
+  collectionIds: string[];
   /** The values last loaded or saved, in the grid's units, to tell which rows changed. */
   saved: SavedValues;
   error: string | null;
   isSaved: boolean;
+  /** Whether the row keeps its place in view until the filters next change, once edited. */
+  isTouched: boolean;
 }
 
 export type InventoryRowSaveState = "unchanged" | "edited" | "saved" | "error";
+
+export interface InventoryFilter {
+  id: string;
+  value: unknown;
+}
 
 export const productStatusOptions = [
   { label: "Active", value: "active" },
@@ -56,10 +67,26 @@ function toMainUnit(amount: number, currency: string) {
   return amount / 10 ** getCurrencyDigits(currency);
 }
 
+export const stockFilterOptions = [
+  { label: "Out of stock", value: "out" },
+  { label: `Low stock (1–${lowStockLevel})`, value: "low" },
+];
+
 export function toInventoryRows(
   items: InventoryItem[],
   currency: string,
+  collections: Pick<InventoryCollection, "id" | "productIds">[] = [],
 ): InventoryRow[] {
+  const collectionIdsByProduct = new Map<string, string[]>();
+  for (const collection of collections) {
+    for (const productId of collection.productIds) {
+      collectionIdsByProduct.set(productId, [
+        ...(collectionIdsByProduct.get(productId) ?? []),
+        collection.id,
+      ]);
+    }
+  }
+
   return items.map((item) => {
     const saved = {
       status: getProductStatus(item.productStatus) ?? "draft",
@@ -73,9 +100,11 @@ export function toInventoryRows(
       productName: item.productName,
       name: item.name,
       ...saved,
+      collectionIds: collectionIdsByProduct.get(item.productId) ?? [],
       saved,
       error: null,
       isSaved: false,
+      isTouched: false,
     };
   });
 }
@@ -110,7 +139,7 @@ export function applyInventoryEdits(
     const status = hasStatusChange
       ? (statusByProductId.get(row.productId) ?? null)
       : row.status;
-    return { ...row, status, error: null, isSaved: false };
+    return { ...row, status, error: null, isSaved: false, isTouched: true };
   });
 }
 
@@ -137,6 +166,54 @@ export function getRowSaveState(row: InventoryRow): InventoryRowSaveState {
   if (row.error) return "error";
   if (getIsRowEdited(row)) return "edited";
   return row.isSaved ? "saved" : "unchanged";
+}
+
+export function getStockLevel(inventory: number | null) {
+  if (inventory === null) return null;
+  if (inventory <= 0) return "out";
+  return inventory <= lowStockLevel ? "low" : "in";
+}
+
+const filterMatchers = new Map<
+  string,
+  (row: InventoryRow, values: unknown[]) => boolean
+>([
+  [
+    "product",
+    (row, values) => row.collectionIds.some((id) => values.includes(id)),
+  ],
+  ["inventory", (row, values) => values.includes(getStockLevel(row.inventory))],
+  ["status", (row, values) => values.includes(row.status)],
+]);
+
+export function getRowMatchesFilters(
+  row: InventoryRow,
+  filters: InventoryFilter[],
+) {
+  return filters.every((filter) => {
+    const match = filterMatchers.get(filter.id);
+    const values = Array.isArray(filter.value) ? filter.value : [];
+    return !match || values.length === 0 || match(row, values);
+  });
+}
+
+/** Keeps touched rows, edited rows and rows with a failed save in view whatever the filters, so a filter never hides work that isn't saved. */
+export function getIsRowShown(row: InventoryRow, filters: InventoryFilter[]) {
+  const state = getRowSaveState(row);
+  return (
+    row.isTouched ||
+    state === "edited" ||
+    state === "error" ||
+    getRowMatchesFilters(row, filters)
+  );
+}
+
+/** Lets rows with nothing left to save leave the view once the filters change, keeping the rest. */
+export function untouchSettledRows(rows: InventoryRow[]): InventoryRow[] {
+  return rows.map((row) => {
+    const isTouched = ["edited", "error"].includes(getRowSaveState(row));
+    return row.isTouched === isTouched ? row : { ...row, isTouched };
+  });
 }
 
 /** Reads a price pasted or typed in the currency's main unit, such as "$24.99" or "24,99", or returns undefined to skip it. */

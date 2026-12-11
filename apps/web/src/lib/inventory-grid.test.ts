@@ -7,11 +7,15 @@ import {
   applyInventoryEdits,
   applyInventoryResults,
   getInventoryChanges,
+  getIsRowShown,
+  getRowMatchesFilters,
   getRowSaveState,
+  getStockLevel,
   type InventoryRow,
   parseGridPrice,
   parseGridStock,
   toInventoryRows,
+  untouchSettledRows,
 } from "./inventory-grid.ts";
 
 const items: InventoryItem[] = [
@@ -66,6 +70,93 @@ describe("toInventoryRows", () => {
     assert.equal(jpy?.price, 2499);
     assert.ok(usd);
     assert.equal(getRowSaveState(usd), "unchanged");
+  });
+});
+
+describe("filters", () => {
+  const rows = toInventoryRows(items, "usd", [
+    { id: "c1", productIds: ["p1"] },
+    { id: "c2", productIds: ["p1", "p2"] },
+  ]);
+
+  function shown(filters: { id: string; value: unknown }[]) {
+    return rows
+      .filter((row) => getRowMatchesFilters(row, filters))
+      .map((row) => row.id);
+  }
+
+  test("counts stock of 1 to 5 as low and 0 as out", () => {
+    assert.deepEqual([0, 1, 5, 6, null].map(getStockLevel), [
+      "out",
+      "low",
+      "low",
+      "in",
+      null,
+    ]);
+  });
+
+  test("matches every filter, and any of the values within one", () => {
+    assert.deepEqual(shown([{ id: "inventory", value: ["out", "low"] }]), [
+      "v1",
+      "v2",
+      "v3",
+    ]);
+    assert.deepEqual(
+      shown([
+        { id: "inventory", value: ["low"] },
+        { id: "status", value: ["active"] },
+      ]),
+      ["v1"],
+    );
+    assert.deepEqual(shown([{ id: "product", value: ["c1"] }]), ["v1", "v2"]);
+    assert.deepEqual(shown([{ id: "product", value: ["c2"] }]), [
+      "v1",
+      "v2",
+      "v3",
+    ]);
+    assert.deepEqual(shown([{ id: "status", value: [] }]), ["v1", "v2", "v3"]);
+  });
+
+  test("keeps rows with unsaved edits or a failed save in view", () => {
+    const outOfStock = [{ id: "inventory", value: ["out"] }];
+    const edited = edit(rows, "v1", { price: 30 });
+    const failed = edit(rows, "v3", {
+      error: "Another variant uses this SKU.",
+    });
+
+    assert.equal(getIsRowShown(rows[0] as InventoryRow, outOfStock), false);
+    assert.equal(getIsRowShown(edited[0] as InventoryRow, outOfStock), true);
+    assert.equal(getIsRowShown(failed[2] as InventoryRow, outOfStock), true);
+    assert.equal(
+      getIsRowShown(
+        edit(rows, "v2", { inventory: 8 })[1] as InventoryRow,
+        outOfStock,
+      ),
+      true,
+    );
+  });
+
+  test("keeps rows still being edited touched when the filters change", () => {
+    const touched = rows.map((row) => ({ ...row, isTouched: true }));
+    const settled = untouchSettledRows(edit(touched, "v1", { price: 30 }));
+
+    assert.deepEqual(
+      settled.map((row) => row.isTouched),
+      [true, false, false],
+    );
+  });
+
+  test("keeps a row in view after its edit is undone", () => {
+    const outOfStock = [{ id: "inventory", value: ["out"] }];
+    const typed = applyInventoryEdits(edit(rows, "v1", { inventory: 9 }), [
+      { rowId: "v1", columnId: "inventory", previousValue: 4, newValue: 9 },
+    ]);
+    const undone = applyInventoryEdits(edit(typed, "v1", { inventory: 4 }), [
+      { rowId: "v1", columnId: "inventory", previousValue: 9, newValue: 4 },
+    ]);
+
+    assert.equal(getRowSaveState(undone[0] as InventoryRow), "unchanged");
+    assert.equal(getIsRowShown(undone[0] as InventoryRow, outOfStock), true);
   });
 });
 
