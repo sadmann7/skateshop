@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef } from "react";
 function Main({ id, ...props }: React.ComponentProps<"main">) {
   const ref = useRef<HTMLElement>(null);
 
-  // Next keeps a route mounted but hidden after navigation, so a hidden page drops its landmark and id.
+  // Next keeps a route mounted but hidden after navigation, and effects run only while it shows, so the client sets the id here and never in render.
   useLayoutEffect(() => {
     const main = ref.current;
     if (!main) return;
@@ -19,7 +19,15 @@ function Main({ id, ...props }: React.ComponentProps<"main">) {
     };
   }, [id]);
 
-  return <main data-slot="main" ref={ref} id={id} {...props} />;
+  return (
+    <main
+      data-slot="main"
+      ref={ref}
+      id={typeof window === "undefined" ? id : undefined}
+      suppressHydrationWarning
+      {...props}
+    />
+  );
 }
 
 export { Main };

@@ -328,7 +328,7 @@ export function CartView({
       ? errors[state.error]
       : null;
 
-  const Root = isSheet ? "div" : "main";
+  const Root = isSheet ? "div" : Main;
 
   return (
     <Root
