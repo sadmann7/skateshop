@@ -1,4 +1,5 @@
 const listeners = new Set<() => void>();
+const chosenStores = new Set<string>();
 
 function getKey(storeSlug: string) {
   return `skateshop:language-choice:${storeSlug}`;
@@ -16,6 +17,7 @@ export function getPreferredLocale(
 }
 
 export function hasChosenLanguage(storeSlug: string) {
+  if (chosenStores.has(storeSlug)) return true;
   try {
     return window.localStorage.getItem(getKey(storeSlug)) !== null;
   } catch {
@@ -24,6 +26,7 @@ export function hasChosenLanguage(storeSlug: string) {
 }
 
 export function rememberLanguageChoice(storeSlug: string) {
+  chosenStores.add(storeSlug);
   try {
     window.localStorage.setItem(getKey(storeSlug), "1");
   } catch {}

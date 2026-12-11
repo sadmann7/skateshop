@@ -73,6 +73,7 @@ function LanguagePromptCard({
 }: LanguagePromptCardProps) {
   return (
     <div
+      data-language-prompt=""
       lang={option.locale}
       dir={getDirection(option.locale)}
       className="s-ui fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-1 rounded-(--s-radius-tile) bg-(--s-background) py-1 ps-3.5 pe-1 text-(--s-foreground) shadow-(--s-menu-shadow) max-lg:[:root:has([data-sticky-buy-bar])_&]:bottom-20"
