@@ -14,6 +14,8 @@ import {
   maxOptionTextLength,
   maxVariants,
   parsePrice,
+  searchDescriptionLength,
+  searchTitleLength,
 } from "./product-form.ts";
 import { toSlug } from "./slug.ts";
 
@@ -46,6 +48,10 @@ export interface ImportProduct {
   name: string;
   /** Undefined when the file has no description column, so an update keeps the current one. */
   description: string | null | undefined;
+  /** Undefined when the file has no search title column, so an update keeps the current one. */
+  seoTitle: string | null | undefined;
+  /** Undefined when the file has no search description column, so an update keeps the current one. */
+  seoDescription: string | null | undefined;
   /** Null when the file has no status, so an update keeps the current one and a new product starts as a draft. */
   status: ProductStatus | null;
   options: { name: string; values: string[] }[];
@@ -64,6 +70,8 @@ const columnNames = {
   handle: ["handle", "slug", "url handle"],
   name: ["title", "name", "product name"],
   description: ["body (html)", "body html", "description"],
+  seoTitle: ["seo title", "search title"],
+  seoDescription: ["seo description", "search description"],
   status: ["status"],
   published: ["published"],
   sku: ["variant sku", "sku"],
@@ -97,6 +105,18 @@ const imageUrl = z.url({
 
 const rowSchema = z.object({
   name: z.string().max(120, "Keep the name to 120 characters."),
+  seoTitle: z
+    .string()
+    .max(
+      searchTitleLength.max,
+      `Keep the search title to ${searchTitleLength.max} characters.`,
+    ),
+  seoDescription: z
+    .string()
+    .max(
+      searchDescriptionLength.max,
+      `Keep the search description to ${searchDescriptionLength.max} characters.`,
+    ),
   sku: z.string().max(64, "Keep the SKU to 64 characters."),
   variantName: z.string().max(80, "Keep the variant name to 80 characters."),
   inventory: z
@@ -220,14 +240,46 @@ export function decodeImportFile(
   return { text, notices };
 }
 
+export interface IgnoredColumn {
+  name: string;
+  /** The column's place in the header, counted from 1. */
+  position: number;
+  /** How many rows have something in this column. */
+  rows: number;
+}
+
+export interface SkippedProduct {
+  handle: string;
+  name: string;
+  row: number;
+}
+
+export interface ProductImportFile {
+  products: ImportProduct[];
+  errors: ImportIssue[];
+  notices: string[];
+  ignoredColumns: IgnoredColumn[];
+  /** Products past the first `maxImportProducts`, left for another file. */
+  skippedProducts: SkippedProduct[];
+}
+
+function hasHtmlTags(text: string) {
+  return /<\/?[a-z][^>]*>/i.test(text);
+}
+
 /** Reads products from a CSV in skateshop's or Shopify's product export format, grouping rows by handle and checking each one. */
-export function readProductImport(text: string, currency: string) {
+export function readProductImport(
+  text: string,
+  currency: string,
+): ProductImportFile {
   const { delimiter, body } = detectDelimiter(text);
   const [header, ...records] = parseCsv(body, delimiter);
+  const empty = { notices: [], ignoredColumns: [], skippedProducts: [] };
   if (!header) {
     return {
       products: [],
       errors: [{ row: 1, message: "This file is empty." }],
+      ...empty,
     };
   }
 
@@ -239,7 +291,18 @@ export function readProductImport(text: string, currency: string) {
   if (indexes.price === undefined) {
     errors.push({ row: 1, message: "Add a Variant Price or Price column." });
   }
-  if (errors.length > 0) return { products: [], errors };
+  if (errors.length > 0) return { products: [], errors, ...empty };
+
+  const readIndexes = new Set<number>(Object.values(indexes));
+  const ignoredColumns = header.cells.flatMap((cell, index) => {
+    if (readIndexes.has(index)) return [];
+    const rows = records.filter(({ cells }) =>
+      readCell(cells[index] ?? ""),
+    ).length;
+    const name = cell.trim();
+    if (!name && rows === 0) return [];
+    return [{ name: name || `Column ${index + 1}`, position: index + 1, rows }];
+  });
 
   const groups = new Map<string, { row: number; values: ImportRow }[]>();
   for (const { row, cells } of records) {
@@ -260,23 +323,22 @@ export function readProductImport(text: string, currency: string) {
     groups.set(handle, [...(groups.get(handle) ?? []), { row, values }]);
   }
 
-  if (groups.size > maxImportProducts) {
-    return {
-      products: [],
-      errors: [
-        {
-          row: 1,
-          message: `Import up to ${maxImportProducts.toLocaleString("en")} products at a time.`,
-        },
-      ],
-    };
-  }
+  const groupList = [...groups];
+  const skippedProducts = groupList
+    .slice(maxImportProducts)
+    .map(([handle, rows]) => ({
+      handle,
+      name: rows.find(({ values }) => values.name)?.values.name ?? "",
+      row: rows[0]?.row ?? 1,
+    }));
 
   const seenSkus = new Set<string>();
-  const products = [...groups].map(([handle, rows]) =>
+  const read = groupList.slice(0, maxImportProducts).map(([handle, rows]) =>
     readProduct(handle, rows, {
       currency,
       hasDescription: indexes.description !== undefined,
+      hasSeoTitle: indexes.seoTitle !== undefined,
+      hasSeoDescription: indexes.seoDescription !== undefined,
       hasInventory: indexes.inventory !== undefined,
       hasOptionColumns: optionColumns.some(
         ([nameColumn]) => indexes[nameColumn] !== undefined,
@@ -285,7 +347,32 @@ export function readProductImport(text: string, currency: string) {
       seenSkus,
     }),
   );
-  return { products, errors };
+
+  const notices: string[] = [];
+  const hidden = read.filter((item) => item.isUnpublished).length;
+  if (hidden > 0) {
+    notices.push(
+      hidden === 1
+        ? "1 active product isn't published to the online store, so it's imported as a draft."
+        : `${hidden.toLocaleString("en")} active products aren't published to the online store, so they're imported as drafts.`,
+    );
+  }
+  const converted = read.filter((item) => item.hasFormattedDescription).length;
+  if (converted > 0) {
+    notices.push(
+      converted === 1
+        ? "1 description has formatting such as bold or lists, which is imported as plain text."
+        : `${converted.toLocaleString("en")} descriptions have formatting such as bold or lists, which is imported as plain text.`,
+    );
+  }
+
+  return {
+    products: read.map((item) => item.product),
+    errors,
+    notices,
+    ignoredColumns,
+    skippedProducts,
+  };
 }
 
 function readProduct(
@@ -294,12 +381,18 @@ function readProduct(
   context: {
     currency: string;
     hasDescription: boolean;
+    hasSeoTitle: boolean;
+    hasSeoDescription: boolean;
     hasInventory: boolean;
     hasOptionColumns: boolean;
     hasSkuColumn: boolean;
     seenSkus: Set<string>;
   },
-): ImportProduct {
+): {
+  product: ImportProduct;
+  isUnpublished: boolean;
+  hasFormattedDescription: boolean;
+} {
   const errors: ImportIssue[] = [];
   const warnings: string[] = [];
   const [first] = rows;
@@ -326,6 +419,13 @@ function readProduct(
   const description = context.hasDescription
     ? htmlToText(descriptionHtml) || null
     : undefined;
+  const seoTitle = context.hasSeoTitle
+    ? rows.find(({ values }) => values.seoTitle)?.values.seoTitle || null
+    : undefined;
+  const seoDescription = context.hasSeoDescription
+    ? rows.find(({ values }) => values.seoDescription)?.values.seoDescription ||
+      null
+    : undefined;
   if (description && description.length > 5000) {
     errors.push({
       row: firstRow,
@@ -339,10 +439,12 @@ function readProduct(
   const publishedText = rows
     .find(({ values }) => values.published)
     ?.values.published.toLowerCase();
-  const status: ProductStatus | null =
-    statusText === "active" ||
-    statusText === "draft" ||
-    statusText === "archived"
+  const isUnpublished = statusText === "active" && publishedText === "false";
+  const status: ProductStatus | null = isUnpublished
+    ? "draft"
+    : statusText === "active" ||
+        statusText === "draft" ||
+        statusText === "archived"
       ? statusText
       : publishedText === "true"
         ? "active"
@@ -500,18 +602,25 @@ function readProduct(
   }
 
   return {
-    handle,
-    name,
-    description,
-    status,
-    options,
-    variants,
-    images: imageUrls.slice(0, maxImportImages),
-    hasOptionColumns,
-    hasSkuColumn: context.hasSkuColumn,
-    rows: rows.map(({ row }) => row),
-    errors,
-    warnings,
+    product: {
+      handle,
+      name,
+      description,
+      seoTitle,
+      seoDescription,
+      status,
+      options,
+      variants,
+      images: imageUrls.slice(0, maxImportImages),
+      hasOptionColumns,
+      hasSkuColumn: context.hasSkuColumn,
+      rows: rows.map(({ row }) => row),
+      errors,
+      warnings,
+    },
+    isUnpublished,
+    hasFormattedDescription:
+      description !== undefined && hasHtmlTags(descriptionHtml),
   };
 }
 
@@ -521,6 +630,8 @@ export type ImportPreview =
       error?: undefined;
       fileErrors: ImportIssue[];
       notices: string[];
+      ignoredColumns: IgnoredColumn[];
+      skippedProducts: SkippedProduct[];
       /** The SHA-256 of the file's text, which records the products each import saves. */
       fileHash: string;
       plans: ImportPlan[];
@@ -624,12 +735,22 @@ function findProductId(product: ImportProduct, matches: ImportMatches) {
   return { productId, errors };
 }
 
+function getSearchFields(product: ImportProduct) {
+  return {
+    ...(product.seoTitle === undefined ? {} : { seoTitle: product.seoTitle }),
+    ...(product.seoDescription === undefined
+      ? {}
+      : { seoDescription: product.seoDescription }),
+  };
+}
+
 function planCreate(product: ImportProduct, locale: string): ProductInput {
   return {
     status: product.status ?? "draft",
     locale,
     name: product.name,
     description: product.description ?? null,
+    ...getSearchFields(product),
     slug: product.handle,
     options: product.options.map((option) => ({
       name: option.name,
@@ -731,6 +852,7 @@ function planUpdate(
       product.description === undefined
         ? existing.description
         : product.description,
+    ...getSearchFields(product),
     slug: existing.slug,
     options,
     variants,
@@ -833,6 +955,7 @@ function planKeptOptionsUpdate(
       product.description === undefined
         ? existing.description
         : product.description,
+    ...getSearchFields(product),
     slug: existing.slug,
     options,
     variants,

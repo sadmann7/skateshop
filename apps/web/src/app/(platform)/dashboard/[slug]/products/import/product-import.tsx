@@ -7,14 +7,19 @@ import {
   FileInputDropzone,
   FileInputTrigger,
 } from "@skateshop/ui/components/file-input";
-import { FileSpreadsheetIcon } from "lucide-react";
+import { ChevronDownIcon, FileSpreadsheetIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import type { ImportPlan, ImportPreview } from "@/lib/product-import";
+import type {
+  IgnoredColumn,
+  ImportPlan,
+  ImportPreview,
+  SkippedProduct,
+} from "@/lib/product-import";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
-import { maxImportBytes } from "@/lib/product-import";
+import { maxImportBytes, maxImportProducts } from "@/lib/product-import";
 
 import { importProductsAction, type ImportResult } from "./actions";
 
@@ -175,7 +180,8 @@ export function ProductImport({ slug }: { slug: string }) {
             Shopify's product export works as it is. Any other CSV needs a
             Handle or Title column and a Price column. Option1 Name and Value
             (up to Option3), Variant SKU, Variant Inventory Qty, Body (HTML),
-            Status and Image Src are read when present.
+            SEO Title, SEO Description, Status, Published and Image Src are read
+            when present. The preview lists every other column.
           </p>
           <p>
             A product whose handle or SKUs match one you have is updated instead
@@ -187,7 +193,14 @@ export function ProductImport({ slug }: { slug: string }) {
   }
 
   if (step.name === "preview") {
-    const { plans, fileErrors, notices, fileHash } = step.preview;
+    const {
+      plans,
+      fileErrors,
+      notices,
+      fileHash,
+      ignoredColumns,
+      skippedProducts,
+    } = step.preview;
     const pending = plans.filter((plan) => plan.importedAt === null);
     const ready = pending.filter((plan) => plan.errors.length === 0);
     const created = ready.filter((plan) => plan.action === "create").length;
@@ -209,6 +222,9 @@ export function ProductImport({ slug }: { slug: string }) {
               failed > 0 ? `${failed.toLocaleString("en")} with errors` : null,
               imported > 0
                 ? `${imported.toLocaleString("en")} already imported`
+                : null,
+              skippedProducts.length > 0
+                ? `${skippedProducts.length.toLocaleString("en")} over the limit`
                 : null,
             ]
               .filter(Boolean)
@@ -259,6 +275,12 @@ export function ProductImport({ slug }: { slug: string }) {
             {notice}
           </p>
         ))}
+        {skippedProducts.length > 0 ? (
+          <SkippedProducts products={skippedProducts} />
+        ) : null}
+        {ignoredColumns.length > 0 ? (
+          <IgnoredColumns columns={ignoredColumns} />
+        ) : null}
         {fileErrors.length > 0 ? (
           <ul className="flex flex-col gap-1 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {fileErrors.map((issue) => (
@@ -427,5 +449,77 @@ function ImportPlanItem({ plan }: { plan: ImportPlan }) {
         </p>
       ))}
     </li>
+  );
+}
+
+function PreviewDetails({
+  summary,
+  isWarning = false,
+  children,
+}: {
+  summary: React.ReactNode;
+  isWarning?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details
+      className={`group rounded-xl border px-4 py-3 text-sm ${isWarning ? "border-warning/40 bg-warning/5" : "border-border bg-muted/40"}`}
+    >
+      <summary className="flex cursor-pointer list-none items-start justify-between gap-3 rounded-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+        <span>{summary}</span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+        />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+function SkippedProducts({ products }: { products: SkippedProduct[] }) {
+  const [first] = products;
+  return (
+    <PreviewDetails
+      isWarning
+      summary={`Only the first ${maxImportProducts.toLocaleString("en")} products are imported. The other ${plural(products.length, "product", "products")}${first ? `, from row ${first.row.toLocaleString("en")} on,` : ""} ${products.length === 1 ? "isn't" : "aren't"}. Import ${products.length === 1 ? "it" : "them"} from a second file.`}
+    >
+      <ul
+        aria-label="Products over the limit"
+        className="mt-2 flex max-h-64 flex-col gap-0.5 overflow-y-auto text-muted-foreground"
+      >
+        {products.map((product) => (
+          <li key={product.handle}>
+            {product.name || product.handle} · row{" "}
+            {product.row.toLocaleString("en")}
+          </li>
+        ))}
+      </ul>
+    </PreviewDetails>
+  );
+}
+
+function IgnoredColumns({ columns }: { columns: IgnoredColumn[] }) {
+  const withData = columns.filter((column) => column.rows > 0);
+  return (
+    <PreviewDetails
+      summary={`${plural(columns.length, "column isn't", "columns aren't")} imported${withData.length > 0 ? `, ${withData.length.toLocaleString("en")} of them with data` : ""}.`}
+    >
+      <ul
+        aria-label="Columns not imported"
+        className="mt-2 grid gap-x-6 gap-y-0.5 text-muted-foreground sm:grid-cols-2"
+      >
+        {columns.map((column) => (
+          <li key={column.position} className="flex justify-between gap-3">
+            <span className="min-w-0 truncate text-foreground">
+              {column.name}
+            </span>
+            <span className="shrink-0 tabular-nums">
+              {column.rows > 0 ? plural(column.rows, "row", "rows") : "Empty"}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </PreviewDetails>
   );
 }

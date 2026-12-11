@@ -16,6 +16,8 @@ import {
   maxOptions,
   maxOptionTextLength,
   maxVariants,
+  searchDescriptionLength,
+  searchTitleLength,
 } from "@/lib/product-form";
 import { maxImportImages } from "@/lib/product-import";
 
@@ -30,6 +32,12 @@ const planSchema = z.object({
       status: z.enum(["draft", "active", "archived"]),
       name: z.string().trim().min(1).max(120),
       description: z.string().max(5000).nullable(),
+      seoTitle: z.string().max(searchTitleLength.max).nullable().optional(),
+      seoDescription: z
+        .string()
+        .max(searchDescriptionLength.max)
+        .nullable()
+        .optional(),
       slug: z.string().refine((slug) => getProductSlugError(slug) === null),
       options: z
         .array(
