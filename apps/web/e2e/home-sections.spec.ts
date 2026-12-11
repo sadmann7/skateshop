@@ -54,6 +54,7 @@ test("an owner adds, configures, reorders, hides and publishes home page section
 
   await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("menuitem", { name: /Announcement bar/ }).click();
+  await expect(backToSections).toBeFocused();
   await page
     .getByLabel("Text", { exact: true })
     .fill("Free shipping over $75.");
@@ -61,6 +62,9 @@ test("an owner adds, configures, reorders, hides and publishes home page section
     page.getByText(/Español has no text yet, so buyers reading Spanish/),
   ).toBeVisible();
   await backToSections.click();
+  await expect(
+    sectionList.getByRole("button", { name: /^Announcement bar/ }),
+  ).toBeFocused();
 
   await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("menuitem", { name: /Featured products/ }).click();
@@ -161,6 +165,7 @@ test("an owner adds, configures, reorders, hides and publishes home page section
 
   await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront/home`));
   await sectionList.getByRole("button", { name: /^Announcement bar/ }).click();
+  await expect(backToSections).toBeFocused();
   await page.getByRole("tab", { name: /Español/ }).click();
   await page
     .getByLabel("Text", { exact: true })

@@ -59,7 +59,7 @@ export function PublishControls({
       <Button
         type="button"
         aria-label={
-          hasChanges
+          hasChanges && !isPending
             ? `Publish ${changeCount} ${changeCount === 1 ? "change" : "changes"}`
             : undefined
         }

@@ -26,7 +26,7 @@ import {
   GripVerticalIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 
 import type { Locale } from "@/lib/locales";
 import type { StoreColorMode } from "@/lib/store-styles";
@@ -116,6 +116,7 @@ export function HomeSectionsEditor({
 }: HomeSectionsEditorProps) {
   const router = useRouter();
   const listId = useId();
+  const addSectionTriggerRef = useRef<HTMLButtonElement>(null);
   const [isPending, startTransition] = useTransition();
   const [saved, setSaved] = useState(initialSections);
   const [draft, setDraft] = useState(initialSections);
@@ -187,6 +188,25 @@ export function HomeSectionsEditor({
 
   function sectionRowId(sectionId: string) {
     return `${listId}-row-${sectionId}`;
+  }
+
+  const backButtonId = `${listId}-back`;
+
+  function openForm(sectionId: string) {
+    setSelectedId(sectionId);
+    setIsFormOpen(true);
+    requestAnimationFrame(() => {
+      document.getElementById(backButtonId)?.focus();
+    });
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+    if (!effectiveSelectedId) return;
+    const targetId = sectionRowId(effectiveSelectedId);
+    requestAnimationFrame(() => {
+      document.getElementById(targetId)?.focus();
+    });
   }
 
   function onDeleteSection(sectionId: string) {
@@ -284,6 +304,7 @@ export function HomeSectionsEditor({
     return (
       <Menu>
         <MenuTrigger
+          ref={addSectionTriggerRef}
           disabled={isAtLimit}
           className={cn(
             "inline-flex cursor-pointer items-center justify-center rounded-md bg-card px-3 text-[13px] font-medium whitespace-nowrap text-foreground shadow-[0_0_0_1px_var(--border)] transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
@@ -292,7 +313,17 @@ export function HomeSectionsEditor({
         >
           Add section
         </MenuTrigger>
-        <MenuContent align="end" sideOffset={6} className="w-80 rounded-lg p-1">
+        <MenuContent
+          align="end"
+          sideOffset={6}
+          finalFocus={() => {
+            const backButton = document.getElementById(backButtonId);
+            return backButton?.checkVisibility()
+              ? backButton
+              : addSectionTriggerRef.current;
+          }}
+          className="w-80 rounded-lg p-1"
+        >
           {sectionKindOptions.map((option) => (
             <MenuItem
               key={option.kind}
@@ -391,10 +422,7 @@ export function HomeSectionsEditor({
                         id={sectionRowId(section.id)}
                         type="button"
                         aria-current={isSelected ? "true" : undefined}
-                        onClick={() => {
-                          setSelectedId(section.id);
-                          setIsFormOpen(true);
-                        }}
+                        onClick={() => openForm(section.id)}
                         className={cn(
                           "flex min-w-0 flex-1 cursor-pointer flex-col py-2 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                           section.isHidden && "opacity-55",
@@ -456,7 +484,8 @@ export function HomeSectionsEditor({
                 <button
                   type="button"
                   aria-label={`Back to sections from ${sectionKindLabels[selectedSection.kind]}`}
-                  onClick={() => setIsFormOpen(false)}
+                  id={backButtonId}
+                  onClick={closeForm}
                   className="inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-[15px]/5 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
                   <ChevronLeftIcon
