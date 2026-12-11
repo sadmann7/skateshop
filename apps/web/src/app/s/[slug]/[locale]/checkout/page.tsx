@@ -21,8 +21,9 @@ import { StoreHeader } from "@/components/store-header";
 import { syncCheckoutSession } from "@/lib/checkout-sync";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getDb } from "@/lib/db";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { formatOrderNumber } from "@/lib/orders";
 import { getTaxBehavior } from "@/lib/tax";
 
 import { ClearCart } from "./clear-cart";
@@ -81,6 +82,7 @@ function CheckoutSummarySkeleton() {
     >
       <Skeleton aria-hidden="true" className="size-6 rounded-full lg:size-8" />
       <div aria-hidden="true" className="flex flex-col gap-2">
+        <Skeleton className="h-5 w-32 rounded-(--s-radius-badge)" />
         <Skeleton className="h-8.5 w-60 rounded-(--s-radius-badge) lg:h-10 lg:w-72" />
         <div className="flex flex-col gap-1 py-0.5 lg:py-0">
           <Skeleton className="h-4.5 w-full max-w-96 rounded-(--s-radius-badge) lg:h-6 rtl:lg:h-7" />
@@ -150,6 +152,13 @@ async function CheckoutSummary({
         <StatusIcon status={status} />
 
         <div className="flex flex-col gap-2">
+          {status === "canceled" ? null : (
+            <p className="text-[13px]/5 text-(--s-soft)">
+              {t("orderStatus.orderNumber", {
+                number: isolate(formatOrderNumber(order.id)),
+              })}
+            </p>
+          )}
           <h1 className="s-heading text-[28px]/8.5 text-balance text-(--s-foreground) lg:text-[32px]/10">
             {t(`checkout.${status}.title`)}
           </h1>
