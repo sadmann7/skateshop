@@ -27,6 +27,7 @@ const maxNameLength = 60;
 function parseRate(formData: FormData, currency: string) {
   const name = getText(formData, "name").trim();
   const amount = parsePrice(getText(formData, "amount"), currency);
+  const kind = getText(formData, "kind") === "pickup" ? "pickup" : "delivery";
 
   const errors: NonNullable<ShippingRateFormState["errors"]> = {};
   if (!name) errors.name = "Name the rate, such as Standard.";
@@ -37,7 +38,7 @@ function parseRate(formData: FormData, currency: string) {
   if (amount === null || Object.keys(errors).length > 0) {
     return { errors, rate: null };
   }
-  return { errors: null, rate: { name, amount } };
+  return { errors: null, rate: { name, amount, kind } as const };
 }
 
 export async function addShippingRateAction(

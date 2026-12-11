@@ -21,7 +21,11 @@ const now = new Date("2026-12-05T12:00:00Z");
 
 function params(
   locale: "en" | "es" | "ar",
-  shippingRates: { name: string; amount: number }[] = [],
+  shippingRates: {
+    name: string;
+    amount: number;
+    kind: "delivery" | "pickup";
+  }[] = [],
   options: {
     promotionCode?: string;
     currency?: string;
@@ -154,8 +158,8 @@ describe("getCheckoutSessionParams", () => {
   test("offers the store's shipping rates in its currency, or none", () => {
     assert.equal(params("en").shipping_options, undefined);
     const options = params("en", [
-      { name: "Standard", amount: 2500 },
-      { name: "Express", amount: 6000 },
+      { name: "Standard", amount: 2500, kind: "delivery" },
+      { name: "Express", amount: 6000, kind: "delivery" },
     ]).shipping_options;
     assert.deepEqual(
       options?.map((option) => option.shipping_rate_data?.fixed_amount),
@@ -165,6 +169,18 @@ describe("getCheckoutSessionParams", () => {
       ],
     );
     assert.equal(options?.[1]?.shipping_rate_data?.display_name, "Express");
+  });
+
+  test("lists delivery before pickup, so Stripe doesn't preselect pickup", () => {
+    const options = params("en", [
+      { name: "Local pickup", amount: 0, kind: "pickup" },
+      { name: "Standard", amount: 2500, kind: "delivery" },
+      { name: "Express", amount: 6000, kind: "delivery" },
+    ]).shipping_options;
+    assert.deepEqual(
+      options?.map((option) => option.shipping_rate_data?.display_name),
+      ["Standard", "Express", "Local pickup"],
+    );
   });
 
   test("lets Stripe pick a language it doesn't offer", () => {
@@ -180,7 +196,9 @@ describe("getCheckoutSessionParams", () => {
   });
 
   test("leaves tax out entirely while the store has it off", () => {
-    const session = params("en", [{ name: "Standard", amount: 1500 }]);
+    const session = params("en", [
+      { name: "Standard", amount: 1500, kind: "delivery" },
+    ]);
     assert.equal(session.automatic_tax, undefined);
     assert.equal(session.line_items?.[0]?.price_data?.tax_behavior, undefined);
     assert.equal(
@@ -194,10 +212,14 @@ describe("getCheckoutSessionParams", () => {
   });
 
   test("has Stripe work out tax with the store's code when it's on", () => {
-    const session = params("en", [{ name: "Standard", amount: 1500 }], {
-      currency: "usd",
-      taxCode: "txcd_30071000",
-    });
+    const session = params(
+      "en",
+      [{ name: "Standard", amount: 1500, kind: "delivery" }],
+      {
+        currency: "usd",
+        taxCode: "txcd_30071000",
+      },
+    );
     assert.deepEqual(session.automatic_tax, { enabled: true });
     const price = session.line_items?.[0]?.price_data;
     assert.equal(price?.tax_behavior, "exclusive");

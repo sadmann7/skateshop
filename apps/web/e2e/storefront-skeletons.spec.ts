@@ -154,7 +154,11 @@ async function seedFixtureStore(): Promise<FixtureRefs> {
       );
     }
 
-    await addShippingRate(db, storeId, { name: "Local pickup", amount: 0 });
+    await addShippingRate(db, storeId, {
+      name: "Local pickup",
+      amount: 0,
+      kind: "pickup",
+    });
     await addShippingRate(db, storeId, {
       name: "Standard (5–7 days)",
       amount: 599,

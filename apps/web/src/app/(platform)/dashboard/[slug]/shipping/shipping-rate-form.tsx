@@ -1,5 +1,7 @@
 "use client";
 
+import type { ShippingRateKind } from "@skateshop/db/schema";
+
 import { Button } from "@skateshop/ui/components/button";
 import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
@@ -8,6 +10,7 @@ import { useActionState, useEffect, useId, useState } from "react";
 import { formatPriceInput } from "@/lib/product-form";
 
 import { addShippingRateAction, type ShippingRateFormState } from "./actions";
+import { RateKindField } from "./rate-kind-field";
 
 interface ShippingRateFormProps {
   slug: string;
@@ -67,41 +70,45 @@ interface RateFieldsProps {
 function RateFields({ id, currency, errors }: RateFieldsProps) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [kind, setKind] = useState<ShippingRateKind>("delivery");
 
   return (
-    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-      <Field data-invalid={errors.name ? true : undefined}>
-        <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
-        <Input
-          id={`${id}-name`}
-          name="name"
-          required
-          maxLength={60}
-          placeholder="Standard"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={errors.name ? `${id}-name-error` : undefined}
-        />
-        <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>
-      </Field>
-      <Field data-invalid={errors.amount ? true : undefined}>
-        <FieldLabel htmlFor={`${id}-amount`}>
-          Price ({currency.toUpperCase()})
-        </FieldLabel>
-        <Input
-          id={`${id}-amount`}
-          name="amount"
-          required
-          inputMode="decimal"
-          placeholder={formatPriceInput(499, currency)}
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-          aria-invalid={errors.amount ? true : undefined}
-          aria-describedby={errors.amount ? `${id}-amount-error` : undefined}
-        />
-        <FieldError id={`${id}-amount-error`}>{errors.amount}</FieldError>
-      </Field>
+    <div className="flex flex-col gap-4">
+      <RateKindField value={kind} onValueChange={setKind} />
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+        <Field data-invalid={errors.name ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>
+          <Input
+            id={`${id}-name`}
+            name="name"
+            required
+            maxLength={60}
+            placeholder="Standard"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? `${id}-name-error` : undefined}
+          />
+          <FieldError id={`${id}-name-error`}>{errors.name}</FieldError>
+        </Field>
+        <Field data-invalid={errors.amount ? true : undefined}>
+          <FieldLabel htmlFor={`${id}-amount`}>
+            Price ({currency.toUpperCase()})
+          </FieldLabel>
+          <Input
+            id={`${id}-amount`}
+            name="amount"
+            required
+            inputMode="decimal"
+            placeholder={formatPriceInput(499, currency)}
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            aria-invalid={errors.amount ? true : undefined}
+            aria-describedby={errors.amount ? `${id}-amount-error` : undefined}
+          />
+          <FieldError id={`${id}-amount-error`}>{errors.amount}</FieldError>
+        </Field>
+      </div>
     </div>
   );
 }

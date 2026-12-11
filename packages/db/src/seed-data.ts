@@ -2,6 +2,7 @@ import type { SocialPlatform } from "./navigation.ts";
 import type {
   NewStore,
   ShippingAddress,
+  ShippingRateKind,
   StorePageKind,
 } from "./schema/index.ts";
 
@@ -101,7 +102,7 @@ interface SeedStore extends Omit<NewStore, "id" | "ownerId"> {
   pages?: SeedPage[];
   posts?: SeedPost[];
   navigation?: SeedNavigation;
-  shippingRates: { name: string; amount: number }[];
+  shippingRates: { name: string; amount: number; kind?: ShippingRateKind }[];
   buyers: SeedBuyer[];
   orderCount: number;
   trackingPrefix: string;
@@ -148,7 +149,7 @@ export const demoStores: SeedStore[] = [
     },
     coverTagline: {
       en: "Decks, wheels and hardware for street skating. Ships from Columbus, Ohio.",
-      es: "Tablas, ruedas y hardware para patinar en la calle.",
+      es: "Tablas, ruedas y hardware para patinar en la calle. Envíos desde Columbus, Ohio.",
     },
     products: [
       {
@@ -762,7 +763,7 @@ export const demoStores: SeedStore[] = [
       },
     ],
     shippingRates: [
-      { name: "Local pickup", amount: 0 },
+      { name: "Local pickup", amount: 0, kind: "pickup" },
       { name: "Standard (5–7 days)", amount: 599 },
       { name: "Express (1–2 days)", amount: 1899 },
     ],

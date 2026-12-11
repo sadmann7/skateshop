@@ -13,8 +13,9 @@ import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getTextLanguage } from "@/lib/locales";
+import { getTextLanguage, type Locale } from "@/lib/locales";
 import { getProductMetadata } from "@/lib/product-metadata";
+import { formatCountries, getShippingCountries } from "@/lib/shipping";
 import {
   getLiveProductStock,
   getLiveProductStocks,
@@ -201,6 +202,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
                   <ShippingAccordion title={t("store.shipping")}>
                     <Skeleton
                       aria-hidden="true"
+                      className="h-5 w-36 rounded-(--s-radius-badge) lg:h-5.5"
+                    />
+                    <Skeleton
+                      aria-hidden="true"
                       className="h-5 w-32 rounded-(--s-radius-badge) lg:h-5.5"
                     />
                     <Skeleton
@@ -216,9 +221,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               >
                 <LiveShippingAccordion
                   storeId={store.id}
-                  title={t("store.shipping")}
-                  freeLabel={t("store.shippingFree")}
-                  emptyLabel={t("cart.shippingFree")}
+                  country={store.country}
                   currency={store.currency}
                   locale={storefront.locale}
                 />
@@ -383,35 +386,40 @@ function ShippingAccordion({ title, children }: ShippingAccordionProps) {
 
 async function LiveShippingAccordion({
   storeId,
-  title,
-  freeLabel,
-  emptyLabel,
+  country,
   currency,
   locale,
 }: {
   storeId: string;
-  title: string;
-  freeLabel: string;
-  emptyLabel: string;
+  country: string;
   currency: string;
-  locale: string;
+  locale: Locale;
 }) {
+  const t = getTranslator(locale);
   const rates = await getLiveShippingRates(storeId);
+  const countries = getShippingCountries(country, rates);
   return (
-    <ShippingAccordion title={title}>
+    <ShippingAccordion title={t("store.shipping")}>
+      <p className="font-medium text-(--s-foreground)">
+        {countries.length > 0
+          ? t("store.shipsTo", {
+              countries: formatCountries(countries, locale),
+            })
+          : t("store.pickupOnly")}
+      </p>
       {rates.length > 0 ? (
         rates.map((rate) => (
           <p key={rate.id}>
             <bdi>{rate.name}</bdi> ·{" "}
             <bdi dir="ltr">
               {rate.amount === 0
-                ? freeLabel
+                ? t("store.shippingFree")
                 : formatPrice(rate.amount, currency, locale)}
             </bdi>
           </p>
         ))
       ) : (
-        <p>{emptyLabel}</p>
+        <p>{t("cart.shippingFree")}</p>
       )}
     </ShippingAccordion>
   );

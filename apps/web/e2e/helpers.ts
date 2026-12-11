@@ -377,7 +377,7 @@ export async function deliverSignedAccountWebhook(
 
 export async function setShippingRates(
   slug: string,
-  rates: { name: string; amount: number }[],
+  rates: { name: string; amount: number; kind?: "delivery" | "pickup" }[],
 ) {
   const db = createE2eDb();
   try {

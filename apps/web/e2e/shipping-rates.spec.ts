@@ -62,3 +62,36 @@ test("an owner edits a shipping rate in place", async ({ page }) => {
     page.getByRole("complementary", { name: "Checkout" }),
   ).toContainText("Cheapest: $8.99");
 });
+
+test("an owner adds a pickup rate that keeps its type through a typo", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const ownerId = await getOwnerId();
+  await setDemoStoreOwner(store, ownerId);
+  await setShippingRates(store, [{ name: "Standard", amount: 599 }]);
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${store}/shipping`));
+
+  const form = page.getByRole("form", { name: "Add a rate" });
+  await form.getByRole("radio", { name: "Local pickup" }).check();
+  await form.getByLabel("Name").fill("Pickup at the shop");
+  await form.getByLabel("Price (USD)").fill("abc");
+  await form.getByRole("button", { name: "Add rate" }).click();
+  await expect(
+    form.getByText("Enter a price, such as 4.99 or 0."),
+  ).toBeVisible();
+  await expect(form.getByRole("radio", { name: "Local pickup" })).toBeChecked();
+
+  await form.getByLabel("Price (USD)").fill("0");
+  await form.getByRole("button", { name: "Add rate" }).click();
+  const rates = page.getByRole("list");
+  await expect(rates.getByRole("listitem")).toHaveCount(2);
+  await expect(rates.getByRole("listitem").last()).toContainText(
+    "Pickup at the shop",
+  );
+  await expect(rates.getByRole("listitem").last()).toContainText("Pickup");
+  await expect(
+    page.getByRole("complementary", { name: "Checkout" }),
+  ).toContainText("United States");
+});

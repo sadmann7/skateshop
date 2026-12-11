@@ -5,6 +5,11 @@ import { id, timestamps } from "./columns.ts";
 import { skateshop } from "./pg-schema.ts";
 import { stores } from "./stores.ts";
 
+export const shippingRateKind = skateshop.enum("shipping_rate_kind", [
+  "delivery",
+  "pickup",
+]);
+
 export const shippingRates = skateshop.table(
   "shipping_rates",
   {
@@ -14,6 +19,7 @@ export const shippingRates = skateshop.table(
       .references(() => stores.id, { onDelete: "cascade" }),
     name: text().notNull(),
     amount: integer().notNull(),
+    kind: shippingRateKind().notNull().default("delivery"),
     ...timestamps,
   },
   (table) => [
@@ -24,3 +30,5 @@ export const shippingRates = skateshop.table(
 );
 
 export type ShippingRate = typeof shippingRates.$inferSelect;
+
+export type ShippingRateKind = (typeof shippingRateKind.enumValues)[number];
