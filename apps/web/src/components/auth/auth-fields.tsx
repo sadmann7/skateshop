@@ -21,7 +21,7 @@ import {
 } from "@skateshop/ui/components/password-input";
 import { useEffect, useRef, useState } from "react";
 
-import type { AuthError } from "@/lib/auth-errors";
+import { type AuthError, getConstraintError } from "@/lib/auth-errors";
 
 import { useAuthErrorMessage, useAuthMessages } from "./auth-messages";
 
@@ -35,6 +35,13 @@ function describedBy(...ids: (string | false | null | undefined)[]) {
 export function readField(form: HTMLFormElement, name: string) {
   const value = new FormData(form).get(name);
   return typeof value === "string" ? value : "";
+}
+
+export function checkForm(form: HTMLFormElement) {
+  const invalid = getConstraintError(form.querySelectorAll("input"));
+  if (!invalid) return null;
+  invalid.control.focus();
+  return invalid.error;
 }
 
 export function AuthHeading({

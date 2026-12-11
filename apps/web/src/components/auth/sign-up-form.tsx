@@ -10,6 +10,7 @@ import { signUpDestination } from "@/lib/auth-redirect";
 
 import {
   AuthHeading,
+  checkForm,
   CodeField,
   EmailField,
   FormAlert,
@@ -150,8 +151,14 @@ export function SignUpForm({ isResuming }: { isResuming: boolean }) {
         />
         <FormAlert error={error} />
         <form
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
+            const invalid = checkForm(event.currentTarget);
+            if (invalid) {
+              setError(invalid);
+              return;
+            }
             void verifyEmail(readField(event.currentTarget, "code").trim());
           }}
           className="flex flex-col gap-4"
@@ -206,8 +213,14 @@ export function SignUpForm({ isResuming }: { isResuming: boolean }) {
       />
       <OrSeparator />
       <form
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
+          const invalid = checkForm(event.currentTarget);
+          if (invalid) {
+            setError(invalid);
+            return;
+          }
           void submitAccount(event.currentTarget);
         }}
         className="flex flex-col gap-4"

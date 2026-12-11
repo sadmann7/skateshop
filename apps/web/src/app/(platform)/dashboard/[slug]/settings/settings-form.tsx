@@ -278,7 +278,12 @@ export function SettingsForm({
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
       <div className="flex min-w-0 flex-col gap-5 lg:pe-10">
-        <form ref={formRef} action={formAction} className="flex flex-col gap-5">
+        <form
+          ref={formRef}
+          action={formAction}
+          noValidate
+          className="flex flex-col gap-5"
+        >
           <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="border-b border-border px-5 py-4">
               <h2 className="text-sm leading-4.5 font-medium text-foreground">
