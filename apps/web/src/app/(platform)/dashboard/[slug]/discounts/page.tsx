@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
+import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 
 import { PageHeader } from "../page-header";
@@ -43,6 +44,7 @@ async function Discounts({ params }: Pick<DiscountsPageProps, "params">) {
   const discounts = await listDiscountCodes(db, store.id);
   const now = new Date();
   const canAddCodes = Boolean(store.stripeAccountId);
+  const [language] = getStoreLanguages(store);
 
   return (
     <>
@@ -51,7 +53,11 @@ async function Discounts({ params }: Pick<DiscountsPageProps, "params">) {
         description="Codes buyers enter in their cart for money off their order."
         actions={
           canAddCodes && discounts.length > 0 ? (
-            <NewDiscountButton slug={slug} currency={store.currency} />
+            <NewDiscountButton
+              slug={slug}
+              currency={store.currency}
+              language={language}
+            />
           ) : null
         }
       />
@@ -59,6 +65,7 @@ async function Discounts({ params }: Pick<DiscountsPageProps, "params">) {
         <DiscountList
           slug={slug}
           currency={store.currency}
+          language={language}
           discounts={discounts}
           now={now}
         />

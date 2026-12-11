@@ -19,6 +19,7 @@ import {
 const prefix = `E2E${Date.now().toString(36).toUpperCase()}`;
 const limitedCode = `${prefix}TEN`;
 const minimumCode = `${prefix}BIG`;
+const datedCode = `${prefix}DAY`;
 
 let storeId: string;
 let ownerId: string;
@@ -199,6 +200,60 @@ test("a code that reached its usage limit is refused in the cart", async ({
   await expect(
     cartSummary(page).getByRole("button", { name: `Remove ${limitedCode}` }),
   ).toBeHidden();
+});
+
+test("an owner picks a code's last day from the calendar and clears it", async ({
+  page,
+}) => {
+  await openDiscounts(page);
+  await page.getByRole("button", { name: "New code" }).click();
+  const dialog = page.getByRole("dialog", { name: "New discount code" });
+  await dialog
+    .getByRole("textbox", { name: "Code", exact: true })
+    .fill(datedCode);
+  await dialog.getByRole("textbox", { name: "Percentage off" }).fill("15");
+
+  const lastDay = dialog.getByRole("button", { name: /^Last day/ });
+  await expect(lastDay).toHaveAccessibleName("Last day optional No end date");
+  await lastDay.press("Enter");
+  const calendar = page.getByRole("dialog", { name: "Choose date" });
+  await expect(calendar.getByRole("grid")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(calendar).toBeHidden();
+  await expect(lastDay).toBeFocused();
+
+  const day = new Date(Date.now() + 3 * 86_400_000);
+  const shortDay = day.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  await expect(lastDay).toContainText(shortDay);
+  await dialog.getByRole("button", { name: "Create code" }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+  await expect(codeRow(page, datedCode)).toContainText(`Through ${shortDay}`);
+
+  await page.getByRole("button", { name: `Actions for ${datedCode}` }).click();
+  await page.getByRole("menuitem", { name: "Edit" }).click();
+  const editDialog = page.getByRole("dialog", { name: `Edit ${datedCode}` });
+  const editLastDay = editDialog.getByRole("button", { name: /^Last day/ });
+  await expect(editLastDay).toContainText(shortDay);
+  await editLastDay.press("Space");
+  await expect(calendar).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(calendar).toBeHidden();
+  await expect(editDialog).toBeVisible();
+  await expect(editLastDay).toBeFocused();
+  await editLastDay.click();
+  await page.getByRole("button", { name: "Clear date" }).click();
+  await expect(editLastDay).toBeFocused();
+  await expect(editLastDay).toHaveText("No end date");
+  await editDialog.getByRole("button", { name: "Save code" }).click();
+  await expect(editDialog).toBeHidden({ timeout: 30_000 });
+  await expect(codeRow(page, datedCode)).not.toContainText("Through");
 });
 
 test("ending and deleting codes turns them off in Stripe", async ({ page }) => {
