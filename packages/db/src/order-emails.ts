@@ -162,7 +162,7 @@ export async function listStaleOrderEmails(
   return rows.map((row) => row.id);
 }
 
-/** Claims an open order email for one sender and loads what it needs, or returns null when another sender holds it, it's done, or it has no one to go to, which marks it skipped. */
+/** Claims an open order email for one sender and loads what it needs, returns "skipped" when it has no one to go to, which marks it skipped, or null when another sender holds it or it's done. */
 export async function claimOrderEmail(
   db: Database,
   emailId: string,
@@ -210,7 +210,7 @@ export async function claimOrderEmail(
       .update(orderEmails)
       .set({ skippedAt: now })
       .where(eq(orderEmails.id, email.id));
-    return null;
+    return "skipped" as const;
   }
 
   const { ownerEmail: _ownerEmail, ...brand } = store;
@@ -225,8 +225,9 @@ export async function claimOrderEmail(
   };
 }
 
-export type ClaimedOrderEmail = NonNullable<
-  Awaited<ReturnType<typeof claimOrderEmail>>
+export type ClaimedOrderEmail = Exclude<
+  Awaited<ReturnType<typeof claimOrderEmail>>,
+  "skipped" | null
 >;
 
 /** Marks a claimed order email sent. */
