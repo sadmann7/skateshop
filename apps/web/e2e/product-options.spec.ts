@@ -91,3 +91,45 @@ test("options turn variants into values, generate rows and translate the storefr
   await expect(page.getByText("Coco / Small", { exact: true })).toBeVisible();
   await expect(page.getByText("Mint / Small", { exact: true })).toBeVisible();
 });
+
+test("option chips keep their size on hover, select and focus", async ({
+  page,
+}) => {
+  await page.goto(getPlatformUrl("/s/kickflip/classic-deck"));
+  const chips = page.getByRole("radiogroup").locator("label");
+  await expect(chips).toHaveCount(3);
+  await expect(page.getByRole("radio", { name: '8.5"' })).toBeDisabled();
+
+  function measure() {
+    return chips.evaluateAll((labels) =>
+      labels.map((label) => {
+        const box = label.getBoundingClientRect();
+        const text = label.querySelector("bdi")?.getBoundingClientRect();
+        return {
+          box: [box.x, box.y, box.width, box.height],
+          text: [text?.x, text?.y, text?.width, text?.height],
+          border: getComputedStyle(label).borderTopWidth,
+        };
+      }),
+    );
+  }
+
+  await page.mouse.move(0, 0);
+  const rest = await measure();
+  expect(new Set(rest.map((chip) => chip.border)).size).toBe(1);
+
+  await chips.nth(1).hover();
+  expect(await measure()).toEqual(rest);
+
+  await chips.nth(2).hover();
+  expect(await measure()).toEqual(rest);
+
+  await chips.nth(1).click();
+  await expect(page.getByRole("radio", { name: '8.25"' })).toBeChecked();
+  await page.mouse.move(0, 0);
+  expect(await measure()).toEqual(rest);
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("radio", { name: '8.0"' })).toBeFocused();
+  expect(await measure()).toEqual(rest);
+});
