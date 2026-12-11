@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { createServerEnv } from "@skateshop/env/server";
-import { asc, count, eq, isNull, lte } from "drizzle-orm";
+import { and, asc, count, eq, isNull, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import assert from "node:assert/strict";
@@ -10,10 +10,12 @@ import { after, describe, test } from "node:test";
 
 import type { canAccountAcceptPayments } from "./stripe-account.ts";
 
+import { listDiscountCodes } from "./discounts.ts";
 import { isLocalDatabaseUrl } from "./local-database.ts";
 import * as schema from "./schema/index.ts";
 import {
   collections,
+  discountCodes,
   orderItems,
   orders,
   productCollections,
@@ -28,6 +30,11 @@ import {
   variants,
 } from "./schema/index.ts";
 import { demoStores } from "./seed-data.ts";
+import {
+  type DemoDiscountStripe,
+  provisionDemoDiscounts,
+  type StripePromotion,
+} from "./seed-discounts.ts";
 import { demoOrderDays } from "./seed-orders.ts";
 import { loadDemoStripeAccount, seed } from "./seed.ts";
 
@@ -58,6 +65,7 @@ async function countRows() {
     orderItems,
     storePosts,
     storePostTranslations,
+    discountCodes,
   };
   const entries = await Promise.all(
     Object.entries(tables).map(async ([name, table]) => {
@@ -309,6 +317,195 @@ describe("seed with a Stripe account", () => {
       { isDemo: true, stripeAccountId: null, canAcceptPayments: false },
       { isDemo: true, stripeAccountId: null, canAcceptPayments: false },
     ]);
+    const [codes] = await db.select({ count: count() }).from(discountCodes);
+    assert.equal(codes?.count, 0);
+  });
+});
+
+function createFakeStripe(promotions: (StripePromotion & { code: string })[]) {
+  const calls = { created: [] as string[], deactivated: [] as string[] };
+  const stripe: DemoDiscountStripe = {
+    async findPromotions(_accountId, code) {
+      return promotions.filter((promotion) => promotion.code === code);
+    },
+    async deactivate(_accountId, promotionId) {
+      calls.deactivated.push(promotionId);
+      const promotion = promotions.find((item) => item.id === promotionId);
+      if (promotion) promotion.isActive = false;
+    },
+    async create(accountId, discountId, terms, isActive) {
+      const id = `promo_${promotions.length}`;
+      calls.created.push(terms.code);
+      promotions.push({
+        id,
+        code: terms.code,
+        isActive,
+        couponId: `coupon_${promotions.length}`,
+        discountCodeId: discountId,
+        kind: terms.kind,
+        value: terms.percentOff ?? terms.amountOff,
+        currency: terms.kind === "amount" ? terms.currency : null,
+        minimumAmount: terms.minimumAmount,
+        maxRedemptions: null,
+        expiresAt: isActive ? terms.expiresAt : null,
+      });
+      return {
+        stripeAccountId: accountId,
+        stripeCouponId: `coupon_${promotions.length - 1}`,
+        stripePromotionCodeId: id,
+      };
+    },
+  };
+  return { stripe, calls, promotions };
+}
+
+const kickflip = { slug: "kickflip", currency: "usd" };
+
+describe("seed with demo discount codes", () => {
+  test("gives kickflip a code in each state, with uses on its orders", async () => {
+    const { stripe } = createFakeStripe([]);
+    const { provisioned } = await provisionDemoDiscounts(
+      stripe,
+      "acct_seed_test",
+      kickflip,
+      now,
+    );
+    const options = {
+      now,
+      stripeAccount: { id: "acct_seed_test", canAcceptPayments: true },
+      discounts: provisioned,
+    };
+    const [seeded] = await seed(db, "user_owner", options);
+    assert.deepEqual(seeded?.discountCodes, [
+      "WELCOME10",
+      "SKATE15",
+      "HOLIDAY20",
+      "LAUNCH25",
+      "SPRING30",
+    ]);
+
+    const [store] = await db
+      .select({ id: stores.id })
+      .from(stores)
+      .where(eq(stores.slug, "kickflip"));
+    const codes = await listDiscountCodes(db, store!.id);
+    const byCode = Object.fromEntries(codes.map((code) => [code.code, code]));
+
+    assert.equal(byCode.WELCOME10?.kind, "percent");
+    assert.equal(byCode.WELCOME10?.expiresAt, null);
+    assert.equal(byCode.WELCOME10?.uses, 6);
+    assert.equal(byCode.SKATE15?.kind, "amount");
+    assert.equal(byCode.SKATE15?.amountOff, 1500);
+    assert.equal(byCode.SKATE15?.minimumAmount, 10_000);
+    assert.ok(byCode.SKATE15.expiresAt! > now);
+    assert.ok(byCode.HOLIDAY20!.expiresAt! < now);
+    assert.equal(byCode.LAUNCH25?.uses, byCode.LAUNCH25?.maxRedemptions);
+    assert.ok(byCode.SPRING30!.endedAt! < now);
+    assert.equal(byCode.SPRING30?.uses, 1);
+    assert.ok(codes.every((code) => code.createdAt < now));
+
+    const discounted = await db
+      .select({
+        subtotal: orders.subtotal,
+        discountTotal: orders.discountTotal,
+        shippingTotal: orders.shippingTotal,
+        total: orders.total,
+        createdAt: orders.createdAt,
+        discountCodeId: orders.discountCodeId,
+        minimumAmount: discountCodes.minimumAmount,
+        codeCreatedAt: discountCodes.createdAt,
+        expiresAt: discountCodes.expiresAt,
+        endedAt: discountCodes.endedAt,
+      })
+      .from(orders)
+      .innerJoin(
+        discountCodes,
+        and(
+          eq(discountCodes.id, orders.discountCodeId),
+          eq(discountCodes.storeId, orders.storeId),
+        ),
+      );
+    assert.equal(discounted.length, 6 + 2 + 3 + 5 + 1);
+    for (const order of discounted) {
+      assert.ok(order.discountTotal > 0);
+      assert.equal(
+        order.total,
+        order.subtotal - order.discountTotal + order.shippingTotal,
+      );
+      assert.ok(order.subtotal >= (order.minimumAmount ?? 0));
+      assert.ok(order.createdAt >= order.codeCreatedAt);
+      assert.ok(!order.expiresAt || order.createdAt < order.expiresAt);
+      assert.ok(!order.endedAt || order.createdAt < order.endedAt);
+    }
+
+    const firstCounts = await countRows();
+    const firstOrders = await snapshotOrders();
+    await seed(db, "user_owner", options);
+    assert.deepEqual(await countRows(), firstCounts);
+    assert.deepEqual(await snapshotOrders(), firstOrders);
+  });
+
+  test("reuses the Stripe codes an earlier seed made while their terms fit", async () => {
+    const { stripe, calls } = createFakeStripe([]);
+    await provisionDemoDiscounts(stripe, "acct_seed_test", kickflip, now);
+    assert.equal(calls.created.length, 5);
+
+    const later = new Date(now.getTime() + 2 * dayMs);
+    const { provisioned } = await provisionDemoDiscounts(
+      stripe,
+      "acct_seed_test",
+      kickflip,
+      later,
+    );
+    assert.equal(calls.created.length, 5);
+    assert.deepEqual(calls.deactivated, []);
+    assert.equal(provisioned.size, 5);
+
+    const muchLater = new Date(now.getTime() + 25 * dayMs);
+    await provisionDemoDiscounts(stripe, "acct_seed_test", kickflip, muchLater);
+    assert.deepEqual(calls.created.slice(5), ["SKATE15"]);
+    assert.equal(calls.deactivated.length, 1);
+  });
+
+  test("leaves live codes someone else made on the account alone", async () => {
+    const { stripe, calls } = createFakeStripe([
+      {
+        id: "promo_theirs",
+        code: "WELCOME10",
+        isActive: true,
+        couponId: "coupon_theirs",
+        discountCodeId: null,
+        kind: "percent",
+        value: 50,
+        currency: null,
+        minimumAmount: null,
+        maxRedemptions: null,
+        expiresAt: null,
+      },
+      {
+        id: "promo_their_holiday",
+        code: "HOLIDAY20",
+        isActive: true,
+        couponId: "coupon_their_holiday",
+        discountCodeId: null,
+        kind: "percent",
+        value: 20,
+        currency: null,
+        minimumAmount: null,
+        maxRedemptions: null,
+        expiresAt: null,
+      },
+    ]);
+    const { provisioned, skipped } = await provisionDemoDiscounts(
+      stripe,
+      "acct_seed_test",
+      kickflip,
+      now,
+    );
+    assert.deepEqual(skipped, ["WELCOME10"]);
+    assert.equal(provisioned.size, 4);
+    assert.deepEqual(calls.deactivated, []);
+    assert.ok(calls.created.includes("HOLIDAY20"));
   });
 });
 

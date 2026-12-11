@@ -9,6 +9,7 @@ import { socialPlatformMeta } from "./navigation.ts";
 import {
   collections,
   collectionTranslations,
+  discountCodes,
   orderItems,
   orders,
   productCollections,
@@ -26,6 +27,15 @@ import {
   variantTranslations,
 } from "./schema/index.ts";
 import { demoStores } from "./seed-data.ts";
+import {
+  applyDemoDiscountUses,
+  createDemoDiscountStripe,
+  demoDiscounts,
+  getDemoDiscountId,
+  getDemoDiscountTerms,
+  provisionDemoDiscounts,
+  type ProvisionedDiscount,
+} from "./seed-discounts.ts";
 import { buildDemoOrders, seedId } from "./seed-orders.ts";
 import {
   accountIncludes,
@@ -43,6 +53,8 @@ export interface SeedOptions {
   isMinimal?: boolean;
   /** The Stripe connected account every demo store sells through, with whether Stripe lets it take card payments. */
   stripeAccount?: DemoStripeAccount;
+  /** The Stripe coupon and promotion code for each demo discount code, by row ID, from `provisionDemoDiscounts`. */
+  discounts?: Map<string, ProvisionedDiscount>;
 }
 
 export interface DemoStripeAccount {
@@ -62,6 +74,7 @@ export interface SeededStore {
   images: number;
   shippingRates: number;
   orders: Record<string, number>;
+  discountCodes: string[];
 }
 
 export async function seed(
@@ -69,7 +82,12 @@ export async function seed(
   ownerId: string,
   options: SeedOptions = {},
 ) {
-  const { now = new Date(), isMinimal = false, stripeAccount } = options;
+  const {
+    now = new Date(),
+    isMinimal = false,
+    stripeAccount,
+    discounts,
+  } = options;
   const slugs = demoStores.map((store) => store.slug);
   const storeIds = slugs.map((slug) => seedId(`store:${slug}`));
   const replaceableOwners = new Set([ownerId, placeholderOwnerId]);
@@ -151,6 +169,7 @@ export async function seed(
         images: 0,
         shippingRates: 0,
         orders: {},
+        discountCodes: [],
       };
       const orderVariants: Parameters<typeof buildDemoOrders>[1] = [];
       const productIds = new Map<string, string>();
@@ -458,6 +477,33 @@ export async function seed(
           orderVariants,
           now,
         );
+        for (const discount of demoDiscounts[storeValues.slug] ?? []) {
+          const id = getDemoDiscountId(storeValues.slug, discount.code);
+          const provisioned = discounts?.get(id);
+          if (!stripeAccount || !provisioned) continue;
+          const row = {
+            ...getDemoDiscountTerms(
+              discount,
+              storeValues.currency ?? "usd",
+              now,
+            ),
+            expiresAt: provisioned.expiresAt,
+            ...provisioned.stripe,
+            id,
+            storeId,
+            endedAt:
+              discount.endedDaysAgo === undefined
+                ? null
+                : new Date(now.getTime() - discount.endedDaysAgo * 86_400_000),
+            createdAt: new Date(
+              now.getTime() - discount.createdDaysAgo * 86_400_000,
+            ),
+          };
+          await tx.insert(discountCodes).values(row);
+          applyDemoDiscountUses(demoOrders.orders, row, discount.uses, now);
+          summary.discountCodes.push(discount.code);
+        }
+
         if (demoOrders.orders.length > 0) {
           await tx.insert(orders).values(demoOrders.orders);
           await tx.insert(orderItems).values(demoOrders.items);
@@ -553,6 +599,7 @@ function formatSummary(
       `${store.name} (${store.slug})`,
       `  ${store.products} products, ${store.collections} collections, ${store.variants} variants, ${store.images} images, ${store.shippingRates} shipping rates`,
       `  Orders: ${orderCounts || "none"}`,
+      `  Discount codes: ${store.discountCodes.join(", ") || "none"}`,
       `  Checkout: ${store.canAcceptPayments ? "on, through the demo Stripe account" : store.isConnected ? "off, the demo Stripe account can't take card payments" : "off, no Stripe account"}`,
       `  Storefront: ${storefront}  or  ${platform}/s/${store.slug}`,
       `  Dashboard:  ${platform}/dashboard/${store.slug}`,
@@ -571,8 +618,32 @@ function formatSummary(
 export async function runSeed(db: Database) {
   const ownerId = env.SEED_OWNER_ID ?? placeholderOwnerId;
   const { account, note } = await loadDemoStripeAccount();
-  const seeded = await seed(db, ownerId, { stripeAccount: account });
-  console.log(formatSummary(seeded, ownerId, note));
+  const discounts = new Map<string, ProvisionedDiscount>();
+  const notes = note ? [note] : [];
+  const now = new Date();
+  if (account && env.STRIPE_SECRET_KEY) {
+    const stripe = createDemoDiscountStripe(new Stripe(env.STRIPE_SECRET_KEY));
+    for (const store of demoStores) {
+      const { provisioned, skipped } = await provisionDemoDiscounts(
+        stripe,
+        account.id,
+        { slug: store.slug, currency: store.currency ?? "usd" },
+        now,
+      );
+      for (const [id, discount] of provisioned) discounts.set(id, discount);
+      if (skipped.length > 0) {
+        notes.push(
+          `The Stripe account already has active codes ${skipped.join(", ")} that the seed didn't make, so ${store.slug} goes without them.`,
+        );
+      }
+    }
+  }
+  const seeded = await seed(db, ownerId, {
+    now,
+    stripeAccount: account,
+    discounts,
+  });
+  console.log(formatSummary(seeded, ownerId, notes.join("\n")));
 }
 
 if (import.meta.main) {
