@@ -200,8 +200,7 @@ export function isLocaleMissingPrimaryText(
 }
 
 export function getLocaleTitle(locale: Locale) {
-  const name = getLanguageName(locale) ?? locale;
-  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+  return getLanguageName(locale) ?? locale;
 }
 
 const englishLanguageNames = new Intl.DisplayNames(["en"], {

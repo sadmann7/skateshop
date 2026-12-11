@@ -221,7 +221,7 @@ async function seedFixtureStore(): Promise<FixtureRefs> {
     const orderRes = await db.$client.query<{ id: string }>(
       `insert into skateshop.orders
          (store_id, status, email, locale, currency, subtotal, application_fee, total, stripe_account_id, stripe_checkout_session_id, shipping_total, shipping_rate_name, tracking_number, refunded_amount, discount_total, tax_total, status_token, paid_at, shipped_at, created_at)
-       values ($1, 'fulfilled', 'buyer@example.com', 'en', 'usd', 6499, 0, 7098, 'acct_skeletons_e2e', $2, 599, 'Standard (5–7 days)', '1Z5R8W67E22C53EF', 0, 0, 0, $3, now() - interval '2 days', now() - interval '1 day', now() - interval '2 days')
+       values ($1, 'fulfilled', 'buyer@example.com', 'en', 'usd', 6499, 0, 7098, 'acct_skeletons_e2e', $2, 599, 'Standard (5–7 days)', '1Z5R8W670322C53EF1', 0, 0, 0, $3, now() - interval '2 days', now() - interval '1 day', now() - interval '2 days')
        returning id`,
       [storeId, sessionId, statusToken],
     );

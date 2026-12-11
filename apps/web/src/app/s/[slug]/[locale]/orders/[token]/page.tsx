@@ -8,6 +8,7 @@ import {
 import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import {
+  ArrowUpRightIcon,
   CircleCheckIcon,
   CircleXIcon,
   ClockIcon,
@@ -29,6 +30,7 @@ import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator, type Translator } from "@/lib/i18n";
 import { formatOrderNumber, getOrderStatusPath } from "@/lib/orders";
 import { getTaxBehavior } from "@/lib/tax";
+import { getTrackingLink } from "@/lib/tracking";
 
 type OrderStatusPageProps = PageProps<"/s/[slug]/[locale]/orders/[token]">;
 
@@ -203,12 +205,10 @@ async function OrderStatus({
           <span className="text-[13px]/5 text-(--s-soft)">
             {t("orderStatus.tracking")}
           </span>
-          <bdi
-            dir="ltr"
-            className="self-start font-mono text-[15px]/6 font-medium wrap-anywhere text-(--s-foreground) select-all"
-          >
-            {order.trackingNumber}
-          </bdi>
+          <TrackingNumber
+            trackingNumber={order.trackingNumber}
+            storeCountry={storefront.store.country}
+          />
         </div>
       ) : null}
 
@@ -408,6 +408,48 @@ function EventLabel({
     );
   }
   return t(`orderStatus.event.${entry.kind}`);
+}
+
+function TrackingNumber({
+  trackingNumber,
+  storeCountry,
+}: {
+  trackingNumber: string;
+  storeCountry: string;
+}) {
+  const link = getTrackingLink(trackingNumber, storeCountry);
+  const numberClassName = "font-mono text-[15px]/6 font-medium wrap-anywhere";
+  if (!link) {
+    return (
+      <bdi
+        dir="ltr"
+        className={`${numberClassName} self-start text-(--s-foreground) select-all`}
+      >
+        {trackingNumber}
+      </bdi>
+    );
+  }
+  return (
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noreferrer"
+      className="group/tracking inline-flex items-center gap-1.5 self-start text-(--s-foreground)"
+    >
+      <bdi
+        dir="ltr"
+        className={`${numberClassName} underline underline-offset-4 transition-colors group-hover/tracking:text-(--s-body)`}
+      >
+        {trackingNumber}
+      </bdi>
+      <span className="text-[13px]/5 text-(--s-soft)">{link.carrier}</span>
+      <ArrowUpRightIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className="size-4 shrink-0 text-(--s-soft) rtl:-scale-x-100"
+      />
+    </a>
+  );
 }
 
 function SummaryLine({
