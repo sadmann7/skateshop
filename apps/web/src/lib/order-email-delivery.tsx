@@ -113,6 +113,7 @@ async function sendOrderEmails(ids: string[], sender: EmailSender) {
   const db = await getDb();
   const result = {
     sent: 0,
+    skipped: 0,
     failed: 0,
     transient: [] as unknown[],
     waiting: new Set<string>(),
@@ -120,6 +121,10 @@ async function sendOrderEmails(ids: string[], sender: EmailSender) {
 
   for (const id of ids) {
     const email = await claimOrderEmail(db, id);
+    if (email === "skipped") {
+      result.skipped += 1;
+      continue;
+    }
     if (!email) continue;
 
     let message: Awaited<ReturnType<typeof buildMessage>> = null;
@@ -127,6 +132,7 @@ async function sendOrderEmails(ids: string[], sender: EmailSender) {
       message = await buildMessage(email);
       if (!message) {
         await markOrderEmailSkipped(db, email.id);
+        result.skipped += 1;
         continue;
       }
       await sender.send(message);
@@ -191,6 +197,7 @@ export async function deliverStaleOrderEmails(
       new Date(startedAt - expireAfterMs),
     ),
     sent: 0,
+    skipped: 0,
     failed: 0,
     left: 0,
   };
@@ -205,11 +212,12 @@ export async function deliverStaleOrderEmails(
     if (ids.length === 0) break;
 
     tried.push(...ids);
-    const { sent, failed, transient, waiting } = await sendOrderEmails(
+    const { sent, skipped, failed, transient, waiting } = await sendOrderEmails(
       ids,
       sender,
     );
     totals.sent += sent;
+    totals.skipped += skipped;
     totals.failed += failed;
     totals.left += transient.length + waiting.size;
   }

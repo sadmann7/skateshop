@@ -21,6 +21,10 @@ import { createTestDb } from "./testing.ts";
 
 const { client, db } = await createTestDb();
 
+function isClaimed(email: Awaited<ReturnType<typeof claimOrderEmail>>) {
+  return email !== null && email !== "skipped";
+}
+
 after(async () => {
   await client.close();
 });
@@ -139,7 +143,7 @@ describe("order timeline", () => {
       sessionId: "cs_timeline_email",
     });
     for (const id of ids) {
-      assert.ok(await claimOrderEmail(db, id));
+      assert.ok(isClaimed(await claimOrderEmail(db, id)));
       await markOrderEmailSent(db, id);
     }
 
