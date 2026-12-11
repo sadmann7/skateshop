@@ -180,6 +180,7 @@ interface ShownFrame {
   key: string;
   src: string;
   root: HTMLElement | null;
+  hasLoaded: boolean;
 }
 
 interface StorePreviewProps {
@@ -211,6 +212,7 @@ export function StorePreview({
     key: frameKey,
     src,
     root: null,
+    hasLoaded: false,
   });
   const pending =
     frameKey === shown.key ? null : { id: shown.id + 1, key: frameKey, src };
@@ -245,7 +247,13 @@ export function StorePreview({
   const frames = pending ? [shown, pending] : [shown];
 
   if (scale === 0 && (pending || shown.src !== src)) {
-    setShown({ id: shown.id + 1, key: frameKey, src, root: null });
+    setShown({
+      id: shown.id + 1,
+      key: frameKey,
+      src,
+      root: null,
+      hasLoaded: false,
+    });
   }
 
   function handleLoad(id: number, frame: HTMLIFrameElement) {
@@ -261,14 +269,16 @@ export function StorePreview({
         : shown.key;
       if (loadedRoot) applyDraftAtOnce(loadedRoot, draft, theme);
       setShown((current) =>
-        current.id === id ? { ...current, key, root: loadedRoot } : current,
+        current.id === id
+          ? { ...current, key, root: loadedRoot, hasLoaded: true }
+          : current,
       );
       if (isOtherLocale) settings.onLocaleChange(loadedLocale);
       return;
     }
     if (id !== pending?.id) return;
     if (loadedRoot) applyDraftAtOnce(loadedRoot, draft, theme);
-    setShown({ ...pending, root: loadedRoot });
+    setShown({ ...pending, root: loadedRoot, hasLoaded: true });
   }
 
   return (
@@ -304,7 +314,7 @@ export function StorePreview({
                   onLoad={(event) => handleLoad(frame.id, event.currentTarget)}
                   className={cn(
                     "absolute top-0 left-0 origin-top-left border-0",
-                    frame === pending && "invisible",
+                    (frame === pending || !shown.hasLoaded) && "invisible",
                   )}
                   style={{
                     width: frameWidth,
