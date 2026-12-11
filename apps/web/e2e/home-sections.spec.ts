@@ -46,6 +46,12 @@ test("an owner adds, configures, reorders, hides and publishes home page section
   await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront/home`));
 
   const sectionList = page.getByRole("list", { name: "Home page sections" });
+  const backToSections = page.getByRole("button", {
+    name: /^Back to sections/,
+  });
+  const published = page
+    .getByRole("status")
+    .filter({ hasText: /^Published$/ });
   await expect(sectionList.getByRole("listitem")).toHaveCount(2);
 
   await page.getByRole("button", { name: "Add section" }).first().click();
@@ -56,6 +62,7 @@ test("an owner adds, configures, reorders, hides and publishes home page section
   await expect(
     page.getByText(/Español has no text yet, so buyers reading Spanish/),
   ).toBeVisible();
+  await backToSections.click();
 
   await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("menuitem", { name: /Featured products/ }).click();
@@ -66,6 +73,7 @@ test("an owner adds, configures, reorders, hides and publishes home page section
   await page.getByRole("option", { name: "Ledge Wax" }).click();
   await picker.fill("Curb");
   await page.getByRole("option", { name: "Curb Wax" }).click();
+  await backToSections.click();
 
   await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("menuitem", { name: /Image with text/ }).click();
@@ -76,6 +84,7 @@ test("an owner adds, configures, reorders, hides and publishes home page section
   await page.getByLabel("Button label", { exact: true }).fill("Shop all");
   await page.getByLabel("Link", { exact: true }).fill("/search");
   await page.getByRole("radio", { name: "Image right" }).click();
+  await backToSections.click();
 
   await page.getByRole("button", { name: "Add section" }).first().click();
   await page.getByRole("menuitem", { name: /Rich text/ }).click();
@@ -87,6 +96,7 @@ test("an owner adds, configures, reorders, hides and publishes home page section
     .getByRole("region", { name: "Section settings" })
     .getByRole("button", { name: "Hide" })
     .click();
+  await backToSections.click();
   await expect(sectionList.getByText("Hidden", { exact: true })).toBeVisible();
 
   const featuredHandle = sectionList.getByRole("button", {
@@ -97,10 +107,11 @@ test("an owner adds, configures, reorders, hides and publishes home page section
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Space");
 
-  await page.getByRole("button", { name: "Publish" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Published." }),
+    page.getByRole("button", { name: /^Publish \d+ changes$/ }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /^Publish/ }).click();
+  await expect(published).toBeVisible();
 
   await page.reload();
   await expect(sectionList.getByRole("listitem")).toHaveCount(6);
@@ -156,11 +167,10 @@ test("an owner adds, configures, reorders, hides and publishes home page section
   await page
     .getByLabel("Text", { exact: true })
     .fill("Envío gratis desde $75.");
+  await backToSections.click();
   await sectionList.getByRole("button", { name: "Show Rich text" }).click();
-  await page.getByRole("button", { name: "Publish" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Published." }),
-  ).toBeVisible();
+  await page.getByRole("button", { name: /^Publish/ }).click();
+  await expect(published).toBeVisible();
 
   await page.goto(getPlatformUrl(`/s/${slug}/es`));
   await expect(page.getByRole("region", { name: "Anuncio" })).toContainText(
@@ -176,5 +186,7 @@ test("an owner adds, configures, reorders, hides and publishes home page section
   await deleteButton.focus();
   await page.keyboard.press("Enter");
   await expect(sectionList.getByRole("listitem")).toHaveCount(5);
-  await expect(deleteButton).not.toBeFocused();
+  await expect(
+    sectionList.getByRole("button", { name: /^Image with text/ }),
+  ).toBeFocused();
 });

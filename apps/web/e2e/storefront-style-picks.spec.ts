@@ -48,9 +48,13 @@ async function choose(page: Page, name: string, option: string) {
   await page.getByRole("option", { name: new RegExp(`^${option}`) }).click();
 }
 
+function publishButton(page: Page) {
+  return page.getByRole("button", { name: /^Publish/ });
+}
+
 async function publish(page: Page) {
-  await page.getByRole("button", { name: "Publish" }).click();
-  await expect(page.getByRole("status")).toHaveText("Published.");
+  await publishButton(page).click();
+  await expect(page.getByRole("status")).toHaveText("Published");
 }
 
 test("style picks follow the style until the owner changes them", async ({
@@ -73,7 +77,8 @@ test("style picks follow the style until the owner changes them", async ({
   await page.keyboard.press("Escape");
 
   await choose(page, "Heading font", "Geist Sans");
-  await expect(page.getByText("Changes since publishing: 0")).toBeVisible();
+  await expect(publishButton(page)).toHaveAccessibleName("Publish");
+  await expect(publishButton(page)).toBeDisabled();
 
   await page.getByRole("radio", { name: /^Soft/ }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
@@ -87,6 +92,8 @@ test("style picks follow the style until the owner changes them", async ({
   await expect(field(page, "Heading font")).toHaveAccessibleDescription(
     "Changed from the Plain style (Geist)",
   );
+  await expect(publishButton(page)).toHaveText("Publish (1)");
+  await expect(publishButton(page)).toHaveAccessibleName("Publish 1 change");
 
   await page.getByRole("radio", { name: /^Workshop/ }).click();
   const dialog = page.getByRole("alertdialog");
@@ -149,7 +156,7 @@ test("a stored pick that matches the style follows it", async ({ page }) => {
 
   await signInAsOwner(page, await getOwnerId());
   await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
-  await expect(page.getByText("Changes since publishing: 0")).toBeVisible();
+  await expect(publishButton(page)).toBeDisabled();
   await expect(
     page.getByText("From the Plain style", { exact: true }),
   ).toHaveCount(3);
@@ -172,4 +179,30 @@ test("a stored pick that matches the style follows it", async ({ page }) => {
     headingFont: null,
     bodyFont: null,
   });
+});
+
+test("leaving the editor with unpublished changes asks first", async ({
+  page,
+}) => {
+  await signInAsOwner(page, await getOwnerId());
+  const editorUrl = getPlatformUrl(`/dashboard/${slug}/storefront`);
+  await page.goto(editorUrl);
+  await choose(page, "Strength", "Tint");
+  await expect(publishButton(page)).toHaveText("Publish (1)");
+
+  const backLink = page.getByRole("link", { name: /^Back to / });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await backLink.click();
+  await expect(page).toHaveURL(editorUrl);
+  await expect(publishButton(page)).toHaveText("Publish (1)");
+
+  await page.getByRole("button", { name: "Storefront section: Style" }).click();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("menuitem", { name: "Home page" }).click();
+  await expect(page).toHaveURL(editorUrl);
+  await page.keyboard.press("Escape");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await backLink.click();
+  await expect(page).toHaveURL(getPlatformUrl(`/dashboard/${slug}`));
 });
