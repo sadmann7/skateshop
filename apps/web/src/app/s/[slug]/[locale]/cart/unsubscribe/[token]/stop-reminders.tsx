@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
@@ -33,7 +34,7 @@ const stopRemindersMainClassName =
 
 export function StopRemindersSkeleton() {
   return (
-    <main
+    <Main
       id={MAIN_CONTENT_ID}
       aria-busy="true"
       className={stopRemindersMainClassName}
@@ -49,7 +50,7 @@ export function StopRemindersSkeleton() {
         aria-hidden="true"
         className="h-11 w-32 rounded-(--s-radius-button) lg:h-10"
       />
-    </main>
+    </Main>
   );
 }
 
@@ -74,7 +75,7 @@ export function StopReminders({
   }, [state]);
 
   return (
-    <main id={MAIN_CONTENT_ID} className={stopRemindersMainClassName}>
+    <Main id={MAIN_CONTENT_ID} className={stopRemindersMainClassName}>
       <div className="flex flex-col gap-2">
         <h1
           ref={headingRef}
@@ -114,6 +115,6 @@ export function StopReminders({
           </Button>
         </form>
       )}
-    </main>
+    </Main>
   );
 }

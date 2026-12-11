@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { listStoreCustomers } from "@skateshop/db/customers";
 import { Button } from "@skateshop/ui/components/button";
 import { DataTableSkeleton } from "@skateshop/ui/components/data-table/data-table-skeleton";
+import { Main } from "@skateshop/ui/components/main";
 import { UsersIcon } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -46,7 +47,7 @@ async function loadCustomers({ params, searchParams }: CustomersPageProps) {
 
 export default function CustomersPage(props: CustomersPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 md:gap-6">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-4 md:gap-6">
       <PageHeader
         title="Customers"
         description={
@@ -83,7 +84,7 @@ export default function CustomersPage(props: CustomersPageProps) {
       >
         <CustomersList {...props} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

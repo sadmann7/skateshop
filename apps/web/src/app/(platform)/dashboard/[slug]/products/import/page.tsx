@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
 import { requireOwnerStore } from "@/lib/owner-store";
@@ -16,7 +17,7 @@ type ImportPageProps = PageProps<"/dashboard/[slug]/products/import">;
 
 export default function ImportProductsPage({ params }: ImportPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 md:gap-6">
+    <Main className="mx-auto flex w-full max-w-3xl flex-col gap-4 md:gap-6">
       <PageHeader
         title="Import products"
         description="Add or update products from a CSV, including Shopify's product export."
@@ -66,7 +67,7 @@ export default function ImportProductsPage({ params }: ImportPageProps) {
       >
         <ImportForm params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

@@ -1,3 +1,4 @@
+import { Main } from "@skateshop/ui/components/main";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
 
@@ -18,7 +19,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           skateshop
         </Link>
       </header>
-      <main
+      <Main
         id={MAIN_CONTENT_ID}
         className="flex flex-1 items-start justify-center px-4 pt-8 pb-16 sm:items-center sm:p-6 sm:pb-16"
       >
@@ -27,7 +28,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             {children}
           </AuthMessagesProvider>
         </div>
-      </main>
+      </Main>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreCustomer } from "@skateshop/db/customers";
+import { Main } from "@skateshop/ui/components/main";
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -30,7 +31,7 @@ export default function CustomerDetailPage({ params }: CustomerPageProps) {
   return (
     <Suspense
       fallback={
-        <main
+        <Main
           aria-busy="true"
           className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
         >
@@ -106,7 +107,7 @@ export default function CustomerDetailPage({ params }: CustomerPageProps) {
               </dl>
             </aside>
           </div>
-        </main>
+        </Main>
       }
     >
       <CustomerDetail params={params} />
@@ -133,7 +134,7 @@ async function CustomerDetail({ params }: Pick<CustomerPageProps, "params">) {
     customer.orderCount === 1 ? "1 order" : `${customer.orderCount} orders`;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <div className="flex flex-col gap-3">
         <nav
           aria-label="Breadcrumb"
@@ -311,6 +312,6 @@ async function CustomerDetail({ params }: Pick<CustomerPageProps, "params">) {
           </dl>
         </aside>
       </div>
-    </main>
+    </Main>
   );
 }

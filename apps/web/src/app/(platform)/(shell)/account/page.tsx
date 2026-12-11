@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { listOwnerStores, maxStoresPerOwner } from "@skateshop/db/dashboard";
+import { Main } from "@skateshop/ui/components/main";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Account" };
 
 export default function AccountPage() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-12">
+    <Main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-12">
       <div className="flex flex-col gap-1.5">
         <nav
           aria-label="Breadcrumb"
@@ -75,7 +76,7 @@ export default function AccountPage() {
       >
         <AccountContent />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

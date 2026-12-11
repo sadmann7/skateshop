@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { listShippingRates, maxShippingRates } from "@skateshop/db/shipping";
+import { Main } from "@skateshop/ui/components/main";
 import { TruckIcon } from "lucide-react";
 import { Suspense } from "react";
 
@@ -20,7 +21,7 @@ export default function ShippingPage({
   params,
 }: PageProps<"/dashboard/[slug]/shipping">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <PageHeader
         title="Shipping"
         description="Buyers pick one of these rates at checkout, and pay it with their order. Without a rate, shipping is free."
@@ -115,7 +116,7 @@ export default function ShippingPage({
       >
         <ShippingRates params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { listStoreOrders } from "@skateshop/db/orders";
 import { Button } from "@skateshop/ui/components/button";
 import { DataTableSkeleton } from "@skateshop/ui/components/data-table/data-table-skeleton";
+import { Main } from "@skateshop/ui/components/main";
 import { ReceiptIcon } from "lucide-react";
 import { cookies, headers } from "next/headers";
 import Link from "next/link";
@@ -55,7 +56,7 @@ async function loadOrders({ params, searchParams }: OrdersPageProps) {
 
 export default function OrdersPage(props: OrdersPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 pb-16 md:gap-6">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-4 pb-16 md:gap-6">
       <PageHeader
         title="Orders"
         description={
@@ -99,7 +100,7 @@ export default function OrdersPage(props: OrdersPageProps) {
       >
         <OrdersList {...props} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 
