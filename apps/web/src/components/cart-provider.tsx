@@ -138,7 +138,7 @@ export function CartLink({
       }}
       aria-haspopup={hasSheet ? "dialog" : undefined}
       aria-label={total === 0 ? label : getName(total)}
-      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
+      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-header-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
     >
       <svg
         aria-hidden="true"

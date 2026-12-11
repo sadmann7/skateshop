@@ -93,7 +93,7 @@ export async function StoreHeader({
 
         <Link
           href={storefront.href()}
-          className="inline-flex min-w-0 shrink items-center gap-2 rounded-(--s-radius-badge) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none md:gap-2.5 lg:max-w-72 lg:shrink-0"
+          className="inline-flex min-w-0 shrink items-center gap-2 rounded-(--s-radius-badge) focus-visible:ring-2 focus-visible:ring-(--s-header-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none md:gap-2.5 lg:max-w-72 lg:shrink-0"
         >
           {store.logo ? (
             <span className="relative size-6.5 shrink-0 overflow-hidden rounded-[6.5px] md:size-7 md:rounded-[8px]">

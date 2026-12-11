@@ -194,7 +194,7 @@ export function QuickView({
                   />
                   <Link
                     href={state.data.href}
-                    className="self-start text-sm/5 text-(--s-body) underline underline-offset-4 transition-colors hover:text-(--s-foreground)"
+                    className="self-start rounded-(--s-radius-badge) text-sm/5 text-(--s-body) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
                   >
                     {labels.details}
                   </Link>

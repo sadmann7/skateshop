@@ -12,7 +12,7 @@
   --s-action: #000000;
   --s-action-hover: #1f2937;
   --s-action-foreground: #ffffff;
-  --s-ring: #3b82f6;
+  --s-ring: #737373;
   --s-error: #dc2626;
   --s-success: #15803d;
   --s-warning: #b45309;
@@ -30,7 +30,7 @@
   --s-dark-action: #ffffff;
   --s-dark-action-hover: #e4e4e7;
   --s-dark-action-foreground: #000000;
-  --s-dark-ring: #60a5fa;
+  --s-dark-ring: #737373;
   --s-dark-error: #f87171;
   --s-dark-success: #4ade80;
   --s-dark-warning: #fbbf24;
@@ -62,6 +62,7 @@
   --s-header-muted: var(--s-body);
   --s-header-soft: var(--s-soft);
   --s-header-hover: var(--s-tile);
+  --s-header-ring: var(--s-ring);
   --s-header-logo-edge: var(--s-logo-edge);
   --s-brand-tile-bg: var(--store-accent);
   --s-brand-tile-fg: var(--store-accent-foreground);
@@ -239,6 +240,7 @@
     var(--store-accent-foreground) 8%,
     var(--store-accent)
   );
+  --s-header-ring: var(--store-accent-foreground);
   --s-header-logo-edge: none;
   --s-brand-tile-bg: var(--store-accent-foreground);
   --s-brand-tile-fg: var(--store-accent);

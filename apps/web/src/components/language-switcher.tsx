@@ -46,7 +46,7 @@ function LanguageMenu({
 }: LanguageSwitcherProps & { search: string }) {
   return (
     <Menu>
-      <MenuTrigger className="s-ui group/language inline-flex h-10 shrink-0 items-center gap-1 rounded-(--s-radius-button) px-2.5 text-[13px]/5 font-medium text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none data-open:bg-(--s-header-hover)">
+      <MenuTrigger className="s-ui group/language inline-flex h-10 shrink-0 items-center gap-1 rounded-(--s-radius-button) px-2.5 text-[13px]/5 font-medium text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-header-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none data-open:bg-(--s-header-hover)">
         <span className="sr-only">
           {label}: <span lang={locale}>{getLanguageName(locale)}</span>{" "}
         </span>
