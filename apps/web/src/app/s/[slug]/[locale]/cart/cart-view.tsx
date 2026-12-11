@@ -3,6 +3,14 @@
 import { Button } from "@skateshop/ui/components/button";
 import { Checkbox } from "@skateshop/ui/components/checkbox";
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@skateshop/ui/components/empty";
+import {
   NumberInput,
   NumberInputControl,
   NumberInputDecrement,
@@ -11,7 +19,7 @@ import {
 } from "@skateshop/ui/components/number-input";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { cn } from "@skateshop/ui/lib/utils";
-import { ImageIcon } from "lucide-react";
+import { ImageIcon, ShoppingBagIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
@@ -48,6 +56,16 @@ interface CartViewLine {
   quantity: number;
 }
 
+interface CartSuggestion {
+  id: string;
+  name: string;
+  textLanguage: { lang?: string; dir?: string };
+  href: string;
+  image: { url: string; alt: string | null } | null;
+  price: string;
+  hasMultiplePrices: boolean;
+}
+
 interface CartViewProps {
   variant: "page" | "sheet";
   onNavigate?: () => void;
@@ -67,11 +85,15 @@ interface CartViewProps {
     | { id: string; code: string; error: DiscountCodeError }
     | null;
   lines: CartViewLine[];
+  suggestions: CartSuggestion[];
   labels: Record<
     | "title"
     | "summary"
     | "empty"
+    | "emptyHint"
     | "keepShopping"
+    | "suggestions"
+    | "from"
     | "quantity"
     | "decrease"
     | "increase"
@@ -137,6 +159,7 @@ export function CartView({
   hasDiscountCodes,
   discount,
   lines: savedLines,
+  suggestions,
   labels,
   errors,
 }: CartViewProps) {
@@ -281,41 +304,27 @@ export function CartView({
   const isSheet = variant === "sheet";
   const [showsContactFields, setShowsContactFields] = React.useState(false);
 
-  if (lines.length === 0 && isSheet) {
-    return (
-      <div className="flex flex-col gap-3 px-4 py-6 md:px-6">
-        <p className="text-base/6 text-(--s-body) rtl:leading-7">
-          {labels.empty}
-        </p>
-        <Link
-          href={storeHref}
-          onClick={onNavigate}
-          className="self-start text-sm/5 text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
-        >
-          {labels.keepShopping}
-        </Link>
-      </div>
-    );
-  }
-
   if (lines.length === 0) {
+    const emptyCart = (
+      <CartEmpty
+        isSheet={isSheet}
+        storeHref={storeHref}
+        hasAccent={hasAccent}
+        suggestions={suggestions}
+        labels={labels}
+        onNavigate={onNavigate}
+      />
+    );
+    if (isSheet) return emptyCart;
     return (
       <main
         id={MAIN_CONTENT_ID}
-        className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-3 bg-(--s-background) px-4 pt-6 pb-12 md:px-6 lg:px-12 lg:pt-14 lg:pb-24"
+        className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-6 pb-12 md:px-6 lg:gap-8 lg:px-12 lg:pt-14 lg:pb-24"
       >
         <h1 className="s-heading text-[28px]/8.5 text-(--s-foreground) lg:text-[32px]/10">
           {labels.title}
         </h1>
-        <p className="text-base/6 text-(--s-body) rtl:leading-7">
-          {labels.empty}
-        </p>
-        <Link
-          href={storeHref}
-          className="self-start text-sm/5 text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
-        >
-          {labels.keepShopping}
-        </Link>
+        {emptyCart}
       </main>
     );
   }
@@ -934,5 +943,145 @@ function LineQuantity({
         />
       </NumberInputGroup>
     </NumberInput>
+  );
+}
+
+interface CartEmptyProps extends Pick<
+  CartViewProps,
+  "storeHref" | "hasAccent" | "suggestions" | "labels" | "onNavigate"
+> {
+  isSheet: boolean;
+}
+
+function CartEmpty({
+  isSheet,
+  storeHref,
+  hasAccent,
+  suggestions,
+  labels,
+  onNavigate,
+}: CartEmptyProps) {
+  const suggestionsId = React.useId();
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-8",
+        isSheet && "min-h-0 flex-1 overflow-y-auto px-4 py-8 md:px-6",
+      )}
+    >
+      <Empty
+        className={cn(
+          "gap-5 p-0",
+          !isSheet &&
+            "rounded-(--s-radius-tile) border border-(--s-line) px-6 py-12 lg:py-16",
+        )}
+      >
+        <EmptyHeader>
+          <EmptyMedia
+            variant="icon"
+            className="mb-1 size-12 rounded-full bg-(--s-tile) text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-line)]"
+          >
+            <ShoppingBagIcon aria-hidden="true" className="size-5" />
+          </EmptyMedia>
+          <EmptyTitle className="s-heading text-xl/7 tracking-normal text-(--s-foreground)">
+            {labels.empty}
+          </EmptyTitle>
+          <EmptyDescription className="text-base/6 text-(--s-body) rtl:leading-7">
+            {labels.emptyHint}
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Link
+            href={storeHref}
+            onClick={onNavigate}
+            style={
+              hasAccent
+                ? {
+                    backgroundColor: "var(--store-accent)",
+                    color: "var(--store-accent-foreground)",
+                    boxShadow: "var(--s-accent-edge)",
+                  }
+                : undefined
+            }
+            className={cn(
+              "inline-flex h-11 items-center justify-center rounded-(--s-radius-button) px-6 text-[15px]/5 font-medium transition-[background-color,filter] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid",
+              hasAccent
+                ? "hover:brightness-95"
+                : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
+            )}
+          >
+            {labels.keepShopping}
+          </Link>
+        </EmptyContent>
+      </Empty>
+      {suggestions.length > 0 ? (
+        <section
+          aria-labelledby={suggestionsId}
+          className="flex flex-col gap-3.5"
+        >
+          <h2
+            id={suggestionsId}
+            className="s-heading text-lg/6 text-(--s-foreground)"
+          >
+            {labels.suggestions}
+          </h2>
+          <ul
+            className={cn(
+              "grid grid-cols-2 gap-3",
+              !isSheet && "md:grid-cols-4 md:gap-6",
+            )}
+          >
+            {suggestions.map((product) => (
+              <li key={product.id}>
+                <Link
+                  href={product.href}
+                  onClick={onNavigate}
+                  className="group flex h-full flex-col gap-2.5 rounded-(--s-radius-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-4 focus-visible:ring-offset-(--s-background) focus-visible:outline-none"
+                >
+                  <div className="relative flex aspect-4/5 items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile)">
+                    {product.image ? (
+                      <Image
+                        src={product.image.url}
+                        alt=""
+                        fill
+                        sizes={
+                          isSheet
+                            ? "(min-width: 640px) 200px, 50vw"
+                            : "(min-width: 768px) 25vw, 50vw"
+                        }
+                        className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <ImageIcon
+                        aria-hidden="true"
+                        className="size-8 text-(--s-soft)/35"
+                      />
+                    )}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-(--s-tile-ring-overlay)"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-0.5 text-sm/5">
+                    <span
+                      {...product.textLanguage}
+                      className="truncate text-(--s-foreground)"
+                    >
+                      {product.name}
+                    </span>
+                    <span className="inline-flex flex-wrap items-baseline gap-1 text-(--s-soft) tabular-nums">
+                      {product.hasMultiplePrices ? (
+                        <span>{labels.from}</span>
+                      ) : null}
+                      <bdi dir="ltr">{product.price}</bdi>
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
   );
 }
