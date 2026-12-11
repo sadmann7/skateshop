@@ -22,7 +22,7 @@ export default function StorefrontPage({
           <div aria-busy="true" className="flex min-w-0 flex-1">
             <div className="flex w-full min-w-0 flex-col border-border lg:w-95 lg:shrink-0 lg:border-e lg:bg-card">
               <div className="flex flex-col gap-3 px-4 pt-3 pb-5 lg:px-5 lg:py-4">
-                <div className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]">
+                <div className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
                   <div className="flex flex-col gap-0.5">
                     <div className="flex h-5 items-center">
                       <Skeleton className="h-4 w-14" />
@@ -43,7 +43,7 @@ export default function StorefrontPage({
                     ))}
                   </div>
                 </div>
-                <div className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]">
+                <div className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
                   <div className="flex flex-col gap-0.5">
                     <div className="flex h-5 items-center">
                       <Skeleton className="h-4 w-16" />
@@ -82,7 +82,7 @@ export default function StorefrontPage({
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]">
+                <div className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
                   <div className="flex flex-col gap-0.5">
                     <div className="flex h-5 items-center">
                       <Skeleton className="h-4 w-14" />
@@ -116,7 +116,7 @@ export default function StorefrontPage({
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]">
+                <div className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
                   <div className="flex flex-col gap-0.5">
                     <div className="flex h-5 items-center">
                       <Skeleton className="h-4 w-24" />

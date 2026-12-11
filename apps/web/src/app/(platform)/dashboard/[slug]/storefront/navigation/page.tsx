@@ -37,7 +37,7 @@ export default function StorefrontNavigationPage({
                 <Skeleton className="h-4 w-14" />
                 <Skeleton className="h-4 w-16" />
               </div>
-              <div className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]">
+              <div className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-col gap-1">
                     <Skeleton className="h-4.5 w-28" />
@@ -51,7 +51,7 @@ export default function StorefrontNavigationPage({
                   ))}
                 </div>
               </div>
-              <div className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]">
+              <div className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-col gap-1">
                     <Skeleton className="h-4.5 w-16" />
@@ -65,7 +65,7 @@ export default function StorefrontNavigationPage({
                   <Skeleton className="h-14 w-full rounded-lg sm:h-52" />
                 </div>
               </div>
-              <div className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]">
+              <div className="flex flex-col gap-3 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
                 <div className="flex flex-col gap-1">
                   <Skeleton className="h-4.5 w-24" />
                   <Skeleton className="h-4 w-52 max-w-full" />
