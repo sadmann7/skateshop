@@ -154,6 +154,12 @@ export function PreviewControls({ settings }: { settings: PreviewSettings }) {
   );
 }
 
+interface ShownFrame {
+  key: string;
+  src: string;
+  root: HTMLElement | null;
+}
+
 interface StorePreviewProps {
   storePath: string;
   defaultLocale: Locale;
@@ -175,8 +181,16 @@ export function StorePreview({
 }: StorePreviewProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState({ width: 0, height: 0 });
-  const [root, setRoot] = useState<HTMLElement | null>(null);
   const { device, theme, locale } = settings;
+  const src = locale === defaultLocale ? storePath : `${storePath}/${locale}`;
+  const frameKey = `${src}#${reloadKey}`;
+  const [shown, setShown] = useState<ShownFrame>({
+    key: frameKey,
+    src,
+    root: null,
+  });
+  const pending = frameKey === shown.key ? null : { key: frameKey, src };
+  const root = shown.root;
 
   useEffect(() => {
     const element = stageRef.current;
@@ -201,10 +215,23 @@ export function StorePreview({
     return () => observer.disconnect();
   }, [root, draft, theme]);
 
-  const src = locale === defaultLocale ? storePath : `${storePath}/${locale}`;
   const frameWidth = deviceWidths[device];
   const scale = stage.width > 0 ? Math.min(1, stage.width / frameWidth) : 0;
   const frameHeight = scale > 0 ? stage.height / scale : 0;
+  const frames = pending ? [shown, pending] : [shown];
+
+  function handleLoad(key: string, frame: HTMLIFrameElement) {
+    const loadedRoot = getStoreRoot(frame);
+    if (key === shown.key) {
+      setShown((current) =>
+        current.key === key ? { ...current, root: loadedRoot } : current,
+      );
+      return;
+    }
+    if (key !== pending?.key) return;
+    if (loadedRoot) applyDraft(loadedRoot, draft, theme);
+    setShown({ key, src: pending.src, root: loadedRoot });
+  }
 
   return (
     <div className={cn("flex min-h-0 flex-col gap-3", className)}>
@@ -218,21 +245,28 @@ export function StorePreview({
             transform: "translateX(-50%)",
           }}
         >
-          {scale > 0 ? (
-            // oxlint-disable-next-line react/iframe-missing-sandbox -- The editor writes the draft into this same-origin store page, which needs its scripts.
-            <iframe
-              key={`${src}#${reloadKey}`}
-              src={src}
-              title="Store preview"
-              onLoad={(event) => setRoot(getStoreRoot(event.currentTarget))}
-              className="origin-top-left border-0"
-              style={{
-                width: frameWidth,
-                height: frameHeight,
-                transform: `scale(${scale})`,
-              }}
-            />
-          ) : null}
+          {scale > 0
+            ? frames.map((frame) => (
+                // oxlint-disable-next-line react/iframe-missing-sandbox -- The editor writes the draft into this same-origin store page, which needs its scripts.
+                <iframe
+                  key={frame.key}
+                  src={frame.src}
+                  title="Store preview"
+                  aria-hidden={frame === pending ? true : undefined}
+                  tabIndex={frame === pending ? -1 : undefined}
+                  onLoad={(event) => handleLoad(frame.key, event.currentTarget)}
+                  className={cn(
+                    "absolute top-0 left-0 origin-top-left border-0",
+                    frame === pending && "invisible",
+                  )}
+                  style={{
+                    width: frameWidth,
+                    height: frameHeight,
+                    transform: `scale(${scale})`,
+                  }}
+                />
+              ))
+            : null}
         </div>
       </div>
     </div>
