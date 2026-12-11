@@ -15,12 +15,14 @@ import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
 
+import { useCartCount } from "@/components/cart-provider";
+
 import { BuyForm, type BuyFormProps } from "./[product]/buy-form";
 import {
   ProductPriceDisplay,
   ProductSelectionProvider,
 } from "./[product]/product-selection";
-import { cardActionClassName } from "./quick-add-button";
+import { cardActionClassName, CardActionIcon } from "./quick-add-button";
 
 export interface QuickViewData {
   href: string;
@@ -28,9 +30,12 @@ export interface QuickViewData {
 }
 
 type QuickViewState =
+  | { status: "idle" }
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; data: QuickViewData };
+  | { status: "ready"; data: QuickViewData; loadedAt: number };
+
+const freshForMs = 30_000;
 
 interface QuickViewProps {
   dataUrl: string;
@@ -47,18 +52,21 @@ export function QuickView({
   image,
   labels,
 }: QuickViewProps) {
+  const [open, setOpen] = React.useState(false);
   const [state, setState] = React.useState<QuickViewState>({
-    status: "loading",
+    status: "idle",
   });
-  const request = React.useRef<AbortController | null>(null);
+  const isLoading = React.useRef(false);
   const content = React.useRef<HTMLDivElement>(null);
+  const { hasSheet, opensSheetOnAdd } = useCartCount();
 
-  function onOpenChange(open: boolean) {
-    if (open) {
-      load();
-    } else {
-      request.current?.abort();
-    }
+  function onOpenChange(next: boolean) {
+    setOpen(next);
+    if (next) load();
+  }
+
+  function onAdded() {
+    if (hasSheet && opensSheetOnAdd) setOpen(false);
   }
 
   function onRetry() {
@@ -67,28 +75,43 @@ export function QuickView({
   }
 
   function load() {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setState({ status: "loading" });
-    fetch(dataUrl, { cache: "no-store", signal: controller.signal })
+    if (isLoading.current) return;
+    if (
+      state.status === "ready" &&
+      (open || Date.now() - state.loadedAt < freshForMs)
+    ) {
+      return;
+    }
+    isLoading.current = true;
+    if (state.status !== "ready") setState({ status: "loading" });
+    fetch(dataUrl, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) throw new Error(`Quick view ${response.status}`);
         return response.json() as Promise<QuickViewData>;
       })
-      .then((data) => setState({ status: "ready", data }))
+      .then((data) => setState({ status: "ready", data, loadedAt: Date.now() }))
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
         console.error(error);
-        setState({ status: "error" });
+        setState((current) =>
+          current.status === "ready" ? current : { status: "error" },
+        );
+      })
+      .finally(() => {
+        isLoading.current = false;
       });
   }
 
   return (
-    <Dialog presentation="auto" onOpenChange={onOpenChange}>
-      <DialogTrigger data-card-action="" className={cardActionClassName}>
-        {labels.trigger}
-        <span className="sr-only"> {productName}</span>
+    <Dialog presentation="auto" open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger
+        onPointerEnter={load}
+        onFocus={load}
+        className={cardActionClassName}
+      >
+        <CardActionIcon status="idle" />
+        <span className="sr-only">
+          {labels.trigger} {productName}
+        </span>
       </DialogTrigger>
       <DialogBackdrop className="bg-black/30 dark:bg-black/60" />
       <DialogContent
@@ -164,7 +187,11 @@ export function QuickView({
 
               {state.status === "ready" ? (
                 <>
-                  <BuyForm {...state.data.buyForm} hasStickyBar={false} />
+                  <BuyForm
+                    {...state.data.buyForm}
+                    hasStickyBar={false}
+                    onAdded={onAdded}
+                  />
                   <Link
                     href={state.data.href}
                     className="self-start text-sm/5 text-(--s-body) underline underline-offset-4 transition-colors hover:text-(--s-foreground)"
