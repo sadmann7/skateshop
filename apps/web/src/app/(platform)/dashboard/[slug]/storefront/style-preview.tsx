@@ -220,6 +220,10 @@ export function StorePreview({
   const frameHeight = scale > 0 ? stage.height / scale : 0;
   const frames = pending ? [shown, pending] : [shown];
 
+  if (pending && scale === 0) {
+    setShown({ ...pending, root: null });
+  }
+
   function handleLoad(key: string, frame: HTMLIFrameElement) {
     const loadedRoot = getStoreRoot(frame);
     if (key === shown.key) {
@@ -236,7 +240,11 @@ export function StorePreview({
   return (
     <div className={cn("flex min-h-0 flex-col gap-3", className)}>
       {children}
-      <div ref={stageRef} className="relative min-h-0 flex-1">
+      <div
+        ref={stageRef}
+        aria-busy={pending ? true : undefined}
+        className="relative min-h-0 flex-1"
+      >
         <div
           className="absolute top-0 left-1/2 overflow-clip rounded-lg bg-white shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
           style={{
@@ -251,9 +259,9 @@ export function StorePreview({
                 <iframe
                   key={frame.key}
                   src={frame.src}
-                  title="Store preview"
-                  aria-hidden={frame === pending ? true : undefined}
-                  tabIndex={frame === pending ? -1 : undefined}
+                  title={
+                    frame === pending ? "Loading store preview" : "Store preview"
+                  }
                   onLoad={(event) => handleLoad(frame.key, event.currentTarget)}
                   className={cn(
                     "absolute top-0 left-0 origin-top-left border-0",

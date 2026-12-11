@@ -150,6 +150,46 @@ test("the style preview switches theme, size and language without errors", async
   await expectCleanPreview(page, errors);
 });
 
+test("the style preview keeps the page on screen while a language loads", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
+  const html = page
+    .frameLocator('iframe[title="Store preview"]')
+    .locator("html");
+  await expect(html).toHaveAttribute("data-surface", "store");
+  await setDarkPreview(page, true);
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  await page.evaluate(() => {
+    const flashes: string[] = [];
+    Object.assign(window, { previewFlashes: flashes });
+    function check() {
+      const frame = document.querySelector<HTMLIFrameElement>(
+        'iframe[title="Store preview"]',
+      );
+      const root = frame?.contentDocument?.documentElement;
+      const isPainted =
+        root?.dataset.surface === "store" &&
+        root.classList.contains("dark") &&
+        Boolean(frame?.contentDocument?.body?.childElementCount);
+      if (!isPainted) flashes.push(frame?.contentDocument?.URL ?? "none");
+      requestAnimationFrame(check);
+    }
+    requestAnimationFrame(check);
+  });
+
+  await chooseLanguage(page, "Español");
+  await expect(html).toHaveAttribute("lang", "es");
+  await page.waitForTimeout(500);
+  const flashes = await page.evaluate(
+    () => (window as unknown as { previewFlashes: string[] }).previewFlashes,
+  );
+  expect(flashes).toEqual([]);
+});
+
 const firstLoadCases = [
   { colorMode: "system", scheme: "light", theme: "light" },
   { colorMode: "system", scheme: "dark", theme: "dark" },
