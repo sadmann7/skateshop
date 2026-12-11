@@ -165,8 +165,12 @@ test("the style preview keeps the page on screen while a language loads", async 
 
   await page.evaluate(() => {
     const flashes: string[] = [];
-    Object.assign(window, { previewFlashes: flashes });
+    const loading = { frames: 0 };
+    Object.assign(window, { previewFlashes: flashes, previewLoading: loading });
     function check() {
+      if (document.querySelector('iframe[title="Loading store preview"]')) {
+        loading.frames++;
+      }
       const frame = document.querySelector<HTMLIFrameElement>(
         'iframe[title="Store preview"]',
       );
@@ -184,9 +188,17 @@ test("the style preview keeps the page on screen while a language loads", async 
   await chooseLanguage(page, "Español");
   await expect(html).toHaveAttribute("lang", "es");
   await page.waitForTimeout(500);
-  const flashes = await page.evaluate(
-    () => (window as unknown as { previewFlashes: string[] }).previewFlashes,
-  );
+  const { flashes, loadingFrames } = await page.evaluate(() => {
+    const sampled = window as unknown as {
+      previewFlashes: string[];
+      previewLoading: { frames: number };
+    };
+    return {
+      flashes: sampled.previewFlashes,
+      loadingFrames: sampled.previewLoading.frames,
+    };
+  });
+  expect(loadingFrames).toBeGreaterThan(0);
   expect(flashes).toEqual([]);
 });
 

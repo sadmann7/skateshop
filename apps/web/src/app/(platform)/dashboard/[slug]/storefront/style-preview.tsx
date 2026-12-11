@@ -260,7 +260,9 @@ export function StorePreview({
                   key={frame.key}
                   src={frame.src}
                   title={
-                    frame === pending ? "Loading store preview" : "Store preview"
+                    frame === pending
+                      ? "Loading store preview"
+                      : "Store preview"
                   }
                   onLoad={(event) => handleLoad(frame.key, event.currentTarget)}
                   className={cn(
