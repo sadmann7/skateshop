@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { textToHtml } from "./csv-export.ts";
 import { maxVariants } from "./product-form.ts";
 import {
   decodeImportFile,
   type ExistingProduct,
+  getImportNotices,
   htmlToText,
   planProductImport,
   readProductImport,
@@ -117,7 +119,11 @@ describe("readProductImport", () => {
       handle: "street-wheels",
       name: "Street Wheels",
       description: "Fast & smooth.\nSet of 4",
+      seoTitle: undefined,
+      seoDescription: undefined,
       status: "active",
+      isUnpublished: false,
+      hasLostFormatting: false,
       options: [
         { name: "Size", values: ["52mm", "54mm"] },
         { name: "Hardness", values: ["99A"] },
@@ -940,5 +946,271 @@ describe("readProductImport delimiters", () => {
     assert.equal(products[0]?.name, "Semi Deck");
     assert.equal(products[0]?.variants[0]?.price, 4999);
     assert.equal(products[0]?.variants[0]?.inventory, 3);
+  });
+});
+
+describe("readProductImport with Shopify's full export", () => {
+  const fullHeader = [
+    "Handle",
+    "Title",
+    "Body (HTML)",
+    "Vendor",
+    "Product Category",
+    "Type",
+    "Tags",
+    "Published",
+    "Option1 Name",
+    "Option1 Value",
+    "Option1 Linked To",
+    "Option2 Name",
+    "Option2 Value",
+    "Option2 Linked To",
+    "Option3 Name",
+    "Option3 Value",
+    "Option3 Linked To",
+    "Variant SKU",
+    "Variant Grams",
+    "Variant Inventory Tracker",
+    "Variant Inventory Qty",
+    "Variant Inventory Policy",
+    "Variant Fulfillment Service",
+    "Variant Price",
+    "Variant Compare At Price",
+    "Variant Requires Shipping",
+    "Variant Taxable",
+    "Variant Barcode",
+    "Image Src",
+    "Image Position",
+    "Image Alt Text",
+    "Gift Card",
+    "SEO Title",
+    "SEO Description",
+    "Variant Image",
+    "Variant Weight Unit",
+    "Variant Tax Code",
+    "Cost per item",
+    "Status",
+  ];
+
+  function fullRow(values: Partial<Record<string, string>>) {
+    return fullHeader.map((name) => values[name] ?? "");
+  }
+
+  function productRows(
+    handle: string,
+    values: Partial<Record<string, string>>,
+    sizes: string[] = [],
+  ) {
+    const first = {
+      Handle: handle,
+      Title: handle,
+      Vendor: "Kickflip",
+      Type: "Deck",
+      Tags: "skate, demo",
+      Published: "true",
+      "Option1 Name": sizes.length > 0 ? "Size" : "Title",
+      "Option1 Value": sizes[0] ?? "Default Title",
+      "Variant SKU": `${handle}-0`,
+      "Variant Grams": "1200",
+      "Variant Inventory Qty": "5",
+      "Variant Price": "50.00",
+      "Variant Compare At Price": "65.00",
+      "Gift Card": "false",
+      Status: "active",
+      ...values,
+    };
+    return [
+      fullRow(first),
+      ...sizes.slice(1).map((size, index) =>
+        fullRow({
+          Handle: handle,
+          "Option1 Value": size,
+          "Variant SKU": `${handle}-${index + 1}`,
+          "Variant Grams": "1200",
+          "Variant Inventory Qty": "5",
+          "Variant Price": "50.00",
+        }),
+      ),
+    ];
+  }
+
+  test("keeps active products that aren't published as drafts", () => {
+    const { products } = readProductImport(
+      toCsv(fullHeader, [
+        ...productRows("live-deck", { Published: "true", Status: "active" }),
+        ...productRows("hidden-deck", { Published: "false", Status: "active" }),
+        ...productRows("draft-deck", { Published: "true", Status: "draft" }),
+        ...productRows("old-deck", { Published: "false", Status: "archived" }),
+      ]),
+      "usd",
+    );
+    assert.deepEqual(
+      products.map((product) => [product.handle, product.status]),
+      [
+        ["live-deck", "active"],
+        ["hidden-deck", "draft"],
+        ["draft-deck", "draft"],
+        ["old-deck", "archived"],
+      ],
+    );
+    assert.ok(
+      getImportNotices(products).includes(
+        "1 active product isn't published to the online store, so it's imported as a draft.",
+      ),
+    );
+  });
+
+  test("imports the search title and description", () => {
+    const { products } = readProductImport(
+      toCsv(fullHeader, [
+        ...productRows(
+          "street-deck",
+          {
+            "SEO Title": "Street Deck | Kickflip",
+            "SEO Description": "A 7-ply maple deck for parks and streets.",
+          },
+          ["8.0", "8.25"],
+        ),
+        ...productRows("plain-deck", {}),
+        ...productRows("long-deck", {
+          "SEO Title": "x".repeat(121),
+          "SEO Description": "y".repeat(321),
+        }),
+      ]),
+      "usd",
+    );
+    const [street, plain, long] = products;
+    assert.equal(street?.seoTitle, "Street Deck | Kickflip");
+    assert.equal(
+      street?.seoDescription,
+      "A 7-ply maple deck for parks and streets.",
+    );
+    assert.equal(plain?.seoTitle, null);
+    assert.equal(plain?.seoDescription, null);
+    assert.deepEqual(long?.errors, [
+      { row: 5, message: "Keep the search title to 120 characters." },
+      { row: 5, message: "Keep the search description to 320 characters." },
+    ]);
+
+    const [plan] = planProductImport(
+      products,
+      { bySlug: new Map(), bySku: new Map() },
+      new Map(),
+      "en",
+    );
+    assert.equal(plan?.input.seoTitle, "Street Deck | Kickflip");
+    assert.equal(
+      plan?.input.seoDescription,
+      "A 7-ply maple deck for parks and streets.",
+    );
+  });
+
+  test("keeps the search fields of a file without those columns", () => {
+    const [product] = readProductImport(
+      "Handle,Title,Price\ndeck,Deck,50\n",
+      "usd",
+    ).products;
+    assert.equal(product?.seoTitle, undefined);
+    assert.equal(product?.seoDescription, undefined);
+  });
+
+  test("lists every column it ignores with the rows that had data in it", () => {
+    const { ignoredColumns } = readProductImport(
+      toCsv(fullHeader, [
+        ...productRows("street-deck", {}, ["8.0", "8.25", "8.5"]),
+        ...productRows("grip-tape", { "Variant Compare At Price": "" }),
+      ]),
+      "usd",
+    );
+    assert.equal(ignoredColumns[0]?.position, 4);
+    assert.deepEqual(
+      ignoredColumns.map(({ name, rows }) => ({ name, rows })),
+      [
+        { name: "Vendor", rows: 2 },
+        { name: "Product Category", rows: 0 },
+        { name: "Type", rows: 2 },
+        { name: "Tags", rows: 2 },
+        { name: "Option1 Linked To", rows: 0 },
+        { name: "Option2 Linked To", rows: 0 },
+        { name: "Option3 Linked To", rows: 0 },
+        { name: "Variant Grams", rows: 4 },
+        { name: "Variant Inventory Tracker", rows: 0 },
+        { name: "Variant Inventory Policy", rows: 0 },
+        { name: "Variant Fulfillment Service", rows: 0 },
+        { name: "Variant Compare At Price", rows: 1 },
+        { name: "Variant Requires Shipping", rows: 0 },
+        { name: "Variant Taxable", rows: 0 },
+        { name: "Variant Barcode", rows: 0 },
+        { name: "Image Position", rows: 0 },
+        { name: "Image Alt Text", rows: 0 },
+        { name: "Gift Card", rows: 2 },
+        { name: "Variant Weight Unit", rows: 0 },
+        { name: "Variant Tax Code", rows: 0 },
+        { name: "Cost per item", rows: 0 },
+      ],
+    );
+  });
+
+  test("says which descriptions lose their formatting", () => {
+    const { products } = readProductImport(
+      toCsv(fullHeader, [
+        ...productRows("street-deck", {
+          "Body (HTML)": "<p>Built for <strong>parks</strong>.</p>",
+        }),
+        ...productRows("grip-tape", { "Body (HTML)": "Grippy &amp; sharp" }),
+      ]),
+      "usd",
+    );
+    assert.equal(products[0]?.description, "Built for parks.");
+    assert.equal(products[1]?.description, "Grippy & sharp");
+    assert.deepEqual(getImportNotices(products), [
+      "1 description has formatting such as bold or lists. It's imported as plain text.",
+    ]);
+  });
+
+  test("keeps paragraphs and line breaks without calling them lost formatting", () => {
+    const { products } = readProductImport(
+      toCsv(fullHeader, [
+        ...productRows("street-deck", {
+          "Body (HTML)":
+            '<meta charset="utf-8"><p><span data-mce-fragment="1">Built for parks.</span></p><p>Ships in 2 days.</p>',
+        }),
+        ...productRows("grip-tape", {
+          "Body (HTML)": textToHtml("Line one\nLine two"),
+        }),
+      ]),
+      "usd",
+    );
+    assert.equal(products[1]?.description, "Line one\nLine two");
+    assert.deepEqual(getImportNotices(products), []);
+  });
+
+  test("reads Shopify's newer Published on online store column", () => {
+    const [product] = readProductImport(
+      "Title,URL handle,Description,Published on online store,Status,Price\nDeck,deck,hi,FALSE,Active,10\n",
+      "usd",
+    ).products;
+    assert.equal(product?.status, "draft");
+    assert.deepEqual(getImportNotices(product ? [product] : []), [
+      "1 active product isn't published to the online store, so it's imported as a draft.",
+    ]);
+  });
+
+  test("imports the first 1,000 products of a bigger file and lists the rest", () => {
+    const rows = Array.from({ length: 1003 }, (_, index) =>
+      productRows(`deck-${index + 1}`, {}),
+    ).flat();
+    const { products, errors, skippedProducts } = readProductImport(
+      toCsv(fullHeader, rows),
+      "usd",
+    );
+    assert.deepEqual(errors, []);
+    assert.equal(products.length, 1000);
+    assert.equal(products.at(-1)?.handle, "deck-1000");
+    assert.deepEqual(skippedProducts, [
+      { handle: "deck-1001", name: "deck-1001", row: 1002 },
+      { handle: "deck-1002", name: "deck-1002", row: 1003 },
+      { handle: "deck-1003", name: "deck-1003", row: 1004 },
+    ]);
   });
 });
