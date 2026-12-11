@@ -175,8 +175,8 @@ export function ProductOptions({
                   <li
                     key={value.key}
                     className={cn(
-                      "flex h-7 items-center rounded-md bg-muted ps-0.5 pe-0.5 ring-1 ring-border ring-inset focus-within:ring-2 focus-within:ring-ring/50",
-                      valueError && "ring-destructive",
+                      "flex h-7 items-center rounded-md bg-muted ps-0.5 pe-0.5 inset-ring-1 inset-ring-border focus-within:ring-3 focus-within:ring-ring/50 focus-within:inset-ring-ring",
+                      valueError && "inset-ring-destructive",
                     )}
                   >
                     <input
@@ -239,7 +239,7 @@ export function ProductOptions({
                   }
                   placeholder={option.values.length > 0 ? "Add" : "52mm"}
                   value={drafts[option.key] ?? ""}
-                  className="field-sizing-content h-7 min-w-16 rounded-md border border-dashed border-border bg-transparent px-2 text-[0.8125rem] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="field-sizing-content h-7 min-w-16 rounded-md border border-dashed border-border bg-transparent px-2 text-[0.8125rem] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                   onChange={(event) => {
                     const text = event.target.value;
                     setDrafts((current) => ({

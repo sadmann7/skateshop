@@ -74,7 +74,7 @@ function StoreHeaderNavInner({
           currentPath !== "" &&
           currentPath === normalizePath(link.href);
         const className = cn(
-          "s-ui inline-flex max-w-48 shrink-0 items-center rounded-(--s-radius-badge) text-sm/5 whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none",
+          "s-ui inline-flex max-w-48 shrink-0 items-center rounded-(--s-radius-badge) text-sm/5 whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-(--s-header-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none",
           isCurrent
             ? "font-medium text-(--s-header-fg)"
             : "text-(--s-header-soft) hover:text-(--s-header-fg)",

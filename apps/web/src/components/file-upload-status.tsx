@@ -117,7 +117,7 @@ interface FileUploadRowProps {
 
 export function FileUploadRow({ uploads, onRetry }: FileUploadRowProps) {
   return (
-    <FileInputItem className="flex w-full items-center gap-3 rounded-lg border bg-background p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring">
+    <FileInputItem className="flex w-full items-center gap-3 rounded-lg border bg-background p-2 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50">
       {({ file }) => {
         const state = uploads.get(file);
         return (
