@@ -246,7 +246,7 @@ export function StorePreview({
   const frameHeight = scale > 0 ? stage.height / scale : 0;
   const frames = pending ? [shown, pending] : [shown];
 
-  if (scale === 0 && (pending || shown.src !== src)) {
+  if (scale === 0 && (pending || shown.src !== src || shown.hasLoaded)) {
     setShown({
       id: shown.id + 1,
       key: frameKey,
