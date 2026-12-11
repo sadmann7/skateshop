@@ -86,14 +86,12 @@ async function closeCartSheet(page: Page) {
   await expect(sheet).toBeHidden();
 }
 
-test("a buyer with an empty cart finds new arrivals and a way back to the products", async ({
+test("a buyer with an empty cart finds a way back to the products", async ({
   page,
 }) => {
   await page.goto(`${store}/cart`);
   await expect(page.getByText("Your cart is empty")).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "New arrivals" }).getByRole("link"),
-  ).not.toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Keep shopping" })).toBeVisible();
 
   await page.goto(store);
   await expect(cartLink(page)).toHaveAttribute("aria-haspopup", "dialog");
