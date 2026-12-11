@@ -98,7 +98,9 @@ test("option chips keep their size on hover, select and focus", async ({
   await page.goto(getPlatformUrl("/s/kickflip/classic-deck"));
   const chips = page.getByRole("radiogroup").locator("label");
   await expect(chips).toHaveCount(3);
-  await expect(page.getByRole("radio", { name: '8.5"' })).toBeDisabled();
+  const soldOut = page.getByRole("radio", { name: '8.5"' });
+  await expect(soldOut).toBeDisabled();
+  await expect(soldOut).toHaveCSS("opacity", "0");
 
   function measure() {
     return chips.evaluateAll((labels) =>
