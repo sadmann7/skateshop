@@ -9,6 +9,7 @@ export type AuthErrorMessage =
   | "accountLocked"
   | "captchaFailed"
   | "codeExpired"
+  | "codeIncomplete"
   | "codeIncorrect"
   | "codeUsedUp"
   | "currentPasswordIncorrect"
@@ -190,11 +191,13 @@ export function getConstraintError<TControl extends ConstrainedControl>(
     const { validity } = control;
     const message: AuthErrorMessage = validity.valueMissing
       ? "required"
-      : validity.typeMismatch
-        ? "emailInvalid"
-        : validity.tooShort
-          ? "passwordTooShort"
-          : "unknown";
+      : field === "code"
+        ? "codeIncomplete"
+        : validity.typeMismatch
+          ? "emailInvalid"
+          : validity.tooShort
+            ? "passwordTooShort"
+            : "unknown";
     return { control, error: { code: "form_constraint", field, message } };
   }
   return null;

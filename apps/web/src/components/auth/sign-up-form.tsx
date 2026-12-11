@@ -9,8 +9,8 @@ import { type AuthError, getAuthError } from "@/lib/auth-errors";
 import { signUpDestination } from "@/lib/auth-redirect";
 
 import {
-  checkForm,
   AuthHeading,
+  checkForm,
   CodeField,
   EmailField,
   FormAlert,
@@ -151,8 +151,14 @@ export function SignUpForm({ isResuming }: { isResuming: boolean }) {
         />
         <FormAlert error={error} />
         <form
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
+            const invalid = checkForm(event.currentTarget);
+            if (invalid) {
+              setError(invalid);
+              return;
+            }
             void verifyEmail(readField(event.currentTarget, "code").trim());
           }}
           className="flex flex-col gap-4"

@@ -145,6 +145,10 @@ function AddDomainForm({
     { hostname: "" },
   );
 
+  useEffect(() => {
+    if (state.error) document.getElementById("domain-hostname")?.focus();
+  }, [state]);
+
   return (
     <form action={formAction} noValidate className="flex flex-col gap-3 p-5">
       <Field data-invalid={state.error ? true : undefined}>

@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { AccountAvatar } from "@/components/account-avatar";
 import {
+  checkForm,
   CodeField,
   EmailField,
   FormAlert,
@@ -526,6 +527,11 @@ function EmailsSection({
   async function onAddEmail(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isPending) return;
+    const invalid = checkForm(event.currentTarget);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
     const email = readField(event.currentTarget, "email").trim();
     setError(null);
     setIsPending(true);
@@ -724,6 +730,7 @@ function EmailsSection({
 
         {isAdding ? (
           <form
+            noValidate
             onSubmit={onAddEmail}
             className="flex flex-col gap-4 border-t border-border bg-muted/30 p-5"
           >
@@ -755,8 +762,14 @@ function EmailsSection({
 
         {verifyingEmail ? (
           <form
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
+              const invalid = checkForm(event.currentTarget);
+              if (invalid) {
+                setError(invalid);
+                return;
+              }
               void onVerifyCode(readField(event.currentTarget, "code"));
             }}
             className="flex flex-col gap-4 border-t border-border bg-muted/30 p-5"

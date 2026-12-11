@@ -115,6 +115,11 @@ test("signs in with an email code and rejects a wrong one", async ({
     page.getByRole("heading", { name: "Check your email" }),
   ).toBeVisible();
 
+  await enterCode(page, "123");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByText("Enter the full code.")).toBeVisible();
+  await page.getByLabel("Verification code").clear();
+
   await enterCode(page, "111111");
   await expect(page.getByText("That code is incorrect.")).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("wrong-code.png") });

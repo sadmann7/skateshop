@@ -218,6 +218,14 @@ describe("getConstraintError", () => {
     );
   });
 
+  test("asks for the full code when a code is cut short", () => {
+    assert.deepEqual(getConstraintError([control("code", "tooShort")])?.error, {
+      code: "form_constraint",
+      field: "code",
+      message: "codeIncomplete",
+    });
+  });
+
   test("returns null when every field is valid or isn't an auth field", () => {
     assert.equal(
       getConstraintError([

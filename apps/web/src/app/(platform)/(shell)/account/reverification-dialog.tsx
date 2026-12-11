@@ -309,8 +309,14 @@ function ReverificationDialogSession({
           </form>
         ) : mode === "email-code" ? (
           <form
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
+              const invalid = checkForm(event.currentTarget);
+              if (invalid) {
+                setError(invalid);
+                return;
+              }
               void onVerifyCode(readField(event.currentTarget, "code"));
             }}
             className="flex flex-col gap-4"

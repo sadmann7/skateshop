@@ -9,9 +9,9 @@ import { type AuthError, getAuthError } from "@/lib/auth-errors";
 import { signInDestination } from "@/lib/auth-redirect";
 
 import {
-  checkForm,
   AuthHeading,
   BackupCodeField,
+  checkForm,
   CodeField,
   EmailField,
   FormAlert,
