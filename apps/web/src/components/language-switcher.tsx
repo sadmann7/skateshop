@@ -84,7 +84,7 @@ function LanguageMenu({
               >
                 {getLanguageName(link.locale)}
               </span>
-              <MenuItemIndicator>
+              <MenuItemIndicator className="[&_svg]:size-3.5">
                 <CheckIcon
                   aria-hidden="true"
                   className="text-(--s-foreground)"

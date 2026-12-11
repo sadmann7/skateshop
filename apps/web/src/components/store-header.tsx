@@ -125,13 +125,15 @@ export async function StoreHeader({
         <StoreHeaderNav label={t("store.navigation")} links={navLinks} />
 
         <div className="ms-auto -me-2.5 flex shrink-0 items-center gap-0.5 md:gap-1">
-          <div className="me-1 hidden lg:block">
-            <LanguageSwitcher
-              label={t("store.language")}
-              locale={storefront.locale}
-              links={languageLinks}
-            />
-          </div>
+          {languageLinks.length > 1 ? (
+            <div className="me-1 hidden lg:block">
+              <LanguageSwitcher
+                label={t("store.language")}
+                locale={storefront.locale}
+                links={languageLinks}
+              />
+            </div>
+          ) : null}
           <StoreSearch
             suggestionsUrl={storefront.href("/meta/search")}
             searchHref={storefront.href(searchPath)}
