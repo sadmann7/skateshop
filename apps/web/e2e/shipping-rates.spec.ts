@@ -67,7 +67,7 @@ test("an owner edits a shipping rate in place", async ({ page }) => {
   ).toBeFocused();
   await expect(
     page.getByRole("complementary", { name: "Checkout" }),
-  ).toContainText("Cheapest: $8.99");
+  ).toContainText("Delivery from $8.99");
 });
 
 test("an owner adds a pickup rate that keeps its type through a typo", async ({
@@ -98,7 +98,8 @@ test("an owner adds a pickup rate that keeps its type through a typo", async ({
     "Pickup at the shop",
   );
   await expect(rates.getByRole("listitem").last()).toContainText("Pickup");
-  await expect(
-    page.getByRole("complementary", { name: "Checkout" }),
-  ).toContainText("United States");
+  const checkout = page.getByRole("complementary", { name: "Checkout" });
+  await expect(checkout).toContainText("United States");
+  await expect(checkout).toContainText("Delivery from $5.99");
+  await expect(checkout).not.toContainText("Free");
 });
