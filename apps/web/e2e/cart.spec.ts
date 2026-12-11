@@ -127,6 +127,7 @@ test("a buyer adds a single-variant product and an optioned product from the pro
   await size.click();
   await expect(quickAdd).toBeHidden();
   await closeCartSheet(page);
+  await expect(deckOptions).toBeFocused();
   await expect(cartLink(page)).toHaveAccessibleName("Cart, 2 items");
 
   await cartLink(page).click();

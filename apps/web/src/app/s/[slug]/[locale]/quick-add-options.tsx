@@ -16,6 +16,7 @@ import type { BuyFormProps } from "./[product]/buy-form";
 
 import {
   cardActionClassName,
+  CardActionError,
   CardActionIcon,
   useAddedStatus,
 } from "./quick-add-button";
@@ -66,7 +67,11 @@ export function QuickAddOptions({
   const [state, formAction, isPending, opensSheet] = useAddToCart();
   const [submittedId, setSubmittedId] = React.useState<string | null>(null);
   const status = useAddedStatus(state, isPending);
-  const error = !isPending && state && "error" in state ? state.error : null;
+  const [seenState, setSeenState] = React.useState<typeof state>(null);
+  const error =
+    !isPending && state !== seenState && state && "error" in state
+      ? state.error
+      : null;
   const addedAt = state && "status" in state ? state.at : null;
   const [closedAt, setClosedAt] = React.useState<number | null>(null);
   const labelId = React.useId();
@@ -78,13 +83,16 @@ export function QuickAddOptions({
 
   function load() {
     if (data.status === "loading") return;
-    if (data.status === "ready" && Date.now() - data.loadedAt < freshForMs) {
+    if (
+      data.status === "ready" &&
+      (open || Date.now() - data.loadedAt < freshForMs)
+    ) {
       return;
     }
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setData({ status: "loading" });
+    if (data.status !== "ready") setData({ status: "loading" });
     fetch(dataUrl, { cache: "no-store", signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error(`Quick add ${response.status}`);
@@ -96,7 +104,9 @@ export function QuickAddOptions({
       .catch((error_: unknown) => {
         if (controller.signal.aborted) return;
         console.error(error_);
-        setData({ status: "error" });
+        setData((current) =>
+          current.status === "ready" ? current : { status: "error" },
+        );
       });
   }
 
@@ -107,7 +117,9 @@ export function QuickAddOptions({
 
   function onOpenChange(next: boolean) {
     setOpen(next);
-    if (next) load();
+    if (!next) return;
+    setSeenState(state);
+    load();
   }
 
   const buyForm = data.status === "ready" ? data.data.buyForm : null;
@@ -121,7 +133,10 @@ export function QuickAddOptions({
         : labels.trigger;
 
   return (
-    <>
+    <div className="flex flex-col items-end gap-1.5">
+      {error && !open && buyForm ? (
+        <CardActionError>{buyForm.errors[error]}</CardActionError>
+      ) : null}
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger
           data-status={status}
@@ -184,17 +199,28 @@ export function QuickAddOptions({
                     className={cn(
                       "relative flex h-auto min-h-10 flex-col gap-0 rounded-(--s-radius-button) border-0 px-2 py-1.5 text-sm/5 font-normal whitespace-normal transition-[box-shadow,background-color] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid disabled:opacity-100 md:min-h-9",
                       variant.isSoldOut
-                        ? "bg-transparent text-(--s-disabled-foreground) line-through shadow-[inset_0_0_0_1px_var(--s-line)]"
+                        ? "bg-transparent text-(--s-disabled-foreground) shadow-[inset_0_0_0_1px_var(--s-line)]"
                         : "bg-(--s-background) text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] hover:bg-(--s-subtle) hover:shadow-[inset_0_0_0_1px_var(--s-foreground)]",
                     )}
                   >
                     {isPending && submittedId === variant.id ? (
-                      <LoaderCircleIcon
-                        aria-hidden="true"
-                        className="size-4 motion-safe:animate-spin"
-                      />
+                      <>
+                        <LoaderCircleIcon
+                          aria-hidden="true"
+                          className="size-4 motion-safe:animate-spin"
+                        />
+                        <span className="sr-only">
+                          {labels.adding} {variant.name}
+                        </span>
+                      </>
                     ) : (
-                      <bdi dir="ltr" className="wrap-anywhere">
+                      <bdi
+                        dir="ltr"
+                        className={cn(
+                          "wrap-anywhere",
+                          variant.isSoldOut && "line-through",
+                        )}
+                      >
                         {variant.name}
                       </bdi>
                     )}
@@ -202,7 +228,7 @@ export function QuickAddOptions({
                     !(isPending && submittedId === variant.id) ? (
                       <bdi
                         dir="ltr"
-                        className="text-xs/4 text-(--s-soft) tabular-nums no-underline"
+                        className="text-xs/4 text-(--s-soft) tabular-nums"
                       >
                         {variant.price}
                       </bdi>
@@ -262,6 +288,6 @@ export function QuickAddOptions({
       <span role="status" className="sr-only">
         {status === "added" && !opensSheet ? labels.addedStatus : null}
       </span>
-    </>
+    </div>
   );
 }
