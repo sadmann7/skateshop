@@ -577,14 +577,18 @@ test("cart page skeleton matches loaded cart with items", async ({
           });
           await setupPage.getByRole("button", { name: /Add to cart/i }).click();
           await expect(
-            setupPage.getByRole("link", { name: /Cart, 1 item/i }),
+            setupPage
+              .getByRole("dialog", { name: "Your cart" })
+              .getByRole("link", { name: "Pro Deck" }),
           ).toBeVisible();
           await setupPage.goto(getPlatformUrl(`/s/${storeSlug}/skate-tool`), {
             waitUntil: "load",
           });
           await setupPage.getByRole("button", { name: /Add to cart/i }).click();
           await expect(
-            setupPage.getByRole("link", { name: /Cart, 2 items/i }),
+            setupPage
+              .getByRole("dialog", { name: "Your cart" })
+              .getByRole("link", { name: "Skate Tool" }),
           ).toBeVisible();
         },
       });
