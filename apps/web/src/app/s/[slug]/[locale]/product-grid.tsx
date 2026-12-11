@@ -229,8 +229,8 @@ async function LiveProductCardAction({
   if (!canAcceptPayments || (stocks.get(productId) ?? 0) < 1) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-4/5 flex-col justify-end p-2.5 md:p-3">
-      <div className="pointer-events-auto">{children}</div>
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-4/5 flex-col items-end justify-end p-2 md:p-3">
+      <div className="pointer-events-auto max-w-full">{children}</div>
     </div>
   );
 }

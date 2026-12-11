@@ -3,11 +3,12 @@
 import {
   Menu,
   MenuContent,
+  MenuItemIndicator,
   MenuRadioGroup,
   MenuRadioItem,
   MenuTrigger,
 } from "@skateshop/ui/components/menu";
-import { CheckIcon, GlobeIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -45,16 +46,16 @@ function LanguageMenu({
 }: LanguageSwitcherProps & { search: string }) {
   return (
     <Menu>
-      <MenuTrigger className="s-ui inline-flex h-10 shrink-0 items-center gap-1 rounded-(--s-radius-button) px-2.5 text-xs/5 font-medium text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none data-open:bg-(--s-header-hover)">
-        <GlobeIcon
-          aria-hidden="true"
-          strokeWidth={1.5}
-          className="size-4.5 shrink-0"
-        />
+      <MenuTrigger className="s-ui group/language inline-flex h-10 shrink-0 items-center gap-1 rounded-(--s-radius-button) px-2.5 text-[13px]/5 font-medium text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none data-open:bg-(--s-header-hover)">
         <span className="sr-only">
           {label}: <span lang={locale}>{getLanguageName(locale)}</span>{" "}
         </span>
         <span>{locale.toUpperCase()}</span>
+        <ChevronDownIcon
+          aria-hidden="true"
+          strokeWidth={1.5}
+          className="size-4 shrink-0 transition-transform group-data-open/language:rotate-180 motion-reduce:transition-none"
+        />
       </MenuTrigger>
       <MenuContent
         keepMounted
@@ -83,12 +84,12 @@ function LanguageMenu({
               >
                 {getLanguageName(link.locale)}
               </span>
-              {link.locale === locale ? (
+              <MenuItemIndicator className="[&_svg]:size-3.5">
                 <CheckIcon
                   aria-hidden="true"
-                  className="ms-auto size-3.5 text-(--s-foreground)"
+                  className="text-(--s-foreground)"
                 />
-              ) : null}
+              </MenuItemIndicator>
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>
