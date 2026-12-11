@@ -14,18 +14,18 @@ test("switching language keeps the product and the query", async ({ page }) => {
   await expect(
     menu.getByRole("menuitemradio", { name: "English" }),
   ).toHaveAttribute("aria-checked", "true");
-  await expect(menu.locator('[lang="es"]')).toHaveText("español");
+  await expect(menu.locator('[lang="es"]')).toHaveText("Español");
 
   await page.keyboard.press("ArrowDown");
   await expect(
-    menu.getByRole("menuitemradio", { name: "español" }),
+    menu.getByRole("menuitemradio", { name: "Español" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/\/s\/kickflip\/es\/tabla-clasica\?sort=price$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(
-    page.getByRole("banner").getByRole("button", { name: "Idioma: español" }),
+    page.getByRole("banner").getByRole("button", { name: "Idioma: Español" }),
   ).toBeVisible();
 });
 

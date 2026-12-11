@@ -13,7 +13,8 @@ export function formatPrice(amount: number, currency: string, locale: string) {
 }
 
 export function getLanguageName(locale: string) {
-  return new Intl.DisplayNames([locale], { type: "language" }).of(locale);
+  const name = new Intl.DisplayNames([locale], { type: "language" }).of(locale);
+  return name && name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
 }
 
 export function isolate(value: string) {
