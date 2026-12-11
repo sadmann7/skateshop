@@ -36,8 +36,11 @@ test("leaving a cart with items leaves one main landmark", async ({ page }) => {
   await page.getByRole("radio", { name: '8.0"' }).check();
   await page.getByRole("button", { name: "Add to cart", exact: true }).click();
   await expect(
-    page.getByRole("dialog", { name: "Your cart" }).getByRole("status"),
-  ).toContainText("Added to your cart.");
+    page
+      .getByRole("dialog", { name: "Your cart" })
+      .getByRole("status")
+      .filter({ hasText: "Added to your cart." }),
+  ).toBeVisible();
 
   await page.goto("/s/kickflip/cart");
   await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
