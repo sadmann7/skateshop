@@ -379,6 +379,7 @@
       "accountLocked": "Dieses Konto ist nach zu vielen Versuchen gesperrt. Versuche es später noch einmal.",
       "captchaFailed": "Wir konnten nicht bestätigen, dass du ein Mensch bist. Lade die Seite neu und versuche es noch einmal.",
       "codeExpired": "Dieser Code ist abgelaufen. Fordere einen neuen an.",
+      "codeIncomplete": "Gib den vollständigen Code ein.",
       "codeIncorrect": "Dieser Code ist falsch.",
       "codeUsedUp": "Zu viele falsche Codes. Fordere einen neuen an.",
       "currentPasswordIncorrect": "Dein aktuelles Passwort ist falsch.",
