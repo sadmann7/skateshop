@@ -123,6 +123,7 @@ describe("searchOwnerStore", () => {
 
   test("matches names whatever their accents and case", async () => {
     await createProduct(kickflipId, "Über Wheels");
+    await createProduct(kickflipId, "Mo\u0308bius Grip");
     await createProduct(kickflipId, "Tabla Estándar", "active", "es");
 
     for (const query of ["uber whe", "ÜBER", "über", "U\u0308ber"]) {
@@ -136,6 +137,14 @@ describe("searchOwnerStore", () => {
         query,
       );
     }
+    const decomposed = await searchOwnerStore(db, kickflipId, {
+      query: "mobius",
+      locale: "en",
+    });
+    assert.deepEqual(
+      decomposed.products.map((product) => product.name.normalize("NFC")),
+      ["Möbius Grip"],
+    );
     const spanish = await searchOwnerStore(db, kickflipId, {
       query: "estandar",
       locale: "en",

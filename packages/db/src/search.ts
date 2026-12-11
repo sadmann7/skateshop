@@ -29,8 +29,8 @@ export interface SearchOwnerStoreOptions {
 
 const orderNumberPattern = /^[0-9a-f-]+$/i;
 
-const accented = "ÀÁÂÃÄÅàáâãäåÈÉÊËèéêëÌÍÎÏìíîïÒÓÔÕÖØòóôõöøÙÚÛÜùúûüÑñÇçÝýÿ";
-const unaccented = "AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOOooooooUUUUuuuuNnCcYyy";
+const accented = "ÀÁÂÃÄÅàáâãäåÈÉÊËèéêëÌÍÎÏìíîïÒÓÔÕÖØòóôõöøÙÚÛÜùúûüÑñÇçÝýÿŸ";
+const unaccented = "AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOOooooooUUUUuuuuNnCcYyyY";
 const unaccentedByChar = new Map(
   Array.from(accented).map((char, index) => [char, unaccented[index]!]),
 );
