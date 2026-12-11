@@ -1,5 +1,8 @@
 "use client";
 
+import type { ShippingRateKind } from "@skateshop/db/schema";
+
+import { Badge } from "@skateshop/ui/components/badge";
 import { Button } from "@skateshop/ui/components/button";
 import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
@@ -19,11 +22,13 @@ import {
   type ShippingRateFormState,
   updateShippingRateAction,
 } from "./actions";
+import { RateKindField } from "./rate-kind-field";
 
 interface ShippingRate {
   id: string;
   name: string;
   amount: number;
+  kind: ShippingRateKind;
 }
 
 interface ShippingRateRowProps {
@@ -69,6 +74,11 @@ export function ShippingRateRow({
         <span className="shrink-0 text-muted-foreground tabular-nums">
           {price}
         </span>
+        {rate.kind === "pickup" ? (
+          <Badge variant="secondary" className="shrink-0">
+            Pickup
+          </Badge>
+        ) : null}
       </span>
       <span className="flex shrink-0 items-center gap-1">
         <Button
@@ -146,6 +156,7 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
       }}
       className="flex flex-col gap-3"
     >
+      <RateKindField defaultValue={rate.kind} />
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
         <Field data-invalid={errors.name ? true : undefined}>
           <FieldLabel htmlFor={`${id}-name`}>Name</FieldLabel>

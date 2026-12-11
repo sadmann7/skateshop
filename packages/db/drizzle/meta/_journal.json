@@ -274,6 +274,13 @@
       "when": 1796892155232,
       "tag": "0038_latest_posts_section",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797017280323,
+      "tag": "0039_shipping_rate_kind",
+      "breakpoints": true
     }
   ]
 }
