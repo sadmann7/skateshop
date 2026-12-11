@@ -125,7 +125,7 @@ describe("searchOwnerStore", () => {
     await createProduct(kickflipId, "Über Wheels");
     await createProduct(kickflipId, "Tabla Estándar", "active", "es");
 
-    for (const query of ["uber whe", "ÜBER", "über"]) {
+    for (const query of ["uber whe", "ÜBER", "über", "U\u0308ber"]) {
       const result = await searchOwnerStore(db, kickflipId, {
         query,
         locale: "en",
@@ -142,6 +142,18 @@ describe("searchOwnerStore", () => {
     });
     assert.ok(
       spanish.products.some((product) => product.name === "Tabla Estándar"),
+    );
+  });
+
+  test("folds case the same way for the query and the name", async () => {
+    await createProduct(kickflipId, "İSTANBUL DECK");
+    const result = await searchOwnerStore(db, kickflipId, {
+      query: "İSTANBUL",
+      locale: "en",
+    });
+    assert.deepEqual(
+      result.products.map((product) => product.name),
+      ["İSTANBUL DECK"],
     );
   });
 

@@ -564,7 +564,7 @@ function CommandMenuContent({
                   {product.matchedSku ? (
                     <span
                       dir="ltr"
-                      className="shrink-0 font-mono text-xs text-muted-foreground"
+                      className="max-w-2/5 min-w-0 truncate font-mono text-xs text-muted-foreground"
                     >
                       {product.matchedSku}
                     </span>

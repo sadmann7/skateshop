@@ -35,16 +35,19 @@ const unaccentedByChar = new Map(
   Array.from(accented).map((char, index) => [char, unaccented[index]!]),
 );
 
-// translate() needs no database extension, unlike unaccent.
+// translate() needs no database extension, unlike unaccent. Postgres lowercases both sides, since its lower() differs from JS for letters such as İ.
 function foldColumn(value: SQLWrapper) {
-  return sql`lower(translate(${value}, ${accented}, ${unaccented}))`;
+  return sql`lower(translate(normalize(${value}, NFC), ${accented}, ${unaccented}))`;
+}
+
+function foldPattern(pattern: string) {
+  return sql`lower(${pattern})`;
 }
 
 function foldText(value: string) {
-  return Array.from(value)
+  return Array.from(value.normalize("NFC"))
     .map((char) => unaccentedByChar.get(char) ?? char)
-    .join("")
-    .toLowerCase();
+    .join("");
 }
 
 /** Finds a store's products by name in any of its languages or by SKU, ignoring accents and case, and its orders by number or buyer email, for the dashboard's command menu. */
@@ -137,7 +140,7 @@ async function searchProducts(
                 and(
                   eq(matching.storeId, storeId),
                   eq(matching.productId, products.id),
-                  sql`${foldColumn(matching.name)} like ${pattern} escape '\\'`,
+                  sql`${foldColumn(matching.name)} like ${foldPattern(pattern)} escape '\\'`,
                 ),
               ),
           ),
@@ -146,7 +149,7 @@ async function searchProducts(
       ),
     )
     .orderBy(
-      sql`(${foldColumn(name)} like ${prefix} escape '\\') desc`,
+      sql`(${foldColumn(name)} like ${foldPattern(prefix)} escape '\\') desc`,
       sql`(${products.status} = 'archived') asc`,
       desc(products.updatedAt),
       asc(products.id),
