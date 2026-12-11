@@ -1,0 +1,1 @@
+UPDATE "skateshop"."stores" SET "cover_tagline" = jsonb_set("cover_tagline", '{es}', '"Tablas, ruedas y hardware para patinar en la calle. Envíos desde Columbus, Ohio."') WHERE "is_demo" AND "slug" = 'kickflip' AND "cover_tagline"->>'es' = 'Tablas, ruedas y hardware para patinar en la calle.';

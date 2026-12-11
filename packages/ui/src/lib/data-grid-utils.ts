@@ -194,9 +194,10 @@ export function serializeCellValue(
 export function parsePastedCellValue(
   text: string,
   meta: DataGridColumnMeta | undefined,
+  previousValue?: unknown,
 ): { value: unknown } | null {
   if (meta?.parseValue) {
-    const value = meta.parseValue(text);
+    const value = meta.parseValue(text, previousValue);
     return value === undefined ? null : { value };
   }
   if (meta?.editor && !meta.variant) return null;

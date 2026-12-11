@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { formatCountries, getShippingCountries } from "@/lib/shipping";
 
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
@@ -47,6 +48,10 @@ export default function ShippingPage({
               </div>
               <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
                 <Skeleton className="h-4.5 w-24" />
+                <div className="flex h-5 items-center gap-5">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-4 w-26" />
+                </div>
                 <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
                   <div className="flex flex-col gap-1.5">
                     <Skeleton className="h-4 w-14" />
@@ -72,6 +77,14 @@ export default function ShippingPage({
                   <dd className="flex flex-col gap-1">
                     <Skeleton className="h-4.5 w-18" />
                     <Skeleton className="h-4.5 w-28" />
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <dt className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-14" />
+                  </dt>
+                  <dd>
+                    <Skeleton className="h-4.5 w-24" />
                   </dd>
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -113,7 +126,11 @@ async function ShippingRates({
   const store = await requireOwnerStore(slug);
   const rates = await listShippingRates(await getDb(), store.id);
 
-  const cheapest = rates[0];
+  const cheapest = rates.reduce<(typeof rates)[number] | undefined>(
+    (min, rate) => (!min || rate.amount < min.amount ? rate : min),
+    undefined,
+  );
+  const countries = getShippingCountries(store.country, rates);
   const formatRate = (amount: number) =>
     amount === 0 ? "Free" : formatPrice(amount, store.currency, "en");
 
@@ -188,6 +205,16 @@ async function ShippingRates({
           </div>
           <div className="flex flex-col gap-1.5">
             <dt className="text-xs leading-4 text-muted-foreground">
+              Ships to
+            </dt>
+            <dd className="font-medium text-foreground">
+              {countries.length > 0
+                ? formatCountries(countries, "en")
+                : "Local pickup only"}
+            </dd>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <dt className="text-xs leading-4 text-muted-foreground">
               Currency
             </dt>
             <dd className="font-medium text-foreground">
@@ -197,8 +224,8 @@ async function ShippingRates({
           <div className="flex flex-col gap-1.5">
             <dt className="text-xs leading-4 text-muted-foreground">Limit</dt>
             <dd className="text-muted-foreground">
-              Stripe Checkout offers up to {maxShippingRates} rates, cheapest
-              first.
+              Stripe Checkout offers up to {maxShippingRates} rates, delivery
+              before pickup and cheapest first.
             </dd>
           </div>
         </dl>

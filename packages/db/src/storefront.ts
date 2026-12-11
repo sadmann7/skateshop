@@ -47,6 +47,7 @@ export async function getStoreBySlug(db: Database, slug: string) {
       defaultLocale: true,
       locales: true,
       currency: true,
+      country: true,
       canAcceptPayments: true,
       isDemo: true,
       logo: true,

@@ -50,7 +50,7 @@ test.describe("storefront and checkout end-to-end", () => {
       .getByRole("banner")
       .getByRole("button", { name: "Language: English" })
       .click();
-    await page.getByRole("menuitemradio", { name: "español" }).click();
+    await page.getByRole("menuitemradio", { name: "Español" }).click();
     await expect(page).toHaveURL(getStoreSubdomainUrl("kickflip", "/es"));
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
     await expect(

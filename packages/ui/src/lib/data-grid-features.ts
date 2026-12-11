@@ -2203,7 +2203,11 @@ async function pasteCells(
 
         const column = table.getAllFlatColumnsById()[columnId];
         const parsed = column?.getCanEdit()
-          ? parsePastedCellValue(text, column.columnDef.meta)
+          ? parsePastedCellValue(
+              text,
+              column.columnDef.meta,
+              rows[rowIndex]?.getValue(columnId),
+            )
           : null;
         if (!parsed) {
           skippedCount++;

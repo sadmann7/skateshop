@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
+import { getLanguageName } from "@/lib/format";
 import { locales } from "@/lib/locales";
 import { storeCountries } from "@/lib/new-store";
 import { getRootDomain } from "@/lib/tenancy";
@@ -138,9 +139,7 @@ async function NewStoreForm() {
   const languages = locales.map((locale) => ({
     value: locale,
     label: languageNames.of(locale) ?? locale,
-    nativeLabel:
-      new Intl.DisplayNames([locale], { type: "language" }).of(locale) ??
-      locale,
+    nativeLabel: getLanguageName(locale) ?? locale,
   }));
 
   return hasStoreLimit ? (

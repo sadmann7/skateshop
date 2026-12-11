@@ -171,10 +171,20 @@ describe("parsing pasted cells", () => {
   });
 
   test("reads whole stock counts only", () => {
-    assert.equal(parseGridStock("12"), 12);
-    assert.equal(parseGridStock("1,200"), 1200);
-    assert.equal(parseGridStock("-1"), undefined);
-    assert.equal(parseGridStock("2.5"), undefined);
+    assert.equal(parseGridStock("12", 4), 12);
+    assert.equal(parseGridStock("1,200", 4), 1200);
+    assert.equal(parseGridStock("2.5", 4), undefined);
+    assert.equal(parseGridStock("+", 4), undefined);
+  });
+
+  test("adds to or removes from the cell's stock when the count has a sign", () => {
+    assert.equal(parseGridStock("+10", 12), 22);
+    assert.equal(parseGridStock("-3", 12), 9);
+    assert.equal(parseGridStock("\u22123", 12), 9);
+    assert.equal(parseGridStock("+ 1,000", 0), 1000);
+    assert.equal(parseGridStock("-3", 2), -1);
+    assert.equal(parseGridStock("+10", null), 10);
+    assert.equal(parseGridStock("+1", 1_000_000), 1_000_001);
   });
 });
 
@@ -238,6 +248,17 @@ describe("getInventoryChanges", () => {
     });
   });
 
+  test("flags stock typed past the limit instead of dropping it", () => {
+    let rows = toInventoryRows(items, "usd");
+    rows = edit(rows, "v1", {
+      inventory: parseGridStock("1500000", 4),
+    });
+    assert.equal(
+      getInventoryChanges(rows, "usd").errors.get("v1"),
+      "Enter stock as a whole number, 0 or more.",
+    );
+  });
+
   test("flags rows that can't be saved as typed", () => {
     let rows = toInventoryRows(items, "usd");
     rows = edit(rows, "v1", { price: null });
@@ -277,10 +298,51 @@ describe("applyInventoryResults", () => {
 
     assert.equal(next[0]?.inventory, 8);
     assert.ok(next[0] && next[1]);
-    assert.equal(getRowSaveState(next[0]), "saved");
+    assert.equal(getRowSaveState(next[0]), "changed");
     assert.equal(next[1]?.sku, "KF-139");
     assert.equal(getRowSaveState(next[1]), "error");
     assert.equal(next[1]?.error, "Another variant uses this SKU.");
+  });
+
+  test("tells when stock saved at a number other than the one typed", () => {
+    let rows = toInventoryRows(items, "usd");
+    rows = edit(rows, "v1", { inventory: 2 });
+    rows = edit(rows, "v3", { inventory: 5, price: 9 });
+    rows = edit(rows, "v2", { price: 30 });
+
+    const next = applyInventoryResults(
+      rows,
+      {
+        results: [
+          { variantId: "v1", sku: "KF-139", price: 2499, inventory: 7 },
+          { variantId: "v2", sku: null, price: 3000, inventory: 1 },
+          { variantId: "v3", sku: null, price: 900, inventory: 5 },
+        ],
+        statusResults: [],
+        errors: new Map(),
+      },
+      "usd",
+    );
+
+    assert.deepEqual(
+      next.map((row) => [row.inventory, getRowSaveState(row), row.notice]),
+      [
+        [7, "changed", "Stock changed to 7 while you edited."],
+        [1, "saved", null],
+        [5, "saved", null],
+      ],
+    );
+    assert.ok(next[0]);
+    const [edited] = applyInventoryEdits(edit(next, "v1", { inventory: 8 }), [
+      { rowId: "v1", columnId: "inventory", previousValue: 7, newValue: 8 },
+    ]);
+    assert.equal(edited?.notice, null);
+    const [resaved] = applyInventoryResults(
+      next,
+      { results: [], statusResults: [], errors: new Map() },
+      "usd",
+    );
+    assert.equal(resaved?.notice, null);
   });
 
   test("marks every row of a product saved once its status saves", () => {

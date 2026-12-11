@@ -2,21 +2,30 @@ import { and, asc, count, eq } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { shippingRates, stores } from "./schema/index.ts";
+import {
+  type ShippingRateKind,
+  shippingRates,
+  stores,
+} from "./schema/index.ts";
 
 export const maxShippingRates = 5;
 
-/** Lists a store's shipping rates, cheapest first. */
+/** Lists a store's shipping rates, delivery before pickup and cheapest first within each. */
 export async function listShippingRates(db: Database, storeId: string) {
   return db
     .select({
       id: shippingRates.id,
       name: shippingRates.name,
       amount: shippingRates.amount,
+      kind: shippingRates.kind,
     })
     .from(shippingRates)
     .where(eq(shippingRates.storeId, storeId))
-    .orderBy(asc(shippingRates.amount), asc(shippingRates.createdAt))
+    .orderBy(
+      asc(shippingRates.kind),
+      asc(shippingRates.amount),
+      asc(shippingRates.createdAt),
+    )
     .limit(maxShippingRates);
 }
 
@@ -24,7 +33,7 @@ export async function listShippingRates(db: Database, storeId: string) {
 export async function addShippingRate(
   db: Database,
   storeId: string,
-  rate: { name: string; amount: number },
+  rate: { name: string; amount: number; kind?: ShippingRateKind },
 ) {
   return db.transaction(async (tx) => {
     // Locking the store row serializes concurrent adds, so the cap holds.
@@ -46,12 +55,12 @@ export async function addShippingRate(
   });
 }
 
-/** Renames or reprices one of a store's shipping rates. */
+/** Renames, reprices or changes the kind of one of a store's shipping rates. */
 export async function updateShippingRate(
   db: Database,
   storeId: string,
   rateId: string,
-  rate: { name: string; amount: number },
+  rate: { name: string; amount: number; kind?: ShippingRateKind },
 ) {
   const updated = await db
     .update(shippingRates)

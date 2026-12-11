@@ -76,7 +76,8 @@ export type DataGridColumnMeta = {
   /** The header icon, or `null` for none instead of the variant's icon. */
   icon?: React.ComponentType<React.ComponentProps<"svg">> | null;
   editor?: React.ComponentType<CellEditorProps>;
-  parseValue?: (text: string) => unknown;
+  /** Reads pasted text, or any text typed into a number cell, given the cell's value; `undefined` skips a paste and leaves typed text to read as a plain number. */
+  parseValue?: (text: string, previousValue: unknown) => unknown;
   formatValue?: (value: unknown) => string;
   emptyValue?: unknown;
   writeCell?: (element: HTMLElement, value: unknown) => void;

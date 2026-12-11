@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
@@ -75,7 +76,7 @@ describe("shipping rates", () => {
     assert.equal(rates.length, 4);
     assert.deepEqual(
       rates.find((item) => item.id === rate.id),
-      { id: rate.id, ...edit },
+      { id: rate.id, ...edit, kind: "delivery" },
     );
     await assert.rejects(
       updateShippingRate(db, kickflip, rate.id, { name: "Paid", amount: -1 }),
@@ -101,5 +102,36 @@ describe("shipping rates", () => {
     const rates = await listShippingRates(db, rayo);
     assert.equal(rates.length, maxShippingRates);
     assert.equal(rates[0]?.amount, 0);
+  });
+
+  test("lists delivery before pickup, so checkout doesn't preselect pickup", async () => {
+    const rayo = await storeId("rayo");
+    await db.delete(shippingRates).where(eq(shippingRates.storeId, rayo));
+    await addShippingRate(db, rayo, {
+      name: "Pickup",
+      amount: 0,
+      kind: "pickup",
+    });
+    await addShippingRate(db, rayo, { name: "Express", amount: 3000 });
+    await addShippingRate(db, rayo, { name: "Standard", amount: 1500 });
+
+    const rates = await listShippingRates(db, rayo);
+    assert.deepEqual(
+      rates.map((rate) => [rate.name, rate.kind]),
+      [
+        ["Standard", "delivery"],
+        ["Express", "delivery"],
+        ["Pickup", "pickup"],
+      ],
+    );
+
+    const [pickup] = rates.slice(-1);
+    assert.ok(pickup);
+    await updateShippingRate(db, rayo, pickup.id, {
+      name: "Courier",
+      amount: 500,
+      kind: "delivery",
+    });
+    assert.equal((await listShippingRates(db, rayo))[0]?.name, "Courier");
   });
 });

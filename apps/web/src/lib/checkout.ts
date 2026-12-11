@@ -1,9 +1,14 @@
 import type { CheckoutItem } from "@skateshop/db/checkout";
-import type { ShippingAddress, StorePageKind } from "@skateshop/db/schema";
+import type {
+  ShippingAddress,
+  ShippingRateKind,
+  StorePageKind,
+} from "@skateshop/db/schema";
 import type Stripe from "stripe";
 
 import type { Locale } from "@/lib/locales";
 
+import { sortDeliveryFirst } from "./shipping.ts";
 import {
   getAccentEdges,
   hasStoreAccent,
@@ -93,7 +98,7 @@ export function getCheckoutSessionParams(checkout: {
   policyLinks?: { label: string; url: string }[];
   branding?: CheckoutBranding;
   items: CheckoutItem[];
-  shippingRates: { name: string; amount: number }[];
+  shippingRates: { name: string; amount: number; kind: ShippingRateKind }[];
   promotionCode?: string | null;
   customerEmail?: string | null;
   tax: { taxCode: string } | null;
@@ -137,19 +142,21 @@ export function getCheckoutSessionParams(checkout: {
     },
     ...(checkout.shippingRates.length > 0
       ? {
-          shipping_options: checkout.shippingRates.map((rate) => ({
-            shipping_rate_data: {
-              type: "fixed_amount",
-              display_name: rate.name,
-              fixed_amount: {
-                amount: rate.amount,
-                currency: checkout.currency,
+          shipping_options: sortDeliveryFirst(checkout.shippingRates).map(
+            (rate) => ({
+              shipping_rate_data: {
+                type: "fixed_amount",
+                display_name: rate.name,
+                fixed_amount: {
+                  amount: rate.amount,
+                  currency: checkout.currency,
+                },
+                ...(taxBehavior
+                  ? { tax_behavior: taxBehavior, tax_code: shippingTaxCode }
+                  : {}),
               },
-              ...(taxBehavior
-                ? { tax_behavior: taxBehavior, tax_code: shippingTaxCode }
-                : {}),
-            },
-          })),
+            }),
+          ),
         }
       : {}),
     ...(checkout.promotionCode

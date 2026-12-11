@@ -9,6 +9,11 @@ import { getDiscountCodeError } from "@/lib/cart-discount";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import {
+  formatCountries,
+  getShippingCountries,
+  getShippingNote,
+} from "@/lib/shipping";
 import { hasStoreAccent } from "@/lib/store-branding";
 import {
   getLiveCanAcceptPayments,
@@ -48,7 +53,8 @@ export async function getCartViewData(
     isEmpty ? false : getLiveHasCartReminders(store.id),
     isEmpty ? false : getLiveHasDiscountCodes(store.id),
   ]);
-  const [cheapestRate] = shippingRates;
+  const shippingNote = getShippingNote(shippingRates);
+  const shippingCountries = getShippingCountries(store.country, shippingRates);
   const discountCode = cart.discountCodeId
     ? await getLiveCartDiscountCode(store.id, cart.discountCodeId)
     : undefined;
@@ -115,13 +121,15 @@ export async function getCartViewData(
       increase: t("cart.increase"),
       remove: t("cart.remove"),
       subtotal: t("cart.subtotal"),
-      shipping: !cheapestRate
-        ? t("cart.shippingFree")
-        : cheapestRate.amount === 0
-          ? t("cart.shippingFreeOption")
-          : t("cart.shippingFrom", {
-              price: price(cheapestRate.amount),
-            }),
+      shipping: t(`cart.${shippingNote.key}`, {
+        price: "amount" in shippingNote ? price(shippingNote.amount) : "",
+      }),
+      shipsTo:
+        shippingCountries.length > 0
+          ? t("store.shipsTo", {
+              countries: formatCountries(shippingCountries, storefront.locale),
+            })
+          : t("store.pickupOnly"),
       checkout: t("cart.checkout"),
       secure: t("cart.secure"),
       email: t("cart.email"),

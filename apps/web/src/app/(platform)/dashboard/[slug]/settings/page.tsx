@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getDomains } from "@/lib/domains";
+import { getLanguageName } from "@/lib/format";
 import { locales } from "@/lib/locales";
 import { storeCountries } from "@/lib/new-store";
 import { requireOwnerStore } from "@/lib/owner-store";
@@ -240,17 +241,11 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
-  const languages = locales.map((locale) => {
-    const rawNative =
-      new Intl.DisplayNames([locale], { type: "language" }).of(locale) ??
-      locale;
-    return {
-      value: locale,
-      label: languageNames.of(locale) ?? locale,
-      nativeLabel:
-        rawNative.charAt(0).toLocaleUpperCase(locale) + rawNative.slice(1),
-    };
-  });
+  const languages = locales.map((locale) => ({
+    value: locale,
+    label: languageNames.of(locale) ?? locale,
+    nativeLabel: getLanguageName(locale) ?? locale,
+  }));
 
   return (
     <SettingsForm
