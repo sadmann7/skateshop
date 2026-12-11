@@ -17,8 +17,13 @@ test.beforeAll(async () => {
 async function addToCart(page: Page, product: string, variant: string) {
   await page.goto(`${store}/${product}`);
   await page.getByRole("radio", { name: variant }).check();
-  await page.getByRole("button", { name: "Add to cart" }).click();
-  await expect(page.getByRole("status")).toContainText("Added to your cart.");
+  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Your cart" });
+  await expect(
+    sheet.getByRole("status").filter({ hasText: "Added to your cart." }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
 }
 
 function waitForSave(page: Page) {
@@ -37,12 +42,12 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
   await addToCart(page, "classic-deck", '8.0"');
   await addToCart(page, "classic-deck", '8.0"');
   await addToCart(page, "grip-tape", "Standard");
-  await expect(cartLink(page)).toHaveAccessibleName("Cart 3");
+  await expect(cartLink(page)).toHaveAccessibleName("Cart, 3 items");
 
   await page.reload();
-  await expect(cartLink(page)).toHaveAccessibleName("Cart 3");
+  await expect(cartLink(page)).toHaveAccessibleName("Cart, 3 items");
 
-  await cartLink(page).click();
+  await page.goto(`${store}/cart`);
   await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
   const deckQuantity = page.getByRole("textbox", {
     name: 'Quantity, Classic Deck 8.0"',
@@ -57,7 +62,7 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
     page.getByRole("button", { name: "Increase quantity" }).first().click(),
   ]);
   await expect(deckQuantity).toHaveValue("3");
-  await expect(cartLink(page)).toHaveAccessibleName("Cart 4");
+  await expect(cartLink(page)).toHaveAccessibleName("Cart, 4 items");
   await Promise.all([
     waitForSave(page),
     page.getByRole("button", { name: "Remove Grip Tape, Standard" }).click(),
@@ -66,7 +71,7 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
 
   await page.reload();
   await expect(deckQuantity).toHaveValue("3");
-  await expect(cartLink(page)).toHaveAccessibleName("Cart 3");
+  await expect(cartLink(page)).toHaveAccessibleName("Cart, 3 items");
 
   await page.goto("/s/rayo");
   await expect(
@@ -299,7 +304,7 @@ test("a buyer who goes back from Stripe, by either back control, can check out a
   page,
 }) => {
   await addToCart(page, "standard-trucks", "149");
-  await cartLink(page).click();
+  await page.goto(`${store}/cart`);
   const quantity = page.getByRole("textbox", {
     name: "Quantity, Standard Trucks 149",
   });
