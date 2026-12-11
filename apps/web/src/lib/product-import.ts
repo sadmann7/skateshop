@@ -361,8 +361,8 @@ export function readProductImport(
   if (converted > 0) {
     notices.push(
       converted === 1
-        ? "1 description has formatting such as bold or lists, which is imported as plain text."
-        : `${converted.toLocaleString("en")} descriptions have formatting such as bold or lists, which is imported as plain text.`,
+        ? "1 description has formatting such as bold or lists. It's imported as plain text."
+        : `${converted.toLocaleString("en")} descriptions have formatting such as bold or lists. They're imported as plain text.`,
     );
   }
 

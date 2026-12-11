@@ -1161,7 +1161,7 @@ describe("readProductImport with Shopify's full export", () => {
     assert.equal(products[1]?.description, "Grippy & sharp");
     assert.ok(
       notices.includes(
-        "1 description has formatting such as bold or lists, which is imported as plain text.",
+        "1 description has formatting such as bold or lists. It's imported as plain text.",
       ),
     );
   });
