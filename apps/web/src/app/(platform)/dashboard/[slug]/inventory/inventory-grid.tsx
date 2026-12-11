@@ -179,7 +179,7 @@ export function InventoryGrid({
   });
 
   const editedCount = rows.filter(getIsRowEdited).length;
-  const changedRows = rows.filter((row) => row.notice);
+  const flaggedRows = rows.filter((row) => row.error ?? row.notice);
   useLeaveGuard(editedCount > 0);
   useShortcut(
     "mod+s",
@@ -371,11 +371,19 @@ export function InventoryGrid({
             : `${keptCount} variants you edited stay in view, though they don't match these filters.`}
         </p>
       )}
-      {changedRows.length > 0 && (
-        <ul className="flex flex-col gap-1 text-sm leading-5 text-amber-700 dark:text-warning">
-          {changedRows.map((row) => (
-            <li key={row.id} dir="auto">
-              {row.productName} · {row.name}: {row.notice}
+      {flaggedRows.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm leading-5">
+          {flaggedRows.map((row) => (
+            <li
+              key={row.id}
+              dir="auto"
+              className={
+                row.error
+                  ? "text-destructive"
+                  : "text-amber-700 dark:text-warning"
+              }
+            >
+              {row.productName} · {row.name}: {row.error ?? row.notice}
             </li>
           ))}
         </ul>

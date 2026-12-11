@@ -154,6 +154,11 @@ test("edits, pastes and saves stock and prices across variants", async ({
     "Stock sold meanwhile. Reload to see it.",
   );
   await expect(
+    page.getByText(
+      "Curb Wax · Original: Stock sold meanwhile. Reload to see it.",
+    ),
+  ).toBeVisible();
+  await expect(
     page.getByRole("button", { name: "Save changes" }),
   ).toBeEnabled();
   await expect(page.getByRole("button", { name: "Discard" })).toBeEnabled();
