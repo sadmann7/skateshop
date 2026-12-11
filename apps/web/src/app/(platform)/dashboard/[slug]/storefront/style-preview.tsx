@@ -154,6 +154,13 @@ export function PreviewControls({ settings }: { settings: PreviewSettings }) {
   );
 }
 
+interface ShownFrame {
+  id: number;
+  key: string;
+  src: string;
+  root: HTMLElement | null;
+}
+
 interface StorePreviewProps {
   storePath: string;
   defaultLocale: Locale;
@@ -175,8 +182,18 @@ export function StorePreview({
 }: StorePreviewProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState({ width: 0, height: 0 });
-  const [root, setRoot] = useState<HTMLElement | null>(null);
   const { device, theme, locale } = settings;
+  const src = getPreviewSrc(storePath, defaultLocale, locale);
+  const frameKey = `${src}#${reloadKey}`;
+  const [shown, setShown] = useState<ShownFrame>({
+    id: 0,
+    key: frameKey,
+    src,
+    root: null,
+  });
+  const pending =
+    frameKey === shown.key ? null : { id: shown.id + 1, key: frameKey, src };
+  const root = shown.root;
 
   useEffect(() => {
     const element = stageRef.current;
@@ -201,15 +218,46 @@ export function StorePreview({
     return () => observer.disconnect();
   }, [root, draft, theme]);
 
-  const src = locale === defaultLocale ? storePath : `${storePath}/${locale}`;
   const frameWidth = deviceWidths[device];
   const scale = stage.width > 0 ? Math.min(1, stage.width / frameWidth) : 0;
   const frameHeight = scale > 0 ? stage.height / scale : 0;
+  const frames = pending ? [shown, pending] : [shown];
+
+  if (scale === 0 && (pending || shown.src !== src)) {
+    setShown({ id: shown.id + 1, key: frameKey, src, root: null });
+  }
+
+  function handleLoad(id: number, frame: HTMLIFrameElement) {
+    const loadedRoot = getStoreRoot(frame);
+    if (id === shown.id) {
+      const loadedLocale = settings.locales.find(
+        (item) => item === loadedRoot?.lang,
+      );
+      const isOtherLocale =
+        !pending && loadedLocale !== undefined && loadedLocale !== locale;
+      const key = isOtherLocale
+        ? `${getPreviewSrc(storePath, defaultLocale, loadedLocale)}#${reloadKey}`
+        : shown.key;
+      if (loadedRoot) applyDraftAtOnce(loadedRoot, draft, theme);
+      setShown((current) =>
+        current.id === id ? { ...current, key, root: loadedRoot } : current,
+      );
+      if (isOtherLocale) settings.onLocaleChange(loadedLocale);
+      return;
+    }
+    if (id !== pending?.id) return;
+    if (loadedRoot) applyDraftAtOnce(loadedRoot, draft, theme);
+    setShown({ ...pending, root: loadedRoot });
+  }
 
   return (
     <div className={cn("flex min-h-0 flex-col gap-3", className)}>
       {children}
-      <div ref={stageRef} className="relative min-h-0 flex-1">
+      <div
+        ref={stageRef}
+        aria-busy={pending ? true : undefined}
+        className="relative min-h-0 flex-1"
+      >
         <div
           className="absolute top-0 left-1/2 overflow-clip rounded-lg bg-white shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
           style={{
@@ -218,25 +266,42 @@ export function StorePreview({
             transform: "translateX(-50%)",
           }}
         >
-          {scale > 0 ? (
-            // oxlint-disable-next-line react/iframe-missing-sandbox -- The editor writes the draft into this same-origin store page, which needs its scripts.
-            <iframe
-              key={`${src}#${reloadKey}`}
-              src={src}
-              title="Store preview"
-              onLoad={(event) => setRoot(getStoreRoot(event.currentTarget))}
-              className="origin-top-left border-0"
-              style={{
-                width: frameWidth,
-                height: frameHeight,
-                transform: `scale(${scale})`,
-              }}
-            />
-          ) : null}
+          {scale > 0
+            ? frames.map((frame) => (
+                // oxlint-disable-next-line react/iframe-missing-sandbox -- The editor writes the draft into this same-origin store page, which needs its scripts.
+                <iframe
+                  key={frame.id}
+                  src={frame.src}
+                  title={
+                    frame === pending
+                      ? "Loading store preview"
+                      : "Store preview"
+                  }
+                  onLoad={(event) => handleLoad(frame.id, event.currentTarget)}
+                  className={cn(
+                    "absolute top-0 left-0 origin-top-left border-0",
+                    frame === pending && "invisible",
+                  )}
+                  style={{
+                    width: frameWidth,
+                    height: frameHeight,
+                    transform: `scale(${scale})`,
+                  }}
+                />
+              ))
+            : null}
         </div>
       </div>
     </div>
   );
+}
+
+function getPreviewSrc(
+  storePath: string,
+  defaultLocale: Locale,
+  locale: Locale,
+) {
+  return locale === defaultLocale ? storePath : `${storePath}/${locale}`;
 }
 
 function getStoreRoot(frame: HTMLIFrameElement | null) {
@@ -246,6 +311,20 @@ function getStoreRoot(frame: HTMLIFrameElement | null) {
   } catch {
     return null;
   }
+}
+
+function applyDraftAtOnce(
+  root: HTMLElement,
+  draft: StylePreviewDraft | undefined,
+  theme: PreviewTheme,
+) {
+  const pause = root.ownerDocument.createElement("style");
+  pause.textContent = "*,*::before,*::after{transition:none!important}";
+  root.ownerDocument.head.append(pause);
+  applyDraft(root, draft, theme);
+  // Reading a style applies the draft before the store's transitions return.
+  getComputedStyle(root).getPropertyValue("color");
+  pause.remove();
 }
 
 function applyDraft(

@@ -150,6 +150,84 @@ test("the style preview switches theme, size and language without errors", async
   await expectCleanPreview(page, errors);
 });
 
+test("the style preview keeps the page on screen while a language loads", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
+  const html = page
+    .frameLocator('iframe[title="Store preview"]')
+    .locator("html");
+  await expect(html).toHaveAttribute("data-surface", "store");
+  await setDarkPreview(page, true);
+  await expect(html).toHaveClass(/\bdark\b/);
+  await page.waitForFunction(() =>
+    document
+      .querySelector<HTMLIFrameElement>('iframe[title="Store preview"]')
+      ?.contentDocument?.getAnimations()
+      .every((animation) => animation.constructor.name !== "CSSTransition"),
+  );
+
+  await page.evaluate(() => {
+    const flashes: string[] = [];
+    const loading = { frames: 0 };
+    Object.assign(window, { previewFlashes: flashes, previewLoading: loading });
+    function check() {
+      if (document.querySelector('iframe[title="Loading store preview"]')) {
+        loading.frames++;
+      }
+      const frame = document.querySelector<HTMLIFrameElement>(
+        'iframe[title="Store preview"]',
+      );
+      const root = frame?.contentDocument?.documentElement;
+      const isPainted =
+        root?.dataset.surface === "store" &&
+        root.classList.contains("dark") &&
+        Boolean(frame?.contentDocument?.body?.childElementCount);
+      const isFading = frame?.contentDocument
+        ?.getAnimations()
+        .some(
+          (animation) =>
+            animation.constructor.name === "CSSTransition" &&
+            !(animation.effect as KeyframeEffect | null)?.target?.matches(
+              ":hover",
+            ),
+        );
+      if (!isPainted) flashes.push(frame?.contentDocument?.URL ?? "none");
+      if (isFading) flashes.push("transition");
+      requestAnimationFrame(check);
+    }
+    requestAnimationFrame(check);
+  });
+
+  await chooseLanguage(page, "Español");
+  await expect(html).toHaveAttribute("lang", "es");
+  await page.waitForTimeout(500);
+  const { flashes, loadingFrames } = await page.evaluate(() => {
+    const sampled = window as unknown as {
+      previewFlashes: string[];
+      previewLoading: { frames: number };
+    };
+    return {
+      flashes: sampled.previewFlashes,
+      loadingFrames: sampled.previewLoading.frames,
+    };
+  });
+  expect(loadingFrames).toBeGreaterThan(0);
+  expect(flashes).toEqual([]);
+
+  const store = page.frameLocator('iframe[title="Store preview"]');
+  await store.getByRole("button", { name: /español/i }).click();
+  await store.getByRole("menuitemradio", { name: /english/i }).click();
+  await expect(html).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("combobox", { name: "Preview language" }),
+  ).toHaveText("English");
+  await chooseLanguage(page, "Español");
+  await expect(html).toHaveAttribute("lang", "es");
+});
+
 const firstLoadCases = [
   { colorMode: "system", scheme: "light", theme: "light" },
   { colorMode: "system", scheme: "dark", theme: "dark" },
