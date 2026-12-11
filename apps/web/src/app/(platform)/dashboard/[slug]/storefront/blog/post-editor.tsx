@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@skateshop/ui/components/alert-dialog";
 import { Button } from "@skateshop/ui/components/button";
+import { DatePicker } from "@skateshop/ui/components/date-picker";
 import {
   Field,
   FieldDescription,
@@ -38,6 +39,7 @@ import {
   TabsTab,
 } from "@skateshop/ui/components/tabs";
 import { Textarea } from "@skateshop/ui/components/textarea";
+import { TimeInput } from "@skateshop/ui/components/time-input";
 import { useShortcut } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, ChevronLeftIcon } from "lucide-react";
@@ -285,6 +287,9 @@ export function PostEditor({
   );
   const [status, setStatus] = useState(initialValues.status);
   const [publishedAt, setPublishedAt] = useState(initialValues.publishedAt);
+  const [pendingPublishDate, setPendingPublishDate] = useState<string | null>(
+    null,
+  );
   const [cover, setCover] = useState({
     url: initialValues.coverImageUrl,
     key: initialValues.coverImageKey,
@@ -761,7 +766,19 @@ export function PostEditor({
     );
   }
 
-  const publishedAtInput = toDateTimeInput(publishedAt, timeZone);
+  const [publishDate = null, publishTime = null] = publishedAt
+    ? toDateTimeInput(publishedAt, timeZone).split("T")
+    : [pendingPublishDate];
+
+  function setPublishParts(date: string | null, time: string | null) {
+    setNow(new Date());
+    if (date && time) {
+      setPublishedAt(fromDateTimeInput(`${date}T${time}`));
+      return;
+    }
+    setPendingPublishDate(date);
+    setPublishedAt(null);
+  }
   const publishHint =
     status === "draft"
       ? "Only you can see drafts."
@@ -1003,24 +1020,35 @@ export function PostEditor({
           {status === "published" ? (
             <Field data-invalid={errors.publishedAt ? true : undefined}>
               <FieldLabel
+                id={fieldId("publishedAt-label")}
                 htmlFor={fieldId("publishedAt")}
                 className="text-[13px]/5 font-medium"
               >
                 Publish on
               </FieldLabel>
-              <Input
-                id={fieldId("publishedAt")}
-                type="datetime-local"
-                required
-                value={publishedAtInput}
-                aria-invalid={errors.publishedAt ? true : undefined}
-                aria-describedby={fieldId("publishedAt-description")}
-                onChange={(event) => {
-                  setPublishedAt(fromDateTimeInput(event.target.value));
-                  setNow(new Date());
-                }}
-                className="h-8 rounded-md px-2.5 text-[13px]"
-              />
+              <div className="flex gap-2">
+                <DatePicker
+                  id={fieldId("publishedAt")}
+                  value={publishDate}
+                  onValueChange={(date) => setPublishParts(date, publishTime)}
+                  locale={defaultLanguage?.locale}
+                  dir={defaultLanguage?.direction}
+                  aria-labelledby={fieldId("publishedAt-label")}
+                  aria-invalid={errors.publishedAt ? true : undefined}
+                  aria-describedby={fieldId("publishedAt-description")}
+                  className="h-8 min-w-0 flex-1 rounded-md px-2.5 text-[13px]"
+                />
+                <TimeInput
+                  aria-label="Publish time"
+                  value={publishTime}
+                  onValueChange={(time) => setPublishParts(publishDate, time)}
+                  required
+                  locale={defaultLanguage?.locale}
+                  aria-invalid={errors.publishedAt ? true : undefined}
+                  aria-describedby={fieldId("publishedAt-description")}
+                  className="h-8 w-auto shrink-0 rounded-md px-2.5 text-[13px]"
+                />
+              </div>
               <FieldDescription id={fieldId("publishedAt-description")}>
                 A later time schedules the post. Times are in {timeZone}.
               </FieldDescription>
