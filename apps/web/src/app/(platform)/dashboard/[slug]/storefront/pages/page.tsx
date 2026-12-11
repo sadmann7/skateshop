@@ -13,7 +13,7 @@ import { getStoreUrlPreview } from "@/lib/product-handle";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
-import { Skeleton } from "../../skeleton";
+import { SplitEditorSkeleton } from "../split-editor-skeleton";
 import { deletePageAction } from "./actions";
 import { PageEditor } from "./page-editor";
 import { PagesListPane } from "./pages-list-pane";
@@ -27,14 +27,7 @@ export default function StorefrontPagesPage({
 }: PageProps<"/dashboard/[slug]/storefront/pages">) {
   return (
     <main className="flex min-w-0 flex-1">
-      <Suspense
-        fallback={
-          <div className="flex flex-1 gap-4 p-6">
-            <Skeleton className="h-96 w-75 rounded-lg" />
-            <Skeleton className="hidden h-96 flex-1 rounded-lg lg:block" />
-          </div>
-        }
-      >
+      <Suspense fallback={<SplitEditorSkeleton />}>
         <PagesIndexLoader params={params} />
       </Suspense>
     </main>

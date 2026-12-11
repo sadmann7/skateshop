@@ -11,9 +11,11 @@ import { salesRangeParser } from "@/lib/sales-range";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
-import { OverviewDashboard } from "./overview-dashboard";
+import {
+  OverviewDashboard,
+  OverviewDashboardSkeleton,
+} from "./overview-dashboard";
 import { SetupChecklist } from "./setup-checklist";
-import { Skeleton } from "./skeleton";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -22,26 +24,7 @@ export default function StoreOverviewPage({
   searchParams,
 }: PageProps<"/dashboard/[slug]">) {
   return (
-    <Suspense
-      fallback={
-        <main
-          aria-busy="true"
-          className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
-        >
-          <Skeleton className="h-7 w-40" />
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Skeleton className="h-28 rounded-xl" />
-            <Skeleton className="h-28 rounded-xl" />
-            <Skeleton className="h-28 rounded-xl" />
-            <Skeleton className="h-28 rounded-xl" />
-          </div>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Skeleton className="h-64 rounded-xl lg:col-span-2" />
-            <Skeleton className="h-64 rounded-xl" />
-          </div>
-        </main>
-      }
-    >
+    <Suspense fallback={<OverviewDashboardSkeleton />}>
       <StoreOverview params={params} searchParams={searchParams} />
     </Suspense>
   );

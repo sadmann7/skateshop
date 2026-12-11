@@ -77,11 +77,86 @@ function PaymentsLayout({
 
 function PaymentsSkeleton() {
   return (
-    <PaymentsLayout aside={<Skeleton className="h-24 rounded-xl" />}>
-      <Skeleton className="h-32 rounded-xl" />
-      <Skeleton className="h-28 rounded-xl" />
-      <Skeleton className="h-64 rounded-xl" />
-    </PaymentsLayout>
+    <div aria-busy="true">
+      <PaymentsLayout
+        aside={
+          <div aria-hidden="true" className="contents">
+            <div className="flex flex-col gap-1.5 border-t border-border pt-4">
+              <Skeleton className="h-5 w-40" />
+              <div className="flex flex-col">
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-full" />
+                </div>
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-full" />
+                </div>
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-40" />
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5 border-t border-border pt-4">
+              <Skeleton className="h-5 w-14" />
+              <div className="flex flex-col">
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-full" />
+                </div>
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-44" />
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      >
+        <div
+          aria-hidden="true"
+          className={cn(cardClassName, "flex flex-col gap-4 p-5")}
+        >
+          <Skeleton className="h-5.5 w-36" />
+          <div className="flex flex-col">
+            <div className="flex h-5.5 items-center">
+              <Skeleton className="h-4 w-full" />
+            </div>
+            <div className="flex h-5.5 items-center">
+              <Skeleton className="h-4 w-56" />
+            </div>
+          </div>
+          <Skeleton className="h-5 w-40" />
+        </div>
+        <div aria-hidden="true" className={cn(cardClassName, "p-5")}>
+          <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className="flex flex-col gap-1">
+                <Skeleton className="h-5 w-20" />
+                <Skeleton className="h-8 w-24" />
+                <Skeleton className="h-4 w-32" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div
+          aria-hidden="true"
+          className={cn(cardClassName, "flex flex-col overflow-clip")}
+        >
+          <div className="flex items-center justify-between gap-4 px-4 py-4 sm:px-5">
+            <Skeleton className="h-5.5 w-20" />
+            <Skeleton className="h-4 w-36" />
+          </div>
+          <div className="mx-4 mb-4 flex flex-col items-center gap-1.5 rounded-lg border border-border px-6 py-6 sm:mx-5 sm:mb-5">
+            <Skeleton className="h-5 w-28" />
+            <div className="flex w-full max-w-90 flex-col items-center">
+              <div className="flex h-5 w-full items-center justify-center">
+                <Skeleton className="h-3.5 w-full" />
+              </div>
+              <div className="flex h-5 w-full items-center justify-center">
+                <Skeleton className="h-3.5 w-56" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </PaymentsLayout>
+    </div>
   );
 }
 

@@ -55,11 +55,24 @@ export default function DashboardPage() {
           <h1 className="text-2xl leading-7.5 font-semibold tracking-tight text-foreground">
             Your stores
           </h1>
-          <Suspense>
+          <Suspense
+            fallback={
+              <div aria-hidden="true" className="flex h-4.5 items-center">
+                <span className="h-3.5 w-24 rounded-md bg-muted motion-safe:animate-pulse" />
+              </div>
+            }
+          >
             <StoreCount />
           </Suspense>
         </div>
-        <Suspense>
+        <Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              className="h-9 w-25 rounded-lg bg-muted motion-safe:animate-pulse"
+            />
+          }
+        >
           <NewStoreAction />
         </Suspense>
       </div>
@@ -268,6 +281,7 @@ function StoreCardSkeleton() {
             <div className="h-3 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
           </div>
         </div>
+        <div className="mt-0.5 size-5 shrink-0 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-4">
@@ -290,7 +304,7 @@ function StoreCardSkeleton() {
         </div>
         <div className="h-8 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>
-      <div className="mt-auto flex items-center justify-between gap-4 border-t pt-3">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-3">
         <div className="h-5.5 w-28 rounded-full bg-muted motion-safe:animate-pulse" />
         <div className="h-4 w-16 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>

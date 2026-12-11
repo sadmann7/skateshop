@@ -15,7 +15,7 @@ import { getStoreUrlPreview } from "@/lib/product-handle";
 import { isProductId } from "@/lib/product-id";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
-import { ProductEditorSkeleton } from "../../products/product-editor-skeleton";
+import { CollectionEditorSkeleton } from "../../products/product-editor-skeleton";
 import { deleteCollectionAction } from "../actions";
 import { CollectionForm } from "../collection-form";
 import { CollectionProducts } from "../collection-products";
@@ -28,7 +28,7 @@ type CollectionPageProps =
 export default function EditCollectionPage(props: CollectionPageProps) {
   return (
     <main>
-      <Suspense fallback={<ProductEditorSkeleton />}>
+      <Suspense fallback={<CollectionEditorSkeleton />}>
         <CollectionEditor {...props} />
       </Suspense>
     </main>

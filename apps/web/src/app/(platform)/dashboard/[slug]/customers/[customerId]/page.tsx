@@ -52,9 +52,59 @@ export default function CustomerDetailPage({ params }: CustomerPageProps) {
               <Skeleton className="h-4.5 w-56" />
             </div>
           </div>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
-            <Skeleton className="h-96 rounded-xl lg:me-10" />
-            <Skeleton className="h-72 rounded-xl max-lg:hidden" />
+          <div
+            aria-hidden="true"
+            className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0"
+          >
+            <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
+              <div className="flex flex-col">
+                <div className="flex h-7.5 items-center">
+                  <Skeleton className="h-3.5 w-14" />
+                </div>
+                <ul className="flex flex-col">
+                  {Array.from({ length: 3 }).map((_, index) => (
+                    <li
+                      key={index}
+                      className="flex min-h-11 items-center gap-3 border-t border-border py-2 sm:min-h-9"
+                    >
+                      <Skeleton className="h-4 w-24 shrink-0" />
+                      <Skeleton className="h-5.5 w-18 shrink-0 rounded-full" />
+                      <Skeleton className="hidden h-4 flex-1 sm:block" />
+                      <Skeleton className="ms-auto h-4 w-16 shrink-0" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex flex-col">
+                <div className="flex h-7.5 items-center">
+                  <Skeleton className="h-3.5 w-20" />
+                </div>
+                <div className="grid gap-x-6 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5 border-t border-border py-3">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-4 w-44" />
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-3.5 w-24" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <aside className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0">
+              <dl className="flex flex-col gap-5">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div key={index} className="flex flex-col gap-1.5">
+                    <dt className="flex h-4 items-center">
+                      <Skeleton className="h-3 w-20" />
+                    </dt>
+                    <dd className="flex flex-col gap-1">
+                      <Skeleton className="h-4.5 w-36" />
+                      {index === 1 ? <Skeleton className="h-4 w-28" /> : null}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </aside>
           </div>
         </main>
       }

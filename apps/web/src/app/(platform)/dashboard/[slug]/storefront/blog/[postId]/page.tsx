@@ -9,7 +9,7 @@ import { requireOwnerStore } from "@/lib/owner-store";
 import { isProductId } from "@/lib/product-id";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
-import { Skeleton } from "../../../skeleton";
+import { SplitEditorSkeleton } from "../../split-editor-skeleton";
 import { deletePostAction } from "../actions";
 import { BlogLayout, getBlogContext } from "../blog-layout";
 import { PostEditor } from "../post-editor";
@@ -25,14 +25,7 @@ export default function StorefrontEditPost({
 }: PageProps<"/dashboard/[slug]/storefront/blog/[postId]">) {
   return (
     <main className="flex min-w-0 flex-1">
-      <Suspense
-        fallback={
-          <div className="flex flex-1 gap-4 p-6">
-            <Skeleton className="hidden h-96 w-75 rounded-lg lg:block" />
-            <Skeleton className="h-96 flex-1 rounded-lg" />
-          </div>
-        }
-      >
+      <Suspense fallback={<SplitEditorSkeleton isEditing variant="blog" />}>
         <EditPostLoader params={params} />
       </Suspense>
     </main>

@@ -82,7 +82,13 @@ export async function createStreamHoldProxy(
         }
 
         if (!hold || statusCode < 200 || statusCode >= 300) {
-          if (hold) hold.resolveShell();
+          if (hold) {
+            if (statusCode >= 300 && statusCode < 400) {
+              pendingHold = hold;
+            } else {
+              hold.resolveShell();
+            }
+          }
           res.writeHead(statusCode, headers);
           upstreamRes.pipe(res);
           return;

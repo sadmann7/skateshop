@@ -24,7 +24,82 @@ export default function ShippingPage({
         title="Shipping"
         description="Buyers pick one of these rates at checkout, and pay it with their order. Without a rate, shipping is free."
       />
-      <Suspense fallback={<Skeleton className="h-48 rounded-xl" />}>
+      <Suspense
+        fallback={
+          <div
+            aria-busy="true"
+            className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0"
+          >
+            <div className="flex min-w-0 flex-col gap-6 lg:pe-10">
+              <div className="flex flex-col divide-y rounded-xl border bg-card">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="flex h-11 items-center justify-between gap-4 px-4"
+                  >
+                    <Skeleton className="h-4 w-36" />
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="h-4 w-14" />
+                      <Skeleton className="h-7 w-12 rounded-md" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+                <Skeleton className="h-4.5 w-24" />
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
+                  <div className="flex flex-col gap-1.5">
+                    <Skeleton className="h-4 w-14" />
+                    <Skeleton className="h-9 w-full rounded-lg" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="h-9 w-full rounded-lg" />
+                  </div>
+                </div>
+                <Skeleton className="h-9 w-22 rounded-lg" />
+              </div>
+            </div>
+            <aside
+              aria-hidden="true"
+              className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
+            >
+              <dl className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1.5">
+                  <dt className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-20" />
+                  </dt>
+                  <dd className="flex flex-col gap-1">
+                    <Skeleton className="h-4.5 w-18" />
+                    <Skeleton className="h-4.5 w-28" />
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <dt className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-16" />
+                  </dt>
+                  <dd>
+                    <Skeleton className="h-4.5 w-10" />
+                  </dd>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <dt className="flex h-4 items-center">
+                    <Skeleton className="h-3 w-12" />
+                  </dt>
+                  <dd className="flex flex-col">
+                    <div className="flex h-4.5 items-center">
+                      <Skeleton className="h-3.5 w-full" />
+                    </div>
+                    <div className="flex h-4.5 items-center">
+                      <Skeleton className="h-3.5 w-32" />
+                    </div>
+                  </dd>
+                </div>
+              </dl>
+            </aside>
+          </div>
+        }
+      >
         <ShippingRates params={params} />
       </Suspense>
     </main>

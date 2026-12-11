@@ -16,12 +16,14 @@ export default function StorefrontLayout({
   return (
     <EditorFrame
       back={
-        <Suspense fallback={<Skeleton className="h-5 w-32" />}>
+        <Suspense
+          fallback={<Skeleton className="h-8 w-8 rounded-md sm:w-32" />}
+        >
           <StoreBackLink params={params} />
         </Suspense>
       }
       viewStore={
-        <Suspense fallback={<Skeleton className="h-5 w-20" />}>
+        <Suspense fallback={<Skeleton className="h-8 w-24 rounded-md" />}>
           <StoreViewLink params={params} />
         </Suspense>
       }

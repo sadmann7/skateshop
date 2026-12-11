@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { listStoreOrders } from "@skateshop/db/orders";
 import { Button } from "@skateshop/ui/components/button";
+import { DataTableSkeleton } from "@skateshop/ui/components/data-table/data-table-skeleton";
 import { ReceiptIcon } from "lucide-react";
 import { cookies, headers } from "next/headers";
 import Link from "next/link";
@@ -15,6 +16,7 @@ import { toSearchString } from "@/lib/search-params";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
+import { denseTableClassName } from "../dense-table";
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
 import { CopyStoreLinkButton } from "./copy-store-link-button";
@@ -57,12 +59,44 @@ export default function OrdersPage(props: OrdersPageProps) {
       <PageHeader
         title="Orders"
         description={
-          <Suspense fallback={<Skeleton className="inline-block h-3.5 w-56" />}>
+          <Suspense
+            fallback={
+              <span className="flex flex-col sm:block">
+                <span className="flex h-4.5 items-center">
+                  <Skeleton className="h-3.5 w-64 sm:w-80" />
+                </span>
+                <span className="flex h-4.5 items-center sm:hidden">
+                  <Skeleton className="h-3.5 w-40" />
+                </span>
+              </span>
+            }
+          >
             <OrdersSummary {...props} />
           </Suspense>
         }
       />
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense
+        fallback={
+          <DataTableSkeleton
+            columnCount={7}
+            rowCount={20}
+            withSearch
+            filterCount={2}
+            actionCount={1}
+            withSelection
+            cellWidths={[
+              "2.25rem",
+              "7.5rem",
+              "7.5rem",
+              "6.875rem",
+              "9.375rem",
+              "15rem",
+              "6.25rem",
+            ]}
+            className={denseTableClassName}
+          />
+        }
+      >
         <OrdersList {...props} />
       </Suspense>
     </main>

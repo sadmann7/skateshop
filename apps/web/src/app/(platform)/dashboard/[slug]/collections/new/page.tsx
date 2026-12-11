@@ -8,7 +8,7 @@ import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
-import { ProductEditorSkeleton } from "../../products/product-editor-skeleton";
+import { CollectionEditorSkeleton } from "../../products/product-editor-skeleton";
 import { CollectionForm } from "../collection-form";
 
 export const metadata: Metadata = { title: "New collection" };
@@ -18,7 +18,7 @@ export default function NewCollectionPage({
 }: PageProps<"/dashboard/[slug]/collections/new">) {
   return (
     <main>
-      <Suspense fallback={<ProductEditorSkeleton />}>
+      <Suspense fallback={<CollectionEditorSkeleton />}>
         <NewCollectionForm params={params} />
       </Suspense>
     </main>

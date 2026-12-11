@@ -150,11 +150,7 @@ export function AccountProfile({
               />
             </>
           ) : (
-            <div className="flex flex-col gap-5">
-              <div className="h-56 rounded-xl bg-muted motion-safe:animate-pulse" />
-              <div className="h-44 rounded-xl bg-muted motion-safe:animate-pulse" />
-              <div className="h-44 rounded-xl bg-muted motion-safe:animate-pulse" />
-            </div>
+            <AccountSectionsSkeleton />
           )}
         </div>
 
@@ -221,6 +217,35 @@ export function AccountProfile({
         onClose={() => setReverification(null)}
       />
     </>
+  );
+}
+
+function AccountSectionSkeleton({ bodyHeight }: { bodyHeight: string }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex flex-col gap-1.5 border-b border-border px-5 py-4">
+        <div className="h-4.5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
+        <div className="h-4 w-64 max-w-full rounded-sm bg-muted motion-safe:animate-pulse" />
+      </div>
+      <div className="p-5">
+        <div
+          className={`w-full rounded-lg bg-muted motion-safe:animate-pulse ${bodyHeight}`}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function AccountSectionsSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-5">
+      <AccountSectionSkeleton bodyHeight="h-40" />
+      <AccountSectionSkeleton bodyHeight="h-24" />
+      <AccountSectionSkeleton bodyHeight="h-20" />
+      <AccountSectionSkeleton bodyHeight="h-44" />
+      <AccountSectionSkeleton bodyHeight="h-24" />
+      <AccountSectionSkeleton bodyHeight="h-18" />
+    </div>
   );
 }
 

@@ -52,7 +52,7 @@ export default function StoreSettingsPage({
             Changes show on{" "}
             <Suspense
               fallback={
-                <Skeleton className="inline-block h-3.5 w-32 align-middle" />
+                <Skeleton className="inline-block h-3.5 w-44 align-middle" />
               }
             >
               <StoreHost params={params} />
@@ -61,10 +61,146 @@ export default function StoreSettingsPage({
           </>
         }
       />
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense fallback={<StoreSettingsSkeleton />}>
         <StoreSettings params={params} />
       </Suspense>
     </main>
+  );
+}
+
+function SettingsSectionSkeleton({ bodyHeight }: { bodyHeight: string }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex flex-col gap-0.5 border-b border-border px-5 py-4">
+        <div className="flex h-4.5 items-center">
+          <Skeleton className="h-3.5 w-28" />
+        </div>
+        <div className="flex h-4.5 items-center">
+          <Skeleton className="h-3.5 w-72 max-w-full" />
+        </div>
+      </div>
+      <div className="p-5">
+        <Skeleton className={`w-full rounded-lg ${bodyHeight}`} />
+      </div>
+    </div>
+  );
+}
+
+function StoreSettingsSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0"
+    >
+      <div aria-hidden="true" className="flex min-w-0 flex-col gap-5 lg:pe-10">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex flex-col gap-0.5 border-b border-border px-5 py-4">
+            <div className="flex h-4.5 items-center">
+              <Skeleton className="h-3.5 w-20" />
+            </div>
+            <div className="flex h-4.5 items-center">
+              <Skeleton className="h-3.5 w-80 max-w-full" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-4.5 p-5">
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-4.5 w-22" />
+              <Skeleton className="h-9 w-full rounded-lg" />
+            </div>
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-4.5 w-24" />
+              <Skeleton className="h-20 w-full rounded-lg" />
+              <Skeleton className="h-4.5 w-76 max-w-full" />
+            </div>
+          </div>
+        </div>
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex flex-col gap-0.5 border-b border-border px-5 py-4">
+            <div className="flex h-4.5 items-center">
+              <Skeleton className="h-3.5 w-24" />
+            </div>
+            <div className="flex h-4.5 items-center">
+              <Skeleton className="h-3.5 w-96 max-w-full" />
+            </div>
+            <div className="flex h-4.5 items-center">
+              <Skeleton className="h-3.5 w-32" />
+            </div>
+          </div>
+          <ul className="divide-y divide-border">
+            {Array.from({ length: locales.length }).map((_, index) => (
+              <li
+                key={index}
+                className="flex h-15.5 items-center justify-between gap-4 px-5"
+              >
+                <div className="flex flex-col gap-1">
+                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="h-3.5 w-16" />
+                </div>
+                <Skeleton className="h-5 w-9 rounded-full" />
+              </li>
+            ))}
+          </ul>
+          <div className="border-t border-border px-5 py-3">
+            <Skeleton className="h-4 w-72 max-w-full" />
+          </div>
+        </div>
+        <SettingsSectionSkeleton bodyHeight="h-56 sm:h-40" />
+        <SettingsSectionSkeleton bodyHeight="h-44 sm:h-28" />
+        <div className="flex min-h-14.5 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+          <Skeleton className="h-4 w-32" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-25 rounded-md" />
+            <Skeleton className="h-8 w-16 rounded-md" />
+          </div>
+        </div>
+        <SettingsSectionSkeleton bodyHeight="h-96 sm:h-69" />
+        <SettingsSectionSkeleton bodyHeight="h-18 sm:h-6.5" />
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex flex-col gap-0.5 border-b border-border px-5 py-4">
+            <div className="flex h-4.5 items-center">
+              <Skeleton className="h-3.5 w-20" />
+            </div>
+            <div className="flex h-4.5 items-center">
+              <Skeleton className="h-3.5 w-80 max-w-full" />
+            </div>
+          </div>
+          <ul className="divide-y divide-border">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <li
+                key={index}
+                className="flex h-20 items-center justify-between gap-4 px-5 sm:h-16.5"
+              >
+                <div className="flex flex-col gap-1">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-3.5 w-44" />
+                </div>
+                <Skeleton className="h-8 w-16 rounded-md" />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <SettingsSectionSkeleton bodyHeight="h-40 sm:h-28" />
+        <SettingsSectionSkeleton bodyHeight="h-28 sm:h-20" />
+      </div>
+      <aside
+        aria-hidden="true"
+        className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
+      >
+        <dl className="flex flex-col gap-5">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="flex flex-col gap-1.5">
+              <dt className="flex h-4 items-center">
+                <Skeleton className="h-3 w-20" />
+              </dt>
+              <dd className="flex flex-col gap-1">
+                <Skeleton className="h-4.5 w-36" />
+                {index < 2 ? <Skeleton className="h-4 w-48" /> : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </aside>
+    </div>
   );
 }
 
@@ -128,7 +264,9 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
       languages={languages}
       missingTranslations={missingTranslations}
       domains={
-        <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
+        <Suspense
+          fallback={<SettingsSectionSkeleton bodyHeight="h-40 sm:h-28" />}
+        >
           <StoreDomain store={store} />
         </Suspense>
       }
@@ -146,12 +284,16 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
       }
       policies={<PolicySettings slug={store.slug} policies={policies} />}
       receipts={
-        <Suspense fallback={<Skeleton className="h-32 rounded-xl" />}>
+        <Suspense
+          fallback={<SettingsSectionSkeleton bodyHeight="h-18 sm:h-6.5" />}
+        >
           <ReceiptSettings store={store} />
         </Suspense>
       }
       tax={
-        <Suspense fallback={<Skeleton className="h-60 rounded-xl" />}>
+        <Suspense
+          fallback={<SettingsSectionSkeleton bodyHeight="h-56 sm:h-40" />}
+        >
           <TaxSettings store={store} />
         </Suspense>
       }

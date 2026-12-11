@@ -41,15 +41,68 @@ export default function InventoryPage(props: InventoryPageProps) {
       <PageHeader
         title="Inventory"
         description={
-          <Suspense fallback={<Skeleton className="inline-block h-3.5 w-56" />}>
+          <Suspense
+            fallback={
+              <span className="flex h-4.5 items-center">
+                <Skeleton className="h-3.5 w-24" />
+              </span>
+            }
+          >
             <InventorySummary {...props} />
           </Suspense>
         }
       />
-      <Suspense fallback={<Skeleton className="h-140 rounded-xl" />}>
+      <Suspense fallback={<InventoryGridSkeleton />}>
         <InventoryList {...props} />
       </Suspense>
     </main>
+  );
+}
+
+function InventoryGridSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1 py-0.5 sm:block">
+        <Skeleton className="h-4 w-full max-w-145" />
+        <Skeleton className="h-4 w-56 sm:hidden" />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-9 w-21 rounded-lg" />
+          <Skeleton className="h-9 w-22 rounded-lg" />
+          <Skeleton className="h-9 w-27 rounded-lg" />
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
+          <div className="flex h-5 basis-full items-center sm:basis-auto">
+            <Skeleton className="h-3.5 w-32" />
+          </div>
+          <Skeleton className="h-9 flex-1 rounded-lg sm:w-20 sm:flex-none" />
+          <Skeleton className="h-9 flex-1 rounded-lg sm:w-30 sm:flex-none" />
+        </div>
+      </div>
+      <div
+        aria-hidden="true"
+        className="box-content flex h-150 flex-col overflow-hidden rounded-xl border border-border bg-card"
+      >
+        <div className="grid h-9 shrink-0 grid-cols-6 items-center gap-4 border-b border-border bg-muted/40 px-3">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton key={index} className="h-3.5 w-16" />
+          ))}
+        </div>
+        <div className="flex flex-1 flex-col divide-y divide-border overflow-hidden">
+          {Array.from({ length: 16 }).map((_, rowIndex) => (
+            <div
+              key={rowIndex}
+              className="grid h-9 shrink-0 grid-cols-6 items-center gap-4 px-3"
+            >
+              {Array.from({ length: 6 }).map((_, colIndex) => (
+                <Skeleton key={colIndex} className="h-3.5 w-full" />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
