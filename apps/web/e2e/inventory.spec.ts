@@ -128,9 +128,14 @@ test("edits, pastes and saves stock and prices across variants", async ({
 
   await setVariantInventory((await getStoreVariants(storeId))[0]?.id ?? "", 18);
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(summary).toHaveText("Saved 2 variants.");
+  await expect(summary).toHaveText(
+    "Saved 2 variants, 1 with stock changed while you edited.",
+  );
   await expect(getCell(page, "Original", "inventory")).toHaveText("28");
-  await expect(getCell(page, "Original", "changes")).toHaveText("Saved");
+  await expect(getCell(page, "Original", "changes")).toHaveText(
+    "Stock changed to 28 while you edited.",
+  );
+  await expect(getCell(page, "Coconut", "changes")).toHaveText("Saved");
 
   expect(await getStoreVariants(storeId)).toMatchObject([
     { name: "Original", sku: "WAX-OG", price: 800, inventory: 28 },
@@ -190,7 +195,9 @@ test("tells the owner when stock changed in another tab while they edited it", a
     "Stock changed to 20 while you edited.",
   );
   await expect(
-    page.getByText("Curb Wax · Original: Stock changed to 20 while you edited."),
+    page.getByText(
+      "Curb Wax · Original: Stock changed to 20 while you edited.",
+    ),
   ).toBeVisible();
   expect(await getStoreVariants(storeId)).toMatchObject([
     { name: "Original", inventory: 20 },
@@ -212,17 +219,20 @@ test("adds and removes stock typed as +10 or −3, and saves with the keyboard",
 
   await typeIntoCell(page, "Coconut", "inventory", "+10");
   await expect(getCell(page, "Coconut", "inventory")).toHaveText("22");
-  await typeIntoCell(page, "Original", "inventory", "−3");
+  await typeIntoCell(page, "Original", "inventory", "-3");
   await expect(getCell(page, "Original", "inventory")).toHaveText("17");
+  await page.evaluate(() => navigator.clipboard.writeText("\u22122"));
+  await getCell(page, "Original", "inventory").click();
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(getCell(page, "Original", "inventory")).toHaveText("15");
   await expect(summary).toHaveText("2 variants edited");
 
-  await getCell(page, "Original", "inventory").click();
-  await page.keyboard.type("-2");
+  await page.keyboard.type("+1");
   await page.keyboard.press("ControlOrMeta+s");
   await expect(summary).toHaveText("Saved 2 variants.");
-  await expect(getCell(page, "Original", "inventory")).toHaveText("15");
+  await expect(getCell(page, "Original", "inventory")).toHaveText("16");
   expect(await getStoreVariants(storeId)).toMatchObject([
-    { name: "Original", inventory: 15 },
+    { name: "Original", inventory: 16 },
     { name: "Coconut", inventory: 22 },
   ]);
 });

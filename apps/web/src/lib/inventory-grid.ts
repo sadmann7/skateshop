@@ -38,12 +38,19 @@ export interface InventoryRow {
   /** The values last loaded or saved, in the grid's units, to tell which rows changed. */
   saved: SavedValues;
   error: string | null;
+  /** Set when the last save left stock at a number other than the one typed. */
+  notice: string | null;
   isSaved: boolean;
   /** Whether the row keeps its place in view until the filters next change, once edited. */
   isTouched: boolean;
 }
 
-export type InventoryRowSaveState = "unchanged" | "edited" | "saved" | "error";
+export type InventoryRowSaveState =
+  | "unchanged"
+  | "edited"
+  | "saved"
+  | "changed"
+  | "error";
 
 export interface InventoryFilter {
   id: string;
@@ -103,6 +110,7 @@ export function toInventoryRows(
       collectionIds: collectionIdsByProduct.get(item.productId) ?? [],
       saved,
       error: null,
+      notice: null,
       isSaved: false,
       isTouched: false,
     };
@@ -139,7 +147,14 @@ export function applyInventoryEdits(
     const status = hasStatusChange
       ? (statusByProductId.get(row.productId) ?? null)
       : row.status;
-    return { ...row, status, error: null, isSaved: false, isTouched: true };
+    return {
+      ...row,
+      status,
+      error: null,
+      notice: null,
+      isSaved: false,
+      isTouched: true,
+    };
   });
 }
 
@@ -158,6 +173,7 @@ function getIsVariantEdited(row: InventoryRow) {
 export function getRowSaveStateText(row: InventoryRow) {
   const status = getRowSaveState(row);
   if (status === "error") return row.error ?? "";
+  if (status === "changed") return row.notice ?? "";
   if (status === "edited") return "Edited";
   return status === "saved" ? "Saved" : "";
 }
@@ -165,7 +181,8 @@ export function getRowSaveStateText(row: InventoryRow) {
 export function getRowSaveState(row: InventoryRow): InventoryRowSaveState {
   if (row.error) return "error";
   if (getIsRowEdited(row)) return "edited";
-  return row.isSaved ? "saved" : "unchanged";
+  if (!row.isSaved) return "unchanged";
+  return row.notice ? "changed" : "saved";
 }
 
 export function getStockLevel(inventory: number | null) {
@@ -223,11 +240,15 @@ export function parseGridPrice(text: string, currency: string) {
   return amount === null ? undefined : toMainUnit(amount, currency);
 }
 
-/** Reads a whole, non-negative stock count, or returns undefined to skip it. */
-export function parseGridStock(text: string) {
-  const normalized = text.replaceAll(/[\s,]/g, "");
-  if (!/^\d+$/.test(normalized)) return undefined;
-  const value = Number(normalized);
+/** Reads a whole stock count, or a change to the cell's stock such as "+10" or "−3", or returns undefined to skip it. */
+export function parseGridStock(text: string, previousValue?: unknown) {
+  const match = /^([+\-\u2212])?(\d+)$/.exec(text.replaceAll(/[\s,]/g, ""));
+  if (!match) return undefined;
+  const [, sign, digits] = match;
+  const amount = Number(digits);
+  if (!sign) return amount <= maxInventory ? amount : undefined;
+  if (typeof previousValue !== "number") return undefined;
+  const value = sign === "+" ? previousValue + amount : previousValue - amount;
   return value <= maxInventory ? value : undefined;
 }
 
@@ -295,7 +316,7 @@ export function getInventoryChanges(rows: InventoryRow[], currency: string) {
   return { changes, statusChanges: [...statusChanges.values()], errors };
 }
 
-/** Marks each row saved or failed, taking saved rows' values from the database since checkout can change stock meanwhile. */
+/** Marks each row saved or failed, taking saved rows' values from the database since checkout and other editors can change stock meanwhile, and notes the rows whose stock ended at a number other than the one typed. */
 export function applyInventoryResults(
   rows: InventoryRow[],
   {
@@ -317,7 +338,7 @@ export function applyInventoryResults(
   );
 
   return rows.map((current) => {
-    let row = current;
+    let row = current.notice ? { ...current, notice: null } : current;
     const statusResult = statusResultById.get(row.productId);
     if (statusResult && !statusResult.error) {
       const saved = { ...row.saved, status: statusResult.status };
@@ -337,6 +358,9 @@ export function applyInventoryResults(
         price: toMainUnit(result.price, currency),
         inventory: result.inventory,
       };
+      const isStockChanged =
+        row.inventory !== row.saved.inventory &&
+        row.inventory !== result.inventory;
       row = {
         ...row,
         sku: saved.sku,
@@ -344,6 +368,9 @@ export function applyInventoryResults(
         inventory: saved.inventory,
         saved,
         error: null,
+        notice: isStockChanged
+          ? `Stock changed to ${result.inventory} while you edited.`
+          : null,
         isSaved: true,
       };
     }

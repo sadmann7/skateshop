@@ -73,6 +73,7 @@ export function NumberCell<TData extends RowData>(
   const max = numberMeta?.max;
   const step = numberMeta?.step;
   const format = numberMeta?.format;
+  const parseValue = cell.column.columnDef.meta?.parseValue;
   const displayNumber = getNumberCellValue(value);
   const inputMode =
     min !== undefined && min >= 0
@@ -83,14 +84,19 @@ export function NumberCell<TData extends RowData>(
 
   const onSave = React.useCallback(
     (options?: StopEditingOptions) => {
-      const numValue = value === "" ? null : Number(value);
-      if (!readOnly && numValue !== initialValue) {
-        cell.setValue(numValue);
+      const parsed =
+        value.trim() === ""
+          ? null
+          : parseValue
+            ? parseValue(value, initialValue)
+            : Number(value);
+      if (!readOnly && parsed !== undefined && parsed !== initialValue) {
+        cell.setValue(parsed);
       }
       clearDraft();
       cell.table.stopEditing(options);
     },
-    [cell, initialValue, value, readOnly, clearDraft],
+    [cell, initialValue, value, readOnly, clearDraft, parseValue],
   );
 
   const onBlur = React.useCallback(() => {
@@ -181,7 +187,7 @@ export function NumberCell<TData extends RowData>(
       {isEditing ? (
         <input
           aria-label={getColumnLabel(cell.column)}
-          type="number"
+          type={parseValue ? "text" : "number"}
           inputMode={inputMode}
           ref={inputRef}
           min={min}

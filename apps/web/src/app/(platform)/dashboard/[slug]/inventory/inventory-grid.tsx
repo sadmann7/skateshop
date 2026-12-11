@@ -11,16 +11,19 @@ import { DataGrid } from "@skateshop/ui/components/data-grid/data-grid";
 import { DataTableFacetedFilter } from "@skateshop/ui/components/data-table/data-table-faceted-filter";
 import { toast, Toaster } from "@skateshop/ui/components/toast";
 import { useDataGrid } from "@skateshop/ui/hooks/use-data-grid";
+import { useShortcut, useShortcutHint } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import { createColumnHelper, type FilterFn } from "@tanstack/react-table";
 import {
   CircleAlertIcon,
   CircleCheckIcon,
   CircleDotIcon,
+  TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
@@ -158,6 +161,8 @@ export function InventoryGrid({
   const [columns] = useState(() => getColumns(slug, currency));
   const [summary, setSummary] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const saveHint = useShortcutHint("mod+s");
 
   const { table, ...dataGridProps } = useDataGrid({
     data: rows,
@@ -174,7 +179,21 @@ export function InventoryGrid({
   });
 
   const editedCount = rows.filter(getIsRowEdited).length;
+  const changedRows = rows.filter((row) => row.notice);
   useLeaveGuard(editedCount > 0);
+  useShortcut(
+    "mod+s",
+    () => {
+      // Blurring commits a cell that's still being edited before the save reads the rows.
+      flushSync(() => {
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      });
+      saveButtonRef.current?.click();
+    },
+    { when: () => !isSaving, description: "Save inventory" },
+  );
   const { columnFilters } = table.state;
   const filtersKey = JSON.stringify(columnFilters);
   const [touchedFiltersKey, setTouchedFiltersKey] = useState(filtersKey);
@@ -201,6 +220,7 @@ export function InventoryGrid({
         ...row,
         ...row.saved,
         error: null,
+        notice: null,
         isSaved: false,
         isTouched: false,
       })),
@@ -221,7 +241,7 @@ export function InventoryGrid({
           currency,
         ),
       );
-      setSummary(getSummary(0, errors.size));
+      setSummary(getSummary(0, 0, errors.size));
       return;
     }
 
@@ -252,16 +272,20 @@ export function InventoryGrid({
         productIds.has(row.productId) ||
         errors.has(row.id),
     );
-    const savedCount = sentRows.filter(
-      (row) => getRowSaveState(row) === "saved",
+    const changedCount = sentRows.filter(
+      (row) => getRowSaveState(row) === "changed",
     ).length;
+    const savedCount =
+      sentRows.filter((row) => getRowSaveState(row) === "saved").length +
+      changedCount;
     const failedCount = sentRows.length - savedCount;
     setRows((current) =>
       applyInventoryResults(current, savedResults, currency),
     );
-    const message = getSummary(savedCount, failedCount);
+    const message = getSummary(savedCount, changedCount, failedCount);
     setSummary(message);
     if (failedCount > 0) toast.error(message);
+    else if (changedCount > 0) toast.warning(message);
     else toast.success(message);
   }
 
@@ -324,11 +348,19 @@ export function InventoryGrid({
             Discard
           </Button>
           <Button
+            ref={saveButtonRef}
             disabled={editedCount === 0 || isSaving}
             onClick={onSave}
+            aria-keyshortcuts={saveHint.ariaKeyshortcuts}
             className="flex-1 sm:flex-none"
           >
             {isSaving ? "Saving…" : "Save changes"}
+            <kbd
+              aria-hidden="true"
+              className="hidden font-sans text-xs text-primary-foreground/60 md:inline"
+            >
+              {saveHint.text}
+            </kbd>
           </Button>
         </div>
       </div>
@@ -338,6 +370,15 @@ export function InventoryGrid({
             ? "1 variant you edited stays in view, though it doesn't match these filters."
             : `${keptCount} variants you edited stay in view, though they don't match these filters.`}
         </p>
+      )}
+      {changedRows.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm leading-5 text-amber-700 dark:text-warning">
+          {changedRows.map((row) => (
+            <li key={row.id} dir="auto">
+              {row.productName} · {row.name}: {row.notice}
+            </li>
+          ))}
+        </ul>
       )}
       <DataGrid
         {...dataGridProps}
@@ -371,10 +412,18 @@ function getOptionCounts(
   }));
 }
 
-function getSummary(savedCount: number, failedCount: number) {
+function getSummary(
+  savedCount: number,
+  changedCount: number,
+  failedCount: number,
+) {
+  const changed =
+    changedCount > 0
+      ? `, ${changedCount} with stock changed while you edited`
+      : "";
   const saved =
     savedCount > 0
-      ? `Saved ${savedCount} ${savedCount === 1 ? "variant" : "variants"}.`
+      ? `Saved ${savedCount} ${savedCount === 1 ? "variant" : "variants"}${changed}.`
       : "";
   const failed =
     failedCount > 0
@@ -386,6 +435,7 @@ function getSummary(savedCount: number, failedCount: number) {
 const saveStateIcons = {
   edited: CircleDotIcon,
   saved: CircleCheckIcon,
+  changed: TriangleAlertIcon,
   error: CircleAlertIcon,
 };
 
@@ -401,7 +451,8 @@ function InventorySaveState({ row }: { row: InventoryRow }) {
       className={cn(
         "flex h-5 items-center justify-center",
         state === "error" && "text-destructive",
-        state === "edited" && "text-amber-700 dark:text-warning",
+        (state === "edited" || state === "changed") &&
+          "text-amber-700 dark:text-warning",
         state === "saved" && "text-emerald-700 dark:text-emerald-300",
       )}
     >
