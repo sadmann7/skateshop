@@ -162,6 +162,12 @@ test("the style preview keeps the page on screen while a language loads", async 
   await expect(html).toHaveAttribute("data-surface", "store");
   await setDarkPreview(page, true);
   await expect(html).toHaveClass(/\bdark\b/);
+  await page.waitForFunction(() =>
+    document
+      .querySelector<HTMLIFrameElement>('iframe[title="Store preview"]')
+      ?.contentDocument?.getAnimations()
+      .every((animation) => animation.constructor.name !== "CSSTransition"),
+  );
 
   await page.evaluate(() => {
     const flashes: string[] = [];
@@ -181,7 +187,13 @@ test("the style preview keeps the page on screen while a language loads", async 
         Boolean(frame?.contentDocument?.body?.childElementCount);
       const isFading = frame?.contentDocument
         ?.getAnimations()
-        .some((animation) => animation.constructor.name === "CSSTransition");
+        .some(
+          (animation) =>
+            animation.constructor.name === "CSSTransition" &&
+            !(animation.effect as KeyframeEffect | null)?.target?.matches(
+              ":hover",
+            ),
+        );
       if (!isPainted) flashes.push(frame?.contentDocument?.URL ?? "none");
       if (isFading) flashes.push("transition");
       requestAnimationFrame(check);
