@@ -1,72 +1,91 @@
 import { Show } from "@clerk/nextjs";
-import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 
 import { LogoMark } from "@/components/logo-mark";
 import { demoStoreSlug } from "@/lib/site";
 
+import {
+  focusClassName,
+  githubUrl,
+  sectionLinks,
+  textLinkClassName,
+} from "./landing-links";
+import { LandingMenu } from "./landing-menu";
+import { OpenStoreButton } from "./open-store-button";
 import { StoreLink } from "./store-link";
 
-export const githubUrl = "https://github.com/sadmann7/skateshop";
+const menuLinkClassName = cn(
+  "flex min-h-14 items-center border-b text-2xl tracking-[-0.02em]",
+  focusClassName,
+);
 
-export const navLinkClassName =
-  "rounded-md px-2 py-1.5 text-sm text-soft-foreground transition-colors hover:text-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
-export const pillClassName =
-  "h-10 rounded-full px-4.5 text-base focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
-
-export const headerButtonClassName =
-  "h-8 px-3 text-sm focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring";
-
-export const lightPillClassName =
-  "border-transparent bg-card shadow-edge hover:bg-muted dark:border-transparent dark:bg-card dark:hover:bg-muted";
-
-export function LandingHeader() {
+export function LandingHeader({ className }: { className?: string }) {
   return (
-    <header className="mx-auto flex h-16 w-full max-w-300 items-center gap-4 px-4 sm:px-6">
-      <Link
-        href="/"
-        className="-ms-1 flex items-center gap-2 rounded-md px-1 py-1 text-[17px] font-medium tracking-[-0.03em] focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <LogoMark className="size-5.5" />
-        <span className="max-[359px]:sr-only">skateshop</span>
-      </Link>
-      <nav aria-label="Main" className="ms-4 hidden items-center gap-1 sm:flex">
-        <StoreLink slug={demoStoreSlug} className={navLinkClassName}>
-          Demo store
-        </StoreLink>
-        <a href={githubUrl} className={navLinkClassName}>
-          GitHub
-        </a>
-      </nav>
-      <div className="ms-auto flex items-center gap-2">
-        <Show when="signed-out">
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn(headerButtonClassName, lightPillClassName)}
-            render={<Link href="/sign-in" />}
-          >
-            Sign in
-          </Button>
-          <Button
-            size="sm"
-            className={headerButtonClassName}
-            render={<Link href="/sign-up" />}
-          >
-            Open a store
-          </Button>
-        </Show>
-        <Show when="signed-in">
-          <Button
-            size="sm"
-            className={headerButtonClassName}
-            render={<Link href="/dashboard" />}
-          >
-            Dashboard
-          </Button>
-        </Show>
+    <header
+      className={cn(
+        "nav landing fixed inset-x-0 top-0 z-40 h-(--landing-nav) bg-background",
+        className,
+      )}
+    >
+      <div className="wrap grid h-full grid-cols-[auto_1fr_auto] items-center gap-6">
+        <Link
+          href="/"
+          className={cn(
+            "nav__logo flex min-h-11 items-center gap-2 rounded-md text-lg font-medium tracking-[-0.03em]",
+            focusClassName,
+          )}
+        >
+          <LogoMark className="size-5.5" />
+          skateshop
+        </Link>
+        <nav
+          aria-label="Main"
+          className="hidden items-center justify-center gap-7 text-[15px] lg:flex"
+        >
+          {sectionLinks.map((link) => (
+            <a key={link.href} href={link.href} className={textLinkClassName}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <div className="nav__actions col-start-3 flex items-center gap-5">
+          <Show when="signed-out">
+            <Link
+              href="/sign-in"
+              className={cn(textLinkClassName, "hidden text-[15px] lg:block")}
+            >
+              Sign in
+            </Link>
+          </Show>
+          <OpenStoreButton size="default" className="max-sm:hidden" />
+          <LandingMenu>
+            <nav aria-label="Menu" className="flex flex-col">
+              {sectionLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  data-menu-close=""
+                  className={menuLinkClassName}
+                >
+                  {link.label}
+                </a>
+              ))}
+              <StoreLink slug={demoStoreSlug} className={menuLinkClassName}>
+                Demo store
+              </StoreLink>
+              <a href={githubUrl} className={menuLinkClassName}>
+                GitHub
+              </a>
+              <Show when="signed-out">
+                <Link href="/sign-in" className={menuLinkClassName}>
+                  Sign in
+                </Link>
+              </Show>
+            </nav>
+            <OpenStoreButton className="mt-8 w-full" />
+          </LandingMenu>
+        </div>
       </div>
     </header>
   );
