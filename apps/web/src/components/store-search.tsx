@@ -18,11 +18,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@skateshop/ui/components/dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@skateshop/ui/components/tooltip";
 import { useAsyncOptions } from "@skateshop/ui/hooks/use-async-options";
+import { useShortcutHint } from "@skateshop/ui/hooks/use-shortcut";
 import { ArrowRightIcon, ImageIcon, SearchIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import type { getTextLanguage } from "@/lib/locales";
 
@@ -60,6 +66,20 @@ interface StoreSearchProps {
 
 const storeSearch = createDialogController();
 
+const searchShortcut = "mod+k /";
+
+function subscribeToFrame() {
+  return () => {};
+}
+
+function getIsFramed() {
+  return window.self !== window.top;
+}
+
+function getIsFramedOnServer() {
+  return false;
+}
+
 function withQuery(message: string, query: string) {
   const [before, after = ""] = message.split("{query}");
   return (
@@ -88,18 +108,53 @@ export function StoreSearch({
   searchHref,
   labels,
 }: StoreSearchProps) {
+  const modHint = useShortcutHint("mod+k");
+  const isFramed = useSyncExternalStore(
+    subscribeToFrame,
+    getIsFramed,
+    getIsFramedOnServer,
+  );
+  const shortcut = isFramed ? undefined : searchShortcut;
+
   return (
     <Dialog controller={storeSearch}>
-      <DialogTrigger
-        aria-label={labels.trigger}
-        className="inline-flex size-10 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
-      >
-        <SearchIcon
-          aria-hidden="true"
-          strokeWidth={1.5}
-          className="size-5 shrink-0"
-        />
-      </DialogTrigger>
+      <Tooltip type="label" shortcut={shortcut}>
+        <TooltipTrigger
+          render={
+            <DialogTrigger
+              shortcut={shortcut}
+              className="inline-flex size-10 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
+            />
+          }
+        >
+          <SearchIcon
+            aria-hidden="true"
+            strokeWidth={1.5}
+            className="size-5 shrink-0"
+          />
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="s-ui">
+          {labels.trigger}
+          {shortcut ? (
+            <>
+              <kbd
+                aria-hidden="true"
+                data-slot="kbd"
+                className="px-1 font-sans text-background/70"
+              >
+                {modHint.text}
+              </kbd>
+              <kbd
+                aria-hidden="true"
+                data-slot="kbd"
+                className="-ms-1.5 px-1 font-sans text-background/70"
+              >
+                /
+              </kbd>
+            </>
+          ) : null}
+        </TooltipContent>
+      </Tooltip>
       <DialogBackdrop className="bg-black/30 dark:bg-black/60" />
       <DialogContent
         initialFocus='[data-slot="command-input"]'
