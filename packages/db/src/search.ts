@@ -32,7 +32,7 @@ const orderNumberPattern = /^[0-9a-f-]+$/i;
 const accented = "ÀÁÂÃÄÅàáâãäåÈÉÊËèéêëÌÍÎÏìíîïÒÓÔÕÖØòóôõöøÙÚÛÜùúûüÑñÇçÝýÿ";
 const unaccented = "AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOOooooooUUUUuuuuNnCcYyy";
 const unaccentedByChar = new Map(
-  [...accented].map((char, index) => [char, unaccented[index]!]),
+  Array.from(accented).map((char, index) => [char, unaccented[index]!]),
 );
 
 // translate() needs no database extension, unlike unaccent.
@@ -41,7 +41,7 @@ function foldColumn(value: SQLWrapper) {
 }
 
 function foldText(value: string) {
-  return [...value]
+  return Array.from(value)
     .map((char) => unaccentedByChar.get(char) ?? char)
     .join("")
     .toLowerCase();
