@@ -381,6 +381,7 @@
       "accountLocked": "This account is locked after too many attempts. Try again later.",
       "captchaFailed": "We couldn't confirm you're a person. Reload the page and try again.",
       "codeExpired": "That code has expired. Send a new one.",
+      "codeIncomplete": "Enter the full code.",
       "codeIncorrect": "That code is incorrect.",
       "codeUsedUp": "Too many wrong codes. Send a new one.",
       "currentPasswordIncorrect": "Your current password is incorrect.",

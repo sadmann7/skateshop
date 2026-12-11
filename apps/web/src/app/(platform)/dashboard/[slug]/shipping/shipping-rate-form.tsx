@@ -37,6 +37,7 @@ export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
   return (
     <form
       action={formAction}
+      noValidate
       aria-labelledby={`${id}-title`}
       className="flex flex-col gap-4 rounded-xl border bg-card p-5"
     >

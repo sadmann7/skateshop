@@ -14,6 +14,7 @@ import { XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
+  checkForm,
   CodeField,
   FormAlert,
   PasswordField,
@@ -161,6 +162,11 @@ function ReverificationDialogSession({
   async function onSubmitPassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!session || isPending) return;
+    const invalid = checkForm(event.currentTarget);
+    if (invalid) {
+      setError(invalid);
+      return;
+    }
     const password = readField(event.currentTarget, "password");
     setError(null);
     setIsPending(true);
@@ -266,7 +272,11 @@ function ReverificationDialogSession({
             Checking verification options…
           </p>
         ) : mode === "password" ? (
-          <form onSubmit={onSubmitPassword} className="flex flex-col gap-4">
+          <form
+            noValidate
+            onSubmit={onSubmitPassword}
+            className="flex flex-col gap-4"
+          >
             <PasswordField label={t("password")} isAutoFocused error={error} />
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               {emailFactor ? (
@@ -299,8 +309,14 @@ function ReverificationDialogSession({
           </form>
         ) : mode === "email-code" ? (
           <form
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
+              const invalid = checkForm(event.currentTarget);
+              if (invalid) {
+                setError(invalid);
+                return;
+              }
               void onVerifyCode(readField(event.currentTarget, "code"));
             }}
             className="flex flex-col gap-4"

@@ -9,6 +9,7 @@ export type AuthErrorMessage =
   | "accountLocked"
   | "captchaFailed"
   | "codeExpired"
+  | "codeIncomplete"
   | "codeIncorrect"
   | "codeUsedUp"
   | "currentPasswordIncorrect"
@@ -163,4 +164,41 @@ export function getAuthError(error: unknown): AuthError {
       ? (readText(apiDetail?.longMessage) ?? readText(apiDetail?.message))
       : null;
   return { code, field, message, clerkMessage };
+}
+
+const fieldsByControlName: Record<string, AuthField> = {
+  code: "code",
+  currentPassword: "currentPassword",
+  email: "email",
+  newPassword: "newPassword",
+  password: "password",
+};
+
+export interface ConstrainedControl {
+  name: string;
+  validity: Pick<
+    ValidityState,
+    "valid" | "valueMissing" | "typeMismatch" | "tooShort"
+  >;
+}
+
+export function getConstraintError<TControl extends ConstrainedControl>(
+  controls: Iterable<TControl>,
+): { control: TControl; error: AuthError } | null {
+  for (const control of controls) {
+    const field = fieldsByControlName[control.name];
+    if (!field || control.validity.valid) continue;
+    const { validity } = control;
+    const message: AuthErrorMessage = validity.valueMissing
+      ? "required"
+      : field === "code"
+        ? "codeIncomplete"
+        : validity.typeMismatch
+          ? "emailInvalid"
+          : validity.tooShort
+            ? "passwordTooShort"
+            : "unknown";
+    return { control, error: { code: "form_constraint", field, message } };
+  }
+  return null;
 }
