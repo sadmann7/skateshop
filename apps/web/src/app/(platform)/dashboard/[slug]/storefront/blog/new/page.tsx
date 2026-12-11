@@ -21,7 +21,7 @@ export default function StorefrontNewPost({
   params,
 }: PageProps<"/dashboard/[slug]/storefront/blog/new">) {
   return (
-    <main className="-mx-4 -my-5 flex min-h-[calc(100svh-3.5rem)] sm:-mx-6 md:-mx-10 md:-my-7 md:min-h-svh">
+    <main className="flex min-w-0 flex-1">
       <Suspense
         fallback={
           <div className="flex flex-1 gap-4 p-6">
@@ -48,7 +48,6 @@ async function NewPostLoader({ params }: { params: NewPostParams }) {
   return (
     <BlogLayout
       slug={slug}
-      storeUrl={context.storeUrl}
       posts={posts}
       selectedPostId={null}
       now={new Date()}

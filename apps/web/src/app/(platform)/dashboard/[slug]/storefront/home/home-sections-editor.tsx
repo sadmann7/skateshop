@@ -26,13 +26,20 @@ import {
   GripVerticalIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 
 import type { Locale } from "@/lib/locales";
+import type { StoreColorMode } from "@/lib/store-styles";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
-import { StorefrontSubnavMobile } from "../storefront-subnav";
+import { EditorBarActions, EditorBarPreview } from "../editor-frame";
+import { PublishControls } from "../publish-controls";
+import {
+  PreviewControls,
+  StorePreview,
+  usePreviewSettings,
+} from "../style-preview";
 import { publishHomeSectionsAction } from "./actions";
 import { SectionForm } from "./section-form";
 import {
@@ -46,7 +53,8 @@ interface HomeSectionsEditorProps {
   slug: string;
   storeName: string;
   storeDescription: string | null;
-  storeUrl: string;
+  storePath: string;
+  colorMode: StoreColorMode;
   defaultLocale: Locale;
   locales: Locale[];
   initialSections: OwnerStoreSection[];
@@ -56,6 +64,28 @@ interface HomeSectionsEditorProps {
 
 function serializeSections(sections: OwnerStoreSection[]) {
   return JSON.stringify(sections);
+}
+
+function countSectionChanges(
+  draft: OwnerStoreSection[],
+  saved: OwnerStoreSection[],
+) {
+  const savedById = new Map(saved.map((section) => [section.id, section]));
+  const draftIds = new Set(draft.map((section) => section.id));
+  const changed = draft.filter((section) => {
+    const before = savedById.get(section.id);
+    return !before || JSON.stringify(before) !== JSON.stringify(section);
+  }).length;
+  const removed = saved.filter((section) => !draftIds.has(section.id)).length;
+  const keptOrder = (sections: OwnerStoreSection[]) =>
+    sections
+      .filter(
+        (section) => savedById.has(section.id) && draftIds.has(section.id),
+      )
+      .map((section) => section.id)
+      .join();
+  const isReordered = keptOrder(draft) !== keptOrder(saved);
+  return changed + removed + (isReordered ? 1 : 0);
 }
 
 function findInvalidLinkError(sections: OwnerStoreSection[]) {
@@ -76,7 +106,8 @@ export function HomeSectionsEditor({
   slug,
   storeName,
   storeDescription,
-  storeUrl,
+  storePath,
+  colorMode,
   defaultLocale,
   locales,
   initialSections,
@@ -85,13 +116,15 @@ export function HomeSectionsEditor({
 }: HomeSectionsEditorProps) {
   const router = useRouter();
   const listId = useId();
+  const addSectionTriggerRef = useRef<HTMLButtonElement>(null);
   const [isPending, startTransition] = useTransition();
   const [saved, setSaved] = useState(initialSections);
   const [draft, setDraft] = useState(initialSections);
   const [selectedId, setSelectedId] = useState<string | null>(
     initialSections[0]?.id ?? null,
   );
-  const [isMobileFormOpen, setIsMobileFormOpen] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [publishCount, setPublishCount] = useState(0);
   const [activeLocale, setActiveLocale] = useState<Locale>(defaultLocale);
   const [isUploading, setIsUploading] = useState(false);
   const [imageProofs, setImageProofs] = useState<Record<string, string>>({});
@@ -99,6 +132,12 @@ export function HomeSectionsEditor({
   const [status, setStatus] = useState("");
 
   const hasChanges = serializeSections(draft) !== serializeSections(saved);
+  const changeCount = hasChanges ? countSectionChanges(draft, saved) || 1 : 0;
+  const previewSettings = usePreviewSettings({
+    colorMode,
+    defaultLocale,
+    locales,
+  });
   useLeaveGuard(hasChanges && !isPending);
 
   const selectedSection =
@@ -133,7 +172,7 @@ export function HomeSectionsEditor({
         : [...current, created],
     );
     setSelectedId(created.id);
-    setIsMobileFormOpen(true);
+    setIsFormOpen(true);
   }
 
   function onToggleHidden(sectionId: string) {
@@ -151,6 +190,25 @@ export function HomeSectionsEditor({
     return `${listId}-row-${sectionId}`;
   }
 
+  const backButtonId = `${listId}-back`;
+
+  function openForm(sectionId: string) {
+    setSelectedId(sectionId);
+    setIsFormOpen(true);
+    requestAnimationFrame(() => {
+      document.getElementById(backButtonId)?.focus();
+    });
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+    if (!effectiveSelectedId) return;
+    const targetId = sectionRowId(effectiveSelectedId);
+    requestAnimationFrame(() => {
+      document.getElementById(targetId)?.focus();
+    });
+  }
+
   function onDeleteSection(sectionId: string) {
     if (draft.length <= 1) return;
     clearFeedback();
@@ -160,7 +218,7 @@ export function HomeSectionsEditor({
     setDraft(next);
     const neighbor = next[index] ?? next[index - 1] ?? null;
     setSelectedId(neighbor?.id ?? null);
-    setIsMobileFormOpen(false);
+    setIsFormOpen(false);
     if (removed) setStatus(`${sectionKindLabels[removed.kind]} removed.`);
     if (neighbor) {
       const targetId = sectionRowId(neighbor.id);
@@ -225,7 +283,7 @@ export function HomeSectionsEditor({
       } else {
         setSelectedId(result.sections[0]?.id ?? null);
       }
-      setStatus("Published.");
+      setPublishCount((count) => count + 1);
       router.refresh();
     });
   }
@@ -246,6 +304,7 @@ export function HomeSectionsEditor({
     return (
       <Menu>
         <MenuTrigger
+          ref={addSectionTriggerRef}
           disabled={isAtLimit}
           className={cn(
             "inline-flex cursor-pointer items-center justify-center rounded-md bg-card px-3 text-[13px] font-medium whitespace-nowrap text-foreground shadow-[0_0_0_1px_var(--border)] transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
@@ -254,7 +313,17 @@ export function HomeSectionsEditor({
         >
           Add section
         </MenuTrigger>
-        <MenuContent align="end" sideOffset={6} className="w-80 rounded-lg p-1">
+        <MenuContent
+          align="end"
+          sideOffset={6}
+          finalFocus={() => {
+            const backButton = document.getElementById(backButtonId);
+            return backButton?.checkVisibility()
+              ? backButton
+              : addSectionTriggerRef.current;
+          }}
+          className="w-80 rounded-lg p-1"
+        >
           {sectionKindOptions.map((option) => (
             <MenuItem
               key={option.kind}
@@ -274,226 +343,167 @@ export function HomeSectionsEditor({
     );
   }
 
-  const footerActions = (
-    <div className="flex items-center justify-between gap-3">
-      <div className="min-w-0 text-xs/4">
-        {error ? (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        ) : status ? (
-          <p role="status" className="text-success">
-            {status}
-          </p>
-        ) : hasChanges ? (
-          <p className="text-muted-foreground">Unpublished changes</p>
-        ) : null}
-      </div>
-      <div className="ms-auto flex shrink-0 items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 rounded-md px-3 text-[13px] font-medium"
-          render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
-        >
-          Preview store ↗
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          disabled={isPending || isUploading}
-          onClick={onPublish}
-          className="h-8 rounded-md px-3 text-[13px] font-medium"
-        >
-          {isPending ? "Publishing…" : "Publish"}
-        </Button>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
-      {!isMobileFormOpen ? <StorefrontSubnavMobile slug={slug} /> : null}
+    <div className="flex min-w-0 flex-1">
+      <EditorBarPreview>
+        <PreviewControls settings={previewSettings} />
+      </EditorBarPreview>
+      <EditorBarActions>
+        <PublishControls
+          changeCount={changeCount}
+          isPending={isPending}
+          isPublishDisabled={isUploading}
+          onPublish={onPublish}
+        />
+      </EditorBarActions>
 
-      <div className="flex min-w-0 flex-1 flex-col lg:flex-row">
+      <div className="flex w-full min-w-0 flex-col lg:w-95 lg:shrink-0 lg:border-e lg:border-border lg:bg-card">
+        <p
+          role="alert"
+          className="mx-4 mt-3 rounded-md bg-destructive/10 px-3 py-2 text-xs/4 text-destructive empty:hidden"
+        >
+          {error}
+        </p>
+        <p role="status" className="sr-only">
+          {status}
+        </p>
+
         <section
           aria-label="Home page sections"
-          className={cn(
-            "flex min-w-0 flex-1 flex-col lg:w-105 lg:flex-none lg:shrink-0 lg:border-e lg:border-border lg:bg-card",
-            isMobileFormOpen && "hidden lg:flex",
-          )}
+          className={cn("flex min-w-0 flex-1 flex-col", isFormOpen && "hidden")}
         >
-          <div className="hidden h-14 shrink-0 items-center justify-between border-b border-border px-5 lg:flex">
-            <h1 className="text-base/6 font-medium tracking-[-0.012em]">
-              Home page
+          <div className="flex h-13 shrink-0 items-center justify-between border-b border-border px-4">
+            <h1 className="text-[15px]/5 font-medium tracking-[-0.012em]">
+              Sections
             </h1>
             {renderAddSectionMenu("h-8")}
           </div>
 
-          <div className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-5 lg:gap-0 lg:p-0">
-            <div className="overflow-clip rounded-lg bg-card shadow-[0_0_0_1px_var(--border)] lg:overflow-visible lg:rounded-none lg:bg-transparent lg:shadow-none">
-              <div className="flex items-center justify-between p-3 lg:hidden">
-                <h2 className="text-sm/5 font-medium text-foreground">
-                  Sections
-                </h2>
-                {renderAddSectionMenu("h-7")}
-              </div>
+          {draft.length > 0 ? (
+            <Sortable
+              aria-label="Home page sections"
+              orientation="vertical"
+              value={sectionIds}
+              onValueChange={onReorder}
+              getItemLabel={getItemLabel}
+              className="flex flex-col gap-0.5 p-2"
+            >
+              {({ order }) =>
+                order.map((sectionId) => {
+                  const section = draft.find((item) => item.id === sectionId);
+                  if (!section) return null;
+                  const isSelected = section.id === effectiveSelectedId;
+                  const kindLabel = sectionKindLabels[section.kind];
+                  const summary = getSectionSummary(
+                    section,
+                    defaultLocale,
+                    storeName,
+                    activeProductCount,
+                  );
 
-              {draft.length > 0 ? (
-                <Sortable
-                  aria-label="Home page sections"
-                  orientation="vertical"
-                  value={sectionIds}
-                  onValueChange={onReorder}
-                  getItemLabel={getItemLabel}
-                  className="flex flex-col divide-y divide-border border-t border-border lg:gap-0.5 lg:divide-y-0 lg:border-t-0 lg:p-2"
-                >
-                  {({ order }) =>
-                    order.map((sectionId) => {
-                      const section = draft.find(
-                        (item) => item.id === sectionId,
-                      );
-                      if (!section) return null;
-                      const isSelected = section.id === effectiveSelectedId;
-                      const kindLabel = sectionKindLabels[section.kind];
-                      const summary = getSectionSummary(
-                        section,
-                        defaultLocale,
-                        storeName,
-                        activeProductCount,
-                      );
+                  return (
+                    <SortableItem
+                      key={section.id}
+                      value={section.id}
+                      className="relative flex min-h-12 items-center gap-2 rounded-md bg-card ps-1 pe-2 transition-colors select-none hover:bg-secondary/60 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:bg-card data-dragging:shadow-edge-popover data-moving:ring-2 data-moving:ring-ring"
+                    >
+                      <SortableHandle
+                        value={section.id}
+                        aria-label={`Reorder ${kindLabel}`}
+                        className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
+                      >
+                        <GripVerticalIcon
+                          aria-hidden="true"
+                          className="size-4"
+                        />
+                      </SortableHandle>
 
-                      return (
-                        <SortableItem
-                          key={section.id}
-                          value={section.id}
-                          className={cn(
-                            "relative flex min-h-14 scroll-mb-16 items-center gap-2.5 bg-card px-3 transition-colors select-none data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:rounded-md data-dragging:bg-card data-dragging:shadow-edge-popover data-moving:ring-2 data-moving:ring-ring lg:min-h-12 lg:rounded-md lg:bg-transparent",
-                            isSelected && "lg:bg-secondary",
-                          )}
-                        >
-                          <SortableHandle
-                            value={section.id}
-                            aria-label={`Reorder ${kindLabel}`}
-                            className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
-                          >
-                            <GripVerticalIcon
-                              aria-hidden="true"
-                              className="size-4"
-                            />
-                          </SortableHandle>
+                      <button
+                        id={sectionRowId(section.id)}
+                        type="button"
+                        aria-current={isSelected ? "true" : undefined}
+                        onClick={() => openForm(section.id)}
+                        className={cn(
+                          "flex min-w-0 flex-1 cursor-pointer flex-col py-2 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                          section.isHidden && "opacity-55",
+                        )}
+                      >
+                        <span className="truncate text-[13px]/4.5 font-medium text-foreground">
+                          {kindLabel}
+                        </span>
+                        <span className="truncate text-xs/4 text-muted-foreground">
+                          {summary}
+                        </span>
+                      </button>
 
-                          <button
-                            id={sectionRowId(section.id)}
-                            type="button"
-                            aria-current={isSelected ? "true" : undefined}
-                            onClick={() => {
-                              setSelectedId(section.id);
-                              setIsMobileFormOpen(true);
-                            }}
-                            className={cn(
-                              "flex min-w-0 flex-1 cursor-pointer flex-col py-2 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                              section.isHidden && "opacity-55",
-                            )}
-                          >
-                            <span className="truncate text-sm/5 font-medium text-foreground lg:text-[13px]/4.5">
-                              {kindLabel}
-                            </span>
-                            <span className="truncate text-xs/4 text-muted-foreground">
-                              {summary}
-                            </span>
-                          </button>
+                      {section.isHidden ? (
+                        <span className="inline-flex h-5 shrink-0 items-center rounded-sm px-1.5 text-[11px]/5 font-medium text-muted-foreground shadow-[0_0_0_1px_var(--border)]">
+                          Hidden
+                        </span>
+                      ) : null}
 
-                          {section.isHidden ? (
-                            <span className="inline-flex h-5 shrink-0 items-center rounded-sm px-1.5 text-[11px]/5 font-medium text-muted-foreground shadow-[0_0_0_1px_var(--border)]">
-                              Hidden
-                            </span>
-                          ) : null}
+                      <button
+                        type="button"
+                        aria-label={`${section.isHidden ? "Show" : "Hide"} ${kindLabel}`}
+                        onClick={() => onToggleHidden(section.id)}
+                        className="inline-flex shrink-0 cursor-pointer rounded-sm px-1.5 py-1 text-xs/4 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        {section.isHidden ? "Show" : "Hide"}
+                      </button>
 
-                          <button
-                            type="button"
-                            aria-label={`${section.isHidden ? "Show" : "Hide"} ${kindLabel}`}
-                            onClick={() => onToggleHidden(section.id)}
-                            className="hidden shrink-0 cursor-pointer rounded-sm px-1.5 py-1 text-xs/4 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:inline-flex"
-                          >
-                            {section.isHidden ? "Show" : "Hide"}
-                          </button>
-
-                          <ChevronRightIcon
-                            aria-hidden="true"
-                            className="size-4 shrink-0 text-muted-foreground lg:hidden"
-                          />
-                        </SortableItem>
-                      );
-                    })
-                  }
-                </Sortable>
-              ) : (
-                <div className="border-t border-border p-5 text-sm/5 text-muted-foreground lg:border-t-0">
-                  No sections yet. Use Add section to build your home page.
-                </div>
-              )}
+                      <ChevronRightIcon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+                      />
+                    </SortableItem>
+                  );
+                })
+              }
+            </Sortable>
+          ) : (
+            <div className="p-5 text-sm/5 text-muted-foreground">
+              No sections yet. Use Add section to build your home page.
             </div>
+          )}
 
-            <p className="text-xs/4 text-muted-foreground lg:px-5 lg:py-2">
-              <span className="hidden lg:inline">
-                Drag to reorder. The header and footer stay where they are.
-              </span>
-              <span className="lg:hidden">
-                Hold and drag ⋮⋮ to reorder. The header and footer stay where
-                they are.
-              </span>
-            </p>
-          </div>
-
-          <div className="sticky bottom-0 mt-auto border-t border-border bg-card px-4 py-3 lg:hidden">
-            {footerActions}
-          </div>
+          <p className="px-4 py-2 text-xs/4 text-muted-foreground">
+            Drag ⋮⋮ to reorder. The header and footer stay where they are.
+          </p>
         </section>
 
         <section
           aria-label="Section settings"
           className={cn(
-            "flex min-w-0 flex-1 flex-col bg-card",
-            !isMobileFormOpen && "hidden lg:flex",
+            "flex min-w-0 flex-1 flex-col",
+            !isFormOpen && "hidden",
           )}
         >
           {selectedSection ? (
             <>
-              <div className="flex h-13 shrink-0 items-center justify-between border-b border-border px-4 lg:h-14 lg:px-5">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileFormOpen(false)}
-                    className="-ms-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-[15px]/5 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:hidden"
-                  >
-                    <ChevronLeftIcon
-                      aria-hidden="true"
-                      className="size-4 text-muted-foreground"
-                    />
-                    <span className="truncate">
-                      {sectionKindLabels[selectedSection.kind]}
-                    </span>
-                  </button>
-                  <h2 className="hidden truncate text-base/6 font-medium tracking-[-0.012em] lg:block">
+              <div className="flex h-13 shrink-0 items-center justify-between gap-2 border-b border-border ps-2.5 pe-4">
+                <button
+                  type="button"
+                  aria-label={`Back to sections from ${sectionKindLabels[selectedSection.kind]}`}
+                  id={backButtonId}
+                  onClick={closeForm}
+                  className="inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-[15px]/5 font-medium text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  <ChevronLeftIcon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+                  />
+                  <span className="truncate">
                     {sectionKindLabels[selectedSection.kind]}
-                  </h2>
-                </div>
+                  </span>
+                </button>
 
                 <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onToggleHidden(selectedSection.id)}
-                    className="inline-flex cursor-pointer items-center rounded-md px-1.5 py-1 text-[13px]/5 text-soft-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:hidden"
-                  >
-                    {selectedSection.isHidden ? "Show" : "Hide"}
-                  </button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => onToggleHidden(selectedSection.id)}
-                    className="hidden h-8 rounded-md px-3 text-[13px] font-medium lg:inline-flex"
+                    className="h-7 rounded-md px-2.5 text-[13px] font-medium"
                   >
                     {selectedSection.isHidden ? "Show" : "Hide"}
                   </Button>
@@ -508,14 +518,14 @@ export function HomeSectionsEditor({
                         : undefined
                     }
                     onClick={() => onDeleteSection(selectedSection.id)}
-                    className="hidden h-8 rounded-md px-3 text-[13px] font-medium lg:inline-flex"
+                    className="h-7 rounded-md px-2.5 text-[13px] font-medium"
                   >
                     Delete
                   </Button>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 lg:p-5">
+              <div className="flex-1 p-4">
                 <SectionForm
                   key={selectedSection.id}
                   storeSlug={slug}
@@ -534,48 +544,28 @@ export function HomeSectionsEditor({
                   onUploadingChange={setIsUploading}
                 />
               </div>
-
-              <div className="sticky bottom-0 mt-auto border-t border-border bg-card px-4 py-3 lg:px-5">
-                <div className="hidden lg:block">{footerActions}</div>
-                <div className="flex items-center justify-end gap-2 lg:hidden">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={draft.length <= 1}
-                    onClick={() => onDeleteSection(selectedSection.id)}
-                    className="h-8 rounded-md px-3 text-[13px] font-medium"
-                  >
-                    Delete
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => setIsMobileFormOpen(false)}
-                    className="h-8 rounded-md px-3 text-[13px] font-medium"
-                  >
-                    Done
-                  </Button>
-                </div>
-              </div>
             </>
-          ) : (
-            <>
-              <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-                <p className="text-sm/5 font-medium text-foreground">
-                  No section selected
-                </p>
-                <p className="max-w-xs text-xs/4.5 text-muted-foreground">
-                  Add a section on the left to start building your store&apos;s
-                  home page.
-                </p>
-              </div>
-              <div className="sticky bottom-0 mt-auto border-t border-border bg-card px-5 py-3">
-                {footerActions}
-              </div>
-            </>
-          )}
+          ) : null}
         </section>
+      </div>
+
+      <div className="hidden min-w-0 flex-1 lg:flex">
+        <div className="sticky top-14 flex h-[calc(100svh-3.5rem)] w-full flex-col p-5">
+          <StorePreview
+            storePath={storePath}
+            defaultLocale={defaultLocale}
+            settings={previewSettings}
+            reloadKey={publishCount}
+            className="flex-1"
+          >
+            {hasChanges ? (
+              <p className="text-xs/4 text-muted-foreground">
+                The preview shows the published home page. Publish to see your
+                changes.
+              </p>
+            ) : null}
+          </StorePreview>
+        </div>
       </div>
     </div>
   );

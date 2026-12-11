@@ -14,10 +14,6 @@ import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 import { Skeleton } from "../../skeleton";
-import {
-  StorefrontSubnavDesktop,
-  StorefrontSubnavMobile,
-} from "../storefront-subnav";
 import { deletePageAction } from "./actions";
 import { PageEditor } from "./page-editor";
 import { PagesListPane } from "./pages-list-pane";
@@ -30,7 +26,7 @@ export default function StorefrontPagesPage({
   params,
 }: PageProps<"/dashboard/[slug]/storefront/pages">) {
   return (
-    <main className="-mx-4 -my-5 flex min-h-[calc(100svh-3.5rem)] sm:-mx-6 md:-mx-10 md:-my-7 md:min-h-svh">
+    <main className="flex min-w-0 flex-1">
       <Suspense
         fallback={
           <div className="flex flex-1 gap-4 p-6">
@@ -59,19 +55,12 @@ async function PagesIndexLoader({ params }: { params: PagesParams }) {
     : undefined;
   const host = requestHeaders.get("host") ?? "";
   const storeUrl = getStoreUrl(store, host, getRootDomain());
-  const storeHost = storeUrl.replace(/^https?:\/\//, "");
   const storeUrlPreview = getStoreUrlPreview(storeUrl, host);
   const languages = getStoreLanguages(store);
 
   return (
     <>
-      <StorefrontSubnavDesktop
-        slug={slug}
-        storeUrl={storeUrl}
-        storeHost={storeHost}
-      />
       <div className="flex min-w-0 flex-1 flex-col">
-        <StorefrontSubnavMobile slug={slug} />
         <div className="flex min-w-0 flex-1 flex-col lg:flex-row">
           <PagesListPane
             storeSlug={slug}

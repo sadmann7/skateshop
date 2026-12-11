@@ -46,7 +46,6 @@ import type { Locale } from "@/lib/locales";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
   defaultStoreAccent,
-  defaultStoreAccentForeground,
   describeAccent,
   getStoreThemeStyle,
   hasStoreAccent,
@@ -71,6 +70,8 @@ import {
 } from "@/lib/store-styles";
 
 import { publishStoreStyleAction, type StyleSaveInput } from "./actions";
+import { EditorBarActions, EditorBarPreview } from "./editor-frame";
+import { PublishControls } from "./publish-controls";
 import {
   bodyFontOptions,
   colorModeOptions,
@@ -78,7 +79,11 @@ import {
   strengthOptions,
   styleOptions,
 } from "./style-options";
-import { StylePreview } from "./style-preview";
+import {
+  PreviewControls,
+  StorePreview,
+  usePreviewSettings,
+} from "./style-preview";
 
 interface StyleEditorProps {
   slug: string;
@@ -133,7 +138,6 @@ export function StyleEditor({
   const [draft, setDraft] = useState(saved);
   const [hexInput, setHexInput] = useState(initialValues.accentColor ?? "");
   const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
   const [pendingStyle, setPendingStyle] = useState<StoreStyle | null>(null);
 
   const trimmedHex = hexInput.trim();
@@ -147,6 +151,18 @@ export function StyleEditor({
   const hasChanges = changeCount > 0;
   const defaults = storeStyleDefaults[draft.style];
   const styleName = styleOptions[draft.style].name;
+
+  const previewSettings = usePreviewSettings({
+    colorMode: draft.colorMode,
+    defaultLocale,
+    locales,
+  });
+  const phoneSettings = usePreviewSettings({
+    colorMode: draft.colorMode,
+    defaultLocale,
+    locales,
+    initialDevice: "phone",
+  });
 
   useLeaveGuard(hasChanges);
 
@@ -164,7 +180,6 @@ export function StyleEditor({
   function update(patch: Partial<StyleSaveInput>) {
     setDraft((current) => ({ ...current, ...patch }));
     setError("");
-    setStatus("");
   }
 
   function pick<Key extends StoreStyleOverrideKey>(
@@ -201,7 +216,6 @@ export function StyleEditor({
   function updateHex(value: string) {
     setHexInput(value);
     setError("");
-    setStatus("");
     const trimmed = value.trim();
     if (!trimmed) {
       update({ accentColor: null });
@@ -215,7 +229,6 @@ export function StyleEditor({
     setDraft(saved);
     setHexInput(saved.accentColor ?? "");
     setError("");
-    setStatus("");
   }
 
   function handlePublish() {
@@ -245,33 +258,71 @@ export function StyleEditor({
         return;
       }
       setSaved(result.saved);
-      setStatus("Published.");
       router.refresh();
     });
   }
 
-  const preview = (initialDevice: "desktop" | "phone", className?: string) => (
-    <StylePreview
-      storePath={storePath}
-      defaultLocale={defaultLocale}
-      locales={locales}
-      draft={previewDraft}
-      isPublished={!hasChanges}
-      colorMode={draft.colorMode}
-      initialDevice={initialDevice}
-      className={className}
-    />
-  );
-
   return (
     <div className="flex min-w-0 flex-1">
-      <div className="flex w-full min-w-0 flex-col border-border lg:w-110 lg:shrink-0 lg:border-e">
-        <div className="hidden h-14 shrink-0 items-center justify-between border-b border-border bg-card px-5 lg:flex">
-          <h2 className="text-base/6 font-medium tracking-[-0.012em]">Style</h2>
-          <p className="text-xs/4 text-muted-foreground tabular-nums">
-            Changes since publishing: {changeCount}
-          </p>
-        </div>
+      <EditorBarPreview>
+        <PreviewControls settings={previewSettings} />
+      </EditorBarPreview>
+      <EditorBarActions>
+        <PublishControls
+          changeCount={changeCount}
+          isPending={isPending}
+          isPublishDisabled={!isAccentValid}
+          onDiscard={handleDiscard}
+          onPublish={handlePublish}
+        >
+          <Dialog>
+            <DialogTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-8 rounded-md px-3 text-[13px] lg:hidden"
+                />
+              }
+            >
+              Preview
+            </DialogTrigger>
+            <DialogContent className="fixed inset-0 flex h-dvh w-full flex-col gap-3 bg-background p-4">
+              <div className="flex items-center justify-between">
+                <DialogTitle className="text-base/6 font-medium">
+                  Preview
+                </DialogTitle>
+                <DialogClose
+                  aria-label="Close preview"
+                  className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground transition-colors hover:bg-muted/80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  <XIcon aria-hidden="true" className="size-4" />
+                </DialogClose>
+              </div>
+              <StorePreview
+                storePath={storePath}
+                defaultLocale={defaultLocale}
+                settings={phoneSettings}
+                draft={previewDraft}
+                className="flex-1"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <PreviewControls settings={phoneSettings} />
+                </div>
+              </StorePreview>
+            </DialogContent>
+          </Dialog>
+        </PublishControls>
+      </EditorBarActions>
+
+      <div className="flex w-full min-w-0 flex-col border-border lg:w-95 lg:shrink-0 lg:border-e lg:bg-card">
+        <p
+          role="alert"
+          className="mx-4 mt-3 rounded-md bg-destructive/10 px-3 py-2 text-xs/4 text-destructive empty:hidden lg:mx-5"
+        >
+          {error}
+        </p>
+        <h1 className="sr-only">Style</h1>
 
         <div className="flex flex-col gap-3 px-4 pt-3 pb-5 lg:px-5 lg:py-4">
           <Card
@@ -492,62 +543,6 @@ export function StyleEditor({
             </div>
           </Card>
         </div>
-
-        <div className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center justify-end gap-2 border-t border-border bg-card px-4 py-3 lg:px-5">
-          <p role="alert" className="text-xs/4 text-destructive empty:hidden">
-            {error}
-          </p>
-          <p
-            role="status"
-            className="me-auto text-xs/4 text-muted-foreground empty:hidden"
-          >
-            {status}
-          </p>
-          <Dialog>
-            <DialogTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-8 rounded-md px-3 text-[13px] lg:hidden"
-                />
-              }
-            >
-              Preview
-            </DialogTrigger>
-            <DialogContent className="fixed inset-0 flex h-dvh w-full flex-col gap-3 bg-background p-4">
-              <div className="flex items-center justify-between">
-                <DialogTitle className="text-base/6 font-medium">
-                  Preview
-                </DialogTitle>
-                <DialogClose
-                  aria-label="Close preview"
-                  className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground transition-colors hover:bg-muted/80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  <XIcon aria-hidden="true" className="size-4" />
-                </DialogClose>
-              </div>
-              {preview("phone", "flex-1")}
-            </DialogContent>
-          </Dialog>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!hasChanges || isPending}
-            onClick={handleDiscard}
-            className="h-8 rounded-md px-3 text-[13px]"
-          >
-            Discard
-          </Button>
-          <Button
-            type="button"
-            disabled={!hasChanges || isPending || !isAccentValid}
-            onClick={handlePublish}
-            className="h-8 rounded-md px-3 text-[13px]"
-          >
-            {isPending ? "Publishing…" : "Publish"}
-          </Button>
-        </div>
       </div>
 
       <SwitchStyleDialog
@@ -558,8 +553,14 @@ export function StyleEditor({
       />
 
       <div className="hidden min-w-0 flex-1 lg:flex">
-        <div className="sticky top-0 flex h-svh w-full flex-col px-6 py-5">
-          {preview("desktop", "flex-1")}
+        <div className="sticky top-14 flex h-[calc(100svh-3.5rem)] w-full flex-col p-5">
+          <StorePreview
+            storePath={storePath}
+            defaultLocale={defaultLocale}
+            settings={previewSettings}
+            draft={previewDraft}
+            className="flex-1"
+          />
         </div>
       </div>
     </div>
@@ -623,29 +624,23 @@ function StyleOption({
       </span>
       <span
         aria-hidden="true"
-        style={{
-          backgroundColor: contrast?.isAccessible
-            ? contrast.hex
-            : defaultStoreAccent,
-          color: contrast?.isAccessible
-            ? contrast.foreground
-            : defaultStoreAccentForeground,
-        }}
         className={cn(
-          "hidden h-5 shrink-0 items-center px-2 text-[11px]/5 font-medium sm:inline-flex",
-          option.chipClassName,
-        )}
-      >
-        Add
-      </span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex h-11 w-12 shrink-0 items-center justify-center bg-secondary text-xl/6 text-foreground sm:w-14",
+          "flex h-12 w-14 shrink-0 flex-col items-center justify-center gap-1 bg-secondary text-foreground",
           option.sampleClassName,
         )}
       >
-        Aa
+        <span className="text-xl/6">Aa</span>
+        <span
+          style={{
+            backgroundColor: contrast?.isAccessible
+              ? contrast.hex
+              : defaultStoreAccent,
+          }}
+          className={cn(
+            "h-1.5 w-7 shadow-[inset_0_0_0_1px_rgb(0_0_0/12%)]",
+            option.swatchClassName,
+          )}
+        />
       </span>
     </label>
   );

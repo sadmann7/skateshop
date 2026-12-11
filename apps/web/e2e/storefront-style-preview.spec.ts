@@ -19,7 +19,7 @@ function getThemeSlug(colorMode: (typeof colorModes)[number]) {
 
 test.beforeAll(async () => {
   const ownerId = await getOwnerId();
-  await createStoreWithProduct(slug, ownerId, ["en", "es"]);
+  await createStoreWithProduct(slug, ownerId, ["en", "es", "ar"]);
   const db = createDb(getDatabaseUrl());
   try {
     for (const colorMode of colorModes) {
@@ -68,11 +68,27 @@ function getStoreFrame(page: Page) {
   return frame;
 }
 
-function choose(page: Page, group: string, name: string) {
+function chooseSize(page: Page, name: "Desktop" | "Phone") {
   return page
-    .getByRole("radiogroup", { name: `Preview ${group}` })
+    .getByRole("radiogroup", { name: "Preview size" })
     .getByRole("radio", { name })
     .click();
+}
+
+async function setDarkPreview(page: Page, isDark: boolean) {
+  const toggle = page.getByRole("button", { name: "Dark preview" });
+  if ((await toggle.getAttribute("aria-pressed")) !== String(isDark)) {
+    await toggle.click();
+  }
+  await expect(toggle).toHaveAttribute("aria-pressed", String(isDark));
+}
+
+async function chooseLanguage(page: Page, name: string) {
+  await page.getByRole("combobox", { name: "Preview language" }).click();
+  await page.getByRole("option", { name }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Preview language" }),
+  ).toHaveText(name);
 }
 
 async function expectCleanPreview(page: Page, errors: string[]) {
@@ -97,22 +113,35 @@ test("the style preview switches theme, size and language without errors", async
   const html = page
     .frameLocator('iframe[title="Store preview"]')
     .locator("html");
-  await choose(page, "theme", "Dark");
+  await setDarkPreview(page, true);
   await expect(html).toHaveClass(/\bdark\b/);
   await expectCleanPreview(page, errors);
 
-  await choose(page, "size", "Phone");
+  await chooseSize(page, "Phone");
   await expectCleanPreview(page, errors);
 
-  await choose(page, "language", "ES");
+  await chooseLanguage(page, "Español");
   await expect(html).toHaveAttribute("lang", "es");
   await expect(html).toHaveClass(/\bdark\b/);
   await expectCleanPreview(page, errors);
 
-  await choose(page, "theme", "Light");
+  await chooseLanguage(page, "العربية");
+  await expect(html).toHaveAttribute("lang", "ar");
+  await expect(html).toHaveAttribute("dir", "rtl");
+  await expectCleanPreview(page, errors);
+
+  await page.getByRole("combobox", { name: "Preview language" }).click();
+  await expect(page.getByRole("option")).toHaveText([
+    "English",
+    "Español",
+    "العربية",
+  ]);
+  await page.keyboard.press("Escape");
+
+  await setDarkPreview(page, false);
   await expect(html).toHaveClass(/\blight\b/);
-  await choose(page, "size", "Desktop");
-  await choose(page, "language", "EN");
+  await chooseSize(page, "Desktop");
+  await chooseLanguage(page, "English");
   await expect(html).toHaveAttribute("lang", "en");
   await expect(html).toHaveClass(/\blight\b/);
   await expectCleanPreview(page, errors);
