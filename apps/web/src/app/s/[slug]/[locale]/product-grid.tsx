@@ -19,7 +19,7 @@ import {
 import type { StoreCatalogItem, StoreSortLabels } from "./store-catalog";
 
 import { QuickAddButton } from "./quick-add-button";
-import { QuickAddOptions } from "./quick-add-options";
+import { QuickView } from "./quick-view";
 
 const lowStockThreshold = 5;
 
@@ -58,12 +58,9 @@ export function getCatalogItems(
     unavailable: t("checkout.unavailable"),
     network: t("cart.network"),
   };
-  const quickAddOptionsLabels = {
+  const quickViewLabels = {
     trigger: t("store.chooseOptions"),
-    adding: quickAddLabels.adding,
-    added: quickAddLabels.added,
-    addedStatus: quickAddLabels.addedStatus,
-    soldOut: t("store.soldOut"),
+    close: t("store.closeQuickView"),
     details: t("store.viewDetails"),
     error: t("store.quickViewError"),
     retry: t("store.quickViewRetry"),
@@ -159,13 +156,14 @@ export function getCatalogItems(
                   errors={quickAddErrors}
                 />
               ) : (
-                <QuickAddOptions
+                <QuickView
                   dataUrl={storefront.href(
                     `/meta/product/${encodeURIComponent(product.slug)}/quick-view`,
                   )}
                   productName={product.name}
                   productLanguage={productLanguage}
-                  labels={quickAddOptionsLabels}
+                  image={product.image}
+                  labels={quickViewLabels}
                 />
               )}
             </LiveProductCardAction>

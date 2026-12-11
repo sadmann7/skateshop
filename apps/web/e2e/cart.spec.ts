@@ -115,17 +115,18 @@ test("a buyer adds a single-variant product and an optioned product from the pro
 
   await deckOptions.focus();
   await page.keyboard.press("Enter");
-  const quickAdd = page.getByRole("dialog", { name: "Classic Deck" });
-  await expect(quickAdd).toBeVisible();
-  const size = quickAdd.getByRole("button", { name: /^8\.25"/ });
-  await expect(size).toBeVisible();
+  const quickView = page.getByRole("dialog", { name: "Classic Deck" });
+  await expect(quickView).toHaveAttribute("data-presentation", "dialog");
+  await expect(quickView.getByText("12 in stock")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(quickAdd).toBeHidden();
+  await expect(quickView).toBeHidden();
   await expect(deckOptions).toBeFocused();
 
   await deckOptions.click();
-  await size.click();
-  await expect(quickAdd).toBeHidden();
+  await quickView.getByRole("radio", { name: '8.25"' }).check();
+  await expect(quickView.getByText("20 in stock")).toBeVisible();
+  await quickView.getByRole("button", { name: "Add to cart" }).click();
+  await expect(quickView).toBeHidden();
   await closeCartSheet(page);
   await expect(deckOptions).toBeFocused();
   await expect(cartLink(page)).toHaveAccessibleName("Cart, 2 items");
@@ -162,7 +163,7 @@ test("a sold-out product shows no add button on the product list", async ({
   }
 });
 
-test("a buyer retries a quick add that failed to load", async ({ page }) => {
+test("a buyer retries a quick view that failed to load", async ({ page }) => {
   let isDown = true;
   await page.route("**/quick-view", (route) =>
     isDown ? route.fulfill({ status: 500 }) : route.continue(),
@@ -171,14 +172,14 @@ test("a buyer retries a quick add that failed to load", async ({ page }) => {
   await page
     .getByRole("button", { name: "Choose options Classic Deck" })
     .click();
-  const quickAdd = page.getByRole("dialog", { name: "Classic Deck" });
-  await expect(quickAdd.getByRole("alert")).toHaveText(
+  const quickView = page.getByRole("dialog", { name: "Classic Deck" });
+  await expect(quickView.getByRole("alert")).toHaveText(
     "This product couldn't load.",
   );
   isDown = false;
-  await quickAdd.getByRole("button", { name: "Try again" }).click();
-  await expect(quickAdd.getByRole("button", { name: /^8\.0"/ })).toBeVisible();
-  await expect(quickAdd).toBeFocused();
+  await quickView.getByRole("button", { name: "Try again" }).click();
+  await expect(quickView.getByRole("radio", { name: '8.0"' })).toBeVisible();
+  await expect(quickView).toBeFocused();
 });
 
 test.describe("on a phone", () => {
@@ -188,7 +189,7 @@ test.describe("on a phone", () => {
     hasTouch: true,
   });
 
-  test("a buyer sees the card buttons without hovering and picks an option beside the card", async ({
+  test("a buyer sees the card buttons without hovering and picks options in a sheet", async ({
     page,
   }) => {
     await page.goto(store);
@@ -205,11 +206,13 @@ test.describe("on a phone", () => {
     await wheelsOptions.scrollIntoViewIfNeeded();
     await expect(wheelsOptions).toHaveCSS("opacity", "1");
     await wheelsOptions.tap();
-    const quickAdd = page.getByRole("dialog", { name: "Street Wheels 52mm" });
-    const hardness = quickAdd.getByRole("button", { name: "101A" });
-    await expect(hardness).toBeInViewport({ ratio: 1 });
-    await hardness.tap();
-    await expect(quickAdd).toBeHidden();
+    const quickView = page.getByRole("dialog", { name: "Street Wheels 52mm" });
+    await expect(quickView).toHaveAttribute("data-presentation", "sheet");
+    const addButton = quickView.getByRole("button", { name: "Add to cart" });
+    await expect(addButton).toBeInViewport({ ratio: 1 });
+    await quickView.getByRole("radio", { name: "101A" }).tap();
+    await addButton.tap();
+    await expect(quickView).toBeHidden();
     await closeCartSheet(page);
     await expect(cartLink(page)).toHaveAccessibleName("Cart, 2 items");
 

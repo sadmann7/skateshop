@@ -28,6 +28,7 @@
     "variantsSoldOut": "{variants} sind ausverkauft.",
     "chooseOptions": "Optionen wählen",
     "viewDetails": "Alle Details ansehen",
+    "closeQuickView": "Schließen",
     "quickViewError": "Dieses Produkt konnte nicht geladen werden.",
     "quickViewRetry": "Noch einmal versuchen",
     "shipping": "Versand",

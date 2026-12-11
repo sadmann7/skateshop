@@ -11,7 +11,7 @@ import { useAddToCart } from "./use-add-to-cart";
 const addedDisplayMs = 2000;
 
 export const cardActionClassName =
-  "s-ui relative inline-flex size-10 shrink-0 items-center justify-center rounded-(--s-radius-button) border-0 bg-(--s-background) p-0 text-(--s-foreground) shadow-(--s-badge-shadow) transition-[background-color,scale] duration-150 ease-out outline-none before:absolute before:-inset-1 hover:bg-(--s-subtle) focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-(--s-ring) active:scale-95 disabled:opacity-100 aria-expanded:bg-(--s-subtle) motion-reduce:transition-none md:size-9 md:before:-inset-1.5 [&_svg]:size-4.5";
+  "s-ui relative inline-flex size-10 shrink-0 items-center justify-center rounded-(--s-radius-button) border-0 bg-(--s-background) p-0 text-(--s-foreground) shadow-(--s-badge-shadow) transition-[background-color,scale] duration-150 ease-out outline-none before:absolute before:-inset-1 hover:bg-(--s-subtle) focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-(--s-ring) active:scale-95 disabled:opacity-100 aria-expanded:bg-(--s-subtle) motion-reduce:transition-none dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/36%)] md:size-9 md:before:-inset-1.5 [&_svg]:size-4.5";
 
 export type CardActionStatus = "idle" | "pending" | "added";
 

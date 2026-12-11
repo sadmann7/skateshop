@@ -47,6 +47,7 @@ export interface BuyFormProps {
   errors: Record<Extract<AddToCartState, { error: unknown }>["error"], string>;
   isLoading?: boolean;
   hasStickyBar?: boolean;
+  onAdded?: () => void;
 }
 
 export function BuyForm({
@@ -61,10 +62,13 @@ export function BuyForm({
   errors,
   isLoading = false,
   hasStickyBar = true,
+  onAdded,
 }: BuyFormProps) {
   const { selectedVariantId, onSelectVariant } = useProductSelection();
   const [state, formAction, isPending, opensSheet] = useAddToCart();
   const isAdded = state !== null && "status" in state && !opensSheet;
+  const addedAt = state !== null && "status" in state ? state.at : null;
+  const notifyAdded = React.useEffectEvent(() => onAdded?.());
   const formId = React.useId();
   const labelId = React.useId();
   const ctaRef = React.useRef<HTMLDivElement>(null);
@@ -104,6 +108,10 @@ export function BuyForm({
       : null;
 
   const canBuy = !isLoading && canAcceptPayments && Boolean(firstAvailable);
+
+  React.useEffect(() => {
+    if (addedAt !== null) notifyAdded();
+  }, [addedAt]);
 
   React.useEffect(() => {
     const target = ctaRef.current;
