@@ -152,9 +152,9 @@ describe("order status tokens", () => {
       sessionId: "cs_status_email",
     });
     const emails = await Promise.all(ids.map((id) => claimOrderEmail(db, id)));
-    const confirmation = emails.find(
-      (email) => email?.kind === "order_confirmation",
-    );
+    const confirmation = emails
+      .flatMap((email) => (email && email !== "skipped" ? [email] : []))
+      .find((email) => email.kind === "order_confirmation");
     assert.equal(confirmation?.order.statusToken, token);
   });
 });

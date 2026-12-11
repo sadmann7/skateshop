@@ -17,6 +17,7 @@ let orderIds: string[] = [];
 test.afterAll(async () => {
   await deleteOrders(orderIds);
   await setDemoStoreOwner(store, placeholderOwnerId);
+  await setDemoStoreOwner("kickflip", placeholderOwnerId);
 });
 
 function commandMenu(page: Page) {
@@ -126,4 +127,26 @@ test("the command menu opens from the keyboard and jumps to pages, products and 
   await expect(page).toHaveURL(
     getPlatformUrl(`/dashboard/${store}/products/${productId}`),
   );
+});
+
+test("the command menu finds products by SKU and without accents", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const ownerId = await getOwnerId();
+  await setDemoStoreOwner("kickflip", ownerId);
+  await signInAsOwner(page, ownerId);
+
+  await page.goto(getPlatformUrl("/dashboard/kickflip"));
+  await page.getByRole("button", { name: "Search" }).click();
+
+  await searchField(page).fill("kf-trk");
+  await expect(
+    commandMenu(page).getByRole("option", { name: /Standard Trucks/ }),
+  ).toContainText("KF-TRK-");
+
+  await searchField(page).fill("estandar");
+  await expect(
+    commandMenu(page).getByRole("option", { name: /Standard Trucks/ }),
+  ).toBeVisible();
 });
