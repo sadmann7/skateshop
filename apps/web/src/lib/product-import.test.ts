@@ -1172,7 +1172,8 @@ describe("readProductImport with Shopify's full export", () => {
     const { products } = readProductImport(
       toCsv(fullHeader, [
         ...productRows("street-deck", {
-          "Body (HTML)": "<p>Built for parks.</p><p>Ships in 2 days.</p>",
+          "Body (HTML)":
+            '<meta charset="utf-8"><p><span data-mce-fragment="1">Built for parks.</span></p><p>Ships in 2 days.</p>',
         }),
         ...productRows("grip-tape", {
           "Body (HTML)": textToHtml("Line one\nLine two"),

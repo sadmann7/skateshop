@@ -266,9 +266,9 @@ export interface ProductImportFile {
   skippedProducts: SkippedProduct[];
 }
 
-/** Whether the HTML has tags beyond the paragraphs and line breaks that plain text keeps as new lines. */
+/** Whether the HTML has tags beyond paragraphs, line breaks and the bare wrappers Shopify's editor adds, which plain text keeps. */
 function hasFormatting(html: string) {
-  return /<\/?(?!(?:p|br|div)\b)[a-z][^>]*>/i.test(html);
+  return /<\/?(?!(?:p|br|div|span|meta)\b)[a-z][^>]*>/i.test(html);
 }
 
 /** Reads products from a CSV in skateshop's or Shopify's product export format, grouping rows by handle and checking each one. */
