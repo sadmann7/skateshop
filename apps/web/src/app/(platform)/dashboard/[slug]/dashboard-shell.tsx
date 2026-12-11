@@ -11,7 +11,7 @@ import {
 } from "@skateshop/ui/components/dialog";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { ArrowUpRightIcon, XIcon } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AccountMenu } from "./account-menu";
@@ -150,6 +150,20 @@ export function DashboardShell({
   commandMenu,
   children,
 }: DashboardShellProps) {
+  const segment = useSelectedLayoutSegment();
+
+  if (segment === "storefront") {
+    return (
+      <div
+        id={MAIN_CONTENT_ID}
+        className="flex min-h-svh flex-col bg-background"
+      >
+        {children}
+        {commandMenu}
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-svh flex-col bg-background md:flex-row">
       <aside className="hidden w-60 shrink-0 flex-col justify-between border-e border-border bg-card p-3 md:sticky md:top-0 md:flex md:h-svh">

@@ -14,32 +14,32 @@ export const styleOptions: Record<
     name: string;
     description: string;
     sampleClassName: string;
-    chipClassName: string;
+    swatchClassName: string;
   }
 > = {
   plain: {
     name: "Plain",
     description: "Geist, soft corners. The default for new stores.",
     sampleClassName: "rounded-[8px] font-semibold",
-    chipClassName: "rounded-[6px]",
+    swatchClassName: "rounded-[3px]",
   },
   workshop: {
     name: "Workshop",
     description: "Archivo capitals, tight corners, bold accent.",
     sampleClassName: `${fontArchivo.className} rounded-[2px] font-extrabold uppercase`,
-    chipClassName: "rounded-[2px]",
+    swatchClassName: "rounded-[1px]",
   },
   zine: {
     name: "Zine",
     description: "Instrument Serif headings, square corners, quiet accent.",
     sampleClassName: `${fontInstrumentSerif.className} rounded-none font-normal`,
-    chipClassName: "rounded-none",
+    swatchClassName: "rounded-none",
   },
   soft: {
     name: "Soft",
     description: "Geist, round tiles, pill buttons, tinted cover.",
     sampleClassName: "rounded-[12px] font-semibold",
-    chipClassName: "rounded-[10px]",
+    swatchClassName: "rounded-full",
   },
 };
 

@@ -2,6 +2,13 @@ export const locales = ["en", "es", "de", "ar"] as const;
 
 export type Locale = (typeof locales)[number];
 
+export const localeNativeNames: Record<Locale, string> = {
+  en: "English",
+  es: "Español",
+  de: "Deutsch",
+  ar: "العربية",
+};
+
 const rtlLocales = new Set<string>(["ar"]);
 
 export function isLocale(value: string): value is Locale {

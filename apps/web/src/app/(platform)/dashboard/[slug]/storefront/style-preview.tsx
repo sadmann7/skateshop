@@ -1,33 +1,46 @@
 "use client";
 
+import type * as React from "react";
+
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@skateshop/ui/components/segmented-control";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@skateshop/ui/components/select";
+import { Toggle } from "@skateshop/ui/components/toggle";
 import { cn } from "@skateshop/ui/lib/utils";
+import { MonitorIcon, MoonIcon, SmartphoneIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import type { Locale } from "@/lib/locales";
 import type { StoreColorMode } from "@/lib/store-styles";
+
+import { getDirection, type Locale, localeNativeNames } from "@/lib/locales";
 
 export interface StylePreviewDraft {
   attributes: Record<string, string>;
   themeStyle: Record<string, string>;
 }
 
-interface StylePreviewProps {
-  storePath: string;
-  defaultLocale: Locale;
-  locales: Locale[];
-  draft: StylePreviewDraft;
-  isPublished: boolean;
-  colorMode: StoreColorMode;
-  initialDevice?: PreviewDevice;
-  className?: string;
-}
-
 type PreviewDevice = "desktop" | "phone";
 type PreviewTheme = "light" | "dark";
+
+export interface PreviewSettings {
+  device: PreviewDevice;
+  theme: PreviewTheme;
+  isThemeLocked: boolean;
+  locale: Locale;
+  locales: Locale[];
+  onDeviceChange: (device: PreviewDevice) => void;
+  onThemeChange: (theme: PreviewTheme) => void;
+  onLocaleChange: (locale: Locale) => void;
+}
 
 const deviceWidths: Record<PreviewDevice, number> = {
   desktop: 1440,
@@ -41,52 +54,129 @@ const accentProperties = [
   "--store-accent-edge-dark",
 ];
 
-function getStoreRoot(frame: HTMLIFrameElement | null) {
-  try {
-    const root = frame?.contentDocument?.documentElement;
-    return root?.dataset.surface === "store" ? root : null;
-  } catch {
-    return null;
-  }
-}
-
-function applyDraft(
-  root: HTMLElement,
-  draft: StylePreviewDraft,
-  theme: PreviewTheme,
-) {
-  for (const [name, value] of Object.entries(draft.attributes)) {
-    if (root.getAttribute(name) !== value) root.setAttribute(name, value);
-  }
-  for (const name of accentProperties) {
-    const value = draft.themeStyle[name] ?? "";
-    if (root.style.getPropertyValue(name) !== value) {
-      if (value) root.style.setProperty(name, value);
-      else root.style.removeProperty(name);
-    }
-  }
-  const otherTheme = theme === "dark" ? "light" : "dark";
-  if (!root.classList.contains(theme)) root.classList.add(theme);
-  if (root.classList.contains(otherTheme)) root.classList.remove(otherTheme);
-  if (root.style.colorScheme !== theme) root.style.colorScheme = theme;
-}
-
-export function StylePreview({
-  storePath,
+export function usePreviewSettings({
+  colorMode,
   defaultLocale,
   locales,
-  draft,
-  isPublished,
-  colorMode,
   initialDevice = "desktop",
-  className,
-}: StylePreviewProps) {
-  const stageRef = useRef<HTMLDivElement>(null);
+}: {
+  colorMode: StoreColorMode;
+  defaultLocale: Locale;
+  locales: Locale[];
+  initialDevice?: PreviewDevice;
+}): PreviewSettings {
   const [device, setDevice] = useState<PreviewDevice>(initialDevice);
   const [chosenTheme, setChosenTheme] = useState<PreviewTheme>("light");
-  const theme = colorMode === "system" ? chosenTheme : colorMode;
   const [locale, setLocale] = useState<Locale>(defaultLocale);
+  return {
+    device,
+    theme: colorMode === "system" ? chosenTheme : colorMode,
+    isThemeLocked: colorMode !== "system",
+    locale,
+    locales,
+    onDeviceChange: setDevice,
+    onThemeChange: setChosenTheme,
+    onLocaleChange: setLocale,
+  };
+}
+
+export function PreviewControls({ settings }: { settings: PreviewSettings }) {
+  return (
+    <>
+      <SegmentedControl
+        aria-label="Preview size"
+        value={settings.device}
+        onValueChange={(value) =>
+          settings.onDeviceChange(value as PreviewDevice)
+        }
+      >
+        <SegmentedControlItem value="desktop" className="px-2">
+          <MonitorIcon aria-hidden="true" className="size-4" />
+          <span className="sr-only">Desktop</span>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="phone" className="px-2">
+          <SmartphoneIcon aria-hidden="true" className="size-4" />
+          <span className="sr-only">Phone</span>
+        </SegmentedControlItem>
+      </SegmentedControl>
+      <Toggle
+        aria-label="Dark preview"
+        title={
+          settings.isThemeLocked
+            ? `The store always shows its ${settings.theme} theme`
+            : undefined
+        }
+        pressed={settings.theme === "dark"}
+        disabled={settings.isThemeLocked}
+        onPressedChange={(isPressed) =>
+          settings.onThemeChange(isPressed ? "dark" : "light")
+        }
+        className="size-8 min-w-8 rounded-md px-0 text-soft-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
+      >
+        <MoonIcon aria-hidden="true" className="size-4" />
+      </Toggle>
+      {settings.locales.length > 1 ? (
+        <Select
+          value={settings.locale}
+          onValueChange={(value) => {
+            if (value) settings.onLocaleChange(value);
+          }}
+        >
+          <SelectTrigger
+            aria-label="Preview language"
+            size="sm"
+            className="h-8 gap-2 rounded-md border-0 bg-transparent ps-2.5 text-[13px] hover:bg-secondary dark:bg-transparent dark:hover:bg-secondary"
+          >
+            <SelectValue>
+              <span lang={settings.locale} dir={getDirection(settings.locale)}>
+                {localeNativeNames[settings.locale]}
+              </span>
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false} className="rounded-lg">
+            <SelectGroup>
+              {settings.locales.map((locale) => (
+                <SelectItem
+                  key={locale}
+                  value={locale}
+                  label={localeNativeNames[locale]}
+                  lang={locale}
+                  className="h-8 rounded-md text-[13px]"
+                >
+                  {localeNativeNames[locale]}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      ) : null}
+    </>
+  );
+}
+
+interface StorePreviewProps {
+  storePath: string;
+  defaultLocale: Locale;
+  settings: PreviewSettings;
+  draft?: StylePreviewDraft;
+  reloadKey?: number;
+  className?: string;
+  children?: React.ReactNode;
+}
+
+export function StorePreview({
+  storePath,
+  defaultLocale,
+  settings,
+  draft,
+  reloadKey = 0,
+  className,
+  children,
+}: StorePreviewProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState({ width: 0, height: 0 });
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const { device, theme, locale } = settings;
 
   useEffect(() => {
     const element = stageRef.current;
@@ -101,8 +191,6 @@ export function StylePreview({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-
-  const [root, setRoot] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!root) return;
@@ -119,53 +207,8 @@ export function StylePreview({
   const frameHeight = scale > 0 ? stage.height / scale : 0;
 
   return (
-    <div className={cn("flex min-h-0 flex-col gap-4", className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-2 rounded-full",
-              isPublished ? "bg-success" : "bg-warning",
-            )}
-          />
-          <span className="text-[13px]/5 whitespace-pre text-soft-foreground">
-            {isPublished ? "Published" : "Not published"}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <SegmentedControl
-            aria-label="Preview size"
-            value={device}
-            onValueChange={(value) => setDevice(value as PreviewDevice)}
-          >
-            <SegmentedControlItem value="desktop">Desktop</SegmentedControlItem>
-            <SegmentedControlItem value="phone">Phone</SegmentedControlItem>
-          </SegmentedControl>
-          <SegmentedControl
-            aria-label="Preview theme"
-            value={theme}
-            disabled={colorMode !== "system"}
-            onValueChange={(value) => setChosenTheme(value as PreviewTheme)}
-          >
-            <SegmentedControlItem value="light">Light</SegmentedControlItem>
-            <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
-          </SegmentedControl>
-          {locales.length > 1 ? (
-            <SegmentedControl
-              aria-label="Preview language"
-              value={locale}
-              onValueChange={(value) => setLocale(value as Locale)}
-            >
-              {locales.map((item) => (
-                <SegmentedControlItem key={item} value={item}>
-                  {item.toUpperCase()}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          ) : null}
-        </div>
-      </div>
+    <div className={cn("flex min-h-0 flex-col gap-3", className)}>
+      {children}
       <div ref={stageRef} className="relative min-h-0 flex-1">
         <div
           className="absolute top-0 left-1/2 overflow-clip rounded-lg bg-white shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
@@ -178,7 +221,7 @@ export function StylePreview({
           {scale > 0 ? (
             // oxlint-disable-next-line react/iframe-missing-sandbox -- The editor writes the draft into this same-origin store page, which needs its scripts.
             <iframe
-              key={src}
+              key={`${src}#${reloadKey}`}
               src={src}
               title="Store preview"
               onLoad={(event) => setRoot(getStoreRoot(event.currentTarget))}
@@ -194,4 +237,36 @@ export function StylePreview({
       </div>
     </div>
   );
+}
+
+function getStoreRoot(frame: HTMLIFrameElement | null) {
+  try {
+    const root = frame?.contentDocument?.documentElement;
+    return root?.dataset.surface === "store" ? root : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyDraft(
+  root: HTMLElement,
+  draft: StylePreviewDraft | undefined,
+  theme: PreviewTheme,
+) {
+  if (draft) {
+    for (const [name, value] of Object.entries(draft.attributes)) {
+      if (root.getAttribute(name) !== value) root.setAttribute(name, value);
+    }
+    for (const name of accentProperties) {
+      const value = draft.themeStyle[name] ?? "";
+      if (root.style.getPropertyValue(name) !== value) {
+        if (value) root.style.setProperty(name, value);
+        else root.style.removeProperty(name);
+      }
+    }
+  }
+  const otherTheme = theme === "dark" ? "light" : "dark";
+  if (!root.classList.contains(theme)) root.classList.add(theme);
+  if (root.classList.contains(otherTheme)) root.classList.remove(otherTheme);
+  if (root.style.colorScheme !== theme) root.style.colorScheme = theme;
 }

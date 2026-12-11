@@ -24,7 +24,7 @@ export default function StorefrontBlogPage({
   searchParams,
 }: PageProps<"/dashboard/[slug]/storefront/blog">) {
   return (
-    <main className="-mx-4 -my-5 flex min-h-[calc(100svh-3.5rem)] sm:-mx-6 md:-mx-10 md:-my-7 md:min-h-svh">
+    <main className="flex min-w-0 flex-1">
       <Suspense
         fallback={
           <div className="flex flex-1 gap-4 p-6">
@@ -62,7 +62,6 @@ async function BlogIndexLoader({
   return (
     <BlogLayout
       slug={slug}
-      storeUrl={context.storeUrl}
       posts={posts}
       selectedPostId={openPost?.id ?? null}
       now={new Date()}
