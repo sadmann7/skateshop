@@ -21,7 +21,11 @@ import {
 
 import { CollectionNav } from "../collection-nav";
 import { getCatalogItems, getSortLabels } from "../product-grid";
-import { StoreCatalog, StoreCatalogFallback } from "../store-catalog";
+import {
+  StoreCatalog,
+  StoreCatalogFallback,
+  StoreCatalogSkeleton,
+} from "../store-catalog";
 import { SearchForm } from "./search-form";
 
 type SearchPageProps = PageProps<"/s/[slug]/[locale]/search">;
@@ -64,7 +68,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               maxLength={maxSearchLength}
             />
           </div>
-          <Suspense>
+          <Suspense fallback={<StoreCatalogSkeleton count={2} />}>
             <SearchResults
               storefront={storefront}
               searchParams={searchParams}
