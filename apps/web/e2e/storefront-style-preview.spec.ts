@@ -297,3 +297,30 @@ for (const { colorMode, scheme, theme } of firstLoadCases) {
     await context.close();
   });
 }
+
+test("Escape closes the phone preview from inside the store page", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Preview" });
+  const store = page.frameLocator('iframe[title="Store preview"]');
+  await expect(store.locator("html")).toHaveAttribute("data-surface", "store");
+
+  await store.getByRole("button", { name: "Search" }).click();
+  const search = store.getByRole("dialog");
+  await expect(search).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(search).toBeHidden();
+  await expect(dialog).toBeVisible();
+
+  await store.locator("main").click({ position: { x: 4, y: 4 } });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await context.close();
+});
