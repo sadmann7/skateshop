@@ -7,6 +7,7 @@ import type { Locale } from "@/lib/locales";
 import { CartSheet } from "@/app/s/[slug]/[locale]/cart/cart-sheet";
 import { getCartViewData } from "@/app/s/[slug]/[locale]/cart/cart-view-data";
 import { CartLink } from "@/components/cart-provider";
+import { LanguagePrompt } from "@/components/language-prompt";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import {
   type HeaderNavLink,
@@ -66,106 +67,124 @@ export async function StoreHeader({
   };
 
   return (
-    <header className="group/header sticky top-0 z-20 border-b border-(--s-header-line) bg-(--s-header-bg)">
-      <div className="mx-auto flex h-14 max-w-360 items-center gap-2 px-4 md:h-16 md:px-6 lg:gap-8 lg:px-12">
-        <StoreMobileMenu
-          storeName={store.name}
-          storeLogo={store.logo}
-          storeInitial={initial}
-          hasAccent={hasAccent}
-          runsOnLabel={t("store.runsOn")}
-          homeHref={storefront.href()}
-          menuLabel={t("store.menu")}
-          closeMenuLabel={t("store.closeMenu")}
-          allProductsLabel={t("store.allProducts")}
-          collectionsLabel={t("store.collections")}
-          navLinks={navLinks}
-          collections={collections.map((collection) => ({
-            id: collection.id,
-            name: collection.name,
-            href: storefront.href(collectionPath(collection.slug)),
-            textLanguage: getTextLanguage(collection.locale, storefront.locale),
-          }))}
-          languageLabel={t("store.language")}
-          locale={storefront.locale}
-          links={languageLinks}
-        />
+    <>
+      <header className="group/header sticky top-0 z-20 border-b border-(--s-header-line) bg-(--s-header-bg)">
+        <div className="mx-auto flex h-14 max-w-360 items-center gap-2 px-4 md:h-16 md:px-6 lg:gap-8 lg:px-12">
+          <StoreMobileMenu
+            storeName={store.name}
+            storeLogo={store.logo}
+            storeInitial={initial}
+            hasAccent={hasAccent}
+            runsOnLabel={t("store.runsOn")}
+            homeHref={storefront.href()}
+            menuLabel={t("store.menu")}
+            closeMenuLabel={t("store.closeMenu")}
+            allProductsLabel={t("store.allProducts")}
+            collectionsLabel={t("store.collections")}
+            navLinks={navLinks}
+            collections={collections.map((collection) => ({
+              id: collection.id,
+              name: collection.name,
+              href: storefront.href(collectionPath(collection.slug)),
+              textLanguage: getTextLanguage(
+                collection.locale,
+                storefront.locale,
+              ),
+            }))}
+            languageLabel={t("store.language")}
+            locale={storefront.locale}
+            links={languageLinks}
+            storeSlug={store.slug}
+          />
 
-        <Link
-          href={storefront.href()}
-          className="inline-flex min-w-0 shrink items-center gap-2 rounded-(--s-radius-badge) focus-visible:ring-2 focus-visible:ring-(--s-header-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none md:gap-2.5 lg:max-w-72 lg:shrink-0"
-        >
-          {store.logo ? (
-            <span className="relative size-6.5 shrink-0 overflow-hidden rounded-[6.5px] md:size-7 md:rounded-[8px]">
-              <Image
-                src={store.logo}
-                alt=""
-                width={28}
-                height={28}
-                className="size-full object-cover"
-              />
+          <Link
+            href={storefront.href()}
+            className="inline-flex min-w-0 shrink items-center gap-2 rounded-(--s-radius-badge) focus-visible:ring-2 focus-visible:ring-(--s-header-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none md:gap-2.5 lg:max-w-72 lg:shrink-0"
+          >
+            {store.logo ? (
+              <span className="relative size-6.5 shrink-0 overflow-hidden rounded-[6.5px] md:size-7 md:rounded-[8px]">
+                <Image
+                  src={store.logo}
+                  alt=""
+                  width={28}
+                  height={28}
+                  className="size-full object-cover"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-(--s-header-logo-edge)"
+                />
+              </span>
+            ) : hasAccent ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-(--s-header-logo-edge)"
-              />
+                className="flex size-6.5 shrink-0 items-center justify-center rounded-[6.5px] bg-(--s-brand-tile-bg) text-xs font-semibold text-(--s-brand-tile-fg) shadow-(--s-header-logo-edge) md:size-7 md:rounded-[8px] md:text-sm"
+              >
+                {initial}
+              </span>
+            ) : null}
+            <span className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5">
+              {store.name}
             </span>
-          ) : hasAccent ? (
-            <span
-              aria-hidden="true"
-              className="flex size-6.5 shrink-0 items-center justify-center rounded-[6.5px] bg-(--s-brand-tile-bg) text-xs font-semibold text-(--s-brand-tile-fg) shadow-(--s-header-logo-edge) md:size-7 md:rounded-[8px] md:text-sm"
+          </Link>
+
+          <StoreHeaderNav label={t("store.navigation")} links={navLinks} />
+
+          <div className="ms-auto -me-2.5 flex shrink-0 items-center gap-0.5 md:gap-1">
+            {languageLinks.length > 1 ? (
+              <div className="me-1 hidden lg:block">
+                <LanguageSwitcher
+                  label={t("store.language")}
+                  locale={storefront.locale}
+                  links={languageLinks}
+                  storeSlug={store.slug}
+                />
+              </div>
+            ) : null}
+            <StoreSearch
+              suggestionsUrl={storefront.href("/meta/search")}
+              searchHref={storefront.href(searchPath)}
+              labels={{
+                trigger: t("store.search"),
+                input: t("store.searchLabel"),
+                placeholder: t("store.searchPlaceholder"),
+                close: t("store.closeSearch"),
+                products: t("store.searchProducts"),
+                seeAll: storeMessages.searchSeeAll,
+                prompt: t("store.searchPrompt"),
+                loading: t("store.searchLoading"),
+                noResults: storeMessages.searchNoResults,
+                error: t("store.searchError"),
+                resultsOne: storeMessages.searchResultsOne,
+                resultsMany: storeMessages.searchResultsMany,
+                fromLabel: t("store.fromLabel"),
+              }}
+            />
+            <Suspense
+              fallback={<CartLink {...cartProps} count={0} isPlaceholder />}
             >
-              {initial}
-            </span>
-          ) : null}
-          <span className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5">
-            {store.name}
-          </span>
-        </Link>
-
-        <StoreHeaderNav label={t("store.navigation")} links={navLinks} />
-
-        <div className="ms-auto -me-2.5 flex shrink-0 items-center gap-0.5 md:gap-1">
-          {languageLinks.length > 1 ? (
-            <div className="me-1 hidden lg:block">
-              <LanguageSwitcher
-                label={t("store.language")}
-                locale={storefront.locale}
-                links={languageLinks}
-              />
-            </div>
-          ) : null}
-          <StoreSearch
-            suggestionsUrl={storefront.href("/meta/search")}
-            searchHref={storefront.href(searchPath)}
-            labels={{
-              trigger: t("store.search"),
-              input: t("store.searchLabel"),
-              placeholder: t("store.searchPlaceholder"),
-              close: t("store.closeSearch"),
-              products: t("store.searchProducts"),
-              seeAll: storeMessages.searchSeeAll,
-              prompt: t("store.searchPrompt"),
-              loading: t("store.searchLoading"),
-              noResults: storeMessages.searchNoResults,
-              error: t("store.searchError"),
-              resultsOne: storeMessages.searchResultsOne,
-              resultsMany: storeMessages.searchResultsMany,
-              fromLabel: t("store.fromLabel"),
-            }}
-          />
-          <Suspense
-            fallback={<CartLink {...cartProps} count={0} isPlaceholder />}
-          >
-            <StoreCartLink storeId={store.id} {...cartProps} />
-          </Suspense>
-          {hasCartSheet ? (
-            <Suspense>
-              <StoreCartSheet storefront={storefront} />
+              <StoreCartLink storeId={store.id} {...cartProps} />
             </Suspense>
-          ) : null}
+            {hasCartSheet ? (
+              <Suspense>
+                <StoreCartSheet storefront={storefront} />
+              </Suspense>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+      {languageLinks.length > 1 ? (
+        <LanguagePrompt
+          storeSlug={store.slug}
+          locale={storefront.locale}
+          options={languageLinks.map((link) => ({
+            ...link,
+            label: messages[link.locale].store.languagePrompt,
+            dismissLabel: messages[link.locale].store.languagePromptDismiss,
+          }))}
+        />
+      ) : null}
+    </>
   );
 }
 

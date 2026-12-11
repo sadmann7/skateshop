@@ -1,6 +1,8 @@
 {
   "store": {
     "language": "Sprache",
+    "languagePrompt": "Auf Deutsch ansehen",
+    "languagePromptDismiss": "Schließen",
     "menu": "Menü",
     "allProducts": "Alle Produkte",
     "collections": "Kollektionen",
