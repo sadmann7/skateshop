@@ -94,7 +94,12 @@ function toRgb(context: CanvasRenderingContext2D | null, color: string) {
   context.clearRect(0, 0, 1, 1);
   context.fillStyle = color;
   context.fillRect(0, 0, 1, 1);
-  const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+  const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(
+    0,
+    0,
+    1,
+    1,
+  ).data;
   if (alpha === 255) return `rgb(${red}, ${green}, ${blue})`;
   return `rgba(${red}, ${green}, ${blue}, ${Number((alpha / 255).toFixed(2))})`;
 }
