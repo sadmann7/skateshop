@@ -288,7 +288,7 @@ function StoreSearchPanel({
         ) : null}
         {hasSkeletons ? (
           <div aria-hidden="true" className="mt-2 flex flex-col">
-            <Skeleton className="mx-2.5 my-2 h-3 w-16 rounded-sm bg-(--s-tile)" />
+            <Skeleton className="mx-2.5 mt-1.5 mb-2.5 h-3 w-16 rounded-sm bg-(--s-tile)" />
             {skeletonNameWidths.map((width) => (
               <div
                 key={width}

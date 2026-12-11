@@ -112,7 +112,7 @@ test("skeletons stay up long enough not to flicker", async ({ page }) => {
   ).toBeVisible();
 
   const times = await searchTimes(page);
-  expect(times.shown).toBeDefined();
+  expect(times.showCount).toBe(1);
   expect(times.hidden! - times.shown!).toBeGreaterThanOrEqual(290);
 });
 
