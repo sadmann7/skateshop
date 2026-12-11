@@ -95,7 +95,7 @@ const languages = [
   {
     light: langDeLight,
     dark: langDeDark,
-    alt: "The same storefront in German.",
+    alt: "A storefront in German.",
   },
   {
     light: langArLight,
@@ -256,8 +256,7 @@ export default function Page() {
                   Products with sizes, prices and stock
                 </h2>
                 <p className={cn(leadClassName, "mt-5 max-w-[42ch]")}>
-                  A product takes up to 10 images and as many variants as it
-                  needs.
+                  A product takes up to 10 images and up to 100 variants.
                 </p>
                 <dl className="mt-6 flex flex-col sm:mt-10 lg:mt-auto">
                   {productRows.map((row) => (

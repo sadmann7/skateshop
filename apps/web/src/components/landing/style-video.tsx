@@ -45,7 +45,7 @@ export function StyleVideo({ className }: { className?: string }) {
         onClick={onToggle}
         aria-label={isPlaying ? "Pause the recording" : "Play the recording"}
         className={cn(
-          "absolute end-3 bottom-3 inline-flex size-11 items-center justify-center rounded-full bg-black/70 text-white transition-transform hover:scale-105 active:scale-95 motion-reduce:transition-none",
+          "absolute inset-e-3 bottom-3 inline-flex size-11 items-center justify-center rounded-full bg-black/70 text-white transition-transform hover:scale-105 active:scale-95 motion-reduce:transition-none",
           focusClassName,
         )}
       >
