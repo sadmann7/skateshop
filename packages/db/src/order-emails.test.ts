@@ -25,6 +25,10 @@ import { deleteClerkUser } from "./users.ts";
 
 const { client, db } = await createTestDb();
 
+function isClaimed(email: Awaited<ReturnType<typeof claimOrderEmail>>) {
+  return email !== null && email !== "skipped";
+}
+
 after(async () => {
   await client.close();
 });
@@ -136,11 +140,11 @@ describe("order emails", () => {
     assert.equal(ids.length, 2);
     const [first] = ids;
     assert.ok(first);
-    assert.ok(await claimOrderEmail(db, first));
+    assert.ok(isClaimed(await claimOrderEmail(db, first)));
     assert.equal(await claimOrderEmail(db, first), null);
 
     await releaseOrderEmail(db, first);
-    assert.ok(await claimOrderEmail(db, first));
+    assert.ok(isClaimed(await claimOrderEmail(db, first)));
     for (const id of ids) await markOrderEmailSent(db, id);
 
     assert.equal(
@@ -161,13 +165,15 @@ describe("order emails", () => {
     assert.ok(id);
 
     const now = new Date();
-    assert.ok(await claimOrderEmail(db, id, now));
+    assert.ok(isClaimed(await claimOrderEmail(db, id, now)));
     assert.equal(
       await claimOrderEmail(db, id, new Date(now.getTime() + 60_000)),
       null,
     );
     assert.ok(
-      await claimOrderEmail(db, id, new Date(now.getTime() + 10 * 60_000)),
+      isClaimed(
+        await claimOrderEmail(db, id, new Date(now.getTime() + 10 * 60_000)),
+      ),
     );
   });
 
@@ -305,7 +311,7 @@ describe("order emails", () => {
     const [failed, stale] = await listUnsentOrderEmails(db, scope);
     assert.ok(failed && stale);
 
-    assert.ok(await claimOrderEmail(db, failed));
+    assert.ok(isClaimed(await claimOrderEmail(db, failed)));
     await markOrderEmailFailed(db, failed, "Resend: validation_error");
     assert.deepEqual(await listUnsentOrderEmails(db, scope), [stale]);
 
@@ -320,7 +326,7 @@ describe("order emails", () => {
     });
     assert.ok(!skipped.includes(stale));
 
-    assert.ok(await claimOrderEmail(db, stale));
+    assert.ok(isClaimed(await claimOrderEmail(db, stale)));
     assert.ok(!(await listStaleOrderEmails(db, later)).includes(stale));
 
     await releaseOrderEmail(db, stale, "Resend: monthly_quota_exceeded");
