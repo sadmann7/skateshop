@@ -11,6 +11,7 @@ import { signInDestination } from "@/lib/auth-redirect";
 import {
   AuthHeading,
   BackupCodeField,
+  checkForm,
   CodeField,
   EmailField,
   FormAlert,
@@ -101,6 +102,11 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
     return (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const form = event.currentTarget;
+      const invalid = checkForm(form);
+      if (invalid) {
+        setError(invalid);
+        return;
+      }
       run(() => handler(form));
     };
   }
@@ -348,6 +354,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         />
         <OrSeparator />
         <form
+          noValidate
           onSubmit={onSubmit(submitIdentifier)}
           className="flex flex-col gap-4"
         >
@@ -376,6 +383,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         </div>
         <FormAlert error={error} />
         <form
+          noValidate
           onSubmit={onSubmit(submitPassword)}
           className="flex flex-col gap-4"
         >
@@ -443,6 +451,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         />
         <FormAlert error={error} />
         <form
+          noValidate
           onSubmit={onSubmit((form) =>
             verifyCode(readField(form, "code").trim()),
           )}
@@ -507,6 +516,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         />
         <FormAlert error={error} />
         <form
+          noValidate
           onSubmit={onSubmit(submitNewPassword)}
           className="flex flex-col gap-4"
         >
@@ -542,6 +552,7 @@ export function SignInForm({ isResuming }: { isResuming: boolean }) {
         />
         <FormAlert error={error} />
         <form
+          noValidate
           onSubmit={onSubmit((form) =>
             verifyCode(readField(form, "code").trim()),
           )}

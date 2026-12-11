@@ -145,6 +145,7 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
   return (
     <form
       action={formAction}
+      noValidate
       aria-label={`Edit ${rate.name}`}
       onSubmit={(event) => {
         if (isPending) event.preventDefault();
