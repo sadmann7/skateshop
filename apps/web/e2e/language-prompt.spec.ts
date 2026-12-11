@@ -7,7 +7,9 @@ test.describe("a Spanish browser", () => {
     await page.goto("/s/kickflip/classic-deck?sort=price");
     const prompt = page.getByRole("link", { name: "Ver en español" });
     await expect(prompt).toBeVisible();
-    await expect(prompt).toHaveAttribute("lang", "es");
+    await expect(
+      page.locator('[lang="es"]').filter({ has: prompt }),
+    ).toBeVisible();
 
     await prompt.click();
     await expect(page).toHaveURL(
