@@ -179,7 +179,11 @@ test("the style preview keeps the page on screen while a language loads", async 
         root?.dataset.surface === "store" &&
         root.classList.contains("dark") &&
         Boolean(frame?.contentDocument?.body?.childElementCount);
+      const isFading = frame?.contentDocument
+        ?.getAnimations()
+        .some((animation) => animation instanceof CSSTransition);
       if (!isPainted) flashes.push(frame?.contentDocument?.URL ?? "none");
+      if (isFading) flashes.push("transition");
       requestAnimationFrame(check);
     }
     requestAnimationFrame(check);
@@ -200,6 +204,16 @@ test("the style preview keeps the page on screen while a language loads", async 
   });
   expect(loadingFrames).toBeGreaterThan(0);
   expect(flashes).toEqual([]);
+
+  const store = page.frameLocator('iframe[title="Store preview"]');
+  await store.getByRole("button", { name: /español/i }).click();
+  await store.getByRole("menuitemradio", { name: /english/i }).click();
+  await expect(html).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("combobox", { name: "Preview language" }),
+  ).toHaveText("English");
+  await chooseLanguage(page, "Español");
+  await expect(html).toHaveAttribute("lang", "es");
 });
 
 const firstLoadCases = [

@@ -155,6 +155,7 @@ export function PreviewControls({ settings }: { settings: PreviewSettings }) {
 }
 
 interface ShownFrame {
+  id: number;
   key: string;
   src: string;
   root: HTMLElement | null;
@@ -182,14 +183,16 @@ export function StorePreview({
   const stageRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState({ width: 0, height: 0 });
   const { device, theme, locale } = settings;
-  const src = locale === defaultLocale ? storePath : `${storePath}/${locale}`;
+  const src = getPreviewSrc(storePath, defaultLocale, locale);
   const frameKey = `${src}#${reloadKey}`;
   const [shown, setShown] = useState<ShownFrame>({
+    id: 0,
     key: frameKey,
     src,
     root: null,
   });
-  const pending = frameKey === shown.key ? null : { key: frameKey, src };
+  const pending =
+    frameKey === shown.key ? null : { id: shown.id + 1, key: frameKey, src };
   const root = shown.root;
 
   useEffect(() => {
@@ -220,21 +223,30 @@ export function StorePreview({
   const frameHeight = scale > 0 ? stage.height / scale : 0;
   const frames = pending ? [shown, pending] : [shown];
 
-  if (pending && scale === 0) {
-    setShown({ ...pending, root: null });
+  if (scale === 0 && (pending || shown.src !== src)) {
+    setShown({ id: shown.id + 1, key: frameKey, src, root: null });
   }
 
-  function handleLoad(key: string, frame: HTMLIFrameElement) {
+  function handleLoad(id: number, frame: HTMLIFrameElement) {
     const loadedRoot = getStoreRoot(frame);
-    if (key === shown.key) {
-      setShown((current) =>
-        current.key === key ? { ...current, root: loadedRoot } : current,
+    if (id === shown.id) {
+      const loadedLocale = settings.locales.find(
+        (item) => item === loadedRoot?.lang,
       );
+      const isOtherLocale =
+        !pending && loadedLocale !== undefined && loadedLocale !== locale;
+      const key = isOtherLocale
+        ? `${getPreviewSrc(storePath, defaultLocale, loadedLocale)}#${reloadKey}`
+        : shown.key;
+      setShown((current) =>
+        current.id === id ? { ...current, key, root: loadedRoot } : current,
+      );
+      if (isOtherLocale) settings.onLocaleChange(loadedLocale);
       return;
     }
-    if (key !== pending?.key) return;
-    if (loadedRoot) applyDraft(loadedRoot, draft, theme);
-    setShown({ key, src: pending.src, root: loadedRoot });
+    if (id !== pending?.id) return;
+    if (loadedRoot) applyDraftAtOnce(loadedRoot, draft, theme);
+    setShown({ ...pending, root: loadedRoot });
   }
 
   return (
@@ -257,14 +269,14 @@ export function StorePreview({
             ? frames.map((frame) => (
                 // oxlint-disable-next-line react/iframe-missing-sandbox -- The editor writes the draft into this same-origin store page, which needs its scripts.
                 <iframe
-                  key={frame.key}
+                  key={frame.id}
                   src={frame.src}
                   title={
                     frame === pending
                       ? "Loading store preview"
                       : "Store preview"
                   }
-                  onLoad={(event) => handleLoad(frame.key, event.currentTarget)}
+                  onLoad={(event) => handleLoad(frame.id, event.currentTarget)}
                   className={cn(
                     "absolute top-0 left-0 origin-top-left border-0",
                     frame === pending && "invisible",
@@ -283,6 +295,14 @@ export function StorePreview({
   );
 }
 
+function getPreviewSrc(
+  storePath: string,
+  defaultLocale: Locale,
+  locale: Locale,
+) {
+  return locale === defaultLocale ? storePath : `${storePath}/${locale}`;
+}
+
 function getStoreRoot(frame: HTMLIFrameElement | null) {
   try {
     const root = frame?.contentDocument?.documentElement;
@@ -290,6 +310,20 @@ function getStoreRoot(frame: HTMLIFrameElement | null) {
   } catch {
     return null;
   }
+}
+
+function applyDraftAtOnce(
+  root: HTMLElement,
+  draft: StylePreviewDraft | undefined,
+  theme: PreviewTheme,
+) {
+  const pause = root.ownerDocument.createElement("style");
+  pause.textContent = "*,*::before,*::after{transition:none!important}";
+  root.ownerDocument.head.append(pause);
+  applyDraft(root, draft, theme);
+  // Reading a style applies the draft before the store's transitions return.
+  getComputedStyle(root).getPropertyValue("color");
+  pause.remove();
 }
 
 function applyDraft(
