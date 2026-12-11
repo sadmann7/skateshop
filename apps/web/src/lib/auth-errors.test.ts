@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { getAuthError } from "./auth-errors.ts";
+import { getAuthError, getConstraintError } from "./auth-errors.ts";
 
 function apiError(code: string, paramName?: string) {
   return {
@@ -169,5 +169,62 @@ describe("getAuthError", () => {
       clerkMessage: null,
     });
     assert.equal(getAuthError(null).message, "unknown");
+  });
+});
+
+function control(
+  name: string,
+  invalid: "valueMissing" | "typeMismatch" | "tooShort" | null = null,
+) {
+  return {
+    name,
+    validity: {
+      valid: invalid === null,
+      valueMissing: invalid === "valueMissing",
+      typeMismatch: invalid === "typeMismatch",
+      tooShort: invalid === "tooShort",
+    },
+  };
+}
+
+describe("getConstraintError", () => {
+  test("puts the form's own message on the first invalid field", () => {
+    const email = control("email", "valueMissing");
+    const result = getConstraintError([
+      control("username"),
+      email,
+      control("password", "valueMissing"),
+    ]);
+    assert.equal(result?.control, email);
+    assert.deepEqual(result?.error, {
+      code: "form_constraint",
+      field: "email",
+      message: "required",
+    });
+  });
+
+  test("names a malformed email and a short password", () => {
+    assert.equal(
+      getConstraintError([control("email", "typeMismatch")])?.error.message,
+      "emailInvalid",
+    );
+    assert.deepEqual(
+      getConstraintError([control("newPassword", "tooShort")])?.error,
+      {
+        code: "form_constraint",
+        field: "newPassword",
+        message: "passwordTooShort",
+      },
+    );
+  });
+
+  test("returns null when every field is valid or isn't an auth field", () => {
+    assert.equal(
+      getConstraintError([
+        control("email"),
+        control("captcha", "valueMissing"),
+      ]),
+      null,
+    );
   });
 });
