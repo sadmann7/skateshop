@@ -627,7 +627,9 @@ export function CartView({
             !isSheet && "lg:border-b lg:border-(--s-line) lg:pb-2 lg:text-sm/5",
           )}
         >
-          <span className="block">{labels.shipsTo}</span>
+          <span className="block font-medium text-(--s-foreground)">
+            {labels.shipsTo}
+          </span>
           {labels.shipping}
         </p>
         {canAcceptPayments && hasDiscountCodes ? (
