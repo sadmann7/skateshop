@@ -5,6 +5,7 @@ import {
   getOrderByStatusToken,
   type OrderStatusEntry,
 } from "@skateshop/db/order-status";
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import {
   CircleCheckIcon,
@@ -51,6 +52,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const orderStatusMainClassName =
+  "mx-auto flex w-full max-w-140 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:gap-8 lg:px-12 lg:pt-20 lg:pb-30";
+const orderSummaryCardClassName =
+  "flex flex-col rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 pt-1 shadow-(--s-panel-ring) lg:px-6 lg:py-2";
+
 export default async function OrderStatusPage({
   params,
 }: OrderStatusPageProps) {
@@ -60,18 +66,82 @@ export default async function OrderStatusPage({
   return (
     <>
       <StoreHeader storefront={storefront} alternates={{}} />
-      <Suspense
-        fallback={
-          <main
-            id={MAIN_CONTENT_ID}
-            className="mx-auto min-h-96 w-full max-w-164 bg-(--s-background)"
-            aria-busy="true"
-          />
-        }
-      >
+      <Suspense fallback={<OrderStatusSkeleton />}>
         <OrderStatus storefront={storefront} params={params} />
       </Suspense>
     </>
+  );
+}
+
+function OrderStatusSkeleton() {
+  return (
+    <main
+      id={MAIN_CONTENT_ID}
+      aria-busy="true"
+      className={orderStatusMainClassName}
+    >
+      <div aria-hidden="true" className="flex flex-col gap-3.5">
+        <Skeleton className="size-6 rounded-full lg:size-8" />
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-5 w-48 rounded-(--s-radius-badge)" />
+          <Skeleton className="h-8.5 w-60 rounded-(--s-radius-badge) lg:h-10 lg:w-72" />
+          <Skeleton className="h-5.5 w-64 rounded-(--s-radius-badge) lg:h-6 rtl:lg:h-7" />
+        </div>
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="flex flex-col gap-0.5 rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 py-3 shadow-(--s-panel-ring) lg:px-6 lg:py-4"
+      >
+        <Skeleton className="h-5 w-28 rounded-(--s-radius-badge)" />
+        <Skeleton className="h-6 w-40 rounded-(--s-radius-badge)" />
+      </div>
+
+      <div aria-hidden="true" className="flex flex-col gap-3">
+        <Skeleton className="h-5 w-24 rounded-(--s-radius-badge)" />
+        <div className="flex flex-col">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="flex gap-3 pb-4 last:pb-0">
+              <Skeleton className="mt-1.5 size-2 shrink-0 rounded-full" />
+              <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                <Skeleton className="h-5.25 w-36 rounded-(--s-radius-badge)" />
+                <Skeleton className="h-5 w-20 rounded-(--s-radius-badge)" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div aria-hidden="true" className={orderSummaryCardClassName}>
+        <div className="flex items-center justify-between gap-3 py-2.5 lg:py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Skeleton className="size-10 shrink-0 rounded-(--s-radius-badge)" />
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-4.5 w-28 rounded-(--s-radius-badge)" />
+              <Skeleton className="h-4.5 w-20 rounded-(--s-radius-badge)" />
+            </div>
+          </div>
+          <Skeleton className="h-5 w-14 shrink-0 rounded-(--s-radius-badge)" />
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 lg:py-3">
+          <Skeleton className="h-5 w-16 rounded-(--s-radius-badge)" />
+          <Skeleton className="h-5 w-14 rounded-(--s-radius-badge)" />
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 lg:py-3">
+          <Skeleton className="h-5 w-36 rounded-(--s-radius-badge)" />
+          <Skeleton className="h-5 w-12 rounded-(--s-radius-badge)" />
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-3">
+          <Skeleton className="h-5 w-14 rounded-(--s-radius-badge) lg:h-6" />
+          <Skeleton className="h-5 w-16 rounded-(--s-radius-badge) lg:h-6" />
+        </div>
+      </div>
+
+      <Skeleton
+        aria-hidden="true"
+        className="h-5 w-28 rounded-(--s-radius-badge)"
+      />
+    </main>
   );
 }
 
@@ -108,10 +178,7 @@ async function OrderStatus({
   const number = formatOrderNumber(order.id);
 
   return (
-    <main
-      id={MAIN_CONTENT_ID}
-      className="mx-auto flex w-full max-w-140 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:gap-8 lg:px-12 lg:pt-20 lg:pb-30"
-    >
+    <main id={MAIN_CONTENT_ID} className={orderStatusMainClassName}>
       <div className="flex flex-col gap-3.5">
         <StatusIcon status={status} />
         <div className="flex flex-col gap-2">
@@ -187,7 +254,7 @@ async function OrderStatus({
 
       <section
         aria-labelledby="order-summary"
-        className="flex flex-col rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 pt-1 shadow-(--s-panel-ring) lg:px-6 lg:py-2"
+        className={orderSummaryCardClassName}
       >
         <h2 id="order-summary" className="sr-only">
           {t("orderStatus.summary")}

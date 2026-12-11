@@ -5,6 +5,7 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@skateshop/ui/components/radio-group";
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 import * as React from "react";
@@ -49,6 +50,16 @@ export interface BuyFormProps {
   hasStickyBar?: boolean;
   onAdded?: () => void;
 }
+
+export const buyFormLayout = {
+  form: "flex flex-col gap-4 lg:gap-6",
+  optionsSection: "flex flex-col gap-2 lg:gap-3",
+  optionsHeader: "flex items-baseline justify-between gap-3",
+  optionsGroup: "flex w-auto flex-wrap gap-2",
+  optionChip:
+    "inline-flex h-10 min-w-16 flex-1 items-center justify-center rounded-(--s-radius-button) px-2.5 text-sm/5",
+  ctaHeight: "h-12 w-full lg:h-10",
+} as const;
 
 export function BuyForm({
   slug,
@@ -151,23 +162,34 @@ export function BuyForm({
 
   return (
     <>
-      <form
-        id={formId}
-        action={formAction}
-        className="flex flex-col gap-4 lg:gap-6"
-      >
+      <form id={formId} action={formAction} className={buyFormLayout.form}>
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="locale" value={locale} />
 
         {isLoading ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex gap-2">
-              {variants.slice(0, 3).map((variant) => (
-                <div
-                  key={variant.id}
-                  className="h-10 flex-1 rounded-(--s-radius-button) bg-(--s-tile) motion-safe:animate-pulse"
+          <>
+            <div className={buyFormLayout.optionsSection}>
+              <div className={buyFormLayout.optionsHeader}>
+                <span className="text-[13px]/5 font-medium text-(--s-body) lg:text-sm/5 lg:font-normal">
+                  {labels.options}
+                </span>
+                <Skeleton
+                  aria-hidden="true"
+                  className="h-4 w-16 self-center rounded-(--s-radius-badge)"
                 />
-              ))}
+              </div>
+              <div aria-hidden="true" className={buyFormLayout.optionsGroup}>
+                {variants.map((variant) => (
+                  <Skeleton
+                    key={variant.id}
+                    className={buyFormLayout.optionChip}
+                  >
+                    <span className="invisible">
+                      <bdi dir="ltr">{variant.name}</bdi>
+                    </span>
+                  </Skeleton>
+                ))}
+              </div>
             </div>
             <Button
               type="button"
@@ -175,16 +197,17 @@ export function BuyForm({
               style={primaryButtonStyle}
               className={cn(
                 primaryButtonClassName,
-                "h-12 w-full text-[15px]/5 opacity-40 lg:h-10 lg:text-base/6",
+                buyFormLayout.ctaHeight,
+                "text-[15px]/5 opacity-40 lg:text-base/6",
               )}
             >
               {labels.addToCart}
             </Button>
-          </div>
+          </>
         ) : (
           <>
-            <div className="flex flex-col gap-2 lg:gap-3">
-              <div className="flex items-baseline justify-between gap-3">
+            <div className={buyFormLayout.optionsSection}>
+              <div className={buyFormLayout.optionsHeader}>
                 <span
                   id={labelId}
                   className="text-[13px]/5 font-medium text-(--s-body) lg:text-sm/5 lg:font-normal"
@@ -204,13 +227,14 @@ export function BuyForm({
                 value={activeVariantId}
                 onValueChange={onSelectVariant}
                 required
-                className="flex w-auto flex-wrap gap-2"
+                className={buyFormLayout.optionsGroup}
               >
                 {variants.map((variant) => (
                   <label
                     key={variant.id}
                     className={cn(
-                      "relative inline-flex h-10 min-w-16 flex-1 cursor-pointer items-center justify-center rounded-(--s-radius-button) px-2.5 text-sm/5 transition-[box-shadow,background-color,color] duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--s-ring) has-focus-visible:outline-solid motion-reduce:transition-none",
+                      "relative cursor-pointer transition-[box-shadow,background-color,color] duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--s-ring) has-focus-visible:outline-solid motion-reduce:transition-none",
+                      buyFormLayout.optionChip,
                       variant.isSoldOut
                         ? "cursor-not-allowed text-(--s-disabled-foreground) line-through after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-dashed after:border-(--s-control-line)"
                         : "bg-(--s-background) text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] hover:bg-(--s-subtle) has-data-checked:text-(--s-foreground) has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] lg:text-(--s-body) lg:shadow-[inset_0_0_0_1px_var(--s-line)] lg:hover:text-(--s-foreground) lg:has-data-checked:bg-(--s-subtle) lg:has-data-checked:text-(--s-foreground) lg:has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] dark:lg:has-data-checked:bg-(--s-tile)",
@@ -239,7 +263,10 @@ export function BuyForm({
               <Button
                 type="button"
                 disabled
-                className="h-12 w-full rounded-(--s-radius-button) border-0 bg-(--s-tile) text-[15px]/5 font-medium text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)] lg:h-10 lg:text-base/6"
+                className={cn(
+                  buyFormLayout.ctaHeight,
+                  "rounded-(--s-radius-button) border-0 bg-(--s-tile) text-[15px]/5 font-medium text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)] lg:text-base/6",
+                )}
               >
                 {labels.soldOut}
               </Button>
@@ -252,7 +279,8 @@ export function BuyForm({
                   style={primaryButtonStyle}
                   className={cn(
                     primaryButtonClassName,
-                    "h-12 w-full text-[15px]/5 lg:h-10 lg:text-base/6",
+                    buyFormLayout.ctaHeight,
+                    "text-[15px]/5 lg:text-base/6",
                   )}
                 >
                   {isPending ? labels.adding : labels.addToCart}

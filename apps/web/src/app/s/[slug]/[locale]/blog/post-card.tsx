@@ -1,3 +1,4 @@
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { NewspaperIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,6 +21,15 @@ interface PostCardProps {
   headingLevel?: 2 | 3;
 }
 
+export const blogGridClassName =
+  "grid gap-x-6 gap-y-10 md:grid-cols-2 md:gap-y-12 lg:grid-cols-3";
+
+const postCardArticleClassName =
+  "group relative flex h-full flex-col gap-3.5 md:gap-4";
+const postCardCoverClassName =
+  "relative flex aspect-3/2 items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile)";
+const postCardBodyClassName = "flex flex-col gap-1.5";
+
 export function PostCard({
   storefront,
   post,
@@ -31,8 +41,8 @@ export function PostCard({
 
   return (
     <li>
-      <article className="group relative flex h-full flex-col gap-3.5 md:gap-4">
-        <div className="relative flex aspect-3/2 items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile)">
+      <article className={postCardArticleClassName}>
+        <div className={postCardCoverClassName}>
           {post.coverImageUrl ? (
             <Image
               src={post.coverImageUrl}
@@ -48,7 +58,7 @@ export function PostCard({
             />
           )}
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className={postCardBodyClassName}>
           <PostMeta
             publishedAt={post.publishedAt}
             authorName={post.authorName}
@@ -76,6 +86,24 @@ export function PostCard({
           ) : null}
         </div>
       </article>
+    </li>
+  );
+}
+
+export function PostCardSkeleton() {
+  return (
+    <li aria-hidden="true">
+      <div className={postCardArticleClassName}>
+        <Skeleton className="aspect-3/2 w-full rounded-(--s-radius-tile)" />
+        <div className={postCardBodyClassName}>
+          <Skeleton className="h-5 w-44 rounded-(--s-radius-badge)" />
+          <Skeleton className="h-6 w-4/5 rounded-(--s-radius-badge) md:h-7" />
+          <div className="flex flex-col gap-2 py-1">
+            <Skeleton className="h-4 w-full rounded-(--s-radius-badge)" />
+            <Skeleton className="h-4 w-5/6 rounded-(--s-radius-badge)" />
+          </div>
+        </div>
+      </div>
     </li>
   );
 }
