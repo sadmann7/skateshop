@@ -1,0 +1,204 @@
+html:has([data-landing]) {
+  --background: #f6f1e7;
+  --foreground: #2b241e;
+  --soft-foreground: #4d443b;
+  --muted-foreground: #6a5f54;
+  --card: #fcfaf5;
+  --card-foreground: #2b241e;
+  --popover: #fcfaf5;
+  --popover-foreground: #2b241e;
+  --primary: #a3472b;
+  --primary-foreground: #ffffff;
+  --secondary: #ebe3d4;
+  --secondary-foreground: #2b241e;
+  --muted: #ebe3d4;
+  --accent: #e4dac7;
+  --accent-foreground: #2b241e;
+  --border: rgb(43 36 30 / 12%);
+  --input: rgb(43 36 30 / 22%);
+  --ring: #a3472b;
+  --coping: #a3472b;
+  --edge: 0 0 0 1px rgb(43 36 30 / 10%), 0 2px 2px rgb(43 36 30 / 4%);
+  --landing-band: #2b241e;
+  --landing-band-foreground: #f6f1e7;
+  --landing-band-muted: #a29c94;
+  --landing-band-border: rgb(246 241 231 / 12%);
+  --landing-app: oklch(0.985 0 0);
+  --landing-nav: 4.5rem;
+  --landing-gutter: 1.5rem;
+  --landing-pad-top: 6rem;
+  --landing-pad-bottom: 3rem;
+  scroll-padding-top: 0;
+}
+
+html.dark:has([data-landing]) {
+  --background: #1c1814;
+  --foreground: #f3ede2;
+  --soft-foreground: #cfc7ba;
+  --muted-foreground: #a29c94;
+  --card: #26211c;
+  --card-foreground: #f3ede2;
+  --popover: #26211c;
+  --popover-foreground: #f3ede2;
+  --primary: #f6f1e7;
+  --primary-foreground: #2b241e;
+  --secondary: #2f2822;
+  --secondary-foreground: #f3ede2;
+  --muted: #2f2822;
+  --accent: #3a322b;
+  --accent-foreground: #f3ede2;
+  --border: rgb(246 241 231 / 10%);
+  --input: rgb(246 241 231 / 18%);
+  --ring: #e08a66;
+  --coping: #e08a66;
+  --edge: inset 0 0 0 1px rgb(246 241 231 / 10%);
+  --landing-band: #2b241e;
+  --landing-app: oklch(0.145 0 0);
+}
+
+@media (min-width: 640px) {
+  html:has([data-landing]) {
+    --landing-gutter: 3rem;
+    --landing-pad-top: 7.5rem;
+    --landing-pad-bottom: 4.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  html:has([data-landing]) {
+    --landing-gutter: 4rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  html:has([data-landing]) {
+    --landing-gutter: 5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 800px) {
+  html:has([data-landing]) {
+    --landing-pad-top: 6rem;
+    --landing-pad-bottom: 2rem;
+  }
+}
+
+@layer components {
+  .landing {
+    font-family: var(--font-landing), var(--font-sans);
+  }
+
+  .landing .wrap {
+    width: min(100% - 2 * var(--landing-gutter), 80rem);
+    margin-inline: auto;
+  }
+
+  .landing-mono {
+    font-family: var(--font-landing-mono), var(--font-mono);
+  }
+
+  main.landing > section,
+  footer.landing {
+    display: flex;
+    min-height: calc(var(--h, 1) * 100svh);
+    padding-block: var(--landing-pad-top) var(--landing-pad-bottom);
+  }
+
+  main.landing > section > .wrap,
+  footer.landing > .wrap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .landing-band {
+    --foreground: var(--landing-band-foreground);
+    --soft-foreground: #d9d2c5;
+    --muted-foreground: var(--landing-band-muted);
+    --border: var(--landing-band-border);
+    --ring: #e08a66;
+    background: var(--landing-band);
+    color: var(--landing-band-foreground);
+  }
+
+  .landing-link {
+    background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0
+      1px;
+    transition: background-size 200ms ease-out;
+  }
+
+  .landing-link:hover,
+  .landing-link:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  [dir="rtl"] .landing-link {
+    background-position-x: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero[data-enter] :is(h1, .hero__lead, .btn-row, .hero__facts) {
+      animation: landing-rise 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+
+    .hero[data-enter] .hero__lead {
+      animation-delay: 70ms;
+    }
+
+    .hero[data-enter] .btn-row {
+      animation-delay: 130ms;
+    }
+
+    .hero[data-enter] .hero__facts {
+      animation-delay: 190ms;
+    }
+
+    .hero[data-enter] .hero__media {
+      animation: landing-settle 720ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+  }
+
+  .mo-lc {
+    --mo-cut: 100%;
+    --mo-below: 0px;
+    position: relative;
+    overflow: clip;
+  }
+
+  .mo-lc__stage {
+    position: absolute;
+    inset: clamp(8px, 1.2vw, 18px);
+    z-index: 20;
+    overflow: clip;
+    border-radius: var(--radius-xl);
+    pointer-events: none;
+  }
+
+  .mo-lc__cover {
+    position: absolute;
+    inset: 0;
+    background: var(--background);
+    clip-path: inset(0 0 var(--mo-below) 0);
+  }
+
+  .mo-lc__line {
+    position: absolute;
+    inset-inline: 0;
+    top: var(--mo-cut);
+    height: 1px;
+    background: var(--coping);
+  }
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes landing-settle {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
