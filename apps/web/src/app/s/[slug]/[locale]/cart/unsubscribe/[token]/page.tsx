@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -10,7 +9,7 @@ import { StoreHeader } from "@/components/store-header";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getTranslator } from "@/lib/i18n";
 
-import { StopReminders } from "./stop-reminders";
+import { StopReminders, StopRemindersSkeleton } from "./stop-reminders";
 
 type UnsubscribePageProps =
   PageProps<"/s/[slug]/[locale]/cart/unsubscribe/[token]">;
@@ -36,15 +35,7 @@ export default async function UnsubscribePage({
   return (
     <>
       <StoreHeader storefront={storefront} alternates={{}} />
-      <Suspense
-        fallback={
-          <main
-            id={MAIN_CONTENT_ID}
-            className="mx-auto min-h-96 w-full max-w-164 bg-(--s-background)"
-            aria-busy="true"
-          />
-        }
-      >
+      <Suspense fallback={<StopRemindersSkeleton />}>
         <UnsubscribeContent storefront={storefront} params={params} />
       </Suspense>
     </>

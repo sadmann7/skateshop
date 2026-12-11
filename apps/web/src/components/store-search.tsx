@@ -288,7 +288,9 @@ function StoreSearchPanel({
         ) : null}
         {hasSkeletons ? (
           <div aria-hidden="true" className="mt-2 flex flex-col">
-            <Skeleton className="mx-2.5 mt-1.5 mb-2.5 h-3 w-16 rounded-sm bg-(--s-tile)" />
+            <div className="flex h-7 items-center px-2.5 pb-1">
+              <Skeleton className="h-3.5 w-16 rounded-sm bg-(--s-tile)" />
+            </div>
             {skeletonNameWidths.map((width) => (
               <div
                 key={width}
@@ -296,10 +298,8 @@ function StoreSearchPanel({
                 className="flex items-center gap-3 p-2"
               >
                 <Skeleton className="aspect-4/5 w-10 shrink-0 rounded-[calc(var(--s-radius-badge)*0.75)] bg-(--s-tile)" />
-                <Skeleton
-                  className={`h-3.5 rounded-sm bg-(--s-tile) ${width}`}
-                />
-                <Skeleton className="ms-auto h-3.5 w-14 shrink-0 rounded-sm bg-(--s-tile)" />
+                <Skeleton className={`h-4 rounded-sm bg-(--s-tile) ${width}`} />
+                <Skeleton className="ms-auto h-4 w-14 shrink-0 rounded-sm bg-(--s-tile)" />
               </div>
             ))}
           </div>

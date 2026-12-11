@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
@@ -198,13 +199,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <Suspense
                 fallback={
                   <ShippingAccordion title={t("store.shipping")}>
-                    <div
+                    <Skeleton
                       aria-hidden="true"
-                      className="flex flex-col gap-2 motion-safe:animate-pulse"
-                    >
-                      <div className="h-4 w-36 rounded-(--s-radius-badge) bg-(--s-tile)" />
-                      <div className="h-4 w-44 rounded-(--s-radius-badge) bg-(--s-tile)" />
-                    </div>
+                      className="h-5 w-32 rounded-(--s-radius-badge) lg:h-5.5"
+                    />
+                    <Skeleton
+                      aria-hidden="true"
+                      className="h-5 w-44 rounded-(--s-radius-badge) lg:h-5.5"
+                    />
+                    <Skeleton
+                      aria-hidden="true"
+                      className="h-5 w-40 rounded-(--s-radius-badge) lg:h-5.5"
+                    />
                   </ShippingAccordion>
                 }
               >

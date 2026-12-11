@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@skateshop/ui/components/dialog";
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ImageIcon, XIcon } from "lucide-react";
 import Image from "next/image";
@@ -17,7 +18,11 @@ import * as React from "react";
 
 import { useCartCount } from "@/components/cart-provider";
 
-import { BuyForm, type BuyFormProps } from "./[product]/buy-form";
+import {
+  BuyForm,
+  buyFormLayout,
+  type BuyFormProps,
+} from "./[product]/buy-form";
 import {
   ProductPriceDisplay,
   ProductSelectionProvider,
@@ -171,9 +176,9 @@ export function QuickView({
                       }
                     />
                   ) : (
-                    <div
+                    <Skeleton
                       aria-hidden="true"
-                      className="h-8 w-24 rounded-(--s-radius-badge) bg-(--s-tile) motion-safe:animate-pulse"
+                      className="h-8 w-24 rounded-(--s-radius-badge)"
                     />
                   )}
                 </div>
@@ -214,17 +219,30 @@ export function QuickView({
                   </Button>
                 </div>
               ) : (
-                <div
-                  aria-hidden="true"
-                  className="flex flex-col gap-3 motion-safe:animate-pulse"
-                >
-                  <div className="h-5 w-20 rounded-(--s-radius-badge) bg-(--s-tile)" />
-                  <div className="flex gap-2">
-                    <div className="h-10 flex-1 rounded-(--s-radius-button) bg-(--s-tile)" />
-                    <div className="h-10 flex-1 rounded-(--s-radius-button) bg-(--s-tile)" />
+                <>
+                  <div aria-hidden="true" className={buyFormLayout.form}>
+                    <div className={buyFormLayout.optionsSection}>
+                      <div className={buyFormLayout.optionsHeader}>
+                        <Skeleton className="h-5 w-16 rounded-(--s-radius-badge)" />
+                        <Skeleton className="h-5 w-18 rounded-(--s-radius-badge)" />
+                      </div>
+                      <div className={buyFormLayout.optionsGroup}>
+                        <Skeleton className={buyFormLayout.optionChip} />
+                        <Skeleton className={buyFormLayout.optionChip} />
+                      </div>
+                    </div>
+                    <Skeleton
+                      className={cn(
+                        buyFormLayout.ctaHeight,
+                        "rounded-(--s-radius-button)",
+                      )}
+                    />
                   </div>
-                  <div className="h-12 rounded-(--s-radius-button) bg-(--s-tile) lg:h-10" />
-                </div>
+                  <Skeleton
+                    aria-hidden="true"
+                    className="h-5 w-28 self-start rounded-(--s-radius-badge)"
+                  />
+                </>
               )}
             </div>
           </ProductSelectionProvider>

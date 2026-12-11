@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
@@ -26,7 +27,7 @@ import {
   type StorefrontPost,
 } from "@/lib/storefront";
 
-import { PostCard } from "./post-card";
+import { blogGridClassName, PostCard, PostCardSkeleton } from "./post-card";
 
 type BlogPageProps = PageProps<"/s/[slug]/[locale]/blog">;
 
@@ -100,7 +101,7 @@ export default async function BlogPage({ searchParams }: BlogPageProps) {
         className="flex flex-1 flex-col bg-(--s-background)"
       >
         <div className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 px-4 pt-6 pb-12 md:gap-10 md:px-6 md:pt-10 md:pb-24 lg:px-12">
-          <Suspense>
+          <Suspense fallback={<BlogPostsSkeleton />}>
             <BlogPosts
               storefront={storefront}
               searchParams={searchParams}
@@ -201,7 +202,7 @@ async function BlogPosts({ storefront, searchParams, t }: BlogPostsProps) {
           ) : null}
         </section>
       ) : (
-        <ul className="grid gap-x-6 gap-y-10 md:grid-cols-2 md:gap-y-12 lg:grid-cols-3">
+        <ul className={blogGridClassName}>
           {pagePosts.map((post) => (
             <PostCard key={post.id} storefront={storefront} post={post} t={t} />
           ))}
@@ -244,6 +245,27 @@ async function BlogPosts({ storefront, searchParams, t }: BlogPostsProps) {
           </PageLink>
         </nav>
       ) : null}
+    </>
+  );
+}
+
+function BlogPostsSkeleton() {
+  return (
+    <>
+      <div aria-hidden="true" className="flex flex-col gap-4 md:gap-5">
+        <Skeleton className="h-7 w-24 rounded-(--s-radius-badge) md:h-10 md:w-32" />
+        <div className="flex flex-wrap gap-1.5 md:gap-2">
+          <Skeleton className="h-8 w-20 rounded-(--s-radius-button) md:h-9" />
+          <Skeleton className="h-8 w-16 rounded-(--s-radius-button) md:h-9" />
+          <Skeleton className="h-8 w-16 rounded-(--s-radius-button) md:h-9" />
+          <Skeleton className="h-8 w-16 rounded-(--s-radius-button) md:h-9" />
+        </div>
+      </div>
+      <ul aria-hidden="true" className={blogGridClassName}>
+        <PostCardSkeleton />
+        <PostCardSkeleton />
+        <PostCardSkeleton />
+      </ul>
     </>
   );
 }

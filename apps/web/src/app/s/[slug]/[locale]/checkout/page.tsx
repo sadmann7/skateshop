@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { getOrderBySession } from "@skateshop/db/checkout";
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import {
   CircleCheckIcon,
@@ -50,6 +51,11 @@ async function loadOrder(storeId: string, sessionId: string) {
   return getOrderBySession(db, storeId, sessionId);
 }
 
+const checkoutMainClassName =
+  "mx-auto flex w-full max-w-140 flex-1 flex-col gap-3.5 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:gap-6 lg:px-12 lg:pt-24 lg:pb-30";
+const checkoutCardClassName =
+  "flex flex-col rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 pt-1 pb-3 shadow-(--s-panel-ring) lg:px-6 lg:py-2";
+
 export default async function CheckoutPage({
   searchParams,
 }: CheckoutPageProps) {
@@ -59,18 +65,47 @@ export default async function CheckoutPage({
   return (
     <>
       <StoreHeader storefront={storefront} alternates={{}} />
-      <Suspense
-        fallback={
-          <main
-            id={MAIN_CONTENT_ID}
-            className="mx-auto min-h-96 w-full max-w-164 bg-(--s-background)"
-            aria-busy="true"
-          />
-        }
-      >
+      <Suspense fallback={<CheckoutSummarySkeleton />}>
         <CheckoutSummary storefront={storefront} searchParams={searchParams} />
       </Suspense>
     </>
+  );
+}
+
+function CheckoutSummarySkeleton() {
+  return (
+    <main
+      id={MAIN_CONTENT_ID}
+      aria-busy="true"
+      className={checkoutMainClassName}
+    >
+      <Skeleton aria-hidden="true" className="size-6 rounded-full lg:size-8" />
+      <div aria-hidden="true" className="flex flex-col gap-2">
+        <Skeleton className="h-8.5 w-60 rounded-(--s-radius-badge) lg:h-10 lg:w-72" />
+        <div className="flex flex-col gap-1 py-0.5 lg:py-0">
+          <Skeleton className="h-4.5 w-full max-w-96 rounded-(--s-radius-badge) lg:h-6" />
+          <Skeleton className="h-4.5 w-3/5 rounded-(--s-radius-badge) lg:hidden" />
+        </div>
+      </div>
+      <div aria-hidden="true" className={checkoutCardClassName}>
+        <div className="flex items-baseline justify-between gap-3 py-2.5 lg:py-3">
+          <Skeleton className="h-5 w-40 rounded-(--s-radius-badge)" />
+          <Skeleton className="h-5 w-14 rounded-(--s-radius-badge)" />
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 lg:py-3">
+          <Skeleton className="h-5 w-36 rounded-(--s-radius-badge)" />
+          <Skeleton className="h-5 w-12 rounded-(--s-radius-badge)" />
+        </div>
+        <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) pt-3 lg:py-3">
+          <Skeleton className="h-5 w-14 rounded-(--s-radius-badge) lg:h-6" />
+          <Skeleton className="h-5 w-16 rounded-(--s-radius-badge) lg:h-6" />
+        </div>
+      </div>
+      <Skeleton
+        aria-hidden="true"
+        className="h-5 w-28 rounded-(--s-radius-badge)"
+      />
+    </main>
   );
 }
 
@@ -111,10 +146,7 @@ async function CheckoutSummary({
           sessionId={sessionId}
         />
       )}
-      <main
-        id={MAIN_CONTENT_ID}
-        className="mx-auto flex w-full max-w-140 flex-1 flex-col gap-3.5 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:gap-6 lg:px-12 lg:pt-24 lg:pb-30"
-      >
+      <main id={MAIN_CONTENT_ID} className={checkoutMainClassName}>
         <StatusIcon status={status} />
 
         <div className="flex flex-col gap-2">
@@ -139,7 +171,7 @@ async function CheckoutSummary({
         {status === "canceled" ? null : (
           <section
             aria-labelledby="order-summary"
-            className="flex flex-col rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 pt-1 pb-3 shadow-(--s-panel-ring) lg:px-6 lg:py-2"
+            className={checkoutCardClassName}
           >
             <h2 id="order-summary" className="sr-only">
               {t("checkout.summary")}

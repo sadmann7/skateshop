@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -11,6 +12,7 @@ import { readCart, releaseCartCheckout } from "@/lib/cart-cookie";
 import { getTranslator } from "@/lib/i18n";
 import { getStorefront, mapLocalePaths } from "@/lib/storefront";
 
+import { cartLayout } from "./cart-layout";
 import { CartView } from "./cart-view";
 import { getCartViewData } from "./cart-view-data";
 
@@ -51,23 +53,7 @@ export default async function CartPage({
         alternates={alternates}
         hasCartSheet={false}
       />
-      <Suspense
-        fallback={
-          <main
-            id={MAIN_CONTENT_ID}
-            aria-busy="true"
-            className="mx-auto grid w-full max-w-360 items-start gap-4 bg-(--s-background) px-4 pt-6 pb-8 md:px-6 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-x-16 lg:px-12 lg:pt-14 lg:pb-24"
-          >
-            <div className="flex flex-col gap-4 lg:gap-6">
-              <h1 className="s-heading text-[28px]/8.5 text-(--s-foreground) lg:text-[32px]/10">
-                {t("cart.title")}
-              </h1>
-              <div className="h-60 rounded-(--s-radius-tile) bg-(--s-tile) motion-safe:animate-pulse" />
-            </div>
-            <div className="h-52 rounded-(--s-radius-tile) bg-(--s-tile) motion-safe:animate-pulse" />
-          </main>
-        }
-      >
+      <Suspense fallback={<CartPageSkeleton title={t("cart.title")} />}>
         <CartContent
           storefront={storefront}
           locale={locale}
@@ -75,6 +61,67 @@ export default async function CartPage({
         />
       </Suspense>
     </>
+  );
+}
+
+function CartPageSkeleton({ title }: { title: string }) {
+  return (
+    <main id={MAIN_CONTENT_ID} aria-busy="true" className={cartLayout.pageMain}>
+      <div className={cartLayout.pageItemsColumn}>
+        <h1 className={cartLayout.pageHeading}>{title}</h1>
+        <ul aria-hidden="true" className={cartLayout.pageList}>
+          {[0, 1].map((index) => (
+            <li key={index} className={cartLayout.pageLine}>
+              <Skeleton className={cartLayout.pageThumb} />
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5 lg:flex-row lg:items-start lg:gap-5">
+                <div className="flex min-w-0 flex-1 items-start justify-between gap-2 lg:block">
+                  <div className="flex min-w-0 flex-col gap-0.5 lg:gap-1">
+                    <Skeleton className="h-5 w-32 rounded-(--s-radius-badge) lg:h-6 lg:w-36" />
+                    <Skeleton className="h-4.5 w-16 rounded-(--s-radius-badge) lg:h-5" />
+                  </div>
+                  <Skeleton className="h-5 w-14 shrink-0 rounded-(--s-radius-badge) lg:hidden" />
+                </div>
+                <div className="flex items-center justify-between gap-3 lg:shrink-0 lg:gap-5">
+                  <Skeleton className="h-8 w-21 rounded-(--s-radius-button) lg:h-9 lg:w-25" />
+                  <Skeleton className="hidden h-6 w-24 shrink-0 rounded-(--s-radius-badge) lg:block" />
+                  <Skeleton className="h-5 w-12 rounded-(--s-radius-badge) lg:h-6" />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div aria-hidden="true" className={cartLayout.pageSummaryPanel}>
+        <Skeleton className="h-5 w-24 rounded-(--s-radius-badge) lg:h-7" />
+        <div className="flex items-baseline justify-between gap-4">
+          <Skeleton className="h-5 w-16 rounded-(--s-radius-badge) lg:h-6" />
+          <Skeleton className="h-5 w-16 rounded-(--s-radius-badge) lg:h-6" />
+        </div>
+        <div className="lg:border-b lg:border-(--s-line) lg:pb-2">
+          <Skeleton className="h-4.5 w-48 rounded-(--s-radius-badge) lg:h-5" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-5 w-24 rounded-(--s-radius-badge)" />
+          <div className="flex gap-2">
+            <Skeleton className="h-11 flex-1 rounded-(--s-radius-button) lg:h-10" />
+            <Skeleton className="h-11 w-18 shrink-0 rounded-(--s-radius-button) lg:h-10" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-5 w-12 rounded-(--s-radius-badge)" />
+            <Skeleton className="h-11 w-full rounded-(--s-radius-button) lg:h-10" />
+            <div className="flex flex-col gap-1 py-0.5">
+              <Skeleton className="h-3 w-full rounded-(--s-radius-badge)" />
+              <Skeleton className="h-3 w-3/5 rounded-(--s-radius-badge)" />
+            </div>
+          </div>
+          <Skeleton className="h-12 w-full rounded-(--s-radius-button) lg:h-10" />
+          <Skeleton className="h-4 w-52 rounded-(--s-radius-badge)" />
+        </div>
+      </div>
+    </main>
   );
 }
 

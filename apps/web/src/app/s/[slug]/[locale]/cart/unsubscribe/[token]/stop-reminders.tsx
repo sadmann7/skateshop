@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@skateshop/ui/components/button";
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
 import * as React from "react";
@@ -27,6 +28,31 @@ interface StopRemindersProps {
   >;
 }
 
+const stopRemindersMainClassName =
+  "mx-auto flex w-full max-w-140 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:px-12 lg:pt-20 lg:pb-30";
+
+export function StopRemindersSkeleton() {
+  return (
+    <main
+      id={MAIN_CONTENT_ID}
+      aria-busy="true"
+      className={stopRemindersMainClassName}
+    >
+      <div aria-hidden="true" className="flex flex-col gap-2">
+        <Skeleton className="h-8.5 w-60 rounded-(--s-radius-badge) lg:h-10 lg:w-72" />
+        <div className="flex flex-col gap-1.5 py-0.5 lg:gap-2">
+          <Skeleton className="h-4.5 w-full rounded-(--s-radius-badge) lg:h-5" />
+          <Skeleton className="h-4.5 w-2/5 rounded-(--s-radius-badge) lg:h-5" />
+        </div>
+      </div>
+      <Skeleton
+        aria-hidden="true"
+        className="h-11 w-32 rounded-(--s-radius-button) lg:h-10"
+      />
+    </main>
+  );
+}
+
 export function StopReminders({
   slug,
   locale,
@@ -48,10 +74,7 @@ export function StopReminders({
   }, [state]);
 
   return (
-    <main
-      id={MAIN_CONTENT_ID}
-      className="mx-auto flex w-full max-w-140 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-10 pb-12 lg:max-w-164 lg:px-12 lg:pt-20 lg:pb-30"
-    >
+    <main id={MAIN_CONTENT_ID} className={stopRemindersMainClassName}>
       <div className="flex flex-col gap-2">
         <h1
           ref={headingRef}
