@@ -8,6 +8,7 @@ import {
 import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import {
+  ArrowUpRightIcon,
   CircleCheckIcon,
   CircleXIcon,
   ClockIcon,
@@ -29,6 +30,7 @@ import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator, type Translator } from "@/lib/i18n";
 import { formatOrderNumber, getOrderStatusPath } from "@/lib/orders";
 import { getTaxBehavior } from "@/lib/tax";
+import { getTrackingLink } from "@/lib/tracking";
 
 type OrderStatusPageProps = PageProps<"/s/[slug]/[locale]/orders/[token]">;
 
@@ -203,12 +205,7 @@ async function OrderStatus({
           <span className="text-[13px]/5 text-(--s-soft)">
             {t("orderStatus.tracking")}
           </span>
-          <bdi
-            dir="ltr"
-            className="self-start font-mono text-[15px]/6 font-medium wrap-anywhere text-(--s-foreground) select-all"
-          >
-            {order.trackingNumber}
-          </bdi>
+          <TrackingNumber trackingNumber={order.trackingNumber} />
         </div>
       ) : null}
 
@@ -408,6 +405,37 @@ function EventLabel({
     );
   }
   return t(`orderStatus.event.${entry.kind}`);
+}
+
+function TrackingNumber({ trackingNumber }: { trackingNumber: string }) {
+  const link = getTrackingLink(trackingNumber);
+  const number = (
+    <bdi
+      dir="ltr"
+      className="font-mono text-[15px]/6 font-medium wrap-anywhere select-all"
+    >
+      {trackingNumber}
+    </bdi>
+  );
+  if (!link) {
+    return <span className="self-start text-(--s-foreground)">{number}</span>;
+  }
+  return (
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1.5 self-start text-(--s-foreground) underline decoration-(--s-line) underline-offset-4 transition-colors hover:decoration-(--s-foreground)"
+    >
+      {number}
+      <span className="text-[13px]/5 text-(--s-soft)">{link.carrier}</span>
+      <ArrowUpRightIcon
+        aria-hidden="true"
+        strokeWidth={1.5}
+        className="size-4 shrink-0 text-(--s-soft) rtl:-scale-x-100"
+      />
+    </a>
+  );
 }
 
 function SummaryLine({
