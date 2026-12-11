@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
 import { countOwnerStores, maxStoresPerOwner } from "@skateshop/db/dashboard";
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -21,7 +22,7 @@ const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 export default function NewStorePage() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-12">
+    <Main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-12">
       <div className="flex flex-col gap-1.5">
         <nav
           aria-label="Breadcrumb"
@@ -119,7 +120,7 @@ export default function NewStorePage() {
       >
         <NewStoreForm />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

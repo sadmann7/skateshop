@@ -4,6 +4,7 @@ import {
   getOwnerCollection,
   listCollectionProductOptions,
 } from "@skateshop/db/collections";
+import { Main } from "@skateshop/ui/components/main";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -27,11 +28,11 @@ type CollectionPageProps =
 
 export default function EditCollectionPage(props: CollectionPageProps) {
   return (
-    <main>
+    <Main>
       <Suspense fallback={<CollectionEditorSkeleton />}>
         <CollectionEditor {...props} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

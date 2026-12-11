@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Main } from "@skateshop/ui/components/main";
 import { Skeleton } from "@skateshop/ui/components/skeleton";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { ImageIcon } from "lucide-react";
@@ -121,7 +122,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         storefront={storefront}
         alternates={mapLocalePaths(localePaths, storefront.href)}
       />
-      <main
+      <Main
         id={MAIN_CONTENT_ID}
         className="mx-auto flex w-full max-w-360 flex-1 flex-col bg-(--s-background) pb-8 lg:px-12 lg:pt-12 lg:pb-16"
       >
@@ -317,7 +318,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </ul>
           </section>
         ) : null}
-      </main>
+      </Main>
     </>
   );
 }

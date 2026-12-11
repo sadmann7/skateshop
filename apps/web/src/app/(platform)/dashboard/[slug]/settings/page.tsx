@@ -5,6 +5,7 @@ import {
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
 import { listStorePolicies } from "@skateshop/db/policies";
+import { Main } from "@skateshop/ui/components/main";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -45,7 +46,7 @@ export default function StoreSettingsPage({
   params,
 }: PageProps<"/dashboard/[slug]/settings">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 [:root:has(&)]:scroll-pb-36">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-8 [:root:has(&)]:scroll-pb-36">
       <PageHeader
         title="Settings"
         description={
@@ -65,7 +66,7 @@ export default function StoreSettingsPage({
       <Suspense fallback={<StoreSettingsSkeleton />}>
         <StoreSettings params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

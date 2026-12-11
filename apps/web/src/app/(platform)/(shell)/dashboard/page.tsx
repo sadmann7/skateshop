@@ -7,6 +7,7 @@ import {
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 import { headers } from "next/headers";
@@ -49,7 +50,7 @@ const getStores = cache(async () => {
 
 export default function DashboardPage() {
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-12">
+    <Main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl leading-7.5 font-semibold tracking-tight text-foreground">
@@ -89,7 +90,7 @@ export default function DashboardPage() {
       >
         <StoreList />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

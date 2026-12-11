@@ -1,3 +1,4 @@
+import { Main } from "@skateshop/ui/components/main";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
 
@@ -22,7 +23,7 @@ export default async function StoreNotFound() {
         alternates={mapLocalePaths(homePaths, storefront.href)}
         hasLanguagePrompt={false}
       />
-      <main
+      <Main
         id={MAIN_CONTENT_ID}
         className="mx-auto flex w-full max-w-360 flex-col items-start gap-4 px-4 py-16 md:px-6 md:py-24 lg:px-12"
       >
@@ -38,7 +39,7 @@ export default async function StoreNotFound() {
         >
           {t("store.backToStore")}
         </Link>
-      </main>
+      </Main>
     </>
   );
 }

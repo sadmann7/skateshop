@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
 import { isLocale, type Locale } from "@/lib/locales";
@@ -16,7 +17,7 @@ export default function StorefrontPage({
   params,
 }: PageProps<"/dashboard/[slug]/storefront">) {
   return (
-    <main className="flex min-w-0 flex-1">
+    <Main className="flex min-w-0 flex-1">
       <Suspense
         fallback={
           <div aria-busy="true" className="flex min-w-0 flex-1">
@@ -149,7 +150,7 @@ export default function StorefrontPage({
       >
         <StorefrontEditor params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

@@ -5,6 +5,7 @@ import {
   listInventoryCollections,
 } from "@skateshop/db/inventory";
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 
@@ -37,7 +38,7 @@ async function loadInventory({ params }: InventoryPageProps) {
 
 export default function InventoryPage(props: InventoryPageProps) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 md:gap-6">
+    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-4 md:gap-6">
       <PageHeader
         title="Inventory"
         description={
@@ -55,7 +56,7 @@ export default function InventoryPage(props: InventoryPageProps) {
       <Suspense fallback={<InventoryGridSkeleton />}>
         <InventoryList {...props} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

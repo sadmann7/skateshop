@@ -2,6 +2,7 @@ import type { OwnerStore } from "@skateshop/db/dashboard";
 import type { StoreOverview } from "@skateshop/db/overview";
 
 import { Button } from "@skateshop/ui/components/button";
+import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
@@ -127,7 +128,7 @@ export function OverviewDashboard({
   }
 
   return (
-    <main className={overviewLayout.main}>
+    <Main className={overviewLayout.main}>
       <PageHeader
         title="Overview"
         description={`${getSalesRangeDescription(overview.range, overview.firstDay)} · prices in ${store.currency.toUpperCase()}`}
@@ -451,13 +452,13 @@ export function OverviewDashboard({
           )}
         </section>
       </div>
-    </main>
+    </Main>
   );
 }
 
 export function OverviewDashboardSkeleton() {
   return (
-    <main aria-busy="true" className={overviewLayout.main}>
+    <Main aria-busy="true" className={overviewLayout.main}>
       <PageHeader
         title="Overview"
         description={
@@ -570,6 +571,6 @@ export function OverviewDashboardSkeleton() {
           </ul>
         </div>
       </div>
-    </main>
+    </Main>
   );
 }

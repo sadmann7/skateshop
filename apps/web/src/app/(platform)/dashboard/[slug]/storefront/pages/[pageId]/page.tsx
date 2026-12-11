@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getOwnerPage, listOwnerPages } from "@skateshop/db/navigation";
+import { Main } from "@skateshop/ui/components/main";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -27,11 +28,11 @@ export default function StorefrontEditPage({
   params,
 }: PageProps<"/dashboard/[slug]/storefront/pages/[pageId]">) {
   return (
-    <main className="flex min-w-0 flex-1">
+    <Main className="flex min-w-0 flex-1">
       <Suspense fallback={<SplitEditorSkeleton isEditing />}>
         <EditPageLoader params={params} />
       </Suspense>
-    </main>
+    </Main>
   );
 }
 

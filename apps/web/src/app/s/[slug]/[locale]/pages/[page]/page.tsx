@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Main } from "@skateshop/ui/components/main";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
@@ -94,7 +95,7 @@ export default async function StoreCustomPage({
   return (
     <>
       <StoreHeader storefront={storefront} alternates={alternates} />
-      <main
+      <Main
         id={MAIN_CONTENT_ID}
         className="flex flex-1 flex-col bg-(--s-background)"
       >
@@ -130,7 +131,7 @@ export default async function StoreCustomPage({
             />
           ) : null}
         </article>
-      </main>
+      </Main>
     </>
   );
 }
