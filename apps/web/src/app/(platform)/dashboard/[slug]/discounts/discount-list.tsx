@@ -28,6 +28,8 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { EllipsisIcon, PlusIcon, TicketPercentIcon } from "lucide-react";
 import { useState, useSyncExternalStore, useTransition } from "react";
 
+import type { StoreLanguage } from "@/lib/locales";
+
 import {
   type DiscountStatus,
   discountStatusLabels,
@@ -80,6 +82,7 @@ function formatDay(date: Date, now: Date, timeZone: string) {
 interface DiscountListProps {
   slug: string;
   currency: string;
+  language?: StoreLanguage;
   discounts: DiscountCodeListItem[];
   now: Date;
 }
@@ -89,6 +92,7 @@ type Confirming = { kind: "end" | "delete"; discount: DiscountCodeListItem };
 export function DiscountList({
   slug,
   currency,
+  language,
   discounts,
   now,
 }: DiscountListProps) {
@@ -111,7 +115,11 @@ export function DiscountList({
             and it shows on their order.
           </p>
         </div>
-        <NewDiscountButton slug={slug} currency={currency} />
+        <NewDiscountButton
+          slug={slug}
+          currency={currency}
+          language={language}
+        />
       </div>
     );
   }
@@ -243,6 +251,7 @@ export function DiscountList({
             <DiscountForm
               slug={slug}
               currency={currency}
+              language={language}
               discount={editing}
               onSaved={() => setEditing(null)}
             />
@@ -340,9 +349,14 @@ function ConfirmDiscountDialog({
 interface NewDiscountButtonProps {
   slug: string;
   currency: string;
+  language?: StoreLanguage;
 }
 
-export function NewDiscountButton({ slug, currency }: NewDiscountButtonProps) {
+export function NewDiscountButton({
+  slug,
+  currency,
+  language,
+}: NewDiscountButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -356,6 +370,7 @@ export function NewDiscountButton({ slug, currency }: NewDiscountButtonProps) {
         <DiscountForm
           slug={slug}
           currency={currency}
+          language={language}
           onSaved={() => setIsOpen(false)}
         />
       </DialogContent>
