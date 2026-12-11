@@ -514,13 +514,13 @@ export function StyleEditor({
           </Card>
 
           <Card
-            titleId={`${id}-mode`}
-            title="Colour mode"
+            titleId={`${id}-appearance`}
+            title="Appearance"
             description="Which theme buyers see."
           >
             <div className="flex flex-col gap-1.5">
               <SegmentedControl
-                aria-labelledby={`${id}-mode`}
+                aria-labelledby={`${id}-appearance`}
                 value={draft.colorMode}
                 onValueChange={(value) =>
                   update({ colorMode: value as StyleSaveInput["colorMode"] })

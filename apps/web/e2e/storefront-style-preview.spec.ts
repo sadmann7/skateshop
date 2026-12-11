@@ -109,6 +109,9 @@ test("the style preview switches theme, size and language without errors", async
   await signInAsOwner(page, await getOwnerId());
   await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
   await expectCleanPreview(page, errors);
+  await expect(
+    page.getByRole("radiogroup", { name: "Appearance" }),
+  ).toBeVisible();
 
   const html = page
     .frameLocator('iframe[title="Store preview"]')
