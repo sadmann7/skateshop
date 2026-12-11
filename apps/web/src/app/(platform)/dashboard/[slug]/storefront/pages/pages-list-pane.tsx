@@ -85,7 +85,7 @@ export function PagesListPane({
 
       {!hideOnMobile ? (
         <div className="flex flex-col gap-3 px-4 pt-3 pb-6 lg:hidden">
-          <div className="flex flex-col overflow-hidden rounded-lg bg-card shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]">
+          <div className="flex flex-col overflow-hidden rounded-lg bg-card shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
             <div className="flex items-center justify-between gap-2 p-3">
               <h1 className="text-sm/5 font-medium">Pages</h1>
               <Button

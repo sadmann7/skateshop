@@ -32,8 +32,8 @@ export const minAccentEdgeContrast = 3;
 
 const darkInk = "#0A0A0A";
 const lightInk = "#FFFFFF";
-const lightAccentEdge = "inset 0 0 0 1px rgb(0 0 0 / 12%)";
-const darkAccentEdge = "inset 0 0 0 1px rgb(255 255 255 / 14%)";
+const lightAccentEdge = "inset 0 0 0 1px oklch(0 0 0 / 12%)";
+const darkAccentEdge = "inset 0 0 0 1px oklch(1 0 0 / 14%)";
 const hexPattern = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 function parseHexRgb(hex: string): [number, number, number] | null {

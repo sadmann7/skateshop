@@ -106,7 +106,7 @@ export function AnnouncementBarSection({
     <div
       role="region"
       aria-label={label}
-      className="flex min-h-9 w-full items-center justify-center bg-[#0A0A0A] px-4 py-2 text-center text-xs/4.5 font-medium text-[#FAFAFA] md:text-[13px]/5 dark:bg-[#FAFAFA] dark:text-[#09090B]"
+      className="flex min-h-9 w-full items-center justify-center bg-[oklch(0.145_0_0)] px-4 py-2 text-center text-xs/4.5 font-medium text-[oklch(0.985_0_0)] md:text-[13px]/5 dark:bg-[oklch(0.985_0_0)] dark:text-[oklch(0.141_0.004_285.823)]"
     >
       {section.link ? (
         <SectionLink

@@ -1,39 +1,39 @@
 [data-surface="store"] {
-  --s-background: #ffffff;
-  --s-subtle: #fafafa;
-  --s-tile: #f4f4f5;
-  --s-tile-hover: #f4f4f5;
-  --s-foreground: #18181b;
-  --s-body: #52525b;
-  --s-soft: #71717a;
-  --s-line: #e4e4e7;
-  --s-control-line: #d4d4d8;
-  --s-disabled-foreground: #a1a1aa;
-  --s-action: #000000;
-  --s-action-hover: #1f2937;
-  --s-action-foreground: #ffffff;
-  --s-ring: #737373;
-  --s-error: #dc2626;
-  --s-success: #15803d;
-  --s-warning: #b45309;
+  --s-background: oklch(1 0 0);
+  --s-subtle: oklch(0.985 0 0);
+  --s-tile: oklch(0.967 0.001 286.375);
+  --s-tile-hover: oklch(0.967 0.001 286.375);
+  --s-foreground: oklch(0.21 0.006 285.885);
+  --s-body: oklch(0.442 0.015 285.786);
+  --s-soft: oklch(0.552 0.014 285.938);
+  --s-line: oklch(0.92 0.004 286.32);
+  --s-control-line: oklch(0.871 0.005 286.286);
+  --s-disabled-foreground: oklch(0.712 0.013 286.067);
+  --s-action: oklch(0 0 0);
+  --s-action-hover: oklch(0.278 0.03 256.848);
+  --s-action-foreground: oklch(1 0 0);
+  --s-ring: oklch(0.556 0 0);
+  --s-error: oklch(0.577 0.215 27.325);
+  --s-success: oklch(0.527 0.137 150.069);
+  --s-warning: oklch(0.555 0.146 48.998);
 
-  --s-dark-background: #09090b;
-  --s-dark-subtle: #111113;
-  --s-dark-tile: #18181b;
-  --s-dark-tile-hover: #1c1c1f;
-  --s-dark-foreground: #fafafa;
-  --s-dark-body: #d4d4d8;
-  --s-dark-soft: #a1a1aa;
-  --s-dark-line: #27272a;
-  --s-dark-control-line: #3f3f46;
-  --s-dark-disabled-foreground: #71717a;
-  --s-dark-action: #ffffff;
-  --s-dark-action-hover: #e4e4e7;
-  --s-dark-action-foreground: #000000;
-  --s-dark-ring: #737373;
-  --s-dark-error: #f87171;
-  --s-dark-success: #4ade80;
-  --s-dark-warning: #fbbf24;
+  --s-dark-background: oklch(0.141 0.004 285.823);
+  --s-dark-subtle: oklch(0.179 0.004 285.981);
+  --s-dark-tile: oklch(0.21 0.006 285.885);
+  --s-dark-tile-hover: oklch(0.228 0.006 285.935);
+  --s-dark-foreground: oklch(0.985 0 0);
+  --s-dark-body: oklch(0.871 0.005 286.286);
+  --s-dark-soft: oklch(0.712 0.013 286.067);
+  --s-dark-line: oklch(0.274 0.005 286.033);
+  --s-dark-control-line: oklch(0.37 0.012 285.805);
+  --s-dark-disabled-foreground: oklch(0.552 0.014 285.938);
+  --s-dark-action: oklch(1 0 0);
+  --s-dark-action-hover: oklch(0.92 0.004 286.32);
+  --s-dark-action-foreground: oklch(0 0 0);
+  --s-dark-ring: oklch(0.556 0 0);
+  --s-dark-error: oklch(0.711 0.166 22.216);
+  --s-dark-success: oklch(0.8 0.182 151.711);
+  --s-dark-warning: oklch(0.837 0.164 84.429);
 
   --s-radius-button: 6px;
   --s-radius-tile: 8px;
@@ -77,20 +77,20 @@
   --s-badge-shadow: var(--s-badge-ring);
 
   --s-tile-shadow:
-    0 0 0 1px rgb(0 0 0 / 8%), 0 1px 2px -1px rgb(0 0 0 / 8%),
-    0 2px 4px rgb(0 0 0 / 4%);
+    0 0 0 1px oklch(0 0 0 / 8%), 0 1px 2px -1px oklch(0 0 0 / 8%),
+    0 2px 4px oklch(0 0 0 / 4%);
   --s-tile-shadow-hover:
-    0 0 0 1px rgb(0 0 0 / 8%), 0 1px 2px -1px rgb(0 0 0 / 8%),
-    0 2px 8px rgb(0 0 0 / 10%);
-  --s-tile-shadow-phone: 0 0 0 1px rgb(0 0 0 / 8%);
+    0 0 0 1px oklch(0 0 0 / 8%), 0 1px 2px -1px oklch(0 0 0 / 8%),
+    0 2px 8px oklch(0 0 0 / 10%);
+  --s-tile-shadow-phone: 0 0 0 1px oklch(0 0 0 / 8%);
   --s-tile-ring-overlay: none;
   --s-tile-ring-overlay-hover: none;
-  --s-panel-ring: 0 0 0 1px rgb(0 0 0 / 8%);
-  --s-menu-shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 8px 24px rgb(0 0 0 / 8%);
-  --s-sticky-bar-shadow: 0 -8px 24px rgb(0 0 0 / 6%);
-  --s-badge-ring: 0 0 0 1px rgb(0 0 0 / 8%);
-  --s-sold-out-bg: #e4e4e7;
-  --s-sold-out-foreground: #52525b;
+  --s-panel-ring: 0 0 0 1px oklch(0 0 0 / 8%);
+  --s-menu-shadow: 0 0 0 1px oklch(0 0 0 / 8%), 0 8px 24px oklch(0 0 0 / 8%);
+  --s-sticky-bar-shadow: 0 -8px 24px oklch(0 0 0 / 6%);
+  --s-badge-ring: 0 0 0 1px oklch(0 0 0 / 8%);
+  --s-sold-out-bg: oklch(0.92 0.004 286.32);
+  --s-sold-out-foreground: oklch(0.442 0.015 285.786);
   --s-logo-edge: none;
 
   --font-sans: var(--s-font-body);
@@ -224,7 +224,7 @@
 [data-surface="store"][data-accent="bold"] {
   --s-header-bg: var(--store-accent);
   --s-header-line: color-mix(
-    in srgb,
+    in oklch,
     var(--store-accent-foreground) 12%,
     transparent
   );
@@ -247,7 +247,7 @@
 }
 
 [data-surface="store"][data-accent="tint"] {
-  --s-cover-bg: color-mix(in srgb, var(--store-accent) 20%, #ffffff);
+  --s-cover-bg: color-mix(in srgb, var(--store-accent) 20%, oklch(1 0 0));
   --s-cover-line: transparent;
 }
 
@@ -281,24 +281,24 @@
   --s-success: var(--s-dark-success);
   --s-warning: var(--s-dark-warning);
 
-  --s-tile-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
-  --s-tile-shadow-hover: inset 0 0 0 1px rgb(255 255 255 / 14%);
-  --s-tile-shadow-phone: inset 0 0 0 1px rgb(255 255 255 / 8%);
-  --s-tile-ring-overlay: inset 0 0 0 1px rgb(255 255 255 / 8%);
-  --s-tile-ring-overlay-hover: inset 0 0 0 1px rgb(255 255 255 / 14%);
-  --s-panel-ring: inset 0 0 0 1px rgb(255 255 255 / 8%);
+  --s-tile-shadow: inset 0 0 0 1px oklch(1 0 0 / 8%);
+  --s-tile-shadow-hover: inset 0 0 0 1px oklch(1 0 0 / 14%);
+  --s-tile-shadow-phone: inset 0 0 0 1px oklch(1 0 0 / 8%);
+  --s-tile-ring-overlay: inset 0 0 0 1px oklch(1 0 0 / 8%);
+  --s-tile-ring-overlay-hover: inset 0 0 0 1px oklch(1 0 0 / 14%);
+  --s-panel-ring: inset 0 0 0 1px oklch(1 0 0 / 8%);
   --s-menu-shadow:
-    0 0 0 1px rgb(0 0 0 / 24%), inset 0 0 0 1px rgb(255 255 255 / 12%),
-    0 8px 24px rgb(0 0 0 / 45%);
-  --s-sticky-bar-shadow: 0 -8px 24px rgb(0 0 0 / 40%);
-  --s-badge-ring: inset 0 0 0 1px rgb(255 255 255 / 8%);
-  --s-sold-out-bg: #27272a;
-  --s-sold-out-foreground: #d4d4d8;
-  --s-logo-edge: inset 0 0 0 1px rgb(255 255 255 / 14%);
+    0 0 0 1px oklch(0 0 0 / 24%), inset 0 0 0 1px oklch(1 0 0 / 12%),
+    0 8px 24px oklch(0 0 0 / 45%);
+  --s-sticky-bar-shadow: 0 -8px 24px oklch(0 0 0 / 40%);
+  --s-badge-ring: inset 0 0 0 1px oklch(1 0 0 / 8%);
+  --s-sold-out-bg: oklch(0.274 0.005 286.033);
+  --s-sold-out-foreground: oklch(0.871 0.005 286.286);
+  --s-logo-edge: inset 0 0 0 1px oklch(1 0 0 / 14%);
 }
 
 [data-surface="store"].dark[data-accent="tint"] {
-  --s-cover-bg: color-mix(in srgb, var(--store-accent) 14%, #09090b);
+  --s-cover-bg: color-mix(in srgb, var(--store-accent) 14%, oklch(0.141 0.004 285.823));
 }
 
 @layer components {

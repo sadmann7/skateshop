@@ -230,7 +230,7 @@ function StatusSection({
       >
         <div
           aria-hidden="true"
-          className="flex size-10 items-center justify-center rounded-[0.625rem] bg-[#635bff] text-lg leading-10 font-bold text-white"
+          className="flex size-10 items-center justify-center rounded-[0.625rem] bg-[oklch(0.578_0.235_278.291)] text-lg leading-10 font-bold text-white"
         >
           S
         </div>
