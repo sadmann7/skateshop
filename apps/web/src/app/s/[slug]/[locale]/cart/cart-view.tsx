@@ -56,16 +56,6 @@ interface CartViewLine {
   quantity: number;
 }
 
-interface CartSuggestion {
-  id: string;
-  name: string;
-  textLanguage: { lang?: string; dir?: string };
-  href: string;
-  image: { url: string; alt: string | null } | null;
-  price: string;
-  hasMultiplePrices: boolean;
-}
-
 interface CartViewProps {
   variant: "page" | "sheet";
   onNavigate?: () => void;
@@ -85,15 +75,12 @@ interface CartViewProps {
     | { id: string; code: string; error: DiscountCodeError }
     | null;
   lines: CartViewLine[];
-  suggestions: CartSuggestion[];
   labels: Record<
     | "title"
     | "summary"
     | "empty"
     | "emptyHint"
     | "keepShopping"
-    | "suggestions"
-    | "from"
     | "quantity"
     | "decrease"
     | "increase"
@@ -159,7 +146,6 @@ export function CartView({
   hasDiscountCodes,
   discount,
   lines: savedLines,
-  suggestions,
   labels,
   errors,
 }: CartViewProps) {
@@ -310,7 +296,6 @@ export function CartView({
         isSheet={isSheet}
         storeHref={storeHref}
         hasAccent={hasAccent}
-        suggestions={suggestions}
         labels={labels}
         onNavigate={onNavigate}
       />
@@ -948,7 +933,7 @@ function LineQuantity({
 
 interface CartEmptyProps extends Pick<
   CartViewProps,
-  "storeHref" | "hasAccent" | "suggestions" | "labels" | "onNavigate"
+  "storeHref" | "hasAccent" | "labels" | "onNavigate"
 > {
   isSheet: boolean;
 }
@@ -957,16 +942,15 @@ function CartEmpty({
   isSheet,
   storeHref,
   hasAccent,
-  suggestions,
   labels,
   onNavigate,
 }: CartEmptyProps) {
-  const suggestionsId = React.useId();
   return (
     <div
       className={cn(
-        "flex flex-col gap-8",
-        isSheet && "min-h-0 flex-1 overflow-y-auto px-4 py-8 md:px-6",
+        "flex flex-col",
+        isSheet &&
+          "min-h-0 flex-1 justify-center overflow-y-auto px-4 py-8 md:px-6",
       )}
     >
       <Empty
@@ -1014,74 +998,6 @@ function CartEmpty({
           </Link>
         </EmptyContent>
       </Empty>
-      {suggestions.length > 0 ? (
-        <section
-          aria-labelledby={suggestionsId}
-          className="flex flex-col gap-3.5"
-        >
-          <h2
-            id={suggestionsId}
-            className="s-heading text-lg/6 text-(--s-foreground)"
-          >
-            {labels.suggestions}
-          </h2>
-          <ul
-            className={cn(
-              "grid grid-cols-2 gap-3",
-              !isSheet && "md:grid-cols-4 md:gap-6",
-            )}
-          >
-            {suggestions.map((product) => (
-              <li key={product.id}>
-                <Link
-                  href={product.href}
-                  onClick={onNavigate}
-                  className="group flex h-full flex-col gap-2.5 rounded-(--s-radius-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-4 focus-visible:ring-offset-(--s-background) focus-visible:outline-none"
-                >
-                  <div className="relative flex aspect-4/5 items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile)">
-                    {product.image ? (
-                      <Image
-                        src={product.image.url}
-                        alt=""
-                        fill
-                        sizes={
-                          isSheet
-                            ? "(min-width: 640px) 200px, 50vw"
-                            : "(min-width: 768px) 25vw, 50vw"
-                        }
-                        className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                      />
-                    ) : (
-                      <ImageIcon
-                        aria-hidden="true"
-                        className="size-8 text-(--s-soft)/35"
-                      />
-                    )}
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-(--s-tile-ring-overlay)"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-0.5 text-sm/5">
-                    <span
-                      {...product.textLanguage}
-                      className="truncate text-(--s-foreground)"
-                    >
-                      {product.name}
-                    </span>
-                    <span className="inline-flex flex-wrap items-baseline gap-1 text-(--s-soft) tabular-nums">
-                      {product.hasMultiplePrices ? (
-                        <span>{labels.from}</span>
-                      ) : null}
-                      <bdi dir="ltr">{product.price}</bdi>
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }
