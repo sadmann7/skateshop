@@ -99,7 +99,7 @@ async function claimAll(scope: Parameters<typeof listUnsentOrderEmails>[1]) {
   const claimed = [];
   for (const id of ids) {
     const email = await claimOrderEmail(db, id);
-    if (email) claimed.push(email);
+    if (email && email !== "skipped") claimed.push(email);
   }
   return claimed;
 }
@@ -198,6 +198,13 @@ describe("order emails", () => {
     await markOrderPaid(db, "acct_rayo", payment("cs_email_deleted"));
     await deleteClerkUser(db, ownerId);
 
+    const owner = (await emailsOf(order.orderId)).find(
+      (email) => email.kind === "new_order",
+    );
+    assert.ok(owner);
+    assert.equal(await claimOrderEmail(db, owner.id), "skipped");
+    assert.equal(await claimOrderEmail(db, owner.id), null);
+
     const claimed = await claimAll({
       stripeAccountId: "acct_rayo",
       sessionId: "cs_email_deleted",
@@ -206,11 +213,11 @@ describe("order emails", () => {
       claimed.map((email) => email.kind),
       ["order_confirmation"],
     );
-    const owner = (await emailsOf(order.orderId)).find(
+    const [skipped] = (await emailsOf(order.orderId)).filter(
       (email) => email.kind === "new_order",
     );
-    assert.ok(owner?.skippedAt);
-    assert.equal(owner?.sentAt, null);
+    assert.ok(skipped?.skippedAt);
+    assert.equal(skipped?.sentAt, null);
   });
 
   test("queues the shipped email once, not on a tracking number change", async () => {
