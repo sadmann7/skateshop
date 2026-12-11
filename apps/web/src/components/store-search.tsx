@@ -169,7 +169,7 @@ export function StoreSearch({
               <kbd
                 aria-hidden="true"
                 data-slot="kbd"
-                className="-ms-1.5 px-1 font-sans text-background/70"
+                className="px-1 font-sans text-background/70"
               >
                 /
               </kbd>
@@ -214,10 +214,12 @@ function StoreSearchPanel({
   const isFetching = isLoading && requestedQuery === trimmed;
   const hasSkeletons =
     useDelayedFlag(isFetching && results.length === 0, {
+      isHeld: isLoading && results.length === 0,
       delay: loadingDelay,
       minDuration: skeletonMinDuration,
     }) && trimmed !== "";
   const isRefreshing = useDelayedFlag(isFetching && results.length > 0, {
+    isHeld: isLoading && results.length > 0,
     delay: loadingDelay,
   });
   const resultsHref = `${searchHref}?${new URLSearchParams({ q: trimmed })}`;
@@ -265,7 +267,7 @@ function StoreSearchPanel({
       </div>
       <CommandList
         data-refreshing={isRefreshing || undefined}
-        className="max-h-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 transition-opacity empty:hidden data-refreshing:opacity-60"
+        className="group/list max-h-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 empty:hidden"
       >
         {trimmed ? (
           <CommandItem
@@ -286,7 +288,7 @@ function StoreSearchPanel({
         ) : null}
         {hasSkeletons ? (
           <div aria-hidden="true" className="mt-2 flex flex-col">
-            <Skeleton className="mx-2.5 mt-1 mb-2 h-3 w-16 rounded-sm bg-(--s-tile)" />
+            <Skeleton className="mx-2.5 my-2 h-3 w-16 rounded-sm bg-(--s-tile)" />
             {skeletonNameWidths.map((width) => (
               <div
                 key={width}
@@ -302,7 +304,7 @@ function StoreSearchPanel({
             ))}
           </div>
         ) : results.length > 0 ? (
-          <CommandGroup className="mt-2 flex flex-col">
+          <CommandGroup className="mt-2 flex flex-col transition-opacity group-data-refreshing/list:opacity-60">
             <CommandGroupLabel className="px-2.5 pb-1 text-xs/5 text-(--s-soft)">
               {labels.products}
             </CommandGroupLabel>

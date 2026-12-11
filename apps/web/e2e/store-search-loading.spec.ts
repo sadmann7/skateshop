@@ -43,7 +43,11 @@ async function openSearch(page: Page) {
     new MutationObserver(() => {
       const shown =
         document.querySelector('[data-slot="search-skeleton"]') !== null;
-      if (shown && times.shown === undefined) times.shown = performance.now();
+      if (shown && (times.shown === undefined || times.hidden !== undefined)) {
+        times.showCount = (times.showCount ?? 0) + 1;
+        times.shown ??= performance.now();
+        delete times.hidden;
+      }
       if (!shown && times.shown !== undefined && times.hidden === undefined) {
         times.hidden = performance.now();
       }
@@ -110,6 +114,25 @@ test("skeletons stay up long enough not to flicker", async ({ page }) => {
   const times = await searchTimes(page);
   expect(times.shown).toBeDefined();
   expect(times.hidden! - times.shown!).toBeGreaterThanOrEqual(290);
+});
+
+test("typing slowly during a slow search keeps the skeletons up", async ({
+  page,
+}) => {
+  await mockSuggestions(page, { d: 1500, de: 1500 });
+  const dialog = await openSearch(page);
+  const skeletons = dialog.locator('[data-slot="search-skeleton"]');
+
+  await page.keyboard.type("d");
+  await expect(skeletons).toHaveCount(3);
+  await page.waitForTimeout(400);
+  await page.keyboard.type("e");
+  await page.waitForTimeout(400);
+  await expect(skeletons).toHaveCount(3);
+  await expect(dialog.getByText("Loading results")).toBeAttached();
+
+  await expect(dialog.getByRole("option", { name: "de result" })).toBeVisible();
+  expect((await searchTimes(page)).showCount).toBe(1);
 });
 
 test("refining a search keeps the previous results, dimmed", async ({
