@@ -425,7 +425,7 @@ function TrackingNumber({ trackingNumber }: { trackingNumber: string }) {
       href={link.href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1.5 self-start text-(--s-foreground) underline decoration-(--s-line) underline-offset-4 transition-colors hover:decoration-(--s-foreground)"
+      className="inline-flex items-center gap-1.5 self-start text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body)"
     >
       {number}
       <span className="text-[13px]/5 text-(--s-soft)">{link.carrier}</span>
