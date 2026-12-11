@@ -9,18 +9,22 @@ import { getDiscountCodeError } from "@/lib/cart-discount";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
+import { getTextLanguage } from "@/lib/locales";
 import { hasStoreAccent } from "@/lib/store-branding";
 import {
   getLiveCanAcceptPayments,
   getLiveCartDiscountCode,
   getLiveHasCartReminders,
   getLiveHasDiscountCodes,
+  getLiveProductStocks,
+  getStoreProducts,
   productPath,
 } from "@/lib/storefront";
 
 import type { CartView } from "./cart-view";
 
 const lowStock = 5;
+const suggestionCount = 4;
 
 export type CartViewData = Omit<
   ComponentProps<typeof CartView>,
@@ -48,6 +52,13 @@ export async function getCartViewData(
     isEmpty ? false : getLiveHasCartReminders(store.id),
     isEmpty ? false : getLiveHasDiscountCodes(store.id),
   ]);
+  const [products, stocks] =
+    lines.length === 0
+      ? await Promise.all([
+          getStoreProducts(store, storefront.locale),
+          getLiveProductStocks(store.id),
+        ])
+      : [[], new Map<string, number>()];
   const [cheapestRate] = shippingRates;
   const discountCode = cart.discountCodeId
     ? await getLiveCartDiscountCode(store.id, cart.discountCodeId)
@@ -104,11 +115,27 @@ export async function getCartViewData(
             : null,
       quantity,
     })),
+    suggestions: products
+      .filter((product) => (stocks.get(product.id) ?? 0) > 0)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, suggestionCount)
+      .map((product) => ({
+        id: product.id,
+        name: product.name,
+        textLanguage: getTextLanguage(product.locale, storefront.locale),
+        href: storefront.href(productPath(product.slug)),
+        image: product.image,
+        price: price(product.price),
+        hasMultiplePrices: product.hasMultiplePrices,
+      })),
     labels: {
       title: t("cart.title"),
       summary: t("cart.summary"),
       empty: t("cart.empty"),
+      emptyHint: t("cart.emptyHint"),
       keepShopping: t("cart.keepShopping"),
+      suggestions: t("cart.suggestions"),
+      from: t("store.fromLabel"),
       quantity: t("cart.quantity"),
       decrease: t("cart.decrease"),
       increase: t("cart.increase"),
