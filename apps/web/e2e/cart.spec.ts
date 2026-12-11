@@ -74,6 +74,29 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
   ).toHaveAccessibleName("السلة");
 });
 
+test("a buyer who empties the cart finds new arrivals and a way back to the products", async ({
+  page,
+}) => {
+  await addToCart(page, "grip-tape", "Standard");
+  await page.goto(`${store}/cart`);
+  await Promise.all([
+    waitForSave(page),
+    page.getByRole("button", { name: "Remove Grip Tape, Standard" }).click(),
+  ]);
+
+  await expect(page.getByText("Your cart is empty")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "New arrivals" }).getByRole("link"),
+  ).not.toHaveCount(0);
+
+  await page.goto(store);
+  await cartLink(page).click();
+  const sheet = page.getByRole("dialog", { name: "Your cart" });
+  await expect(sheet.getByText("Your cart is empty")).toBeVisible();
+  await sheet.getByRole("link", { name: "Keep shopping" }).click();
+  await expect(sheet).toBeHidden();
+});
+
 function productCard(page: Page, name: string) {
   return page.getByRole("listitem").filter({
     has: page.getByRole("link", {
