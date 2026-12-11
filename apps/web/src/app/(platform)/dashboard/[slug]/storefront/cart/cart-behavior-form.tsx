@@ -83,11 +83,11 @@ export function CartBehaviorForm({
           {options.map((option) => (
             <label
               key={option.value}
-              className="flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 shadow-[0_0_0_1px_rgb(0_0_0/8%)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)] dark:has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)]"
+              className="flex cursor-pointer items-start gap-3 rounded-lg px-3 py-2.5 shadow-[0_0_0_1px_oklch(0_0_0/8%)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)] dark:has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)]"
             >
               <RadioGroupItem
                 value={option.value}
-                className="mt-0.5 border-[1.5px] border-[#a3a3a3] after:hidden dark:border-[#5c5c5c] dark:bg-transparent data-checked:border-foreground data-checked:bg-transparent dark:data-checked:border-foreground dark:data-checked:bg-transparent [&_span_span]:bg-foreground"
+                className="mt-0.5 border-[1.5px] border-[oklch(0.715_0_0)] after:hidden dark:border-[oklch(0.475_0_0)] dark:bg-transparent data-checked:border-foreground data-checked:bg-transparent dark:data-checked:border-foreground dark:data-checked:bg-transparent [&_span_span]:bg-foreground"
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex items-center gap-1.5 text-[13px]/5 font-medium">
