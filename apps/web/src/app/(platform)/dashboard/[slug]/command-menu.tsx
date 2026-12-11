@@ -561,6 +561,14 @@ function CommandMenuContent({
                   <span className="min-w-0 flex-1 truncate">
                     {product.name}
                   </span>
+                  {product.matchedSku ? (
+                    <span
+                      dir="ltr"
+                      className="shrink-0 font-mono text-xs text-muted-foreground"
+                    >
+                      {product.matchedSku}
+                    </span>
+                  ) : null}
                   {product.status !== "active" ? (
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {product.status === "draft" ? "Draft" : "Archived"}

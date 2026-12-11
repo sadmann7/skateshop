@@ -1,4 +1,13 @@
-import { and, asc, desc, eq, exists, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  or,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./index.ts";
@@ -8,6 +17,7 @@ import {
   productImages,
   products,
   productTranslations,
+  variants,
 } from "./schema/index.ts";
 import { escapeLike } from "./table-query.ts";
 
@@ -19,14 +29,32 @@ export interface SearchOwnerStoreOptions {
 
 const orderNumberPattern = /^[0-9a-f-]+$/i;
 
-/** Finds a store's products by name in any of its languages, and its orders by number or buyer email, for the dashboard's command menu. */
+const accented = "ÀÁÂÃÄÅàáâãäåÈÉÊËèéêëÌÍÎÏìíîïÒÓÔÕÖØòóôõöøÙÚÛÜùúûüÑñÇçÝýÿ";
+const unaccented = "AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOOooooooUUUUuuuuNnCcYyy";
+const unaccentedByChar = new Map(
+  [...accented].map((char, index) => [char, unaccented[index]!]),
+);
+
+// translate() needs no database extension, unlike unaccent.
+function foldColumn(value: SQLWrapper) {
+  return sql`lower(translate(${value}, ${accented}, ${unaccented}))`;
+}
+
+function foldText(value: string) {
+  return [...value]
+    .map((char) => unaccentedByChar.get(char) ?? char)
+    .join("")
+    .toLowerCase();
+}
+
+/** Finds a store's products by name in any of its languages or by SKU, ignoring accents and case, and its orders by number or buyer email, for the dashboard's command menu. */
 export async function searchOwnerStore(
   db: Database,
   storeId: string,
   options: SearchOwnerStoreOptions,
 ) {
   const search = options.query.trim();
-  const limit = options.limit ?? 5;
+  const limit = options.limit ?? 20;
   if (!search) return { products: [], orders: [] };
 
   const [productRows, orderRows] = await Promise.all([
@@ -43,8 +71,10 @@ async function searchProducts(
   locale: string,
   limit: number,
 ) {
-  const pattern = `%${escapeLike(search)}%`;
-  const prefix = `${escapeLike(search)}%`;
+  const folded = escapeLike(foldText(search));
+  const pattern = `%${folded}%`;
+  const prefix = `${folded}%`;
+  const skuPattern = `%${escapeLike(search)}%`;
   const localized = alias(productTranslations, "localized_translation");
   const matching = alias(productTranslations, "matching_translation");
   const fallback = db
@@ -67,6 +97,18 @@ async function searchProducts(
     .as("cover_image");
 
   const name = sql<string>`coalesce(${localized.name}, ${fallback.name}, '')`;
+  const matchedSku = db
+    .select({ sku: variants.sku })
+    .from(variants)
+    .where(
+      and(
+        eq(variants.storeId, storeId),
+        eq(variants.productId, products.id),
+        sql`${variants.sku} ilike ${skuPattern} escape '\\'`,
+      ),
+    )
+    .orderBy(asc(variants.position), asc(variants.id))
+    .limit(1);
 
   return db
     .select({
@@ -74,6 +116,7 @@ async function searchProducts(
       status: products.status,
       name,
       imageUrl: cover.url,
+      matchedSku: sql<string | null>`(${matchedSku})`,
     })
     .from(products)
     .leftJoin(
@@ -85,22 +128,25 @@ async function searchProducts(
     .where(
       and(
         eq(products.storeId, storeId),
-        exists(
-          db
-            .select({ productId: matching.productId })
-            .from(matching)
-            .where(
-              and(
-                eq(matching.storeId, storeId),
-                eq(matching.productId, products.id),
-                sql`${matching.name} ilike ${pattern} escape '\\'`,
+        or(
+          exists(
+            db
+              .select({ productId: matching.productId })
+              .from(matching)
+              .where(
+                and(
+                  eq(matching.storeId, storeId),
+                  eq(matching.productId, products.id),
+                  sql`${foldColumn(matching.name)} like ${pattern} escape '\\'`,
+                ),
               ),
-            ),
+          ),
+          exists(matchedSku),
         ),
       ),
     )
     .orderBy(
-      sql`(${name} ilike ${prefix} escape '\\') desc`,
+      sql`(${foldColumn(name)} like ${prefix} escape '\\') desc`,
       sql`(${products.status} = 'archived') asc`,
       desc(products.updatedAt),
       asc(products.id),

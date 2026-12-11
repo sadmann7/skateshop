@@ -30,6 +30,7 @@ async function createProduct(
   name: string,
   status: "active" | "archived" = "active",
   locale = "en",
+  sku: string | null = null,
 ) {
   const result = await saveProduct(db, storeId, null, {
     status,
@@ -37,7 +38,7 @@ async function createProduct(
     name,
     description: null,
     slug: `search-${name.toLowerCase().replaceAll(" ", "-")}`,
-    variants: [{ name: "Default", sku: null, price: 1000, inventory: 1 }],
+    variants: [{ name: "Default", sku, price: 1000, inventory: 1 }],
   });
   assert.ok(result.productId, `Expected a product, got ${result.error}.`);
   return result.productId;
@@ -98,6 +99,61 @@ describe("searchOwnerStore", () => {
     const names = result.products.map((product) => product.name);
     assert.deepEqual(names.slice(0, 2), ["Deck Rails", "Deck Wax"]);
     assert.ok(names.indexOf("Night Deck") > 1);
+  });
+
+  test("finds products by a variant's SKU", async () => {
+    await createProduct(
+      kickflipId,
+      "Spitfire Formula",
+      "active",
+      "en",
+      "S1000-3-1",
+    );
+    await createProduct(rayoId, "Rayo Formula", "active", "en", "S1000-3-2");
+
+    const result = await searchOwnerStore(db, kickflipId, {
+      query: "s1000-3",
+      locale: "en",
+    });
+    assert.deepEqual(
+      result.products.map((product) => [product.name, product.matchedSku]),
+      [["Spitfire Formula", "S1000-3-1"]],
+    );
+  });
+
+  test("matches names whatever their accents and case", async () => {
+    await createProduct(kickflipId, "Über Wheels");
+    await createProduct(kickflipId, "Tabla Estándar", "active", "es");
+
+    for (const query of ["uber whe", "ÜBER", "über"]) {
+      const result = await searchOwnerStore(db, kickflipId, {
+        query,
+        locale: "en",
+      });
+      assert.deepEqual(
+        result.products.map((product) => product.name),
+        ["Über Wheels"],
+        query,
+      );
+    }
+    const spanish = await searchOwnerStore(db, kickflipId, {
+      query: "estandar",
+      locale: "en",
+    });
+    assert.ok(
+      spanish.products.some((product) => product.name === "Tabla Estándar"),
+    );
+  });
+
+  test("returns more than five products by default", async () => {
+    for (let index = 1; index <= 7; index += 1) {
+      await createProduct(kickflipId, `Bulk Bushing ${index}`);
+    }
+    const result = await searchOwnerStore(db, kickflipId, {
+      query: "bulk bushing",
+      locale: "en",
+    });
+    assert.equal(result.products.length, 7);
   });
 
   test("returns each product's first image", async () => {
