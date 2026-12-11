@@ -238,6 +238,7 @@ export function StorePreview({
       const key = isOtherLocale
         ? `${getPreviewSrc(storePath, defaultLocale, loadedLocale)}#${reloadKey}`
         : shown.key;
+      if (loadedRoot) applyDraftAtOnce(loadedRoot, draft, theme);
       setShown((current) =>
         current.id === id ? { ...current, key, root: loadedRoot } : current,
       );
