@@ -59,7 +59,7 @@ interface CartViewLine {
 interface CartSuggestion {
   id: string;
   name: string;
-  textLanguage: { lang?: string; dir?: "ltr" | "rtl" };
+  textLanguage: { lang?: string; dir?: string };
   href: string;
   image: { url: string; alt: string | null } | null;
   price: string;

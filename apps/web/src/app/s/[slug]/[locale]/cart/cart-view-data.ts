@@ -16,6 +16,7 @@ import {
   getLiveCartDiscountCode,
   getLiveHasCartReminders,
   getLiveHasDiscountCodes,
+  getLiveProductStocks,
   getStoreProducts,
   productPath,
 } from "@/lib/storefront";
@@ -45,13 +46,15 @@ export async function getCartViewData(
     hasReminders,
     hasDiscountCodes,
     products,
+    stocks,
   ] = await Promise.all([
     loadCart(storefront),
     isEmpty ? [] : listShippingRates(db, store.id),
     isEmpty ? false : getLiveCanAcceptPayments(store.id),
     isEmpty ? false : getLiveHasCartReminders(store.id),
     isEmpty ? false : getLiveHasDiscountCodes(store.id),
-    getStoreProducts(store, storefront.locale),
+    isEmpty ? getStoreProducts(store, storefront.locale) : [],
+    isEmpty ? getLiveProductStocks(store.id) : new Map<string, number>(),
   ]);
   const [cheapestRate] = shippingRates;
   const discountCode = cart.discountCodeId
@@ -109,7 +112,8 @@ export async function getCartViewData(
             : null,
       quantity,
     })),
-    suggestions: [...products]
+    suggestions: products
+      .filter((product) => (stocks.get(product.id) ?? 0) > 0)
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, suggestionCount)
       .map((product) => ({
