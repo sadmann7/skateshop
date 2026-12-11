@@ -26,8 +26,47 @@ export default function DiscountsPage({ params }: DiscountsPageProps) {
             <PageHeader
               title="Discounts"
               description="Codes buyers enter in their cart for money off their order."
+              actions={<Skeleton className="h-8 w-25 rounded-md" />}
             />
-            <Skeleton className="h-48 rounded-xl" />
+            <div
+              aria-busy="true"
+              className="overflow-hidden rounded-xl border bg-card"
+            >
+              <div className="hidden h-9 grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_5.5rem_6.5rem_2rem] items-center gap-4 border-b px-4 sm:grid">
+                <Skeleton className="h-3 w-12" />
+                <Skeleton className="h-3 w-18" />
+                <Skeleton className="ms-auto h-3 w-10" />
+                <Skeleton className="h-3 w-12" />
+                <span />
+              </div>
+              <ul aria-hidden="true" className="flex flex-col divide-y">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <li
+                    key={index}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_5.5rem_6.5rem_2rem] sm:py-2.5"
+                  >
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <div className="flex h-5 items-center">
+                        <Skeleton className="h-3.5 w-24" />
+                      </div>
+                      <div className="flex h-4 items-center">
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                    </div>
+                    <div className="col-start-1 flex h-5 items-center sm:col-start-auto">
+                      <Skeleton className="h-3.5 w-36" />
+                    </div>
+                    <div className="col-start-1 flex h-5 items-center sm:col-start-auto sm:justify-end">
+                      <Skeleton className="h-3.5 w-10" />
+                    </div>
+                    <div className="col-start-2 row-start-1 flex h-4 items-center justify-self-end sm:col-start-auto sm:row-start-auto sm:justify-self-start">
+                      <Skeleton className="h-3.5 w-14" />
+                    </div>
+                    <Skeleton className="col-start-2 row-span-2 row-start-2 size-8 justify-self-end rounded-md sm:col-start-auto sm:row-span-1 sm:row-start-auto" />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </>
         }
       >

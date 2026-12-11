@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { listStoreCustomers } from "@skateshop/db/customers";
 import { Button } from "@skateshop/ui/components/button";
+import { DataTableSkeleton } from "@skateshop/ui/components/data-table/data-table-skeleton";
 import { UsersIcon } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -12,6 +13,7 @@ import { requireOwnerStore } from "@/lib/owner-store";
 import { toSearchString } from "@/lib/search-params";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
+import { denseTableClassName } from "../dense-table";
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
 import { CustomersTable } from "./customers-table";
@@ -48,12 +50,37 @@ export default function CustomersPage(props: CustomersPageProps) {
       <PageHeader
         title="Customers"
         description={
-          <Suspense fallback={<Skeleton className="inline-block h-3.5 w-56" />}>
+          <Suspense
+            fallback={
+              <span className="hidden h-4.5 items-center sm:flex">
+                <Skeleton className="h-3.5 w-56" />
+              </span>
+            }
+          >
             <CustomersSummary {...props} />
           </Suspense>
         }
       />
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense
+        fallback={
+          <DataTableSkeleton
+            columnCount={5}
+            rowCount={20}
+            withSearch
+            filterCount={2}
+            actionCount={1}
+            withSelection={false}
+            cellWidths={[
+              "18.75rem",
+              "8.75rem",
+              "5.625rem",
+              "7.5rem",
+              "9.375rem",
+            ]}
+            className={denseTableClassName}
+          />
+        }
+      >
         <CustomersList {...props} />
       </Suspense>
     </main>

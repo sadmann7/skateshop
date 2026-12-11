@@ -45,10 +45,75 @@ export default function NewStorePage() {
       </div>
       <Suspense
         fallback={
-          <div
-            aria-hidden="true"
-            className="h-96 max-w-lg rounded-xl bg-muted motion-safe:animate-pulse"
-          />
+          <div aria-busy="true">
+            <div
+              aria-hidden="true"
+              className="grid gap-10 lg:grid-cols-[minmax(0,32rem)_16rem] lg:gap-16"
+            >
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-2">
+                  <div className="h-4.5 w-22 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  <div className="h-9 w-full rounded-lg bg-muted motion-safe:animate-pulse" />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className="h-4.5 w-22 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  <div className="h-9 w-full rounded-lg bg-muted motion-safe:animate-pulse" />
+                  <div className="flex flex-col">
+                    <div className="flex h-5 items-center">
+                      <div className="h-3.5 w-72 max-w-full rounded-sm bg-muted motion-safe:animate-pulse" />
+                    </div>
+                    <div className="flex h-5 items-center sm:hidden">
+                      <div className="h-3.5 w-32 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className="h-4.5 w-18 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  <div className="h-9 w-full rounded-lg bg-muted motion-safe:animate-pulse" />
+                  <div className="flex flex-col">
+                    <div className="flex h-5 items-center">
+                      <div className="h-3.5 w-80 max-w-full rounded-sm bg-muted motion-safe:animate-pulse" />
+                    </div>
+                    <div className="flex h-5 items-center sm:hidden">
+                      <div className="h-3.5 w-36 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <div className="h-4.5 w-22 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  {Array.from({ length: locales.length }).map((_, index) => (
+                    <div key={index} className="flex h-5 items-center gap-3">
+                      <div className="size-4 rounded-xs bg-muted motion-safe:animate-pulse" />
+                      <div className="h-3.5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <div className="h-4.5 w-32 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  <div className="h-9 w-full rounded-lg bg-muted motion-safe:animate-pulse" />
+                  <div className="flex flex-col">
+                    <div className="flex h-5 items-center">
+                      <div className="h-3.5 w-76 max-w-full rounded-sm bg-muted motion-safe:animate-pulse" />
+                    </div>
+                    <div className="flex h-5 items-center sm:hidden">
+                      <div className="h-3.5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+                <div className="h-9 w-28 rounded-lg bg-muted motion-safe:animate-pulse" />
+              </div>
+              <aside className="border-t border-border pt-6 lg:self-start lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0">
+                <dl className="flex flex-col gap-5">
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <div key={index} className="flex flex-col gap-1.5">
+                      <div className="h-4 w-20 rounded-sm bg-muted motion-safe:animate-pulse" />
+                      <div className="h-4.5 w-36 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    </div>
+                  ))}
+                </dl>
+              </aside>
+            </div>
+          </div>
         }
       >
         <NewStoreForm />

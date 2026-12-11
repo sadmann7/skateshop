@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { listOwnerProducts } from "@skateshop/db/catalog";
 import { Button } from "@skateshop/ui/components/button";
+import { DataTableSkeleton } from "@skateshop/ui/components/data-table/data-table-skeleton";
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { cache, Suspense } from "react";
@@ -10,6 +11,7 @@ import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { toSearchString } from "@/lib/search-params";
 
+import { denseTableClassName } from "../dense-table";
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
 import { ProductsTable } from "./products-table";
@@ -48,17 +50,43 @@ export default function ProductsPage(props: ProductsPageProps) {
       <PageHeader
         title="Products"
         description={
-          <Suspense fallback={<Skeleton className="inline-block h-3.5 w-24" />}>
+          <Suspense
+            fallback={
+              <span className="flex h-4.5 items-center">
+                <Skeleton className="h-3.5 w-24" />
+              </span>
+            }
+          >
             <ProductsSummary {...props} />
           </Suspense>
         }
         actions={
-          <Suspense>
+          <Suspense
+            fallback={
+              <>
+                <Skeleton className="h-8 w-17 rounded-md" />
+                <Skeleton className="h-8 w-26 rounded-md" />
+              </>
+            }
+          >
             <AddProductAction {...props} />
           </Suspense>
         }
       />
-      <Suspense fallback={<Skeleton className="h-96 rounded-xl" />}>
+      <Suspense
+        fallback={
+          <DataTableSkeleton
+            columnCount={5}
+            rowCount={10}
+            withSearch
+            filterCount={1}
+            actionCount={1}
+            withSelection={false}
+            cellWidths={["17.5rem", "7.5rem", "10rem", "6.25rem", "10rem"]}
+            className={denseTableClassName}
+          />
+        }
+      >
         <ProductsList {...props} />
       </Suspense>
     </main>

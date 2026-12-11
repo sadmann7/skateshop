@@ -25,9 +25,32 @@ export default function HomeSectionsPage({
     <main className="flex min-w-0 flex-1">
       <Suspense
         fallback={
-          <div className="flex flex-1 gap-4 p-5">
-            <Skeleton className="h-96 w-full max-w-105 rounded-lg" />
-            <Skeleton className="hidden h-96 flex-1 rounded-lg lg:block" />
+          <div aria-busy="true" className="flex min-w-0 flex-1">
+            <div className="flex w-full min-w-0 flex-col lg:w-95 lg:shrink-0 lg:border-e lg:border-border lg:bg-card">
+              <div className="flex h-13 shrink-0 items-center justify-between border-b border-border px-4">
+                <Skeleton className="h-5 w-20" />
+                <Skeleton className="h-8 w-26 rounded-md" />
+              </div>
+              <div className="flex flex-col gap-0.5 p-2">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="flex min-h-12 items-center gap-2 rounded-md ps-1 pe-2"
+                  >
+                    <Skeleton className="size-7 shrink-0 rounded-sm" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3.5 w-44" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="hidden min-w-0 flex-1 lg:flex">
+              <div className="sticky top-14 flex h-[calc(100svh-3.5rem)] w-full flex-col p-5">
+                <Skeleton className="min-h-0 flex-1 rounded-lg" />
+              </div>
+            </div>
           </div>
         }
       >

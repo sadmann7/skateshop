@@ -10,7 +10,7 @@ import { getAccountSummary } from "@/lib/account";
 import { getDb } from "@/lib/db";
 import en from "@/messages/en.json";
 
-import { AccountProfile } from "./account-profile";
+import { AccountProfile, AccountSectionsSkeleton } from "./account-profile";
 
 export const metadata: Metadata = { title: "Account" };
 
@@ -41,16 +41,35 @@ export default function AccountPage() {
       </div>
       <Suspense
         fallback={
-          <div
-            aria-hidden="true"
-            className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]"
-          >
-            <div className="flex flex-col gap-5">
-              <div className="h-56 rounded-xl bg-muted motion-safe:animate-pulse" />
-              <div className="h-44 rounded-xl bg-muted motion-safe:animate-pulse" />
-              <div className="h-44 rounded-xl bg-muted motion-safe:animate-pulse" />
+          <div aria-busy="true">
+            <div
+              aria-hidden="true"
+              className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0"
+            >
+              <div className="flex min-w-0 flex-col gap-5 lg:pe-10">
+                <AccountSectionsSkeleton />
+              </div>
+              <aside className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0">
+                <dl className="flex flex-col gap-5">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="h-4 w-20 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    <div className="h-4 w-44 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="h-4 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    <div className="h-4.5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="h-4 w-14 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    <div className="h-4.5 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    <div className="h-4.5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  </div>
+                  <div className="border-t border-border pt-5">
+                    <div className="h-8 w-20 rounded-md bg-muted motion-safe:animate-pulse" />
+                  </div>
+                </dl>
+              </aside>
             </div>
-            <div className="h-40 rounded-xl bg-muted motion-safe:animate-pulse" />
           </div>
         }
       >

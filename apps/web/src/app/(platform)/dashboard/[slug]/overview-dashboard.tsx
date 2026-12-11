@@ -20,6 +20,7 @@ import {
 import { OrderStatusDot } from "./orders/order-status-pill";
 import { PageHeader } from "./page-header";
 import { SalesRangeLegend, SalesRangePicker } from "./sales-range-picker";
+import { Skeleton } from "./skeleton";
 import {
   StripeBalanceStat,
   StripeBalanceStatFallback,
@@ -38,6 +39,23 @@ const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 const amountClassName =
   "font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5";
 const positiveClassName = "text-emerald-800 dark:text-emerald-300";
+
+const overviewLayout = {
+  main: "group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8",
+  rangeBar: "flex flex-wrap items-center justify-between gap-3",
+  metricsStack: "flex flex-col gap-6 md:gap-8",
+  statsGrid: "grid grid-cols-2 border-y border-border lg:grid-cols-4",
+  statCells: [
+    "flex flex-col gap-1.5 py-5 pe-4 sm:pe-6",
+    "flex flex-col gap-1.5 border-s border-border py-5 ps-4 sm:px-6",
+    "flex flex-col gap-1.5 border-t border-border py-5 pe-4 sm:pe-6 lg:border-s lg:border-t-0 lg:px-6",
+    "flex flex-col gap-1.5 border-s border-t border-border py-5 ps-4 sm:px-6 lg:border-t-0 lg:pe-0",
+  ] as const,
+  chartsGrid: "grid gap-8 lg:grid-cols-3 lg:gap-10",
+  bottomSplit: "flex flex-col gap-8 lg:flex-row lg:gap-10",
+  recentSection: "flex min-w-0 flex-1 flex-col",
+  attentionSection: "flex w-full flex-col lg:w-75 lg:shrink-0",
+};
 
 function averageOrder(sales: number, orders: number) {
   return orders > 0 ? Math.round(sales / orders) : 0;
@@ -109,7 +127,7 @@ export function OverviewDashboard({
   }
 
   return (
-    <main className="group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
+    <main className={overviewLayout.main}>
       <PageHeader
         title="Overview"
         description={`${getSalesRangeDescription(overview.range, overview.firstDay)} · prices in ${store.currency.toUpperCase()}`}
@@ -159,14 +177,19 @@ export function OverviewDashboard({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={overviewLayout.rangeBar}>
         <SalesRangePicker timeZone={timeZone} />
         <SalesRangeLegend range={overview.range} />
       </div>
 
-      <div className="flex flex-col gap-6 transition-opacity group-has-aria-busy/overview:opacity-60 md:gap-8">
-        <dl className="grid grid-cols-2 border-y border-border lg:grid-cols-4">
-          <div className="flex flex-col gap-1.5 py-5 pe-4 sm:pe-6">
+      <div
+        className={cn(
+          overviewLayout.metricsStack,
+          "transition-opacity group-has-aria-busy/overview:opacity-60",
+        )}
+      >
+        <dl className={overviewLayout.statsGrid}>
+          <div className={overviewLayout.statCells[0]}>
             <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
               Net sales
             </dt>
@@ -188,7 +211,7 @@ export function OverviewDashboard({
             </dd>
           </div>
 
-          <div className="flex flex-col gap-1.5 border-s border-border py-5 ps-4 sm:px-6">
+          <div className={overviewLayout.statCells[1]}>
             <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
               Orders
             </dt>
@@ -226,7 +249,7 @@ export function OverviewDashboard({
             </dd>
           </div>
 
-          <div className="flex flex-col gap-1.5 border-t border-border py-5 pe-4 sm:pe-6 lg:border-s lg:border-t-0 lg:px-6">
+          <div className={overviewLayout.statCells[2]}>
             <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
               Average order
             </dt>
@@ -254,7 +277,7 @@ export function OverviewDashboard({
             </dd>
           </div>
 
-          <div className="flex flex-col gap-1.5 border-s border-t border-border py-5 ps-4 sm:px-6 lg:border-t-0 lg:pe-0">
+          <div className={overviewLayout.statCells[3]}>
             <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
               Stripe balance
             </dt>
@@ -264,7 +287,7 @@ export function OverviewDashboard({
           </div>
         </dl>
 
-        <div className="grid gap-8 lg:grid-cols-3 lg:gap-10">
+        <div className={overviewLayout.chartsGrid}>
           <section
             aria-labelledby="sales-chart-heading"
             className="flex min-w-0 flex-col gap-3 lg:col-span-2"
@@ -313,10 +336,10 @@ export function OverviewDashboard({
         </div>
       </div>
 
-      <div className="flex flex-col gap-8 lg:flex-row lg:gap-10">
+      <div className={overviewLayout.bottomSplit}>
         <section
           aria-labelledby="recent-orders-heading"
-          className="flex min-w-0 flex-1 flex-col"
+          className={overviewLayout.recentSection}
         >
           <div className="flex items-center justify-between pb-3">
             <h2
@@ -395,7 +418,7 @@ export function OverviewDashboard({
 
         <section
           aria-labelledby="needs-attention-heading"
-          className="flex w-full flex-col lg:w-75 lg:shrink-0"
+          className={overviewLayout.attentionSection}
         >
           <h2
             id="needs-attention-heading"
@@ -427,6 +450,125 @@ export function OverviewDashboard({
             </ul>
           )}
         </section>
+      </div>
+    </main>
+  );
+}
+
+export function OverviewDashboardSkeleton() {
+  return (
+    <main aria-busy="true" className={overviewLayout.main}>
+      <PageHeader
+        title="Overview"
+        description={
+          <span className="flex h-4.5 items-center">
+            <Skeleton className="h-3.5 w-52" />
+          </span>
+        }
+        actions={
+          <>
+            <Skeleton className="h-8 w-25 rounded-md" />
+            <Skeleton className="h-8 w-26 rounded-md" />
+          </>
+        }
+      />
+
+      <div className={overviewLayout.rangeBar}>
+        <Skeleton className="h-8 w-44 rounded-lg" />
+        <Skeleton className="h-4 w-48" />
+      </div>
+
+      <div aria-hidden="true" className={overviewLayout.metricsStack}>
+        <dl className={overviewLayout.statsGrid}>
+          {overviewLayout.statCells.map((cellClassName, index) => (
+            <div key={index} className={cellClassName}>
+              <dt className="flex h-4 items-center">
+                <Skeleton className="h-3 w-20" />
+              </dt>
+              <dd className="flex h-7 items-center sm:h-8.5">
+                <Skeleton className="h-5.5 w-24 sm:h-7" />
+              </dd>
+              <dd className="flex flex-col">
+                <span className="flex h-4 items-center">
+                  <Skeleton className="h-3 w-32" />
+                </span>
+                {index < 3 ? (
+                  <span className="flex h-4 items-center sm:hidden">
+                    <Skeleton className="h-3 w-16" />
+                  </span>
+                ) : null}
+              </dd>
+              {index < 3 ? (
+                <dd className="pt-1">
+                  <Skeleton className="h-8 w-full rounded-sm" />
+                </dd>
+              ) : null}
+            </div>
+          ))}
+        </dl>
+
+        <div className={overviewLayout.chartsGrid}>
+          <div className="flex min-w-0 flex-col gap-3 lg:col-span-2">
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-4 w-20" />
+            </div>
+            <Skeleton className="h-48 w-full rounded-lg sm:h-56" />
+          </div>
+          <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-4 w-16" />
+            </div>
+            <Skeleton className="h-48 w-full rounded-lg sm:h-56" />
+          </div>
+        </div>
+      </div>
+
+      <div aria-hidden="true" className={overviewLayout.bottomSplit}>
+        <div className={overviewLayout.recentSection}>
+          <div className="flex items-center justify-between pb-3">
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-4 w-28" />
+            </div>
+            <Skeleton className="h-3.5 w-12" />
+          </div>
+          <ul className="flex flex-col border-b border-border">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <li
+                key={index}
+                className="flex min-h-11 flex-col gap-1 border-t border-border py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:py-2"
+              >
+                <div className="flex items-center justify-between gap-2 sm:contents">
+                  <Skeleton className="h-4 w-20 shrink-0" />
+                  <Skeleton className="h-4 w-20 shrink-0 sm:order-4" />
+                </div>
+                <div className="flex items-center justify-between gap-3 sm:contents">
+                  <Skeleton className="h-4.5 min-w-0 flex-1 sm:order-2" />
+                  <Skeleton className="h-4 w-20 shrink-0 sm:order-3 sm:w-24" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className={overviewLayout.attentionSection}>
+          <div className="pb-3">
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-4 w-32" />
+            </div>
+          </div>
+          <ul className="flex flex-col border-b border-border">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <li
+                key={index}
+                className="flex flex-col gap-1 border-t border-border py-3"
+              >
+                <Skeleton className="h-4.5 w-48" />
+                {index < 2 ? <Skeleton className="h-4 w-32 sm:hidden" /> : null}
+                <Skeleton className="h-4 w-36" />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </main>
   );

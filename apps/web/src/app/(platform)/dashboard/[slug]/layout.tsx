@@ -146,15 +146,11 @@ export default function StoreDashboardLayout({
         <Suspense
           fallback={
             <>
-              <Skeleton className="h-11 rounded-[10px]" />
+              <Skeleton className="h-12 rounded-[10px]" />
               <div className="flex flex-col gap-0.5">
-                <Skeleton className="h-8" />
-                <Skeleton className="h-8" />
-                <Skeleton className="h-8" />
-                <Skeleton className="h-8" />
-                <Skeleton className="h-8" />
-                <Skeleton className="h-8" />
-                <Skeleton className="h-8" />
+                {Array.from({ length: 13 }).map((_, index) => (
+                  <Skeleton key={index} className="h-8 rounded-lg" />
+                ))}
               </div>
             </>
           }
@@ -167,9 +163,9 @@ export default function StoreDashboardLayout({
           fallback={
             <div className="flex h-11 items-center gap-2.5 px-2">
               <Skeleton className="size-7 shrink-0 rounded-full" />
-              <div className="flex flex-col gap-1">
-                <Skeleton className="h-3.5 w-28" />
-                <Skeleton className="h-3.5 w-36" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-3 w-32" />
               </div>
             </div>
           }
@@ -183,7 +179,17 @@ export default function StoreDashboardLayout({
         </Suspense>
       }
       mobileHeader={
-        <Suspense fallback={<Skeleton className="h-8 w-40" />}>
+        <Suspense
+          fallback={
+            <>
+              <Skeleton className="h-8 w-40 rounded-lg" />
+              <div className="flex shrink-0 items-center gap-1">
+                <Skeleton className="size-8 rounded-lg" />
+                <Skeleton className="size-8 rounded-lg" />
+              </div>
+            </>
+          }
+        >
           <MobileStoreHeader params={params} />
         </Suspense>
       }

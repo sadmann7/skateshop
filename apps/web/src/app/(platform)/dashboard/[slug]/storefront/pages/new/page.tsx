@@ -11,7 +11,7 @@ import { getStoreUrlPreview } from "@/lib/product-handle";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
-import { Skeleton } from "../../../skeleton";
+import { SplitEditorSkeleton } from "../../split-editor-skeleton";
 import { PageEditor } from "../page-editor";
 import { PagesListPane } from "../pages-list-pane";
 
@@ -25,14 +25,7 @@ export default function StorefrontNewPage({
 }: PageProps<"/dashboard/[slug]/storefront/pages/new">) {
   return (
     <main className="flex min-w-0 flex-1">
-      <Suspense
-        fallback={
-          <div className="flex flex-1 gap-4 p-6">
-            <Skeleton className="hidden h-96 w-75 rounded-lg lg:block" />
-            <Skeleton className="h-96 flex-1 rounded-lg" />
-          </div>
-        }
-      >
+      <Suspense fallback={<SplitEditorSkeleton isEditing />}>
         <NewPageLoader params={params} />
       </Suspense>
     </main>

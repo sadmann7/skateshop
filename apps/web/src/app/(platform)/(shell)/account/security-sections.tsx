@@ -329,10 +329,22 @@ export function SessionsSection({ user }: { user: ClerkUser }) {
         ) : null}
 
         {isLoading ? (
-          <div className="flex flex-col gap-3 p-5">
-            <div className="h-10 rounded-lg bg-muted motion-safe:animate-pulse" />
-            <div className="h-10 rounded-lg bg-muted motion-safe:animate-pulse" />
-          </div>
+          <ul aria-hidden="true" className="divide-y divide-border">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <li
+                key={index}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="mt-0.5 size-8 shrink-0 rounded-lg bg-muted motion-safe:animate-pulse" />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="h-4 w-36 rounded-sm bg-muted motion-safe:animate-pulse" />
+                    <span className="h-3.5 w-44 rounded-sm bg-muted motion-safe:animate-pulse" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : visibleSessions.length === 0 ? (
           <p className="p-5 text-[0.8125rem] text-muted-foreground">
             No active sessions found.

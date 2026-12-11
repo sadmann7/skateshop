@@ -39,17 +39,55 @@ export default function CollectionsPage(props: CollectionsPageProps) {
       <PageHeader
         title="Collections"
         description={
-          <Suspense fallback={<Skeleton className="inline-block h-3.5 w-24" />}>
+          <Suspense
+            fallback={
+              <span className="flex h-4.5 items-center">
+                <Skeleton className="h-3.5 w-24" />
+              </span>
+            }
+          >
             <CollectionsSummary {...props} />
           </Suspense>
         }
         actions={
-          <Suspense>
+          <Suspense fallback={<Skeleton className="h-8 w-28 rounded-md" />}>
             <NewCollectionAction {...props} />
           </Suspense>
         }
       />
-      <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
+      <Suspense
+        fallback={
+          <div aria-busy="true" className="flex flex-col gap-3">
+            <div className="flex flex-col divide-y rounded-xl border bg-card">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-3 py-3 ps-2 pe-4"
+                >
+                  <Skeleton className="size-7 shrink-0 rounded-sm" />
+                  <Skeleton className="h-4 w-5 shrink-0" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-4 w-32" />
+                    </div>
+                    <div className="flex h-4 items-center">
+                      <Skeleton className="h-3 w-20" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-col sm:block">
+              <div className="flex h-5 items-center">
+                <Skeleton className="h-3.5 w-full max-w-96" />
+              </div>
+              <div className="flex h-5 items-center sm:hidden">
+                <Skeleton className="h-3.5 w-40" />
+              </div>
+            </div>
+          </div>
+        }
+      >
         <Collections {...props} />
       </Suspense>
     </main>

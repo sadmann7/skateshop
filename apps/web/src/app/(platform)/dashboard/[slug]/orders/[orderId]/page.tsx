@@ -69,7 +69,7 @@ export default function OrderDetailPage({
             <div className="flex items-center justify-between gap-4">
               <nav
                 aria-label="Breadcrumb"
-                className="flex items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
+                className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
               >
                 <Link
                   href="../orders"
@@ -79,7 +79,10 @@ export default function OrderDetailPage({
                 </Link>
                 <span aria-hidden="true">/</span>
               </nav>
-              <Skeleton className="h-8 w-32 rounded-md" />
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Skeleton className="h-8 w-8 rounded-md sm:w-28" />
+                <Skeleton className="h-8 w-32 rounded-md" />
+              </div>
             </div>
             <div className="flex flex-col items-start gap-1">
               <Skeleton className="mb-1 h-5.5 w-16 rounded-full lg:hidden" />
@@ -87,9 +90,81 @@ export default function OrderDetailPage({
               <Skeleton className="h-4.5 w-56" />
             </div>
           </div>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
-            <Skeleton className="h-96 rounded-xl lg:me-10" />
-            <Skeleton className="h-72 rounded-xl max-lg:hidden" />
+          <div
+            aria-hidden="true"
+            className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0"
+          >
+            <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
+              <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-5 w-24" />
+                  <Skeleton className="h-8 w-20 rounded-md" />
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Skeleton className="h-9 flex-1 rounded-lg" />
+                  <Skeleton className="h-9 w-full rounded-lg sm:w-32" />
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <div className="flex h-7.5 items-center">
+                  <Skeleton className="h-3.5 w-14" />
+                </div>
+                {Array.from({ length: 2 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center gap-3 border-t border-border py-2"
+                  >
+                    <Skeleton className="size-9 shrink-0 rounded-md" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <Skeleton className="h-4 w-44" />
+                      <Skeleton className="h-3.5 w-24" />
+                    </div>
+                    <Skeleton className="h-4 w-16 shrink-0" />
+                  </div>
+                ))}
+                <div className="flex flex-col gap-2 border-t border-border py-3">
+                  <div className="flex justify-between">
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-4 w-16" />
+                  </div>
+                  <div className="flex justify-between">
+                    <Skeleton className="h-4 w-18" />
+                    <Skeleton className="h-4 w-14" />
+                  </div>
+                  <div className="flex justify-between border-t border-border pt-2">
+                    <Skeleton className="h-4 w-14" />
+                    <Skeleton className="h-4 w-20" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-col">
+                <div className="flex h-7.5 items-center">
+                  <Skeleton className="h-3.5 w-18" />
+                </div>
+                <div className="flex flex-col gap-3 border-t border-border py-3">
+                  <Skeleton className="h-4 w-64" />
+                  <Skeleton className="h-4 w-52" />
+                  <Skeleton className="h-4 w-56" />
+                </div>
+                <Skeleton className="h-10 w-full rounded-lg" />
+              </div>
+            </div>
+            <aside className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0">
+              <dl className="flex flex-col gap-5">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div key={index} className="flex flex-col gap-1.5">
+                    <dt className="flex h-4 items-center">
+                      <Skeleton className="h-3 w-18" />
+                    </dt>
+                    <dd className="flex flex-col gap-1">
+                      <Skeleton className="h-4.5 w-36" />
+                      {index < 4 ? <Skeleton className="h-4 w-28" /> : null}
+                      {index === 2 ? <Skeleton className="h-4 w-32" /> : null}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </aside>
           </div>
         </main>
       }

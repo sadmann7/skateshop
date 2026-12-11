@@ -21,7 +21,10 @@ export function PlatformAccountMenu() {
 
   if (!isLoaded) {
     return (
-      <span aria-hidden="true" className="block size-7 rounded-full bg-muted" />
+      <span
+        aria-hidden="true"
+        className="block size-7 rounded-full bg-muted motion-safe:animate-pulse"
+      />
     );
   }
 

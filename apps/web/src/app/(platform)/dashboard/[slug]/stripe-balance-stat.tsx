@@ -68,13 +68,14 @@ export function StripeBalanceStatFallback() {
     <>
       <dd className={amountClassName}>
         <span className="sr-only">Loading</span>
-        <span
-          aria-hidden="true"
-          className="inline-block h-6 w-28 animate-pulse rounded-md bg-muted align-middle"
-        />
+        <span aria-hidden="true" className="flex h-7 items-center sm:h-8.5">
+          <span className="h-5.5 w-28 rounded-md bg-muted motion-safe:animate-pulse sm:h-7" />
+        </span>
       </dd>
       <dd className={noteClassName} aria-hidden="true">
-        &nbsp;
+        <span className="flex h-4 items-center">
+          <span className="h-3 w-32 rounded-sm bg-muted motion-safe:animate-pulse" />
+        </span>
       </dd>
     </>
   );
