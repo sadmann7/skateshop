@@ -56,7 +56,7 @@
     "searchNoResultsHint": "تحقّق من الإملاء أو جرّب كلمات أقل.",
     "searchPrompt": "اكتب ما تبحث عنه.",
     "searchSeeAll": "كل نتائج «{query}»",
-    "searchSearching": "جارٍ البحث…",
+    "searchLoading": "جارٍ تحميل النتائج",
     "searchError": "تعذّر تحميل النتائج. اضغط Enter لعرض كل النتائج.",
     "searchProducts": "المنتجات",
     "closeSearch": "إغلاق البحث",

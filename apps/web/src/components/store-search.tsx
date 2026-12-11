@@ -18,6 +18,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@skateshop/ui/components/dialog";
+import { Skeleton } from "@skateshop/ui/components/skeleton";
 import {
   Tooltip,
   TooltipContent,
@@ -28,9 +29,11 @@ import { useShortcutHint } from "@skateshop/ui/hooks/use-shortcut";
 import { ArrowRightIcon, ImageIcon, SearchIcon, XIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { getTextLanguage } from "@/lib/locales";
+
+import { useDelayedFlag } from "@/hooks/use-delayed-flag";
 
 export interface SearchSuggestion {
   id: string;
@@ -50,7 +53,7 @@ interface StoreSearchLabels {
   products: string;
   seeAll: string;
   prompt: string;
-  searching: string;
+  loading: string;
   noResults: string;
   error: string;
   resultsOne: string;
@@ -67,6 +70,9 @@ interface StoreSearchProps {
 const storeSearch = createDialogController();
 
 const searchShortcut = "mod+k /";
+const loadingDelay = 150;
+const skeletonMinDuration = 300;
+const skeletonNameWidths = ["w-3/5", "w-2/5", "w-1/2"];
 
 function subscribeToFrame() {
   return () => {};
@@ -115,14 +121,30 @@ export function StoreSearch({
     getIsFramedOnServer,
   );
   const shortcut = isFramed ? undefined : searchShortcut;
+  const warmup = useRef<AbortController | null>(null);
+
+  useEffect(() => () => warmup.current?.abort(), []);
+
+  function warmSuggestions() {
+    if (warmup.current) return;
+    warmup.current = new AbortController();
+    loadSuggestions(suggestionsUrl, "", warmup.current.signal).catch(() => {});
+  }
 
   return (
-    <Dialog controller={storeSearch}>
+    <Dialog
+      controller={storeSearch}
+      onOpenChange={(open) => {
+        if (open) warmSuggestions();
+      }}
+    >
       <Tooltip type="label" shortcut={shortcut}>
         <TooltipTrigger
           render={
             <DialogTrigger
               shortcut={shortcut}
+              onPointerEnter={warmSuggestions}
+              onFocus={warmSuggestions}
               className="inline-flex size-10 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
             />
           }
@@ -177,21 +199,40 @@ function StoreSearchPanel({
   labels,
 }: StoreSearchProps) {
   const [query, setQuery] = useState("");
+  const [requestedQuery, setRequestedQuery] = useState("");
   const search = useAsyncOptions<SearchSuggestion>(
-    (text, { signal }) => loadSuggestions(suggestionsUrl, text, signal),
+    (text, { signal }) => {
+      setRequestedQuery(text);
+      return loadSuggestions(suggestionsUrl, text, signal);
+    },
     { debounce: 150, minLength: 1 },
   );
   const trimmed = query.trim();
   const results = search.status === "error" ? [] : search.items;
-  const isSearching = search.status === "loading" && results.length === 0;
+  const isLoading = trimmed !== "" && search.status === "loading";
+  // The hook reports loading through its debounce too, so the delay starts once the request does.
+  const isFetching = isLoading && requestedQuery === trimmed;
+  const hasSkeletons =
+    useDelayedFlag(isFetching && results.length === 0, {
+      delay: loadingDelay,
+      minDuration: skeletonMinDuration,
+    }) && trimmed !== "";
+  const isRefreshing = useDelayedFlag(isFetching && results.length > 0, {
+    delay: loadingDelay,
+  });
   const resultsHref = `${searchHref}?${new URLSearchParams({ q: trimmed })}`;
 
   let status = "";
   if (trimmed === "") status = labels.prompt;
   else if (search.status === "error") status = labels.error;
-  else if (isSearching) status = labels.searching;
-  else if (results.length === 0) status = labels.noResults;
-  const count = results.length === 1 ? labels.resultsOne : labels.resultsMany;
+  else if (!isLoading && !hasSkeletons && results.length === 0)
+    status = labels.noResults;
+  let announcement = "";
+  if (hasSkeletons || isRefreshing) announcement = labels.loading;
+  else if (!isLoading) {
+    const count = results.length === 1 ? labels.resultsOne : labels.resultsMany;
+    announcement = count.replace("{count}", String(results.length));
+  }
 
   return (
     <Command
@@ -222,7 +263,10 @@ function StoreSearchPanel({
           <XIcon aria-hidden="true" className="size-5" />
         </DialogClose>
       </div>
-      <CommandList className="max-h-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 transition-opacity empty:hidden aria-busy:opacity-60">
+      <CommandList
+        data-refreshing={isRefreshing || undefined}
+        className="max-h-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 transition-opacity empty:hidden data-refreshing:opacity-60"
+      >
         {trimmed ? (
           <CommandItem
             value="see-all"
@@ -240,7 +284,24 @@ function StoreSearchPanel({
             />
           </CommandItem>
         ) : null}
-        {results.length > 0 ? (
+        {hasSkeletons ? (
+          <div aria-hidden="true" className="mt-2 flex flex-col">
+            <Skeleton className="mx-2.5 mt-1 mb-2 h-3 w-16 rounded-sm bg-(--s-tile)" />
+            {skeletonNameWidths.map((width) => (
+              <div
+                key={width}
+                data-slot="search-skeleton"
+                className="flex items-center gap-3 p-2"
+              >
+                <Skeleton className="aspect-4/5 w-10 shrink-0 rounded-[calc(var(--s-radius-badge)*0.75)] bg-(--s-tile)" />
+                <Skeleton
+                  className={`h-3.5 rounded-sm bg-(--s-tile) ${width}`}
+                />
+                <Skeleton className="ms-auto h-3.5 w-14 shrink-0 rounded-sm bg-(--s-tile)" />
+              </div>
+            ))}
+          </div>
+        ) : results.length > 0 ? (
           <CommandGroup className="mt-2 flex flex-col">
             <CommandGroupLabel className="px-2.5 pb-1 text-xs/5 text-(--s-soft)">
               {labels.products}
@@ -291,7 +352,7 @@ function StoreSearchPanel({
             {withQuery(status, trimmed)}
           </p>
         ) : (
-          count.replace("{count}", String(results.length))
+          announcement
         )}
       </CommandStatus>
     </Command>
