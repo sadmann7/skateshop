@@ -535,7 +535,7 @@ export function NavigationEditor({
 
         <section
           aria-labelledby={`${id}-header`}
-          className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
+          className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
         >
           <div className="flex flex-col gap-0.5">
             <h2 id={`${id}-header`} className="text-sm/5 font-medium">
@@ -591,7 +591,7 @@ export function NavigationEditor({
                         <SortableHandle
                           value={link.key}
                           aria-label={`Reorder ${link.label || `link ${index + 1}`}`}
-                          className="mt-0.5 inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-[#a3a3a3] transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing md:mt-0.5 md:size-6 dark:text-[#5c5c5c]"
+                          className="mt-0.5 inline-flex size-7 shrink-0 cursor-grab items-center justify-center rounded-sm text-[oklch(0.715_0_0)] transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing md:mt-0.5 md:size-6 dark:text-[oklch(0.475_0_0)]"
                         >
                           <GripVerticalIcon
                             aria-hidden="true"
@@ -781,7 +781,7 @@ export function NavigationEditor({
 
         <section
           aria-labelledby={`${id}-footer`}
-          className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
+          className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
         >
           <div className="flex flex-col gap-0.5">
             <h2 id={`${id}-footer`} className="text-sm/5 font-medium">
@@ -803,7 +803,7 @@ export function NavigationEditor({
                 {draft.footerColumns.map((column, colIndex) => (
                   <div
                     key={column.key}
-                    className="flex min-w-0 flex-col gap-1.5 rounded-md p-2.5 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
+                    className="flex min-w-0 flex-col gap-1.5 rounded-md p-2.5 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
                   >
                     <div className="flex items-center gap-1">
                       <Input
@@ -877,7 +877,7 @@ export function NavigationEditor({
                                 <SortableHandle
                                   value={link.key}
                                   aria-label={`Reorder ${link.label || "footer link"}`}
-                                  className="inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded-sm text-[#a3a3a3] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing dark:text-[#5c5c5c]"
+                                  className="inline-flex size-5 shrink-0 cursor-grab items-center justify-center rounded-sm text-[oklch(0.715_0_0)] hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing dark:text-[oklch(0.475_0_0)]"
                                 >
                                   <GripVerticalIcon
                                     aria-hidden="true"
@@ -986,7 +986,7 @@ export function NavigationEditor({
                 key={column.key}
                 type="button"
                 onClick={() => setEditingColumnKey(column.key)}
-                className="flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-start shadow-[0_0_0_1px_rgb(0_0_0/8%)] transition-colors hover:bg-secondary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
+                className="flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-start shadow-[0_0_0_1px_oklch(0_0_0/8%)] transition-colors hover:bg-secondary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[13px]/5 font-medium text-foreground">
@@ -1033,7 +1033,7 @@ export function NavigationEditor({
 
         <section
           aria-labelledby={`${id}-social`}
-          className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]"
+          className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
         >
           <div className="flex flex-col gap-0.5">
             <h2 id={`${id}-social`} className="text-sm/5 font-medium">

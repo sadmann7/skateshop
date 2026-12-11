@@ -292,7 +292,7 @@ export function StorePreview({
       >
         <div
           className={cn(
-            "absolute top-0 left-1/2 overflow-clip rounded-lg shadow-[0_0_0_1px_rgb(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_rgb(255_255_255/8%)]",
+            "absolute top-0 left-1/2 overflow-clip rounded-lg shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]",
             theme === "dark" ? "bg-zinc-950" : "bg-white",
           )}
           style={{

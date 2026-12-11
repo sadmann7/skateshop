@@ -61,7 +61,7 @@ export function DashboardPreview() {
       <div className="hidden w-56 shrink-0 flex-col gap-4 border-e p-3 md:flex">
         <div className="flex items-center gap-2 rounded-lg bg-card p-2 shadow-edge">
           <span
-            className="flex size-7 items-center justify-center rounded-md bg-[#ffc800] text-xs text-[#171717]"
+            className="flex size-7 items-center justify-center rounded-md bg-[oklch(0.857_0.175_88.489)] text-xs text-[oklch(0.205_0_0)]"
             style={{ fontWeight: storeDisplayWeight }}
           >
             K
