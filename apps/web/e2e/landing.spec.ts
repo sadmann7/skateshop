@@ -92,14 +92,42 @@ for (const width of [320, 360, 390]) {
     );
     expect(scrollWidth).toBe(width);
 
-    const source = page.getByRole("region", {
-      name: "Open source, MIT licensed.",
-      exact: false,
-    });
-    for (const part of [source.locator("dl"), source.locator("pre")]) {
+    const previews = page.locator("main img");
+    await expect(previews).toHaveCount(3);
+    for (const part of await page.locator("main img, footer nav").all()) {
       const box = await part.boundingBox();
       expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     }
   });
 }
+
+test("the skip link moves focus to the store introduction", async ({
+  page,
+}) => {
+  await openLanding(page);
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to content" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+});
+
+test("the closing heading still highlights after navigating back", async ({
+  page,
+}) => {
+  await openLanding(page);
+  const heading = page.getByRole("heading", { name: /Choose a name/ });
+  const words = heading.locator(".mo-w");
+  await expect(words.first()).toBeAttached();
+  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
+  await page.waitForURL(getPlatformUrl("/sign-in"));
+  await page.goBack();
+  await page
+    .getByRole("navigation", { name: "Footer" })
+    .scrollIntoViewIfNeeded();
+  await expect(words.first()).toHaveClass(/\bis-on\b/);
+  await expect(words.last()).toHaveClass(/\bis-on\b/);
+});

@@ -1,0 +1,370 @@
+.landing {
+  --background: #f8f8f8;
+  --foreground: #0a0a0a;
+  --muted-foreground: #484848;
+  --primary: #1f6b3a;
+  --primary-foreground: white;
+  --band: #eee;
+  --gutter: clamp(64px, 5.56vw, 80px);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+:global(.dark) .landing {
+  --background: #0a0a0a;
+  --foreground: #f8f8f8;
+  --muted-foreground: #b0b0b0;
+  --primary: #a5e3aa;
+  --primary-foreground: #102619;
+  --band: #171717;
+}
+
+.landing :global(.wrap) {
+  width: min(1280px, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.landing a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  gap: 0.4rem;
+}
+
+:global([data-slot="skip-nav"]):focus-visible:has(~ .landing),
+.landing a:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+.landing a:not(.action):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.landing nav svg {
+  width: 1em;
+}
+
+.landing .action {
+  border-radius: 99px;
+  padding-inline: 23px;
+  font-size: 1rem;
+  height: 48px;
+}
+
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+}
+
+.header > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 84px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.header .action {
+  height: 44px;
+  padding-inline: 18px;
+  font-size: inherit;
+}
+
+.landing h1,
+.landing h2 {
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.landing h1 {
+  font-size: clamp(48px, 6.15vw, 88px);
+}
+
+.landing h2 {
+  font-size: clamp(42px, 4.45vw, 64px);
+}
+
+.landing h1 span {
+  color: var(--primary);
+}
+
+main.landing p {
+  font-size: clamp(18px, 1.4vw, 21px);
+  line-height: 1.45;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+.hero > div {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  height: max(100svh, 680px);
+  padding-top: clamp(112px, 15svh, 200px);
+  padding-bottom: 28px;
+}
+
+.hero p {
+  max-width: 48ch;
+  margin: 20px auto 28px;
+  text-wrap: balance;
+}
+
+.window {
+  flex: 1;
+  min-height: 0;
+  margin-top: clamp(32px, 5svh, 68px);
+  padding: clamp(24px, 3.3vw, 54px) 8% 0;
+  border-radius: 24px 24px 0 0;
+  background: #c5e9ad url("/images/landing/glass.webp") center / cover;
+  overflow: hidden;
+  mask-image: linear-gradient(black 82%, transparent);
+}
+
+.landing img {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px #0001,
+    0 16px 48px -16px #0003;
+}
+
+.storefront {
+  background: var(--band);
+}
+
+.storefront > div,
+.dashboard > div,
+.closing > div {
+  min-height: 100svh;
+  padding-block: clamp(72px, 8.2svh, 100px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.storefront img {
+  max-height: clamp(360px, 100svh - 296px, 62svh);
+  object-fit: cover;
+  object-position: top;
+}
+
+.dashboard > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  align-content: center;
+  gap: 24px;
+}
+
+.dashboard {
+  background: radial-gradient(
+    ellipse 40% 50% at 70% 50%,
+    #afd49c55,
+    transparent
+  );
+}
+
+.dashboard p {
+  margin-top: 20px;
+}
+
+.dashboard dt {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-weight: 500;
+  font-size: 19px;
+}
+
+.dashboard dd {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+  max-width: 46ch;
+}
+
+.closing {
+  background: var(--band);
+}
+
+.closing > div {
+  container-type: inline-size;
+}
+
+.wordmark {
+  font-size: 24cqw;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  color: var(--primary);
+}
+
+.closing nav div + div p {
+  font-size: 13px;
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing .action:hover {
+    translate: 0 -2px;
+  }
+  .landing .action:active {
+    translate: 0 1px;
+  }
+  .hero :global(.hero-text) > div {
+    animation: enter 480ms ease-out backwards;
+  }
+  .hero .window {
+    animation-delay: 100ms;
+  }
+  .closing :global(.mo-w) {
+    color: var(--muted-foreground);
+    transition: color 160ms ease;
+  }
+  .closing :global(.mo-w.is-on) {
+    color: inherit;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (max-width: 1023px) {
+  .header nav {
+    gap: 16px;
+    font-size: 14px;
+  }
+  .intro,
+  .dashboard > div {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .dashboard {
+    background: none;
+  }
+  .dashboard dt {
+    font-size: 17px;
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+  .dashboard dd {
+    margin-top: 3px;
+    line-height: 1.4;
+  }
+  .dashboard p {
+    margin-top: 14px;
+  }
+  .dashboard img {
+    max-width: min(100%, 40svh);
+    margin-inline: auto;
+  }
+  .storefront > div,
+  .dashboard > div {
+    justify-content: center;
+  }
+  .storefront img {
+    max-height: none;
+  }
+  .window {
+    padding-inline: 4%;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .storefront .intro p {
+    font-size: 22px;
+    max-width: 41ch;
+  }
+  .storefront > div {
+    gap: 64px;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing {
+    --gutter: 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  .storefront > div,
+  .dashboard > div {
+    padding-block: 44px;
+  }
+  .landing h2 {
+    font-size: 36px;
+  }
+  .storefront img {
+    max-height: min(55svh, 124vw);
+  }
+  .dashboard img {
+    max-width: min(100%, 37svh);
+  }
+  .landing .dashboard p {
+    font-size: 16px;
+  }
+  .dashboard dt {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+  .dashboard dd {
+    font-size: 15px;
+  }
+  .header > div {
+    height: 72px;
+    font-size: 14px;
+  }
+  .header .action {
+    padding-inline: 14px;
+  }
+  .header .action svg {
+    display: none;
+  }
+  .header > div > a {
+    font-size: 18px;
+  }
+  .landing .hero .action,
+  .closing .action {
+    width: 100%;
+  }
+  .hero > div {
+    padding-bottom: 24px;
+    padding-top: clamp(100px, 14svh, 145px);
+  }
+  .hero p {
+    margin: 16px auto 24px;
+  }
+  .window {
+    padding: 16px 16px 0;
+    margin-top: 32px;
+    border-radius: 18px 18px 0 0;
+  }
+  .landing img {
+    border-radius: 10px;
+  }
+  .closing > div {
+    justify-content: space-evenly;
+  }
+}

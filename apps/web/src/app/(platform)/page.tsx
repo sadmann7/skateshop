@@ -1,305 +1,265 @@
+import type { Metadata, Viewport } from "next";
+
 import { Show } from "@clerk/nextjs";
-import { Button, buttonVariants } from "@skateshop/ui/components/button";
+import { buttonVariants } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
+import { Host_Grotesk, JetBrains_Mono } from "next/font/google";
+import Image from "next/image";
 import Link from "next/link";
 
-import { BrowserFrame } from "@/components/landing/browser-frame";
-import { DashboardPreview } from "@/components/landing/dashboard-preview";
-import { kickflipPreview } from "@/components/landing/demo-stores";
-import {
-  AddressPreview,
-  CheckoutPreview,
-  LanguagePreview,
-} from "@/components/landing/feature-previews";
-import { LandingFooter } from "@/components/landing/landing-footer";
-import {
-  githubUrl,
-  LandingHeader,
-  lightPillClassName,
-  pillClassName,
-} from "@/components/landing/landing-header";
-import {
-  PayoutPreview,
-  StockPreview,
-} from "@/components/landing/money-previews";
+import { StoreHeading } from "@/components/landing/store-heading";
 import { StoreLink } from "@/components/landing/store-link";
-import { StorePreview } from "@/components/landing/store-preview";
-import { demoStoreSlug, landingSupportingLine } from "@/lib/site";
-import { getRootDomain } from "@/lib/tenancy";
+import { LogoMark } from "@/components/logo-mark";
+import { demoStoreSlug } from "@/lib/site";
 
-const stack = [
-  { name: "Next.js", detail: "Stores, dashboard and this page in one app" },
-  { name: "Postgres and Drizzle", detail: "Every row scoped to its store" },
-  { name: "Stripe Connect", detail: "One Stripe account per store" },
-  { name: "Clerk", detail: "Sign-in for sellers, guest checkout for buyers" },
-];
+import styles from "./landing.module.css";
 
-function getDisplayDomain() {
-  const rootDomain = getRootDomain();
-  return rootDomain === "localhost" ? "skateshop.dev" : rootDomain;
-}
+const host = Host_Grotesk({ subsets: ["latin"] });
+const mono = JetBrains_Mono({ subsets: ["latin"] });
+const landing = cn(host.className, styles.landing);
+const githubUrl = "https://github.com/sadmann7/skateshop";
 
-function SectionHeading({
-  id,
-  lead,
-  rest,
-}: {
-  id: string;
-  lead: string;
-  rest: string;
-}) {
-  return (
-    <h2
-      id={id}
-      className="max-w-205 text-[26px]/8 font-[450] tracking-[-0.04em] text-pretty sm:text-[40px]/11 sm:tracking-tighter"
-    >
-      {lead} <span className="text-muted-foreground">{rest}</span>
-    </h2>
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8f8f8" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
+};
+
+export const metadata: Metadata = {
+  title: "An online store of your own",
+  description:
+    "Build a storefront in four languages, track stock and orders, and take payments through your own Stripe account.",
+  other: { "page-type": "software", "site-kind": "software" },
+};
+
+function StoreAction() {
+  const className = cn(
+    buttonVariants({ size: "lg" }),
+    "hover:bg-primary/90",
+    styles.action,
   );
-}
-
-function OpenStoreButton({ className }: { className?: string }) {
   return (
     <>
       <Show when="signed-out">
-        <Button
-          size="lg"
-          className={cn(pillClassName, className)}
-          render={<Link href="/sign-up" />}
-        >
-          Open a store
-        </Button>
+        <Link href="/sign-up" className={className}>
+          Open a store <ArrowRightIcon aria-hidden="true" />
+        </Link>
       </Show>
       <Show when="signed-in">
-        <Button
-          size="lg"
-          className={cn(pillClassName, className)}
-          render={<Link href="/dashboard" />}
-        >
-          Go to your stores
-        </Button>
+        <Link href="/dashboard" className={className}>
+          Dashboard <ArrowRightIcon aria-hidden="true" />
+        </Link>
       </Show>
     </>
   );
 }
 
-function FeatureCell({
-  title,
-  detail,
-  children,
-}: {
-  title: string;
-  detail: string;
-  children: React.ReactNode;
-}) {
+function LandingHeader() {
   return (
-    <div className="flex flex-col gap-8 border-b bg-background p-6 last:border-b-0 sm:p-8 md:border-e md:border-b-0 md:last:border-e-0">
-      <p className="text-base/6 font-[450] tracking-[-0.02em] text-pretty">
-        {title} <span className="text-muted-foreground">{detail}</span>
-      </p>
-      <div className="mt-auto">{children}</div>
-    </div>
+    <header className={cn(landing, styles.header, "nav")}>
+      <div className="wrap">
+        <Link
+          href="/"
+          className="flex items-center gap-2 text-xl font-semibold tracking-tight"
+        >
+          <LogoMark className="size-7" />
+          <span className="max-[359px]:sr-only">skateshop</span>
+        </Link>
+        <nav aria-label="Main" className="hidden gap-7 md:flex">
+          <a href="#storefront">Storefront</a>
+          <a href="#dashboard">Sales</a>
+          <a href={githubUrl}>
+            GitHub <ArrowUpRightIcon aria-hidden="true" />
+          </a>
+        </nav>
+        <div className="flex items-center gap-4 sm:gap-6">
+          <Show when="signed-out">
+            <Link href="/sign-in">Sign in</Link>
+          </Show>
+          <StoreAction />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function LandingFooter() {
+  return (
+    <footer className={cn(landing, "closing", styles.closing)}>
+      <div className="wrap">
+        <div className="flex flex-1 flex-col justify-between gap-8">
+          <div className="flex flex-col justify-between gap-8 sm:flex-row sm:items-center">
+            <StoreHeading />
+            <StoreAction />
+          </div>
+          <div aria-hidden="true" className={styles.wordmark}>
+            skateshop
+          </div>
+        </div>
+        <nav
+          aria-label="Footer"
+          className="grid grid-cols-2 gap-6 border-t pt-6 sm:grid-cols-12"
+        >
+          <div className="col-span-2 sm:col-span-6">
+            <a href={githubUrl}>
+              Open source on GitHub <ArrowUpRightIcon aria-hidden="true" />
+            </a>
+            <p className="text-sm text-muted-foreground">
+              Released under the MIT license.
+            </p>
+          </div>
+          <div className="sm:col-span-3">
+            <p className={mono.className}>Demo stores</p>
+            <StoreLink slug={demoStoreSlug}>Kickflip Supply</StoreLink>
+            <StoreLink slug="rayo">Rayo Skate</StoreLink>
+          </div>
+          <div className="sm:col-span-3">
+            <p className={mono.className}>Account</p>
+            <Show when="signed-out">
+              <Link href="/sign-in">Sign in</Link>
+              <Link href="/sign-up">Sign up</Link>
+            </Show>
+            <Show when="signed-in">
+              <Link href="/dashboard">Dashboard</Link>
+            </Show>
+          </div>
+        </nav>
+      </div>
+    </footer>
   );
 }
 
 export default function Page() {
-  const domain = getDisplayDomain();
-
   return (
     <>
       <LandingHeader />
-      <main className="overflow-x-clip">
+      <main
+        id="main-content"
+        className={landing}
+        data-type="software"
+        data-buttons="pill"
+        data-motion=""
+      >
         <section
+          className={cn("hero hero--centred", styles.hero)}
+          data-enter=""
           aria-labelledby="hero-heading"
-          className="mx-auto flex max-w-300 flex-col items-center px-4 pt-20 text-center sm:px-6 sm:pt-32 lg:pt-40"
         >
-          <h1
-            id="hero-heading"
-            className="max-w-75 text-[56px]/[56px] font-normal tracking-[-0.06em] text-balance sm:max-w-none sm:text-[88px]/[88px]"
-          >
-            A store of your own
-          </h1>
-          <p className="mt-5 max-w-130 text-base/6 tracking-[-0.01em] text-pretty text-muted-foreground sm:text-lg/7">
-            {landingSupportingLine}
-          </p>
-          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <OpenStoreButton />
-            <StoreLink
-              slug={demoStoreSlug}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                pillClassName,
-                lightPillClassName,
-              )}
-            >
-              See a demo store
-            </StoreLink>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="storefront-heading"
-          className="mx-auto flex max-w-300 flex-col gap-10 px-4 pt-28 sm:gap-14 sm:px-6 sm:pt-40"
-        >
-          <SectionHeading
-            id="storefront-heading"
-            lead="A storefront that is ready to sell."
-            rest="Pick a colour and a headline, add products, and share the address. Buyers check out without an account."
-          />
-          <BrowserFrame
-            address={`kickflip.${domain}`}
-            label="Kickflip Supply, a demo store on its own subdomain, selling decks, wheels and hardware in US dollars."
-          >
-            <StorePreview
-              store={kickflipPreview}
-              imageSizes="(min-width: 1200px) 270px, (min-width: 640px) 24vw, 45vw"
-              isAboveFold
-            />
-          </BrowserFrame>
-          <div className="grid overflow-hidden rounded-xl shadow-edge md:grid-cols-3">
-            <FeatureCell
-              title="Its own address."
-              detail="Every store gets a subdomain, and nothing on it says skateshop."
-            >
-              <AddressPreview domain={domain} />
-            </FeatureCell>
-            <FeatureCell
-              title="Four languages."
-              detail="Sellers write each product once per language, and Arabic mirrors the whole page."
-            >
-              <LanguagePreview />
-            </FeatureCell>
-            <FeatureCell
-              title="Guest checkout."
-              detail="Buyers pay with Stripe Checkout and never make an account."
-            >
-              <CheckoutPreview />
-            </FeatureCell>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="money-heading"
-          className="mx-auto flex max-w-300 flex-col gap-10 px-4 pt-28 sm:gap-14 sm:px-6 sm:pt-40"
-        >
-          <SectionHeading
-            id="money-heading"
-            lead="The money goes to the store."
-            rest="Each store is its own Stripe account, so buyers pay the seller directly. Skateshop never holds it."
-          />
-          <div className="grid gap-x-6 gap-y-10 md:grid-cols-2 md:grid-rows-[1fr_auto]">
-            <div className="row-span-2 grid grid-rows-subgrid gap-5">
-              <PayoutPreview />
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">Paid out by Stripe</h3>
-                <p className="max-w-md text-sm text-soft-foreground">
-                  Sellers sign up with Stripe inside the dashboard and see every
-                  charge in their own Stripe account.
+          <div className="wrap">
+            <div className="hero-text flex h-full flex-col">
+              <div>
+                <h1 id="hero-heading">
+                  An online store <span>of your own</span>
+                </h1>
+                <p>
+                  Choose a store address, sell in 4 languages and get paid
+                  through your own Stripe account.
                 </p>
-              </div>
-            </div>
-            <div className="row-span-2 grid grid-rows-subgrid gap-5">
-              <StockPreview />
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">
-                  Stock that never oversells
-                </h3>
-                <p className="max-w-md text-sm text-soft-foreground">
-                  Checkout holds the stock while the buyer pays and puts it back
-                  if they don&apos;t, so the last deck sells once.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="dashboard-heading"
-          className="mx-auto flex max-w-300 flex-col gap-10 px-4 pt-28 sm:gap-14 sm:px-6 sm:pt-40"
-        >
-          <SectionHeading
-            id="dashboard-heading"
-            lead="Run one store or several."
-            rest="Sales, orders, stock and payouts, with a switcher between your stores."
-          />
-          <BrowserFrame
-            address={`${domain}/dashboard/kickflip`}
-            label="The Kickflip Supply dashboard: $1,284.50 in sales and 23 orders over 30 days, recent orders, and a sold-out size to restock."
-          >
-            <DashboardPreview />
-          </BrowserFrame>
-        </section>
-
-        <section
-          aria-labelledby="source-heading"
-          className="mx-auto flex max-w-300 flex-col gap-10 px-4 pt-28 sm:gap-14 sm:px-6 sm:pt-40"
-        >
-          <SectionHeading
-            id="source-heading"
-            lead="Open source, MIT licensed."
-            rest="Read every line, change what you need, and run it on your own Postgres and Stripe."
-          />
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-            <dl className="grid gap-x-6 sm:grid-cols-2 lg:col-span-8">
-              {stack.map((item) => (
-                <div key={item.name} className="flex flex-col border-t py-4">
-                  <dt className="text-sm font-medium">{item.name}</dt>
-                  <dd className="text-sm text-soft-foreground">
-                    {item.detail}
-                  </dd>
+                <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                  <StoreAction />
+                  <StoreLink
+                    slug={demoStoreSlug}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "lg" }),
+                      styles.action,
+                    )}
+                  >
+                    See a demo store <ArrowUpRightIcon aria-hidden="true" />
+                  </StoreLink>
                 </div>
-              ))}
-            </dl>
-            <div className="flex flex-col items-start gap-4 lg:col-span-4">
-              <pre className="w-full overflow-hidden rounded-lg bg-card px-4 py-3 font-mono text-[13px]/5 shadow-edge">
-                <code className="flex flex-col wrap-anywhere whitespace-normal">
-                  <span>git clone \</span>
-                  <span className="pl-[2ch]">
-                    {githubUrl.slice(0, githubUrl.lastIndexOf("/") + 1)}
-                    <wbr />
-                    {githubUrl.slice(githubUrl.lastIndexOf("/") + 1)}
-                  </span>
-                </code>
-              </pre>
-              <Button
-                variant="outline"
-                size="lg"
-                className={cn(pillClassName, lightPillClassName)}
-                render={<a href={githubUrl} />}
-              >
-                View on GitHub
-              </Button>
+              </div>
+              <div className={cn("hero__window", styles.window)} data-visual="">
+                <picture>
+                  <source
+                    media="(max-width: 639px)"
+                    srcSet="/images/landing/deck-mobile.webp"
+                    width="390"
+                    height="565"
+                  />
+                  <Image
+                    src="/images/landing/deck.webp"
+                    width={1120}
+                    height={652}
+                    unoptimized
+                    loading="eager"
+                    fetchPriority="high"
+                    alt="Kickflip Supply’s Classic Deck with photos, shipping rates and available sizes."
+                  />
+                </picture>
+              </div>
             </div>
           </div>
         </section>
-
         <section
-          aria-labelledby="start-heading"
-          className="mx-auto max-w-300 px-4 py-28 sm:px-6 sm:py-40"
+          id="storefront"
+          className={cn("section", styles.storefront)}
+          aria-labelledby="style-heading"
         >
-          <div className="flex flex-col items-start gap-8 rounded-2xl bg-card px-6 py-14 shadow-edge sm:items-center sm:px-10 sm:py-20 sm:text-center">
-            <h2
-              id="start-heading"
-              className="max-w-180 text-[40px]/[42px] font-normal tracking-[-0.06em] text-balance sm:text-[56px]/[56px]"
-            >
-              Pick an address.{" "}
-              <span className="text-muted-foreground">
-                Open the store this afternoon.
-              </span>
-            </h2>
-            <div className="flex flex-wrap gap-3">
-              <OpenStoreButton />
-              <StoreLink
-                slug={demoStoreSlug}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  pillClassName,
-                  lightPillClassName,
-                )}
-              >
-                See a demo store
-              </StoreLink>
+          <div className="wrap">
+            <div className={styles.intro}>
+              <h2 id="style-heading">Style your storefront</h2>
+              <p>
+                Preview fonts and colors on desktop and mobile before
+                publishing. Write your listings in English, Spanish, German or
+                Arabic. The Arabic storefront uses a right-to-left layout.
+              </p>
             </div>
+            <picture className="app-frame" data-visual="">
+              <source
+                media="(max-width: 639px)"
+                srcSet="/images/landing/editor-mobile.webp"
+                width="390"
+                height="670"
+              />
+              <Image
+                src="/images/landing/editor.webp"
+                width={1300}
+                height={712}
+                unoptimized
+                alt="Skateshop’s style editor with storefront presets for Kickflip Supply."
+              />
+            </picture>
+          </div>
+        </section>
+        <section
+          id="dashboard"
+          className={cn("section", styles.dashboard)}
+          aria-labelledby="orders-heading"
+        >
+          <div className="wrap">
+            <div>
+              <h2 id="orders-heading">Sales and orders</h2>
+              <p>
+                Switch stores in your dashboard to see what sold and what to
+                ship.
+              </p>
+              <dl>
+                <dt>Products and variants</dt>
+                <dd>
+                  Set prices and track stock for each size or color. Checkout
+                  holds stock while buyers pay.
+                </dd>
+                <dt>Stripe payments</dt>
+                <dd>
+                  Buyers check out as guests and pay your store’s Stripe account
+                  directly.
+                </dd>
+                <dt>Shipping</dt>
+                <dd>
+                  Set rates and add a tracking number when you ship an order.
+                </dd>
+              </dl>
+            </div>
+            <Image
+              src="/images/landing/sales.webp"
+              width={760}
+              height={827}
+              unoptimized
+              data-visual=""
+              alt="Kickflip Supply demo dashboard showing net sales, orders and average order value over 30 days."
+            />
           </div>
         </section>
       </main>
