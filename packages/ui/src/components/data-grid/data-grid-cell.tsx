@@ -72,6 +72,7 @@ export function DataGridCell<TData extends RowData>({
     getCellFocusTarget(element).focus({ preventScroll: true });
   }, [isFocused, isEditing]);
 
+  const isSelect = cell.column.columnDef.meta?.variant === "select";
   const isSelectionTinted = isSelected && !isEditing;
   const isTinted = isSelectionTinted || isSearchMatch || isActiveSearchMatch;
 
@@ -128,7 +129,16 @@ export function DataGridCell<TData extends RowData>({
         return;
       }
 
-      if (!isFocused || readOnly) return;
+      if (!isFocused) return;
+
+      if (readOnly) {
+        const link = cellRef.current?.querySelector("a[href]");
+        if (event.key === "Enter" && link instanceof HTMLElement) {
+          event.preventDefault();
+          link.click();
+        }
+        return;
+      }
 
       const isPrintable =
         event.key.length === 1 && !event.ctrlKey && !event.metaKey;
@@ -173,6 +183,10 @@ export function DataGridCell<TData extends RowData>({
           "border-e": showEndBorder,
           "ring-1 ring-inset": isFocused || !!presence,
           "ring-ring": isFocused,
+          "ring-2": isFocused && !readOnly,
+          "text-muted-foreground": readOnly,
+          "hover:bg-muted/50 hover:ring-1 hover:ring-input hover:ring-inset":
+            !readOnly && !isFocused && !isTinted && !presence,
           "bg-background": !isTinted,
           [CELL_TINTS.tinted]: isTinted,
           [CELL_TINTS.selected]: isSelectionTinted,
@@ -182,7 +196,9 @@ export function DataGridCell<TData extends RowData>({
             isSearchMatch && !isActiveSearchMatch && !isSelectionTinted,
           [CELL_TINTS.darkActiveSearchMatch]: isActiveSearchMatch,
           [CELL_TINTS.darkSearchMatch]: isSearchMatch && !isActiveSearchMatch,
-          "cursor-default": !isEditing,
+          "cursor-default": readOnly,
+          "cursor-text": !readOnly && !isSelect,
+          "cursor-pointer": !readOnly && isSelect && !isEditing,
           "pointer-coarse:text-base": isEditing,
           "**:data-[slot=data-grid-cell-content]:not-[[contenteditable=true]]:block **:data-[slot=data-grid-cell-content]:not-[[contenteditable=true]]:truncate":
             rowHeight === "short",

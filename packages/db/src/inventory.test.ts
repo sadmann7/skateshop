@@ -7,8 +7,10 @@ import {
   saveProduct,
   setProductArchived,
 } from "./catalog.ts";
+import { addCollectionProduct, saveCollection } from "./collections.ts";
 import {
   listInventory,
+  listInventoryCollections,
   saveInventory,
   saveProductStatuses,
 } from "./inventory.ts";
@@ -134,6 +136,35 @@ describe("listInventory", () => {
     assert.equal(
       items.find((item) => item.productId === productId)?.productName,
       "Achse",
+    );
+  });
+});
+
+describe("listInventoryCollections", () => {
+  test("lists the store's collections with the products each holds", async () => {
+    const { productId } = await createProduct(kickflipId, "inventory-shelf");
+    const saved = await saveCollection(db, kickflipId, null, {
+      locale: "en",
+      name: "Shelf",
+      description: null,
+      slug: "inventory-shelf",
+      translations: [],
+    });
+    assert.ok(saved.collectionId, `Expected a collection, got ${saved.error}.`);
+    await addCollectionProduct(db, kickflipId, saved.collectionId, productId);
+
+    const collections = await listInventoryCollections(db, kickflipId, "en");
+    assert.deepEqual(
+      collections.find((collection) => collection.id === saved.collectionId),
+      { id: saved.collectionId, name: "Shelf", productIds: [productId] },
+    );
+    const rayoCollections = await listInventoryCollections(db, rayoId, "en");
+    assert.ok(
+      rayoCollections.every(
+        (collection) =>
+          collection.id !== saved.collectionId &&
+          !collection.productIds.includes(productId),
+      ),
     );
   });
 });

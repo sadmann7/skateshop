@@ -73,7 +73,8 @@ export type ColumnVariantMeta =
 
 export type DataGridColumnMeta = {
   label?: string;
-  icon?: React.ComponentType<React.ComponentProps<"svg">>;
+  /** The header icon, or `null` for none instead of the variant's icon. */
+  icon?: React.ComponentType<React.ComponentProps<"svg">> | null;
   editor?: React.ComponentType<CellEditorProps>;
   parseValue?: (text: string) => unknown;
   formatValue?: (value: unknown) => string;

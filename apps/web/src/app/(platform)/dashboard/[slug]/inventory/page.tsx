@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 
-import { listInventory } from "@skateshop/db/inventory";
+import {
+  listInventory,
+  listInventoryCollections,
+} from "@skateshop/db/inventory";
 import { Button } from "@skateshop/ui/components/button";
 import Link from "next/link";
 import { cache, Suspense } from "react";
@@ -19,12 +22,12 @@ type InventoryPageProps = PageProps<"/dashboard/[slug]/inventory">;
 
 const getInventory = cache(async (slug: string) => {
   const store = await requireOwnerStore(slug);
-  const items = await listInventory(
-    await getDb(),
-    store.id,
-    store.defaultLocale,
-  );
-  return { store, items };
+  const db = await getDb();
+  const [items, collections] = await Promise.all([
+    listInventory(db, store.id, store.defaultLocale),
+    listInventoryCollections(db, store.id, store.defaultLocale),
+  ]);
+  return { store, items, collections };
 });
 
 async function loadInventory({ params }: InventoryPageProps) {
@@ -57,7 +60,7 @@ async function InventorySummary(props: InventoryPageProps) {
 }
 
 async function InventoryList(props: InventoryPageProps) {
-  const { store, items } = await loadInventory(props);
+  const { store, items, collections } = await loadInventory(props);
 
   if (items.length === 0) {
     return (
@@ -84,7 +87,8 @@ async function InventoryList(props: InventoryPageProps) {
     <InventoryGrid
       slug={store.slug}
       currency={store.currency}
-      initialRows={toInventoryRows(items, store.currency)}
+      initialRows={toInventoryRows(items, store.currency, collections)}
+      collections={collections.map(({ id, name }) => ({ id, name }))}
     />
   );
 }

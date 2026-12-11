@@ -1,6 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
+import { createDb, getDatabaseUrl } from "@skateshop/db";
+import {
+  addCollectionProduct,
+  saveCollection,
+} from "@skateshop/db/collections";
 
 import {
+  addStoreProduct,
   createStoreWithProduct,
   getOwnerId,
   getPlatformUrl,
@@ -31,6 +37,53 @@ function getStatus(page: Page, variant: string) {
   return getCell(page, variant, "status").locator(
     "[data-slot=data-grid-cell-content]",
   );
+}
+
+function getShownVariants(page: Page) {
+  return page
+    .getByRole("grid", { name: "Inventory" })
+    .locator("[role=row]:has([role=gridcell]) [data-column-id=variant]");
+}
+
+function getFilter(page: Page, name: string) {
+  return page
+    .locator("main")
+    .getByRole("button", { name: new RegExp(`^${name}`) })
+    .first();
+}
+
+async function pickFilter(page: Page, filter: string, option: string | RegExp) {
+  await getFilter(page, filter).click();
+  await page.getByRole("option", { name: option }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("option")).toHaveCount(0);
+}
+
+async function addGripTape(storeId: string) {
+  const productId = await addStoreProduct(storeId, {
+    status: "draft",
+    locale: "en",
+    name: "Grip Tape",
+    description: null,
+    slug: "grip-tape",
+    variants: [
+      { name: "Black", sku: null, price: 1000, inventory: 0 },
+      { name: "Clear", sku: null, price: 1200, inventory: 3 },
+    ],
+  });
+  const db = createDb(getDatabaseUrl());
+  try {
+    const { collectionId } = await saveCollection(db, storeId, null, {
+      locale: "en",
+      name: "Griptape",
+      description: null,
+      slug: "griptape",
+    });
+    if (!collectionId) throw new Error("Could not create a collection.");
+    await addCollectionProduct(db, storeId, collectionId, productId);
+  } finally {
+    await db.$client.end();
+  }
 }
 
 async function typeIntoCell(
@@ -209,4 +262,119 @@ test("stretches every column in proportion to its size to fill the grid", async 
     expect(header.width).toBeCloseTo((sizes[header.id] ?? 0) * scale, 0);
     expect(layout.cells[index]).toBeCloseTo(header.width, 0);
   }
+});
+
+test("filters by stock, status and collection without hiding unsaved edits", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const ownerId = await getOwnerId();
+  const { storeId } = await createStoreWithProduct(slug, ownerId, ["en"]);
+  await addGripTape(storeId);
+
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/inventory`));
+  const variants = getShownVariants(page);
+  const summary = page.locator("p[role=status]");
+  const kept = page.getByText(/outside these filters stays? in view/);
+  await expect(variants).toHaveText(["Original", "Coconut", "Black", "Clear"]);
+  await expect(summary).toHaveText("No unsaved changes");
+  await expect(
+    page.getByRole("button", { name: "Save changes" }),
+  ).toBeDisabled();
+
+  await pickFilter(page, "Stock", /Out of stock/);
+  await expect(variants).toHaveText(["Black"]);
+  await pickFilter(page, "Stock", /Low stock \(1–5\)/);
+  await expect(variants).toHaveText(["Black", "Clear"]);
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(variants).toHaveCount(4);
+
+  await typeIntoCell(page, "Coconut", "price", "10.5");
+  await typeIntoCell(page, "Original", "sku", "WAX-OG");
+  await pickFilter(page, "Status", "Draft");
+  await pickFilter(page, "Collection", /Griptape/);
+  await expect(variants).toHaveText(["Original", "Coconut", "Black", "Clear"]);
+  await expect(kept).toHaveText(
+    "2 edited variants outside these filters stay in view until you save or discard them.",
+  );
+  await expect(getCell(page, "Coconut", "price")).toHaveText("$10.50");
+
+  await getCell(page, "Original", "sku").click();
+  await page.keyboard.press("Delete");
+  await expect(summary).toHaveText("1 variant edited");
+  await expect(variants).toHaveText(["Coconut", "Black", "Clear"]);
+
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(summary).toHaveText("Saved 1 variant.");
+  await expect(variants).toHaveText(["Black", "Clear"]);
+  await expect(kept).toBeHidden();
+  const saved = Object.fromEntries(
+    (await getStoreVariants(storeId)).map(({ name, sku, price }) => [
+      name,
+      { sku, price },
+    ]),
+  );
+  expect(saved).toEqual({
+    Original: { sku: null, price: 800 },
+    Coconut: { sku: null, price: 1050 },
+    Black: { sku: null, price: 1000 },
+    Clear: { sku: null, price: 1200 },
+  });
+
+  await typeIntoCell(page, "Black", "inventory", "9");
+  await pickFilter(page, "Stock", /Out of stock/);
+  await expect(variants).toHaveText(["Black"]);
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(getCell(page, "Black", "inventory")).toHaveText("0");
+  await expect(variants).toHaveText(["Black"]);
+  await pickFilter(page, "Status", "Draft");
+  await pickFilter(page, "Status", "Active");
+  await expect(variants).toHaveCount(0);
+  await expect(
+    page.getByText("No variants match these filters."),
+  ).toBeVisible();
+});
+
+test("opens a product from its row by mouse and keyboard, asking first with unsaved edits", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const ownerId = await getOwnerId();
+  const { productId } = await createStoreWithProduct(slug, ownerId, ["en"]);
+  const inventoryUrl = getPlatformUrl(`/dashboard/${slug}/inventory`);
+  const productPath = `/dashboard/${slug}/products/${productId}`;
+
+  await signInAsOwner(page, ownerId);
+  await page.goto(inventoryUrl);
+  await getCell(page, "Original", "product")
+    .getByRole("link", { name: "Curb Wax" })
+    .click();
+  // The first visit compiles the product editor in `next dev`.
+  await expect(page).toHaveURL(getPlatformUrl(productPath), {
+    timeout: 60_000,
+  });
+  await expect(page).toHaveTitle(/Edit product/);
+
+  await page.goto(inventoryUrl);
+  await getCell(page, "Coconut", "variant").click();
+  await page.keyboard.press("ArrowLeft");
+  await expect(getCell(page, "Coconut", "product")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(getCell(page, "Coconut", "variant")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(getPlatformUrl(productPath));
+
+  await page.goto(inventoryUrl);
+  await typeIntoCell(page, "Coconut", "price", "10.5");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await getCell(page, "Original", "product").getByRole("link").click();
+  await expect(page).toHaveURL(inventoryUrl);
+  await expect(getCell(page, "Coconut", "price")).toHaveText("$10.50");
+
+  await getCell(page, "Original", "product").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(getPlatformUrl(productPath));
 });

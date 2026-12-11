@@ -1,5 +1,6 @@
 "use client";
 
+import type { DataGridFeatures } from "@skateshop/ui/lib/data-grid-features";
 import type { DataTableFeatures } from "@skateshop/ui/lib/data-table-features";
 import type { ColumnSelectOption } from "@skateshop/ui/lib/data-table-types";
 import type * as React from "react";
@@ -25,7 +26,9 @@ import { type Column, type RowData, Subscribe } from "@tanstack/react-table";
 import { PlusCircleIcon, XCircleIcon } from "lucide-react";
 
 interface DataTableFacetedFilterProps<TData extends RowData, TValue> {
-  column?: Column<DataTableFeatures, TData, TValue>;
+  column?:
+    | Column<DataTableFeatures, TData, TValue>
+    | Column<DataGridFeatures, TData, TValue>;
   title?: string;
   options: ColumnSelectOption[];
   multiple?: boolean;
