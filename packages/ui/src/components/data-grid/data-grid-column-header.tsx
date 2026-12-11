@@ -88,7 +88,8 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
 
   const meta = column.columnDef.meta;
   const columnVariant = getColumnVariantLabel(meta);
-  const ColumnIcon = meta?.icon ?? columnVariant?.icon;
+  const ColumnIcon =
+    meta?.icon === null ? null : (meta?.icon ?? columnVariant?.icon);
 
   const onTriggerPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {

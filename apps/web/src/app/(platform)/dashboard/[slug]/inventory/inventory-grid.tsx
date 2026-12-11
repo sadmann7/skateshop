@@ -1,16 +1,26 @@
 "use client";
 
 import type { DataGridFeatures } from "@skateshop/ui/lib/data-grid-features";
-import type { DataGridColumnMeta } from "@skateshop/ui/lib/data-grid-types";
+import type {
+  ColumnSelectOption,
+  DataGridColumnMeta,
+} from "@skateshop/ui/lib/data-grid-types";
 
 import { Button } from "@skateshop/ui/components/button";
 import { DataGrid } from "@skateshop/ui/components/data-grid/data-grid";
+import { DataTableFacetedFilter } from "@skateshop/ui/components/data-table/data-table-faceted-filter";
 import { toast, Toaster } from "@skateshop/ui/components/toast";
 import { useDataGrid } from "@skateshop/ui/hooks/use-data-grid";
 import { cn } from "@skateshop/ui/lib/utils";
-import { createColumnHelper } from "@tanstack/react-table";
-import { CircleAlertIcon, CircleCheckIcon, CircleDotIcon } from "lucide-react";
-import { useState } from "react";
+import { createColumnHelper, type FilterFn } from "@tanstack/react-table";
+import {
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleDotIcon,
+  XIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { useId, useState } from "react";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
@@ -18,13 +28,17 @@ import {
   applyInventoryResults,
   getInventoryChanges,
   getIsRowEdited,
+  getIsRowShown,
   getProductStatus,
+  getRowMatchesFilters,
   getRowSaveState,
   getRowSaveStateText,
   type InventoryRow,
   parseGridPrice,
   parseGridStock,
   productStatusOptions,
+  stockFilterOptions,
+  untouchSettledRows,
 } from "@/lib/inventory-grid";
 
 import { saveInventoryAction } from "./actions";
@@ -33,6 +47,7 @@ interface InventoryGridProps {
   slug: string;
   currency: string;
   initialRows: InventoryRow[];
+  collections: { id: string; name: string }[];
 }
 
 const rowSize = 36;
@@ -40,13 +55,32 @@ const maxGridHeight = 600;
 
 const columnHelper = createColumnHelper<DataGridFeatures, InventoryRow>();
 
-function getColumns(currency: string) {
+const filterRow: FilterFn<DataGridFeatures, InventoryRow> = (
+  row,
+  columnId,
+  value,
+) => getIsRowShown(row.original, [{ id: columnId, value }]);
+
+function getColumns(slug: string, currency: string) {
   return columnHelper.columns([
     columnHelper.accessor("productName", {
       id: "product",
       header: "Product",
       size: 180,
       enableCellEditing: false,
+      filterFn: filterRow,
+      cell: ({ row }) => (
+        <Link
+          href={`/dashboard/${slug}/products/${row.original.productId}`}
+          tabIndex={-1}
+          dir="auto"
+          data-slot="data-grid-cell-content"
+          className="underline-offset-2 hover:text-foreground hover:underline"
+          onClick={(event) => event.stopPropagation()}
+        >
+          {row.original.productName}
+        </Link>
+      ),
     }),
     columnHelper.accessor("name", {
       id: "variant",
@@ -58,7 +92,7 @@ function getColumns(currency: string) {
       id: "sku",
       header: "SKU",
       size: 150,
-      meta: { variant: "text" },
+      meta: { variant: "text", icon: null },
     }),
     columnHelper.accessor("price", {
       id: "price",
@@ -66,6 +100,7 @@ function getColumns(currency: string) {
       size: 110,
       meta: {
         variant: "number",
+        icon: null,
         min: 0,
         step: 0.01,
         format: { style: "currency", currency: currency.toUpperCase() },
@@ -76,8 +111,10 @@ function getColumns(currency: string) {
       id: "inventory",
       header: "Stock",
       size: 100,
+      filterFn: filterRow,
       meta: {
         variant: "number",
+        icon: null,
         min: 0,
         step: 1,
         parseValue: parseGridStock,
@@ -87,8 +124,10 @@ function getColumns(currency: string) {
       id: "status",
       header: "Status",
       size: 110,
+      filterFn: filterRow,
       meta: {
         variant: "select",
+        icon: null,
         options: productStatusOptions,
         parseValue: (text) =>
           getProductStatus(text.trim().toLowerCase()) ?? undefined,
@@ -112,9 +151,11 @@ export function InventoryGrid({
   slug,
   currency,
   initialRows,
+  collections,
 }: InventoryGridProps) {
+  const hintId = useId();
   const [rows, setRows] = useState(initialRows);
-  const [columns] = useState(() => getColumns(currency));
+  const [columns] = useState(() => getColumns(slug, currency));
   const [summary, setSummary] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -134,7 +175,25 @@ export function InventoryGrid({
 
   const editedCount = rows.filter(getIsRowEdited).length;
   useLeaveGuard(editedCount > 0);
-  const height = Math.min(maxGridHeight, (rows.length + 1) * rowSize + 2);
+  const { columnFilters } = table.state;
+  const filtersKey = JSON.stringify(columnFilters);
+  const [touchedFiltersKey, setTouchedFiltersKey] = useState(filtersKey);
+  if (filtersKey !== touchedFiltersKey) {
+    setTouchedFiltersKey(filtersKey);
+    setRows(untouchSettledRows);
+  }
+  const shownCount = table.getRowModel().rows.length;
+  const keptCount = rows.filter(
+    (row) =>
+      getIsRowShown(row, columnFilters) &&
+      !getRowMatchesFilters(row, columnFilters),
+  ).length;
+  const height = Math.min(maxGridHeight, (shownCount + 1) * rowSize + 2);
+  const collectionOptions = getOptionCounts(
+    rows,
+    "product",
+    collections.map(({ id, name }) => ({ label: name, value: id })),
+  ).filter((option) => option.count > 0);
 
   function onDiscard() {
     setRows((current) =>
@@ -143,6 +202,7 @@ export function InventoryGrid({
         ...row.saved,
         error: null,
         isSaved: false,
+        isTouched: false,
       })),
     );
     setSummary(null);
@@ -178,15 +238,12 @@ export function InventoryGrid({
       toast.error(response.error);
       return;
     }
-    const nextRows = applyInventoryResults(
-      rows,
-      {
-        results: response.results,
-        statusResults: response.statusResults,
-        errors,
-      },
-      currency,
-    );
+    const savedResults = {
+      results: response.results,
+      statusResults: response.statusResults,
+      errors,
+    };
+    const nextRows = applyInventoryResults(rows, savedResults, currency);
     const variantIds = new Set(changes.map((change) => change.variantId));
     const productIds = new Set(statusChanges.map((change) => change.productId));
     const sentRows = nextRows.filter(
@@ -199,7 +256,9 @@ export function InventoryGrid({
       (row) => getRowSaveState(row) === "saved",
     ).length;
     const failedCount = sentRows.length - savedCount;
-    setRows(nextRows);
+    setRows((current) =>
+      applyInventoryResults(current, savedResults, currency),
+    );
     const message = getSummary(savedCount, failedCount);
     setSummary(message);
     if (failedCount > 0) toast.error(message);
@@ -208,42 +267,108 @@ export function InventoryGrid({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="text-sm leading-5 text-muted-foreground">
-          {summary ??
-            (editedCount > 0
-              ? `${editedCount} ${editedCount === 1 ? "variant" : "variants"} edited`
-              : "Edit cells, or paste a column from a spreadsheet.")}
-        </p>
-        <div className="flex items-center gap-2">
+      <p id={hintId} className="text-sm leading-5 text-muted-foreground">
+        Edit SKUs, prices, stock and status in place. Paste a column from a
+        spreadsheet to update many at once.
+        <span className="sr-only"> Press Enter on a product to open it.</span>
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <DataTableFacetedFilter
+            column={table.getColumn("inventory")}
+            title="Stock"
+            options={getOptionCounts(rows, "inventory", stockFilterOptions)}
+            multiple
+          />
+          <DataTableFacetedFilter
+            column={table.getColumn("status")}
+            title="Status"
+            options={getOptionCounts(rows, "status", productStatusOptions)}
+            multiple
+          />
+          {collectionOptions.length > 0 && (
+            <DataTableFacetedFilter
+              column={table.getColumn("product")}
+              title="Collection"
+              options={collectionOptions}
+              multiple
+            />
+          )}
+          {columnFilters.length > 0 && (
+            <Button
+              aria-label="Reset filters"
+              variant="outline"
+              onClick={() => table.resetColumnFilters(true)}
+            >
+              <XIcon />
+              Reset
+            </Button>
+          )}
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
+          <p
+            role="status"
+            className="basis-full text-sm leading-5 text-muted-foreground sm:basis-auto"
+          >
+            {summary ??
+              (editedCount > 0
+                ? `${editedCount} ${editedCount === 1 ? "variant" : "variants"} edited`
+                : "No unsaved changes")}
+          </p>
           <Button
             variant="outline"
-            size="sm"
             disabled={editedCount === 0 || isSaving}
             onClick={onDiscard}
+            className="flex-1 sm:flex-none"
           >
             Discard
           </Button>
           <Button
-            size="sm"
             disabled={editedCount === 0 || isSaving}
             onClick={onSave}
+            className="flex-1 sm:flex-none"
           >
             {isSaving ? "Saving…" : "Save changes"}
           </Button>
         </div>
       </div>
+      {keptCount > 0 && (
+        <p className="text-sm leading-5 text-muted-foreground">
+          {keptCount === 1
+            ? "1 variant you edited stays in view, though it doesn't match these filters."
+            : `${keptCount} variants you edited stay in view, though they don't match these filters.`}
+        </p>
+      )}
       <DataGrid
         {...dataGridProps}
         table={table}
         height={height}
         stretchColumns
         aria-label="Inventory"
+        aria-describedby={hintId}
         className="overflow-hidden rounded-xl border border-border"
       />
+      {shownCount === 0 && (
+        <p className="py-6 text-center text-sm leading-5 text-muted-foreground">
+          No variants match these filters.
+        </p>
+      )}
       <Toaster />
     </div>
   );
+}
+
+function getOptionCounts(
+  rows: InventoryRow[],
+  columnId: string,
+  options: ColumnSelectOption[],
+) {
+  return options.map((option) => ({
+    ...option,
+    count: rows.filter((row) =>
+      getRowMatchesFilters(row, [{ id: columnId, value: [option.value] }]),
+    ).length,
+  }));
 }
 
 function getSummary(savedCount: number, failedCount: number) {

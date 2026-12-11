@@ -3,7 +3,13 @@ import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./index.ts";
 
-import { products, productTranslations, variants } from "./schema/index.ts";
+import { listOwnerCollections } from "./collections.ts";
+import {
+  productCollections,
+  products,
+  productTranslations,
+  variants,
+} from "./schema/index.ts";
 
 /** Lists every variant of a store's products that aren't archived, with each product named in the given locale. */
 export async function listInventory(
@@ -56,6 +62,35 @@ export async function listInventory(
 }
 
 export type InventoryItem = Awaited<ReturnType<typeof listInventory>>[number];
+
+/** Lists a store's collections in their store order, named in the given locale, with the IDs of the products each holds. */
+export async function listInventoryCollections(
+  db: Database,
+  storeId: string,
+  locale: string,
+) {
+  const [collections, links] = await Promise.all([
+    listOwnerCollections(db, storeId, locale),
+    db
+      .select({
+        collectionId: productCollections.collectionId,
+        productId: productCollections.productId,
+      })
+      .from(productCollections)
+      .where(eq(productCollections.storeId, storeId)),
+  ]);
+  return collections.map((collection) => ({
+    id: collection.id,
+    name: collection.name,
+    productIds: links
+      .filter((link) => link.collectionId === collection.id)
+      .map((link) => link.productId),
+  }));
+}
+
+export type InventoryCollection = Awaited<
+  ReturnType<typeof listInventoryCollections>
+>[number];
 
 export interface InventoryChange {
   variantId: string;
