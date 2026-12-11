@@ -515,7 +515,7 @@ export function StyleEditor({
 
           <Card
             titleId={`${id}-mode`}
-            title="Colour mode"
+            title="Color mode"
             description="Which theme buyers see."
           >
             <div className="flex flex-col gap-1.5">
