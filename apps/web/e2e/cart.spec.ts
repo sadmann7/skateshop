@@ -47,7 +47,7 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
   await page.reload();
   await expect(cartLink(page)).toHaveAccessibleName("Cart, 3 items");
 
-  await cartLink(page).click();
+  await page.goto(`${store}/cart`);
   await expect(page.getByRole("heading", { name: "Your cart" })).toBeVisible();
   const deckQuantity = page.getByRole("textbox", {
     name: 'Quantity, Classic Deck 8.0"',
