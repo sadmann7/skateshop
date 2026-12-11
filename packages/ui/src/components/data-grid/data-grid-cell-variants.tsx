@@ -85,11 +85,16 @@ export function NumberCell<TData extends RowData>(
   const onSave = React.useCallback(
     (options?: StopEditingOptions) => {
       const parsed =
-        value.trim() === ""
-          ? null
-          : (parseValue?.(value, initialValue) ?? Number(value));
-      if (!readOnly && parsed !== initialValue) {
-        cell.setValue(parsed);
+        value.trim() === "" ? null : parseValue?.(value, initialValue);
+      const numValue = Number(value);
+      const nextValue =
+        parsed !== undefined
+          ? parsed
+          : Number.isFinite(numValue)
+            ? numValue
+            : null;
+      if (!readOnly && nextValue !== initialValue) {
+        cell.setValue(nextValue);
       }
       clearDraft();
       cell.table.stopEditing(options);
