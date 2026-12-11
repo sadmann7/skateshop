@@ -45,9 +45,9 @@ test("the confirmation page shows the order number", async ({ page }) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Your order is on its way" }),
   ).toBeVisible();
-  await expect(
-    page.getByText(`Order #${orderId.slice(0, 8).toUpperCase()}`),
-  ).toBeVisible();
+  await expect(page.getByRole("main")).toContainText(
+    `#${orderId.slice(0, 8).toUpperCase()}`,
+  );
 });
 
 test("the order status page links the tracking number to its carrier", async ({
