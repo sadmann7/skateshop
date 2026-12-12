@@ -397,7 +397,7 @@ async function LiveShippingAccordion({
   locale: Locale;
 }) {
   const t = getTranslator(locale);
-  const rates = await getLiveShippingRates(storeId);
+  const rates = await getLiveShippingRates(storeId, locale);
   const countries = getShippingCountries(country, rates);
   return (
     <ShippingAccordion title={t("store.shipping")}>

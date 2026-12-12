@@ -17,6 +17,7 @@ import {
   products,
   productTranslations,
   shippingRates,
+  shippingRateTranslations,
   storeLinks,
   storePages,
   storePageTranslations,
@@ -453,13 +454,25 @@ export async function seed(
         }
 
         if (storeRates.length > 0) {
-          await tx.insert(shippingRates).values(
-            storeRates.map((rate, position) => ({
+          const rateRows = storeRates.map(
+            ({ translations: _translations, ...rate }, position) => ({
               ...rate,
               id: seedId(`${storeValues.slug}:shipping:${position}`),
               storeId,
+            }),
+          );
+          await tx.insert(shippingRates).values(rateRows);
+          const translationRows = storeRates.flatMap((rate, position) =>
+            Object.entries(rate.translations ?? {}).map(([locale, name]) => ({
+              rateId: rateRows[position]!.id,
+              storeId,
+              locale,
+              name,
             })),
           );
+          if (translationRows.length > 0) {
+            await tx.insert(shippingRateTranslations).values(translationRows);
+          }
           summary.shippingRates = storeRates.length;
         }
 

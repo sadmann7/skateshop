@@ -7,17 +7,25 @@ import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
 import { useActionState, useEffect, useId, useState } from "react";
 
+import type { StoreLanguage } from "@/lib/locales";
+
 import { formatPriceInput } from "@/lib/product-form";
 
 import { addShippingRateAction, type ShippingRateFormState } from "./actions";
 import { RateKindField } from "./rate-kind-field";
+import { RateNameTranslations } from "./rate-name-translations";
 
 interface ShippingRateFormProps {
   slug: string;
   currency: string;
+  languages: StoreLanguage[];
 }
 
-export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
+export function ShippingRateForm({
+  slug,
+  currency,
+  languages,
+}: ShippingRateFormProps) {
   const [state, formAction, isPending] = useActionState(
     addShippingRateAction.bind(null, slug),
     {} satisfies ShippingRateFormState,
@@ -48,6 +56,7 @@ export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
         key={state.savedAt}
         id={id}
         currency={currency}
+        languages={languages}
         errors={errors}
       />
       {errors.form ? (
@@ -65,13 +74,15 @@ export function ShippingRateForm({ slug, currency }: ShippingRateFormProps) {
 interface RateFieldsProps {
   id: string;
   currency: string;
+  languages: StoreLanguage[];
   errors: NonNullable<ShippingRateFormState["errors"]>;
 }
 
-function RateFields({ id, currency, errors }: RateFieldsProps) {
+function RateFields({ id, currency, languages, errors }: RateFieldsProps) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [kind, setKind] = useState<ShippingRateKind>("delivery");
+  const [translations, setTranslations] = useState<Record<string, string>>({});
 
   return (
     <div className="flex flex-col gap-4">
@@ -110,6 +121,15 @@ function RateFields({ id, currency, errors }: RateFieldsProps) {
           <FieldError id={`${id}-amount-error`}>{errors.amount}</FieldError>
         </Field>
       </div>
+      <RateNameTranslations
+        id={id}
+        languages={languages}
+        placeholder={name || "Standard"}
+        values={translations}
+        onValueChange={(locale, value) =>
+          setTranslations((current) => ({ ...current, [locale]: value }))
+        }
+      />
     </div>
   );
 }
