@@ -24,6 +24,8 @@ import {
   orders,
   products,
   productTranslations,
+  shippingRates,
+  shippingRateTranslations,
   type Store,
   storeDomains,
   stores,
@@ -524,8 +526,25 @@ export async function updateStoreSettings(
       return { error: "region-locked" };
     }
 
-    // variants.name holds the default locale, so its other names swap with it.
+    // variants.name and shipping_rates.name hold the default locale, so their other names swap with it.
     if (input.defaultLocale !== existing.defaultLocale) {
+      await tx.execute(sql`
+        insert into ${shippingRateTranslations} (rate_id, store_id, locale, name)
+        select id, store_id, ${existing.defaultLocale}, name from ${shippingRates}
+        where store_id = ${storeId}
+        on conflict (rate_id, locale) do nothing`);
+      await tx.execute(sql`
+        update ${shippingRates} set name = t.name from ${shippingRateTranslations} t
+        where t.rate_id = ${shippingRates.id} and t.store_id = ${shippingRates.storeId}
+          and t.locale = ${input.defaultLocale} and ${shippingRates.storeId} = ${storeId}`);
+      await tx
+        .delete(shippingRateTranslations)
+        .where(
+          and(
+            eq(shippingRateTranslations.storeId, storeId),
+            eq(shippingRateTranslations.locale, input.defaultLocale),
+          ),
+        );
       await tx.execute(sql`
         insert into ${variantTranslations} (variant_id, store_id, locale, name)
         select id, store_id, ${existing.defaultLocale}, name from ${variants}

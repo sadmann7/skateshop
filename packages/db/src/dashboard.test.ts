@@ -28,10 +28,16 @@ import {
   orders,
   products,
   productTranslations,
+  shippingRates,
   stores,
   variants,
   variantTranslations,
 } from "./schema/index.ts";
+import {
+  addShippingRate,
+  listShippingRates,
+  listShippingRateTranslations,
+} from "./shipping.ts";
 import { createTestDb } from "./testing.ts";
 import { ensureUser } from "./users.ts";
 
@@ -649,6 +655,52 @@ describe("updateStoreSettings", () => {
     await db
       .delete(variantTranslations)
       .where(eq(variantTranslations.variantId, deck.id));
+  });
+
+  test("keeps each shipping rate name in its language when the default language changes", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(kickflip);
+    await addShippingRate(db, kickflip.id, {
+      name: "Standard",
+      amount: 599,
+      translations: { es: "Estándar" },
+    });
+    const names = async (locale: string) =>
+      Object.fromEntries(
+        (await listShippingRates(db, kickflip.id, locale)).map((rate) => [
+          rate.amount,
+          rate.name,
+        ]),
+      );
+    const settings = {
+      name: kickflip.name,
+      description: kickflip.description,
+      locales: ["en", "es"],
+    };
+
+    await updateStoreSettings(db, kickflip.id, "user_test", {
+      ...settings,
+      defaultLocale: "es",
+    });
+    assert.equal((await names("fr"))[599], "Estándar");
+    assert.equal((await names("en"))[599], "Standard");
+    assert.deepEqual(
+      (await listShippingRateTranslations(db, kickflip.id)).map((row) => [
+        row.locale,
+        row.name,
+      ]),
+      [["en", "Standard"]],
+    );
+
+    await updateStoreSettings(db, kickflip.id, "user_test", {
+      ...settings,
+      defaultLocale: "en",
+    });
+    assert.equal((await names("fr"))[599], "Standard");
+    assert.equal((await names("es"))[599], "Estándar");
+    await db
+      .delete(shippingRates)
+      .where(eq(shippingRates.storeId, kickflip.id));
   });
 
   test("updates store details and region before Stripe is connected", async () => {
