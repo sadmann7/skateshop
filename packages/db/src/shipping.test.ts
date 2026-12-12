@@ -77,7 +77,7 @@ describe("shipping rates", () => {
     assert.equal(rates.length, 4);
     assert.deepEqual(
       rates.find((item) => item.id === rate.id),
-      { id: rate.id, ...edit, kind: "delivery" },
+      { id: rate.id, ...edit, kind: "delivery", translationLocale: null },
     );
     await assert.rejects(
       updateShippingRate(db, kickflip, rate.id, { name: "Paid", amount: -1 }),

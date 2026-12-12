@@ -23,9 +23,9 @@ export function RateNameTranslations({
   if (languages.length === 0) return null;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
       {languages.map((language) => (
-        <Field key={language.locale}>
+        <Field key={language.locale} className="sm:col-start-1">
           <FieldLabel htmlFor={`${id}-name-${language.locale}`}>
             Name in {language.label}
           </FieldLabel>

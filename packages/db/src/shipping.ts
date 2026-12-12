@@ -31,6 +31,7 @@ export async function listShippingRates(
     .select({
       id: shippingRates.id,
       name: sql<string>`coalesce(${shippingRateTranslations.name}, ${shippingRates.name})`,
+      translationLocale: shippingRateTranslations.locale,
       amount: shippingRates.amount,
       kind: shippingRates.kind,
     })
