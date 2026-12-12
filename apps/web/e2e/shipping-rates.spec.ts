@@ -82,7 +82,7 @@ test("an owner adds a pickup rate that keeps its type through a typo", async ({
 
   const form = page.getByRole("form", { name: "Add a rate" });
   await form.getByRole("radio", { name: "Local pickup" }).check();
-  await form.getByLabel("Name").fill("Pickup at the shop");
+  await form.getByLabel("Name", { exact: true }).fill("Pickup at the shop");
   await form.getByLabel("Price (USD)").fill("abc");
   await form.getByRole("button", { name: "Add rate" }).click();
   await expect(

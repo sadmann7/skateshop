@@ -286,10 +286,12 @@ export const getLiveProductStock = cache(
   },
 );
 
-export const getLiveShippingRates = cache(async (storeId: string) => {
-  await connection();
-  return listShippingRates(await getDb(), storeId);
-});
+export const getLiveShippingRates = cache(
+  async (storeId: string, locale: Locale) => {
+    await connection();
+    return listShippingRates(await getDb(), storeId, locale);
+  },
+);
 
 export function mapLocalePaths(
   paths: Partial<Record<Locale, string>>,

@@ -15,6 +15,8 @@ import {
   useState,
 } from "react";
 
+import type { StoreLanguage } from "@/lib/locales";
+
 import { formatPriceInput } from "@/lib/product-form";
 
 import {
@@ -23,17 +25,20 @@ import {
   updateShippingRateAction,
 } from "./actions";
 import { RateKindField } from "./rate-kind-field";
+import { RateNameTranslations } from "./rate-name-translations";
 
 interface ShippingRate {
   id: string;
   name: string;
   amount: number;
   kind: ShippingRateKind;
+  translations: Record<string, string>;
 }
 
 interface ShippingRateRowProps {
   slug: string;
   currency: string;
+  languages: StoreLanguage[];
   rate: ShippingRate;
   price: string;
 }
@@ -41,6 +46,7 @@ interface ShippingRateRowProps {
 export function ShippingRateRow({
   slug,
   currency,
+  languages,
   rate,
   price,
 }: ShippingRateRowProps) {
@@ -58,6 +64,7 @@ export function ShippingRateRow({
         <RateEditor
           slug={slug}
           currency={currency}
+          languages={languages}
           rate={rate}
           onClose={closeEditor}
         />
@@ -108,11 +115,18 @@ export function ShippingRateRow({
 interface RateEditorProps {
   slug: string;
   currency: string;
+  languages: StoreLanguage[];
   rate: ShippingRate;
   onClose: () => void;
 }
 
-function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
+function RateEditor({
+  slug,
+  currency,
+  languages,
+  rate,
+  onClose,
+}: RateEditorProps) {
   const [state, formAction, isPending] = useActionState(
     async (previous: ShippingRateFormState, formData: FormData) => {
       const next = await updateShippingRateAction(
@@ -128,6 +142,7 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
   );
   const [kind, setKind] = useState(rate.kind);
   const [name, setName] = useState(rate.name);
+  const [translations, setTranslations] = useState(rate.translations);
   const [amount, setAmount] = useState(formatPriceInput(rate.amount, currency));
   const id = useId();
   const hasFocusedName = useRef(false);
@@ -201,6 +216,15 @@ function RateEditor({ slug, currency, rate, onClose }: RateEditorProps) {
           <FieldError id={`${id}-amount-error`}>{errors.amount}</FieldError>
         </Field>
       </div>
+      <RateNameTranslations
+        id={id}
+        languages={languages}
+        placeholder={name || rate.name}
+        values={translations}
+        onValueChange={(locale, value) =>
+          setTranslations((current) => ({ ...current, [locale]: value }))
+        }
+      />
       {errors.form ? (
         <p role="alert" className="text-sm text-destructive">
           {errors.form}

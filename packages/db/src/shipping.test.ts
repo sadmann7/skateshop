@@ -6,6 +6,7 @@ import { shippingRates } from "./schema/index.ts";
 import {
   addShippingRate,
   listShippingRates,
+  listShippingRateTranslations,
   maxShippingRates,
   removeShippingRate,
   updateShippingRate,
@@ -76,7 +77,7 @@ describe("shipping rates", () => {
     assert.equal(rates.length, 4);
     assert.deepEqual(
       rates.find((item) => item.id === rate.id),
-      { id: rate.id, ...edit, kind: "delivery" },
+      { id: rate.id, ...edit, kind: "delivery", translationLocale: null },
     );
     await assert.rejects(
       updateShippingRate(db, kickflip, rate.id, { name: "Paid", amount: -1 }),
@@ -133,5 +134,48 @@ describe("shipping rates", () => {
       kind: "delivery",
     });
     assert.equal((await listShippingRates(db, rayo))[0]?.name, "Courier");
+  });
+
+  test("names rates in the buyer's language, falling back to the default name", async () => {
+    const kickflip = await storeId("kickflip");
+    const rayo = await storeId("rayo");
+    await db.delete(shippingRates).where(eq(shippingRates.storeId, kickflip));
+    await addShippingRate(db, kickflip, {
+      name: "Standard",
+      amount: 599,
+      translations: { es: "Estándar", de: " " },
+    });
+    await addShippingRate(db, kickflip, { name: "Express", amount: 1899 });
+
+    const names = async (locale?: string) =>
+      (await listShippingRates(db, kickflip, locale)).map((rate) => rate.name);
+    assert.deepEqual(await names("es"), ["Estándar", "Express"]);
+    assert.deepEqual(await names("de"), ["Standard", "Express"]);
+    assert.deepEqual(await names(), ["Standard", "Express"]);
+
+    const [standard] = await listShippingRates(db, kickflip);
+    assert.ok(standard);
+    assert.equal(
+      await updateShippingRate(db, rayo, standard.id, {
+        name: "Taken",
+        amount: 0,
+        translations: { es: "Robado" },
+      }),
+      false,
+    );
+    assert.equal(
+      await updateShippingRate(db, kickflip, standard.id, {
+        name: "Standard",
+        amount: 599,
+        translations: { de: "Standardversand" },
+      }),
+      true,
+    );
+    assert.deepEqual(await names("es"), ["Standard", "Express"]);
+    assert.deepEqual(await names("de"), ["Standardversand", "Express"]);
+    assert.deepEqual(await listShippingRateTranslations(db, rayo), []);
+
+    await removeShippingRate(db, kickflip, standard.id);
+    assert.deepEqual(await listShippingRateTranslations(db, kickflip), []);
   });
 });

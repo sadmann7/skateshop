@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 
-import { listShippingRates, maxShippingRates } from "@skateshop/db/shipping";
+import {
+  listShippingRates,
+  listShippingRateTranslations,
+  maxShippingRates,
+} from "@skateshop/db/shipping";
 import { Main } from "@skateshop/ui/components/main";
 import { TruckIcon } from "lucide-react";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
+import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { formatCountries, getShippingCountries } from "@/lib/shipping";
 
@@ -129,7 +134,18 @@ async function ShippingRates({
 }: Pick<PageProps<"/dashboard/[slug]/shipping">, "params">) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
-  const rates = await listShippingRates(await getDb(), store.id);
+  const db = await getDb();
+  const [rates, translationRows] = await Promise.all([
+    listShippingRates(db, store.id),
+    listShippingRateTranslations(db, store.id),
+  ]);
+  const languages = getStoreLanguages(store).slice(1);
+  const getTranslations = (rateId: string) =>
+    Object.fromEntries(
+      translationRows
+        .filter((row) => row.rateId === rateId)
+        .map((row) => [row.locale, row.name]),
+    );
 
   const cheapestDelivery = rates.find((rate) => rate.kind === "delivery");
   const countries = getShippingCountries(store.country, rates);
@@ -150,7 +166,8 @@ async function ShippingRates({
                   key={rate.id}
                   slug={slug}
                   currency={store.currency}
-                  rate={rate}
+                  languages={languages}
+                  rate={{ ...rate, translations: getTranslations(rate.id) }}
                   price={formatRate(rate.amount)}
                 />
               ))}
@@ -175,7 +192,11 @@ async function ShippingRates({
           )}
         </section>
         {rates.length < maxShippingRates ? (
-          <ShippingRateForm slug={slug} currency={store.currency} />
+          <ShippingRateForm
+            slug={slug}
+            currency={store.currency}
+            languages={languages}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">
             Stripe Checkout offers up to {maxShippingRates} rates. Remove one to

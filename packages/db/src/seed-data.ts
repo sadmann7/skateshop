@@ -102,7 +102,12 @@ interface SeedStore extends Omit<NewStore, "id" | "ownerId"> {
   pages?: SeedPage[];
   posts?: SeedPost[];
   navigation?: SeedNavigation;
-  shippingRates: { name: string; amount: number; kind?: ShippingRateKind }[];
+  shippingRates: {
+    name: string;
+    amount: number;
+    kind?: ShippingRateKind;
+    translations?: Record<string, string>;
+  }[];
   buyers: SeedBuyer[];
   orderCount: number;
   trackingPrefix: string;
@@ -763,9 +768,22 @@ export const demoStores: SeedStore[] = [
       },
     ],
     shippingRates: [
-      { name: "Local pickup", amount: 0, kind: "pickup" },
-      { name: "Standard (5–7 days)", amount: 599 },
-      { name: "Express (1–2 days)", amount: 1899 },
+      {
+        name: "Local pickup",
+        amount: 0,
+        kind: "pickup",
+        translations: { es: "Recogida en tienda" },
+      },
+      {
+        name: "Standard (5–7 days)",
+        amount: 599,
+        translations: { es: "Estándar (5–7 días)" },
+      },
+      {
+        name: "Express (1–2 days)",
+        amount: 1899,
+        translations: { es: "Exprés (1–2 días)" },
+      },
     ],
     posts: [
       {
@@ -1450,8 +1468,16 @@ export const demoStores: SeedStore[] = [
       },
     ],
     shippingRates: [
-      { name: "توصيل داخل دبي", amount: 1500 },
-      { name: "شحن لكل الإمارات", amount: 3000 },
+      {
+        name: "توصيل داخل دبي",
+        amount: 1500,
+        translations: { en: "Delivery within Dubai" },
+      },
+      {
+        name: "شحن لكل الإمارات",
+        amount: 3000,
+        translations: { en: "Shipping across the UAE" },
+      },
     ],
     pages: [
       {

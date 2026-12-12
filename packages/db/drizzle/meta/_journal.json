@@ -288,6 +288,13 @@
       "when": 1797019375152,
       "tag": "0040_demo_spanish_ships_from",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797032314656,
+      "tag": "0041_shipping_rate_translations",
+      "breakpoints": true
     }
   ]
 }
