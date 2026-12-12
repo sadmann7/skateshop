@@ -118,7 +118,11 @@ test("edits, pastes and saves stock and prices across variants", async ({
   await expect(page.locator("html")).toHaveAttribute("class", theme ?? "");
 
   await typeIntoCell(page, "Coconut", "price", "10.5");
-  await typeIntoCell(page, "Original", "sku", "WAX-OG");
+  await page.evaluate(() => navigator.clipboard.writeText("2026-01-02\ntrue"));
+  await getCell(page, "Original", "sku").click();
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(getCell(page, "Original", "sku")).toHaveText("2026-01-02");
+  await expect(getCell(page, "Coconut", "sku")).toHaveText("true");
 
   await page.evaluate(() => navigator.clipboard.writeText("30\n40"));
   await getCell(page, "Original", "inventory").click();
@@ -138,11 +142,11 @@ test("edits, pastes and saves stock and prices across variants", async ({
   await expect(getCell(page, "Coconut", "changes")).toHaveText("Saved");
 
   expect(await getStoreVariants(storeId)).toMatchObject([
-    { name: "Original", sku: "WAX-OG", price: 800, inventory: 28 },
-    { name: "Coconut", sku: null, price: 1050, inventory: 40 },
+    { name: "Original", sku: "2026-01-02", price: 800, inventory: 28 },
+    { name: "Coconut", sku: "true", price: 1050, inventory: 40 },
   ]);
 
-  await typeIntoCell(page, "Coconut", "sku", "WAX-OG");
+  await typeIntoCell(page, "Coconut", "sku", "2026-01-02");
   await setVariantInventory((await getStoreVariants(storeId))[0]?.id ?? "", 2);
   await typeIntoCell(page, "Original", "inventory", "0");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -163,8 +167,8 @@ test("edits, pastes and saves stock and prices across variants", async ({
   ).toBeEnabled();
   await expect(page.getByRole("button", { name: "Discard" })).toBeEnabled();
   expect(await getStoreVariants(storeId)).toMatchObject([
-    { sku: "WAX-OG", inventory: 2 },
-    { sku: null, inventory: 40 },
+    { sku: "2026-01-02", inventory: 2 },
+    { sku: "true", inventory: 40 },
   ]);
 });
 

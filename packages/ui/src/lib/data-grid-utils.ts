@@ -6,7 +6,6 @@ import type {
   ColumnVariantOptions,
   ColumnWindow,
   DataGridColumnMeta,
-  FileCellData,
   RowHeightValue,
 } from "@skateshop/ui/lib/data-grid-types";
 import type {
@@ -21,42 +20,7 @@ import type * as React from "react";
 
 import { clamp } from "@base-ui/utils/clamp";
 import { ownerDocument } from "@base-ui/utils/owner";
-import {
-  BaselineIcon,
-  CalendarIcon,
-  CheckSquareIcon,
-  File,
-  FileArchive,
-  FileAudio,
-  FileIcon,
-  FileImage,
-  FileSpreadsheet,
-  FileText,
-  FileVideo,
-  HashIcon,
-  LinkIcon,
-  ListChecksIcon,
-  ListIcon,
-  Presentation,
-  TextInitialIcon,
-  ToggleRightIcon,
-} from "lucide-react";
-
-const DOMAIN_REGEX = /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i;
-const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}.*)?$/;
-const UNSAFE_PROTOCOL_REGEX = /^(javascript|data|vbscript|file):/i;
-
-const TRUTHY_BOOLEANS = new Set(["true", "1", "yes", "checked"]);
-const VALID_BOOLEANS = new Set([
-  "true",
-  "false",
-  "1",
-  "0",
-  "yes",
-  "no",
-  "checked",
-  "unchecked",
-]);
+import { BaselineIcon, HashIcon, ListIcon } from "lucide-react";
 
 const CELL_KEY_SEPARATOR = "\u001f";
 const SCROLLBAR_HITBOX_SIZE = 16;
@@ -86,17 +50,6 @@ export function stringifyUnknown(value: unknown): string {
   } catch {
     return "";
   }
-}
-
-export function getIsFileCellData(item: unknown): item is FileCellData {
-  return (
-    !!item &&
-    typeof item === "object" &&
-    "id" in item &&
-    "name" in item &&
-    "size" in item &&
-    "type" in item
-  );
 }
 
 export function getTextCellValue(value: unknown): string {
@@ -132,22 +85,6 @@ export function formatNumberForDisplay(
   return formatter.format(value);
 }
 
-export function getBooleanCellValue(value: unknown): boolean {
-  if (typeof value === "boolean") return value;
-  if (typeof value === "string") {
-    return TRUTHY_BOOLEANS.has(value.toLowerCase());
-  }
-  return value === 1;
-}
-
-export function getDateCellValue(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    return formatDateToString(value);
-  }
-  return "";
-}
-
 export function getOptionCellValue(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
@@ -156,26 +93,15 @@ export function getOptionLabel(options: ColumnSelectOption[], value: string) {
   return options.find((option) => option.value === value)?.label ?? value;
 }
 
-export function getOptionsCellValue(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is string => typeof item === "string");
-}
-
-export function getFilesCellValue(value: unknown): FileCellData[] {
-  return Array.isArray(value) ? value.filter(getIsFileCellData) : [];
-}
-
 export function getEmptyCellValue(
   meta: DataGridColumnMeta | undefined,
 ): unknown {
   if (meta?.emptyValue !== undefined) return meta.emptyValue;
   if (meta?.editor && !meta.variant) return null;
   const variant = meta?.variant;
-  if (variant === "multi-select" || variant === "file") return [];
-  if (variant === "number" || variant === "date" || variant === "select") {
+  if (variant === "number" || variant === "select") {
     return null;
   }
-  if (variant === "boolean") return false;
   return "";
 }
 
@@ -184,10 +110,6 @@ export function serializeCellValue(
   meta: DataGridColumnMeta | undefined,
 ): string {
   if (meta?.formatValue) return meta.formatValue(value);
-  const variant = meta?.variant;
-  if (variant === "file" || variant === "multi-select") {
-    return value ? JSON.stringify(value) : "";
-  }
   return stringifyUnknown(value);
 }
 
@@ -208,58 +130,13 @@ export function parsePastedCellValue(
       const num = Number.parseFloat(text);
       return Number.isNaN(num) ? null : { value: num };
     }
-    case "boolean": {
-      if (!text) return { value: false };
-      const lower = text.toLowerCase();
-      return VALID_BOOLEANS.has(lower)
-        ? { value: TRUTHY_BOOLEANS.has(lower) }
-        : null;
-    }
-    case "date": {
-      if (!text) return { value: null };
-      const date = new Date(text);
-      return Number.isNaN(date.getTime()) ? null : { value: date };
-    }
     case "select": {
       if (!text) return { value: null };
       const matched = matchSelectOption(text, meta.options);
       return matched ? { value: matched } : null;
     }
-    case "multi-select": {
-      const values = parseMultiSelectValues(text);
-      const validated = values.flatMap((item) => {
-        const matched = matchSelectOption(item, meta.options);
-        return matched ? [matched] : [];
-      });
-      return values.length > 0 && validated.length === 0
-        ? null
-        : { value: validated };
-    }
-    case "file": {
-      if (!text) return { value: [] };
-      try {
-        const parsed: unknown = JSON.parse(text);
-        if (!Array.isArray(parsed)) return null;
-        const validFiles = parsed.filter(getIsFileCellData);
-        return parsed.length > 0 && validFiles.length === 0
-          ? null
-          : { value: validFiles };
-      } catch {
-        return null;
-      }
-    }
-    case "url": {
-      if (!text) return { value: "" };
-      if (text[0] === "[" || text[0] === "{") return null;
-      try {
-        new URL(text);
-        return { value: text };
-      } catch {
-        return DOMAIN_REGEX.test(text) ? { value: text } : null;
-      }
-    }
     default:
-      return { value: text ? parseTextValue(text) : "" };
+      return { value: text };
   }
 }
 
@@ -483,24 +360,10 @@ export function getColumnVariantLabel(meta?: DataGridColumnMeta): {
   switch (meta?.variant) {
     case "text":
       return { label: "Short text", icon: BaselineIcon };
-    case "long-text":
-      return { label: "Long text", icon: TextInitialIcon };
     case "number":
       return { label: "Number", icon: HashIcon };
-    case "url":
-      return { label: "URL", icon: LinkIcon };
-    case "boolean":
-      return meta.control === "switch"
-        ? { label: "Switch", icon: ToggleRightIcon }
-        : { label: "Checkbox", icon: CheckSquareIcon };
     case "select":
       return { label: "Select", icon: ListIcon };
-    case "multi-select":
-      return { label: "Multi-select", icon: ListChecksIcon };
-    case "date":
-      return { label: "Date", icon: CalendarIcon };
-    case "file":
-      return { label: "File", icon: FileIcon };
     default:
       return null;
   }
@@ -782,55 +645,6 @@ function matchSelectOption(
   )?.value;
 }
 
-function parseMultiSelectValues(text: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is string => typeof item === "string");
-    }
-  } catch {
-    // Falls back to comma-separated values.
-  }
-  return text ? text.split(",").map((item) => item.trim()) : [];
-}
-
-function parseTextValue(text: string): unknown {
-  if (ISO_DATE_REGEX.test(text)) {
-    const date = new Date(text);
-    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString();
-  }
-
-  const firstChar = text[0];
-  if (
-    firstChar !== "[" &&
-    firstChar !== "{" &&
-    firstChar !== "t" &&
-    firstChar !== "f"
-  ) {
-    return text;
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (Array.isArray(parsed)) {
-      if (parsed.length > 0 && parsed.every(getIsFileCellData)) {
-        return parsed.map((file) => file.name).join(", ");
-      }
-      if (parsed.every((item) => typeof item === "string")) {
-        return parsed.join(", ");
-      }
-    } else if (typeof parsed === "boolean") {
-      return parsed ? "Checked" : "Unchecked";
-    }
-  } catch {
-    const lower = text.toLowerCase();
-    if (lower === "true" || lower === "false") {
-      return lower === "true" ? "Checked" : "Unchecked";
-    }
-  }
-  return text;
-}
-
 function countTabs(s: string): number {
   let n = 0;
   for (let i = 0; i < s.length; i++) if (s[i] === "\t") n++;
@@ -1086,92 +900,6 @@ export function moveCaretToEdge(
       : element.scrollWidth;
 }
 
-export function getUrlHref(urlString: string): string {
-  const trimmed = urlString.trim();
-  if (!trimmed || UNSAFE_PROTOCOL_REGEX.test(trimmed)) return "";
-
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return trimmed;
-  }
-
-  return `http://${trimmed}`;
-}
-
-export function parseLocalDate(dateStr: unknown): Date | null {
-  if (!dateStr) return null;
-  if (dateStr instanceof Date) return dateStr;
-  if (typeof dateStr !== "string") return null;
-  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/.exec(dateStr);
-  if (!match) return null;
-  const [year, month, day] = match.slice(1).map(Number);
-  if (!year || !month || !day) return null;
-  const date = new Date(year, month - 1, day);
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-  return date;
-}
-
-export function formatDateToString(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-export function formatDateForDisplay(dateStr: unknown): string {
-  const date = parseLocalDate(dateStr);
-  if (!date) return typeof dateStr === "string" ? dateStr : "";
-  return date.toLocaleDateString();
-}
-
-export function formatFileSize(bytes: number): string {
-  if (bytes <= 0 || !Number.isFinite(bytes)) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.min(
-    sizes.length - 1,
-    Math.floor(Math.log(bytes) / Math.log(k)),
-  );
-  return `${Number.parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`;
-}
-
-export function getFileIcon(
-  type: string,
-): React.ComponentType<React.SVGProps<SVGSVGElement>> {
-  if (type.startsWith("image/")) return FileImage;
-  if (type.startsWith("video/")) return FileVideo;
-  if (type.startsWith("audio/")) return FileAudio;
-  if (type.includes("pdf")) return FileText;
-  if (type.includes("zip") || type.includes("rar")) return FileArchive;
-  if (
-    type.includes("word") ||
-    type.includes("document") ||
-    type.includes("doc")
-  ) {
-    return FileText;
-  }
-  if (
-    type.includes("sheet") ||
-    type.includes("excel") ||
-    type.includes("xls")
-  ) {
-    return FileSpreadsheet;
-  }
-  if (
-    type.includes("presentation") ||
-    type.includes("powerpoint") ||
-    type.includes("ppt")
-  ) {
-    return Presentation;
-  }
-  return File;
-}
-
 export function execInsertText(text: string) {
   return (
     typeof document.execCommand === "function" &&
@@ -1191,44 +919,4 @@ function dispatchInsertTextInput(element: HTMLElement, text: string) {
       inputType: "insertText",
     }),
   );
-}
-
-const objectUrlsByStore = new WeakMap<object, Set<string>>();
-
-export function createFileObjectUrl<TData extends RowData>(
-  table: Table<DataGridFeatures, TData>,
-  file: File,
-) {
-  const url = URL.createObjectURL(file);
-  let urls = objectUrlsByStore.get(table.store);
-  if (!urls) {
-    urls = new Set();
-    objectUrlsByStore.set(table.store, urls);
-  }
-  urls.add(url);
-  return url;
-}
-
-export function revokeFileObjectUrls<TData extends RowData>(
-  table: Table<DataGridFeatures, TData>,
-  data: readonly RowData[] = [],
-) {
-  const urls = objectUrlsByStore.get(table.store);
-  if (!urls) return;
-  objectUrlsByStore.delete(table.store);
-
-  const keptUrls = new Set<string>();
-  for (const row of data) {
-    if (typeof row !== "object" || row === null) continue;
-    for (const value of Object.values(row)) {
-      if (!Array.isArray(value)) continue;
-      for (const file of value) {
-        const url = (file as { url?: unknown } | null)?.url;
-        if (typeof url === "string" && urls.has(url)) keptUrls.add(url);
-      }
-    }
-  }
-  for (const url of urls) {
-    if (!keptUrls.has(url)) URL.revokeObjectURL(url);
-  }
 }
