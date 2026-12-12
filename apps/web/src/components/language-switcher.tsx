@@ -15,12 +15,14 @@ import { Suspense } from "react";
 import type { Locale } from "@/lib/locales";
 
 import { getLanguageName } from "@/lib/format";
+import { rememberLanguageChoice } from "@/lib/language-choice";
 import { type LanguageLink, withSearch } from "@/lib/language-links";
 
 interface LanguageSwitcherProps {
   label: string;
   locale: Locale;
   links: LanguageLink[];
+  storeSlug: string;
 }
 
 export function LanguageSwitcher(props: LanguageSwitcherProps) {
@@ -42,6 +44,7 @@ function LanguageMenu({
   label,
   locale,
   links,
+  storeSlug,
   search,
 }: LanguageSwitcherProps & { search: string }) {
   return (
@@ -74,6 +77,7 @@ function LanguageMenu({
                 <a
                   href={withSearch(link.href, search)}
                   hrefLang={link.locale}
+                  onClick={() => rememberLanguageChoice(storeSlug)}
                 />
               }
               className="h-8 rounded-(--s-radius-badge) px-2.5 py-0 text-[13px]/5 text-(--s-foreground) focus:bg-(--s-tile) data-highlighted:bg-(--s-tile)"
