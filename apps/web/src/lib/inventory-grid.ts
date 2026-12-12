@@ -10,10 +10,9 @@ import type {
 } from "@skateshop/db/inventory";
 import type { CellChange } from "@skateshop/ui/lib/data-grid-types";
 
+import { maxInventory, maxSkuLength } from "./catalog-limits.ts";
 import { getCurrencyDigits, parsePrice } from "./product-form.ts";
 
-export const maxInventory = 1_000_000;
-export const maxSkuLength = 64;
 // The same level as the store overview's low-stock list and the storefront's "only a few left" badge.
 export const lowStockLevel = 5;
 

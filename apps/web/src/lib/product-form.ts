@@ -1,5 +1,6 @@
 import type { ProductInput } from "@skateshop/db/catalog";
 
+import { maxInventory, maxPrice, maxSkuLength } from "./catalog-limits.ts";
 import { locales } from "./locales.ts";
 import { isProductId } from "./product-id.ts";
 import { toSlug } from "./slug.ts";
@@ -17,8 +18,6 @@ const reservedProductSlugs = new Set<string>([
   ...locales,
 ]);
 const productStatuses = new Set(["draft", "active", "archived"]);
-const maxPrice = 100_000_000;
-export const maxInventory = 1_000_000;
 export const maxVariants = 100;
 export const maxOptions = 3;
 export const maxOptionTextLength = 40;
@@ -325,8 +324,8 @@ export function parseProductForm(
     }
 
     const sku = skus[index] ?? "";
-    if (sku.length > 64)
-      errors[`${key}.sku`] = "Keep the SKU to 64 characters.";
+    if (sku.length > maxSkuLength)
+      errors[`${key}.sku`] = `Keep the SKU to ${maxSkuLength} characters.`;
     else if (sku && seenSkus.has(sku)) {
       errors[`${key}.sku`] = "Another variant already uses this SKU.";
     }
