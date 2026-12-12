@@ -113,32 +113,15 @@ describe("listStoreProducts", () => {
     );
   });
 
-  test("starts at the cheapest variant and only sells out when every variant has", async (t) => {
+  test("starts at the cheapest variant and leaves availability to live stock", async () => {
     const store = await storeBySlug("kickflip");
     const deck = (await listStoreProducts(db, store, "en")).find(
       (product) => product.slug === "classic-deck",
     );
     assert.equal(deck?.price, 5999);
-    assert.equal(deck?.isSoldOut, false);
-
-    const grip = await getStoreProduct(db, store, "en", "grip-tape");
-    assert.ok(grip);
-    await db
-      .update(variants)
-      .set({ inventory: 0 })
-      .where(eq(variants.productId, grip.id));
-    t.after(async () => {
-      await db
-        .update(variants)
-        .set({ inventory: 50 })
-        .where(eq(variants.productId, grip.id));
-    });
-
-    const list = await listStoreProducts(db, store, "en");
-    assert.equal(
-      list.find((product) => product.slug === "grip-tape")?.isSoldOut,
-      true,
-    );
+    assert.ok(deck);
+    assert.equal("isSoldOut" in deck, false);
+    assert.equal("stock" in deck, false);
   });
 
   test("falls back to the default locale and hides drafts", async (t) => {
