@@ -210,6 +210,24 @@ test("tells the owner when stock changed in another tab while they edited it", a
   ]);
 });
 
+test("rejects an invalid price instead of saving the digits alone", async ({
+  page,
+}) => {
+  const ownerId = await getOwnerId();
+  const { storeId } = await createStoreWithProduct(slug, ownerId, ["en"]);
+  await signInAsOwner(page, ownerId);
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/inventory`));
+  await typeIntoCell(page, "Original", "price", "1e3");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(
+    page.getByText("Curb Wax · Original: Enter a price, such as 24.99."),
+  ).toBeVisible();
+  expect(await getStoreVariants(storeId)).toMatchObject([
+    { name: "Original", price: 800 },
+    { name: "Coconut", price: 900 },
+  ]);
+});
+
 test("adds and removes stock typed as +10 or −3, and saves with the keyboard", async ({
   page,
 }) => {
