@@ -476,8 +476,18 @@
   --s-accent-edge: var(--store-accent-edge-dark, none);
 }
 
+[data-surface="store"] body:has([data-language-prompt]) footer {
+  padding-bottom: 4.5rem;
+}
+
 @media (width < 64rem) {
   [data-surface="store"] body:has([data-sticky-buy-bar]) footer {
     padding-bottom: 4rem;
+  }
+
+  [data-surface="store"]
+    body:has([data-sticky-buy-bar]):has([data-language-prompt])
+    footer {
+    padding-bottom: 8rem;
   }
 }
