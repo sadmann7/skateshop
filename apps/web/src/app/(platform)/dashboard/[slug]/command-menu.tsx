@@ -66,6 +66,7 @@ import { StoreTile } from "./store-tile";
 type SearchResults = Awaited<ReturnType<typeof searchOwnerStore>>;
 type SearchResult =
   | { kind: "product"; product: SearchResults["products"][number] }
+  | { kind: "customer"; customer: SearchResults["customers"][number] }
   | { kind: "order"; order: SearchResults["orders"][number] };
 
 const commandMenu = createDialogController();
@@ -119,6 +120,10 @@ async function loadSearchResults(
     ...results.products.map((product) => ({
       kind: "product" as const,
       product,
+    })),
+    ...results.customers.map((customer) => ({
+      kind: "customer" as const,
+      customer,
     })),
     ...results.orders.map((order) => ({ kind: "order" as const, order })),
   ];
@@ -254,6 +259,9 @@ function CommandMenuContent({
   const products = results.flatMap((result) =>
     result.kind === "product" ? [result.product] : [],
   );
+  const customers = results.flatMap((result) =>
+    result.kind === "customer" ? [result.customer] : [],
+  );
   const orders = results.flatMap((result) =>
     result.kind === "order" ? [result.order] : [],
   );
@@ -299,13 +307,13 @@ function CommandMenuContent({
         ) : null}
       </div>
       <CommandInput
-        aria-label="Search pages, products and orders"
+        aria-label="Search pages, products, orders and customers"
         placeholder={
           page === "stores"
             ? "Switch to store…"
             : page === "theme"
               ? "Change theme to…"
-              : "Search pages, products and orders…"
+              : "Search this store…"
         }
       />
       <CommandEmpty>
@@ -611,6 +619,44 @@ function CommandMenuContent({
               ))}
             </CommandGroup>
           ) : null}
+          {customers.length > 0 ? (
+            <CommandGroup>
+              <CommandGroupLabel>Customers</CommandGroupLabel>
+              {customers.map((customer) => (
+                <CommandItem
+                  key={customer.id}
+                  value={`${resultPrefix}customer:${customer.id}`}
+                  label={customer.name ?? customer.email}
+                  render={
+                    <Link
+                      href={`/dashboard/${slug}/customers/${customer.id}`}
+                      tabIndex={-1}
+                    />
+                  }
+                  onSelect={close}
+                >
+                  <CommandItemIcon>
+                    <UserIcon />
+                  </CommandItemIcon>
+                  {customer.name ? (
+                    <span dir="auto" className="max-w-1/2 min-w-0 truncate">
+                      {customer.name}
+                    </span>
+                  ) : null}
+                  <span
+                    dir="ltr"
+                    className={
+                      customer.name
+                        ? "min-w-0 flex-1 truncate text-muted-foreground"
+                        : "min-w-0 flex-1 truncate"
+                    }
+                  >
+                    {customer.email}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
           {hasSearchError ? (
             <CommandItem
               value={`${resultPrefix}retry`}
@@ -629,7 +675,6 @@ function CommandMenuContent({
               </span>
             </CommandItem>
           ) : null}
-          {/* TODO: Add a Customers group once https://linear.app/gamepad/issue/BASE-570 lands. */}
         </CommandPage>
         <CommandPage value="stores">
           {stores.map((store) => {

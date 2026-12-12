@@ -26,11 +26,11 @@ function commandMenu(page: Page) {
 
 function searchField(page: Page) {
   return commandMenu(page).getByRole("combobox", {
-    name: "Search pages, products and orders",
+    name: "Search pages, products, orders and customers",
   });
 }
 
-test("the command menu opens from the keyboard and jumps to pages, products and orders", async ({
+test("the command menu opens from the keyboard and jumps to pages, products, orders and customers", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -81,6 +81,19 @@ test("the command menu opens from the keyboard and jumps to pages, products and 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(
     getPlatformUrl(`/dashboard/${store}/orders/${orderId}`),
+  );
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await searchField(page).fill("e2e-orders@");
+  const customer = commandMenu(page).getByRole("option", {
+    name: "e2e-orders@example.com",
+    exact: true,
+  });
+  await expect(customer).toBeVisible();
+  await customer.hover();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(
+    getPlatformUrl(`/dashboard/${store}/customers/${orderId}`),
   );
 
   await page.locator("body").click({ position: { x: 1, y: 1 } });
