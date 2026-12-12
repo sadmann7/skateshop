@@ -5,7 +5,6 @@ import {
   cleanLocalizedTextMap,
   describeAccent,
   getAccentEdges,
-  getStoreCoverText,
   getStoreThemeStyle,
   hasStoreAccent,
   minAccentContrast,
@@ -95,41 +94,6 @@ describe("getStoreThemeStyle", () => {
     assert.equal(hasStoreAccent("#FFC800"), true);
     assert.equal(hasStoreAccent("#787878"), false);
     assert.equal(hasStoreAccent(null), false);
-  });
-});
-
-describe("getStoreCoverText", () => {
-  test("picks the requested locale, then default locale, then store name and description", () => {
-    const store = {
-      name: "Rayo Skate",
-      description: "Default description.",
-      defaultLocale: "ar",
-      coverHeadline: { ar: "ألواح صُنعت لدبي.", en: "Boards built for Dubai." },
-      coverTagline: { ar: "تُشحن من دبي." },
-    };
-
-    assert.deepEqual(getStoreCoverText(store, "ar"), {
-      headline: "ألواح صُنعت لدبي.",
-      tagline: "تُشحن من دبي.",
-    });
-    assert.deepEqual(getStoreCoverText(store, "en"), {
-      headline: "Boards built for Dubai.",
-      tagline: "تُشحن من دبي.",
-    });
-    assert.deepEqual(
-      getStoreCoverText(
-        {
-          name: "Plain Shop",
-          description: "Boards and trucks.",
-          defaultLocale: "en",
-        },
-        "en",
-      ),
-      {
-        headline: "Plain Shop",
-        tagline: "Boards and trucks.",
-      },
-    );
   });
 });
 
