@@ -11,9 +11,9 @@ import dashboardLight from "@/components/landing/captures/dashboard-light.webp";
 import heroStoreDark from "@/components/landing/captures/hero-store-dark.webp";
 import heroStoreLight from "@/components/landing/captures/hero-store-light.webp";
 import langArDark from "@/components/landing/captures/lang-ar-dark.webp";
+import langArEnDark from "@/components/landing/captures/lang-ar-en-dark.webp";
+import langArEnLight from "@/components/landing/captures/lang-ar-en-light.webp";
 import langArLight from "@/components/landing/captures/lang-ar-light.webp";
-import langDeDark from "@/components/landing/captures/lang-de-dark.webp";
-import langDeLight from "@/components/landing/captures/lang-de-light.webp";
 import langEnDark from "@/components/landing/captures/lang-en-dark.webp";
 import langEnLight from "@/components/landing/captures/lang-en-light.webp";
 import langEsDark from "@/components/landing/captures/lang-es-dark.webp";
@@ -94,14 +94,14 @@ const languages = [
     alt: "The same storefront in Spanish, with translated products and collections.",
   },
   {
-    light: langDeLight,
-    dark: langDeDark,
-    alt: "A storefront in German.",
-  },
-  {
     light: langArLight,
     dark: langArDark,
     alt: "Rayo Skate's storefront in Arabic, laid out right to left.",
+  },
+  {
+    light: langArEnLight,
+    dark: langArEnDark,
+    alt: "The same Rayo Skate storefront in English, laid out left to right.",
   },
 ];
 
@@ -156,9 +156,10 @@ export default function Page() {
                   The open source store builder for small shops
                 </h1>
                 <p className="hero__lead mt-6 max-w-[42ch] text-[1.0625rem]/[1.5] text-pretty text-soft-foreground sm:text-xl/normal">
-                  Sign up, pick an address, add products and take payment
-                  through your own Stripe account. Storefronts come in English,
-                  Spanish, German and Arabic.
+                  For any small shop; the skate gear is only the demo. Pick an
+                  address, add products and take payment through your own Stripe
+                  account. Storefronts come in English, Spanish, German and
+                  Arabic.
                 </p>
                 <div className="btn-row mt-8 flex flex-col gap-3 sm:flex-row">
                   <OpenStoreButton />
@@ -452,8 +453,8 @@ export default function Page() {
                   Open source under the MIT license
                 </h2>
                 <p className={cn(leadClassName, "mt-5 max-w-[42ch]")}>
-                  Read every line, change what you need, and run it on your own
-                  Postgres and Stripe.
+                  Read the code, or run it yourself. It doubles as a reference
+                  for learning commerce.
                 </p>
                 <pre className="landing-mono mt-5 w-full overflow-hidden rounded-lg bg-card px-4 py-3 text-[13px]/5 shadow-edge sm:mt-10 lg:mt-auto">
                   <code className="flex flex-col wrap-anywhere whitespace-normal">
