@@ -161,10 +161,29 @@ describe("filters", () => {
 });
 
 describe("parsing pasted cells", () => {
+  test("rejects malformed prices and stock without joining unrelated digits", () => {
+    for (const text of ["1e3", "−5", "1$2", "1/2", "1 2", "1,23,456"]) {
+      assert.equal(parseGridPrice(text, "usd"), undefined, text);
+    }
+    for (const text of ["1,5", "1,,000", "1 2", "1e3"]) {
+      assert.equal(parseGridStock(text, 4), undefined, text);
+    }
+    assert.equal(parseGridPrice("1 234,50 €", "eur"), 1234.5);
+    assert.equal(parseGridStock("+ 1 000", 4), 1004);
+  });
+
   test("reads prices with symbols and decimal commas", () => {
     assert.equal(parseGridPrice("$24.99", "usd"), 24.99);
     assert.equal(parseGridPrice("24,50 €", "eur"), 24.5);
     assert.equal(parseGridPrice("1,299.00", "usd"), 1299);
+    for (const currency of ["cad", "aud", "nzd", "sgd", "aed"]) {
+      const text = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency,
+      }).format(1324.58);
+      assert.equal(parseGridPrice(text, currency), 1324.58);
+    }
+    assert.equal(parseGridPrice("USD 24.50", "eur"), undefined);
     assert.equal(parseGridPrice("free", "usd"), undefined);
     assert.equal(parseGridPrice("-5", "usd"), undefined);
     assert.equal(parseGridPrice("(5.00)", "usd"), undefined);

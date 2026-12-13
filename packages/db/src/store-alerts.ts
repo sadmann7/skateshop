@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, ne, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, ne, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./index.ts";
@@ -10,8 +10,6 @@ import {
   stores,
   variants,
 } from "./schema/index.ts";
-
-export const maxLowStockThreshold = 10_000;
 
 const heldItems = alias(orderItems, "held_items");
 const heldOrders = alias(orders, "held_orders");
@@ -45,27 +43,6 @@ export function unsoldStock(
 export interface StoreEmailAlerts {
   hasAbandonedCartReminders: boolean;
   lowStockThreshold: number | null;
-}
-
-/** Saves whether a store reminds buyers about abandoned carts and the stock level that emails its owner, for an owner's active store. */
-export async function updateStoreEmailAlerts(
-  db: Database,
-  storeId: string,
-  ownerId: string,
-  alerts: StoreEmailAlerts,
-) {
-  const [updated] = await db
-    .update(stores)
-    .set(alerts)
-    .where(
-      and(
-        eq(stores.id, storeId),
-        eq(stores.ownerId, ownerId),
-        isNull(stores.archivedAt),
-      ),
-    )
-    .returning({ id: stores.id });
-  return Boolean(updated);
 }
 
 /** Lists the variants in an order whose unsold stock is under the store's low-stock level, with what buyers can still buy. */
