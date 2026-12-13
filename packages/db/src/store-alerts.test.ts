@@ -4,13 +4,13 @@ import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, describe, test } from "node:test";
 
 import { cancelOrder, markOrderPaid, reserveOrder } from "./checkout.ts";
+import { updateStoreSettings } from "./dashboard.ts";
 import { orderEmails, orders, stores, variants } from "./schema/index.ts";
 import {
   hasOptedOutOfCartReminders,
   listAbandonedCartLines,
   listLowStockItems,
   optOutOfCartReminders,
-  updateStoreEmailAlerts,
 } from "./store-alerts.ts";
 import { getStoreBySlug } from "./storefront.ts";
 import { createTestDb } from "./testing.ts";
@@ -117,13 +117,19 @@ async function setAlerts(alerts: {
   hasAbandonedCartReminders?: boolean;
   lowStockThreshold?: number | null;
 }) {
-  assert.equal(
-    await updateStoreEmailAlerts(db, storeId, ownerId, {
+  const store = await getStoreBySlug(db, "kickflip");
+  assert.ok(store);
+  const result = await updateStoreSettings(db, storeId, ownerId, {
+    name: store.name,
+    description: store.description,
+    locales: store.locales,
+    defaultLocale: store.defaultLocale,
+    emailAlerts: {
       hasAbandonedCartReminders: alerts.hasAbandonedCartReminders ?? false,
       lowStockThreshold: alerts.lowStockThreshold ?? null,
-    }),
-    true,
-  );
+    },
+  });
+  assert.ok(result.store);
 }
 
 describe("low stock emails", () => {
@@ -186,7 +192,7 @@ describe("low stock emails", () => {
 
   test("stays quiet without a level or above it", async () => {
     await setAlerts({ lowStockThreshold: null });
-    const offId = await reserve("cs_low_off", 9);
+    const offId = await reserve("cs_low_off", 6);
     await pay("cs_low_off");
     assert.deepEqual(await emailKinds(offId), [
       "new_order",

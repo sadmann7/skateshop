@@ -26,7 +26,6 @@
     "@stripe/connect-js": "3.5.1",
     "@stripe/react-connect-js": "3.5.2",
     "@tanstack/react-table": "^9.3.1",
-    "@tiptap/core": "^3.35.2",
     "@tiptap/extension-image": "^3.35.2",
     "@tiptap/extension-list": "^3.35.2",
     "@tiptap/extension-table": "^3.35.2",

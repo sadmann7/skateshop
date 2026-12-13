@@ -330,28 +330,6 @@ export async function createStore(
   });
 }
 
-export interface StoreAppearanceInput {
-  coverHeadline: Record<string, string> | null;
-  coverTagline: Record<string, string> | null;
-}
-
-/** Updates a store's localized cover text. */
-export async function updateStoreAppearance(
-  db: Database,
-  storeId: string,
-  appearance: StoreAppearanceInput,
-) {
-  const [updated] = await db
-    .update(stores)
-    .set({
-      coverHeadline: appearance.coverHeadline,
-      coverTagline: appearance.coverTagline,
-    })
-    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
-    .returning({ id: stores.id });
-  return Boolean(updated);
-}
-
 export type StoreStyleInput = Pick<
   NewStore,
   | "accentColor"
@@ -434,46 +412,6 @@ export async function removeStoreLogo(db: Database, storeId: string) {
       .set({ logo: null, logoKey: null })
       .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
     return existing.logoKey;
-  });
-}
-
-/** Replaces a store's cover image and returns the previous Uploadthing file key, if any. */
-export async function setStoreCoverImage(
-  db: Database,
-  storeId: string,
-  image: { key: string; url: string },
-) {
-  return db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select({ coverImageKey: stores.coverImageKey })
-      .from(stores)
-      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
-      .for("update");
-    if (!existing) return null;
-
-    await tx
-      .update(stores)
-      .set({ coverImage: image.url, coverImageKey: image.key })
-      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
-    return { previousKey: existing.coverImageKey };
-  });
-}
-
-/** Clears a store's cover image and returns the removed Uploadthing file key, if any. */
-export async function removeStoreCoverImage(db: Database, storeId: string) {
-  return db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select({ coverImageKey: stores.coverImageKey })
-      .from(stores)
-      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
-      .for("update");
-    if (!existing) return null;
-
-    await tx
-      .update(stores)
-      .set({ coverImage: null, coverImageKey: null })
-      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
-    return existing.coverImageKey;
   });
 }
 

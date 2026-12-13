@@ -35,8 +35,6 @@ export interface ColumnSelectOption {
   icon?: React.ComponentType<React.ComponentProps<"svg">>;
 }
 
-export type PlainColumnVariant = "text" | "long-text" | "url" | "date";
-
 export interface ColumnVariantOptions {
   number: {
     min?: number;
@@ -44,27 +42,15 @@ export interface ColumnVariantOptions {
     step?: number;
     format?: Intl.NumberFormatOptions;
   };
-  boolean: {
-    control?: "checkbox" | "switch";
-  };
   select: {
     options: ColumnSelectOption[];
   };
-  "multi-select": {
-    options: ColumnSelectOption[];
-  };
-  file: {
-    maxFileSize?: number;
-    maxFiles?: number;
-    accept?: string;
-    multiple?: boolean;
-  };
 }
 
-export type ColumnVariant = PlainColumnVariant | keyof ColumnVariantOptions;
+export type ColumnVariant = "text" | keyof ColumnVariantOptions;
 
 export type ColumnVariantMeta =
-  | { variant?: PlainColumnVariant }
+  | { variant?: "text" }
   | {
       [TVariant in keyof ColumnVariantOptions]: {
         variant: TVariant;
@@ -76,7 +62,7 @@ export type DataGridColumnMeta = {
   /** The header icon, or `null` for none instead of the variant's icon. */
   icon?: React.ComponentType<React.ComponentProps<"svg">> | null;
   editor?: React.ComponentType<CellEditorProps>;
-  /** Reads pasted text, or any text typed into a number cell, given the cell's value; `undefined` skips a paste and leaves typed text to read as a plain number. */
+  /** Reads pasted text, or any text typed into a number cell, given the cell's value; `undefined` skips a paste and clears an invalid typed number. */
   parseValue?: (text: string, previousValue: unknown) => unknown;
   formatValue?: (value: unknown) => string;
   emptyValue?: unknown;
@@ -89,14 +75,6 @@ export interface CellEditorProps {
   onValueChange: (value: unknown) => void;
   onCommit: () => void;
   onCancel: () => void;
-}
-
-export interface FileCellData {
-  id: string;
-  name: string;
-  size: number;
-  type: string;
-  url?: string;
 }
 
 export interface CellPosition {
@@ -263,17 +241,6 @@ export type NumberFilterOperator =
   | "isEmpty"
   | "isNotEmpty";
 
-export type DateFilterOperator =
-  | "equals"
-  | "notEquals"
-  | "before"
-  | "after"
-  | "onOrBefore"
-  | "onOrAfter"
-  | "isBetween"
-  | "isEmpty"
-  | "isNotEmpty";
-
 export type SelectFilterOperator =
   | "is"
   | "isNot"
@@ -282,14 +249,10 @@ export type SelectFilterOperator =
   | "isEmpty"
   | "isNotEmpty";
 
-export type BooleanFilterOperator = "isTrue" | "isFalse";
-
 export type FilterOperator =
   | TextFilterOperator
   | NumberFilterOperator
-  | DateFilterOperator
-  | SelectFilterOperator
-  | BooleanFilterOperator;
+  | SelectFilterOperator;
 
 export interface FilterValue {
   operator: FilterOperator;

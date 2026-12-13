@@ -12,6 +12,7 @@ import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./index.ts";
 
+import { searchStoreCustomers } from "./customers.ts";
 import {
   orders,
   productImages,
@@ -50,7 +51,7 @@ function foldText(value: string) {
     .join("");
 }
 
-/** Finds a store's products by name in any of its languages or by SKU, ignoring accents and case, and its orders by number or buyer email, for the dashboard's command menu. */
+/** Finds a store's products by name in any of its languages or by SKU, ignoring accents and case, orders by number or buyer email, and customers by name or email. */
 export async function searchOwnerStore(
   db: Database,
   storeId: string,
@@ -58,13 +59,14 @@ export async function searchOwnerStore(
 ) {
   const search = options.query.trim();
   const limit = options.limit ?? 20;
-  if (!search) return { products: [], orders: [] };
+  if (!search) return { products: [], orders: [], customers: [] };
 
-  const [productRows, orderRows] = await Promise.all([
+  const [productRows, orderRows, customers] = await Promise.all([
     searchProducts(db, storeId, search, options.locale, limit),
     searchOrders(db, storeId, search, limit),
+    searchStoreCustomers(db, storeId, search, limit),
   ]);
-  return { products: productRows, orders: orderRows };
+  return { products: productRows, orders: orderRows, customers };
 }
 
 async function searchProducts(

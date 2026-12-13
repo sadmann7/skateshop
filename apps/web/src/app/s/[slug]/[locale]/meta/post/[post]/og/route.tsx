@@ -19,7 +19,7 @@ import {
   storeOgFonts,
 } from "@/lib/og";
 import { getStorefront } from "@/lib/storefront";
-import { decodeSegment, getRootDomain } from "@/lib/tenancy";
+import { decodeSegment, getStoreHostname } from "@/lib/tenancy";
 
 import { formatPostDate } from "../../../../blog/post-meta";
 
@@ -42,7 +42,7 @@ export async function GET(
 
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
-  const address = `${slug}.${getRootDomain()}`;
+  const address = getStoreHostname(store);
   const palette = getStoreOgPalette(store.accentColor);
   const initial = getStoreInitial(store);
   const isRtl = getDirection(storefront.locale) === "rtl";
