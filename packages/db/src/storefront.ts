@@ -146,7 +146,7 @@ async function loadProductTiles(
         columns: { locale: true, name: true, slug: true },
         orderBy: [asc(productTranslations.locale)],
       },
-      variants: { columns: { id: true, price: true, inventory: true } },
+      variants: { columns: { id: true, price: true } },
       images: { columns: imageColumns, orderBy: imageOrder, limit: 1 },
     },
   });
@@ -160,11 +160,6 @@ async function loadProductTiles(
     if (!translation || row.variants.length === 0) return [];
 
     const prices = row.variants.map((variant) => variant.price);
-    const stock = row.variants.reduce(
-      (sum, variant) => sum + variant.inventory,
-      0,
-    );
-
     return [
       {
         id: row.id,
@@ -174,8 +169,6 @@ async function loadProductTiles(
         price: Math.min(...prices),
         hasMultiplePrices: new Set(prices).size > 1,
         singleVariantId: row.variants.length === 1 ? row.variants[0]!.id : null,
-        stock,
-        isSoldOut: stock === 0,
         image: row.images[0] ?? null,
         createdAt: row.createdAt,
       },

@@ -24,6 +24,8 @@ import {
   orders,
   products,
   productTranslations,
+  shippingRates,
+  shippingRateTranslations,
   type Store,
   storeDomains,
   stores,
@@ -328,28 +330,6 @@ export async function createStore(
   });
 }
 
-export interface StoreAppearanceInput {
-  coverHeadline: Record<string, string> | null;
-  coverTagline: Record<string, string> | null;
-}
-
-/** Updates a store's localized cover text. */
-export async function updateStoreAppearance(
-  db: Database,
-  storeId: string,
-  appearance: StoreAppearanceInput,
-) {
-  const [updated] = await db
-    .update(stores)
-    .set({
-      coverHeadline: appearance.coverHeadline,
-      coverTagline: appearance.coverTagline,
-    })
-    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
-    .returning({ id: stores.id });
-  return Boolean(updated);
-}
-
 export type StoreStyleInput = Pick<
   NewStore,
   | "accentColor"
@@ -435,46 +415,6 @@ export async function removeStoreLogo(db: Database, storeId: string) {
   });
 }
 
-/** Replaces a store's cover image and returns the previous Uploadthing file key, if any. */
-export async function setStoreCoverImage(
-  db: Database,
-  storeId: string,
-  image: { key: string; url: string },
-) {
-  return db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select({ coverImageKey: stores.coverImageKey })
-      .from(stores)
-      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
-      .for("update");
-    if (!existing) return null;
-
-    await tx
-      .update(stores)
-      .set({ coverImage: image.url, coverImageKey: image.key })
-      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
-    return { previousKey: existing.coverImageKey };
-  });
-}
-
-/** Clears a store's cover image and returns the removed Uploadthing file key, if any. */
-export async function removeStoreCoverImage(db: Database, storeId: string) {
-  return db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select({ coverImageKey: stores.coverImageKey })
-      .from(stores)
-      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
-      .for("update");
-    if (!existing) return null;
-
-    await tx
-      .update(stores)
-      .set({ coverImage: null, coverImageKey: null })
-      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
-    return existing.coverImageKey;
-  });
-}
-
 export interface StoreSettingsInput {
   name: string;
   description: string | null;
@@ -524,8 +464,25 @@ export async function updateStoreSettings(
       return { error: "region-locked" };
     }
 
-    // variants.name holds the default locale, so its other names swap with it.
+    // variants.name and shipping_rates.name hold the default locale, so their other names swap with it.
     if (input.defaultLocale !== existing.defaultLocale) {
+      await tx.execute(sql`
+        insert into ${shippingRateTranslations} (rate_id, store_id, locale, name)
+        select id, store_id, ${existing.defaultLocale}, name from ${shippingRates}
+        where store_id = ${storeId}
+        on conflict (rate_id, locale) do nothing`);
+      await tx.execute(sql`
+        update ${shippingRates} set name = t.name from ${shippingRateTranslations} t
+        where t.rate_id = ${shippingRates.id} and t.store_id = ${shippingRates.storeId}
+          and t.locale = ${input.defaultLocale} and ${shippingRates.storeId} = ${storeId}`);
+      await tx
+        .delete(shippingRateTranslations)
+        .where(
+          and(
+            eq(shippingRateTranslations.storeId, storeId),
+            eq(shippingRateTranslations.locale, input.defaultLocale),
+          ),
+        );
       await tx.execute(sql`
         insert into ${variantTranslations} (variant_id, store_id, locale, name)
         select id, store_id, ${existing.defaultLocale}, name from ${variants}

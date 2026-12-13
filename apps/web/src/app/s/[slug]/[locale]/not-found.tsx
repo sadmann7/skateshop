@@ -21,6 +21,7 @@ export default async function StoreNotFound() {
       <StoreHeader
         storefront={storefront}
         alternates={mapLocalePaths(homePaths, storefront.href)}
+        hasLanguagePrompt={false}
       />
       <Main
         id={MAIN_CONTENT_ID}

@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 
-import { listShippingRates, maxShippingRates } from "@skateshop/db/shipping";
+import {
+  listShippingRates,
+  listShippingRateTranslations,
+  maxShippingRates,
+} from "@skateshop/db/shipping";
 import { Main } from "@skateshop/ui/components/main";
 import { TruckIcon } from "lucide-react";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
+import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { formatCountries, getShippingCountries } from "@/lib/shipping";
 
@@ -54,12 +59,16 @@ export default function ShippingPage({
                   <Skeleton className="h-4 w-26" />
                 </div>
                 <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
-                  <div className="flex flex-col gap-1.5">
-                    <Skeleton className="h-4 w-14" />
+                  <div className="flex flex-col gap-2">
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-4 w-14" />
+                    </div>
                     <Skeleton className="h-9 w-full rounded-lg" />
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Skeleton className="h-4 w-16" />
+                  <div className="flex flex-col gap-2">
+                    <div className="flex h-5 items-center">
+                      <Skeleton className="h-4 w-16" />
+                    </div>
                     <Skeleton className="h-9 w-full rounded-lg" />
                   </div>
                 </div>
@@ -125,12 +134,20 @@ async function ShippingRates({
 }: Pick<PageProps<"/dashboard/[slug]/shipping">, "params">) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
-  const rates = await listShippingRates(await getDb(), store.id);
+  const db = await getDb();
+  const [rates, translationRows] = await Promise.all([
+    listShippingRates(db, store.id),
+    listShippingRateTranslations(db, store.id),
+  ]);
+  const languages = getStoreLanguages(store).slice(1);
+  const getTranslations = (rateId: string) =>
+    Object.fromEntries(
+      translationRows
+        .filter((row) => row.rateId === rateId)
+        .map((row) => [row.locale, row.name]),
+    );
 
-  const cheapest = rates.reduce<(typeof rates)[number] | undefined>(
-    (min, rate) => (!min || rate.amount < min.amount ? rate : min),
-    undefined,
-  );
+  const cheapestDelivery = rates.find((rate) => rate.kind === "delivery");
   const countries = getShippingCountries(store.country, rates);
   const formatRate = (amount: number) =>
     amount === 0 ? "Free" : formatPrice(amount, store.currency, "en");
@@ -149,7 +166,8 @@ async function ShippingRates({
                   key={rate.id}
                   slug={slug}
                   currency={store.currency}
-                  rate={rate}
+                  languages={languages}
+                  rate={{ ...rate, translations: getTranslations(rate.id) }}
                   price={formatRate(rate.amount)}
                 />
               ))}
@@ -174,7 +192,11 @@ async function ShippingRates({
           )}
         </section>
         {rates.length < maxShippingRates ? (
-          <ShippingRateForm slug={slug} currency={store.currency} />
+          <ShippingRateForm
+            slug={slug}
+            currency={store.currency}
+            languages={languages}
+          />
         ) : (
           <p className="text-sm text-muted-foreground">
             Stripe Checkout offers up to {maxShippingRates} rates. Remove one to
@@ -193,13 +215,15 @@ async function ShippingRates({
             </dt>
             <dd className="flex flex-col gap-1">
               <span className="font-medium text-foreground">
-                {cheapest
+                {rates.length > 0
                   ? `${rates.length} ${rates.length === 1 ? "rate" : "rates"}`
                   : "Free shipping"}
               </span>
-              {cheapest ? (
+              {cheapestDelivery ? (
                 <span className="text-muted-foreground">
-                  Cheapest: {formatRate(cheapest.amount)}
+                  {cheapestDelivery.amount === 0
+                    ? "Free delivery"
+                    : `Delivery from ${formatRate(cheapestDelivery.amount)}`}
                 </span>
               ) : null}
             </dd>

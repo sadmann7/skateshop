@@ -7,12 +7,12 @@ import { UTApi } from "uploadthing/server";
 import { z } from "zod";
 
 import { cacheTags } from "@/lib/cache-tags";
+import { maxInventory, maxPrice, maxSkuLength } from "@/lib/catalog-limits";
 import { getDb } from "@/lib/db";
 import { copyImportImage } from "@/lib/import-images";
 import { requireOwnerStore } from "@/lib/owner-store";
 import {
   getProductSlugError,
-  maxInventory,
   maxOptions,
   maxOptionTextLength,
   maxVariants,
@@ -56,8 +56,8 @@ const planSchema = z.object({
           z.object({
             id: z.uuid().optional(),
             name: z.string().trim().min(1).max(200),
-            sku: z.string().trim().min(1).max(64).nullable(),
-            price: z.int().min(0).max(100_000_000),
+            sku: z.string().trim().min(1).max(maxSkuLength).nullable(),
+            price: z.int().min(0).max(maxPrice),
             inventory: z.int().min(0).max(maxInventory),
             loadedInventory: z.int().min(0).max(maxInventory).optional(),
             optionValues: z.array(z.int().min(0).max(maxVariants)).optional(),

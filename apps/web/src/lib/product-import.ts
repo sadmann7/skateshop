@@ -6,10 +6,10 @@ import type {
 
 import { z } from "zod";
 
+import { maxInventory, maxSkuLength } from "./catalog-limits.ts";
 import { detectDelimiter, parseCsv } from "./csv-parse.ts";
 import {
   getProductSlugError,
-  maxInventory,
   maxOptions,
   maxOptionTextLength,
   maxVariants,
@@ -121,14 +121,16 @@ const rowSchema = z.object({
       searchDescriptionLength.max,
       `Keep the search description to ${searchDescriptionLength.max} characters.`,
     ),
-  sku: z.string().max(64, "Keep the SKU to 64 characters."),
+  sku: z
+    .string()
+    .max(maxSkuLength, `Keep the SKU to ${maxSkuLength} characters.`),
   variantName: z.string().max(80, "Keep the variant name to 80 characters."),
   inventory: z
     .string()
     .regex(/^-?\d*$/, "Enter stock as a whole number.")
     .refine(
       (value) => !/^\d+$/.test(value) || Number(value) <= maxInventory,
-      "Keep stock to 1,000,000.",
+      `Keep stock to ${maxInventory.toLocaleString("en-US")}.`,
     ),
   status: z
     .string()

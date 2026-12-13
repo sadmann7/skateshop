@@ -341,7 +341,11 @@ export async function checkoutCart(
     unitPrice: variant.price,
     quantity,
   }));
-  const shippingRates = await listShippingRates(db, store.id);
+  const shippingRates = await listShippingRates(
+    db,
+    store.id,
+    storefront.locale,
+  );
   const stripe = getStripe();
   const [logoFile, policyPages] = await Promise.all([
     loadCheckoutLogoFile(stripeAccount, storefront.store.logo),

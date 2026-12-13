@@ -14,9 +14,8 @@ import {
   storeImageHeaders,
   storeOgFonts,
 } from "@/lib/og";
-import { getStoreCoverText } from "@/lib/store-branding";
-import { getStorefront } from "@/lib/storefront";
-import { getRootDomain } from "@/lib/tenancy";
+import { getStorefront, getStoreHomeSections } from "@/lib/storefront";
+import { getStoreHostname } from "@/lib/tenancy";
 
 export async function GET(
   _request: Request,
@@ -27,10 +26,12 @@ export async function GET(
   if (!storefront) return new Response(null, { status: 404 });
 
   const { store } = storefront;
-  const address = `${slug}.${getRootDomain()}`;
+  const address = getStoreHostname(store);
   const palette = getStoreOgPalette(store.accentColor);
   const initial = getStoreInitial(store);
-  const { headline } = getStoreCoverText(store, storefront.locale);
+  const sections = await getStoreHomeSections(store, storefront.locale);
+  const cover = sections.find((section) => section.kind === "cover");
+  const headline = cover?.heading?.value ?? store.name;
   const isRtl = getDirection(storefront.locale) === "rtl";
   const isArabicHeadline = hasArabicScript(headline);
   const showNameInHeader = headline !== store.name;

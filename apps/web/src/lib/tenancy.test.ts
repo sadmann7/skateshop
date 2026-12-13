@@ -7,6 +7,7 @@ import {
   getCustomDomainHostname,
   getDomainStoreSegment,
   getStorefrontPath,
+  getStoreHostname,
   getStoreOrigin,
   getStorePathFromPathname,
   getStoreSegment,
@@ -390,5 +391,32 @@ describe("applyStoreDomain", () => {
       applyStoreDomain(links("kickflip--domain"), null, "skateshop.dev"),
       null,
     );
+  });
+});
+
+describe("getStoreHostname", () => {
+  test("uses the public store name regardless of how the store was reached", () => {
+    for (const form of ["sub", "domain", "path", "root"]) {
+      const segment = parseStoreSegment(`kickflip--${form}-3000`, "localhost");
+      assert.ok(segment);
+      const store = { slug: segment.slug, domain: null };
+      assert.equal(
+        getStoreHostname(store, "skateshop.dev"),
+        "kickflip.skateshop.dev",
+      );
+    }
+  });
+
+  test("only shows a custom domain after verification", () => {
+    const store = {
+      slug: "kickflip",
+      domain: { hostname: "shop.example.com", isVerified: false },
+    };
+    assert.equal(
+      getStoreHostname(store, "skateshop.dev"),
+      "kickflip.skateshop.dev",
+    );
+    store.domain.isVerified = true;
+    assert.equal(getStoreHostname(store, "skateshop.dev"), "shop.example.com");
   });
 });

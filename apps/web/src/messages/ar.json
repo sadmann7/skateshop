@@ -1,6 +1,8 @@
 {
   "store": {
     "language": "اللغة",
+    "languagePrompt": "عرض بالعربية",
+    "languagePromptDismiss": "إغلاق",
     "menu": "القائمة",
     "allProducts": "كل المنتجات",
     "collections": "المجموعات",

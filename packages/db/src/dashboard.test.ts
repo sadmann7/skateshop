@@ -15,12 +15,9 @@ import {
   listMissingStoreTranslations,
   listOwnerStores,
   maxStoresPerOwner,
-  removeStoreCoverImage,
   removeStoreLogo,
   setCanAcceptPayments,
-  setStoreCoverImage,
   setStoreLogo,
-  updateStoreAppearance,
   updateStoreSettings,
   updateStoreStyle,
 } from "./dashboard.ts";
@@ -28,10 +25,17 @@ import {
   orders,
   products,
   productTranslations,
+  shippingRates,
   stores,
   variants,
   variantTranslations,
 } from "./schema/index.ts";
+import { saveStoreSections } from "./sections.ts";
+import {
+  addShippingRate,
+  listShippingRates,
+  listShippingRateTranslations,
+} from "./shipping.ts";
 import { createTestDb } from "./testing.ts";
 import { ensureUser } from "./users.ts";
 
@@ -413,23 +417,6 @@ describe("store tax", () => {
 });
 
 describe("store appearance", () => {
-  test("updates cover text", async () => {
-    const store = await getOwnerStore(db, "user_test", "kickflip");
-    assert.ok(store);
-
-    assert.equal(
-      await updateStoreAppearance(db, store.id, {
-        coverHeadline: { en: "Wax, rails, repeat." },
-        coverTagline: { en: "Pressed in Ohio." },
-      }),
-      true,
-    );
-
-    const updated = await getOwnerStore(db, "user_test", "kickflip");
-    assert.deepEqual(updated?.coverHeadline, { en: "Wax, rails, repeat." });
-    assert.deepEqual(updated?.coverTagline, { en: "Pressed in Ohio." });
-  });
-
   test("new stores start on the plain style that follows the buyer's color mode", async () => {
     const store = await getOwnerStore(db, "user_test", "kickflip");
     assert.ok(store);
@@ -495,25 +482,41 @@ describe("store appearance", () => {
     );
     assert.equal(await removeStoreLogo(db, store.id), "logo-2");
 
-    assert.deepEqual(
-      await setStoreCoverImage(db, store.id, {
-        key: "cover-1",
-        url: "https://app.ufs.sh/f/cover-1",
-      }),
-      { previousKey: null },
-    );
-    assert.deepEqual(
-      await setStoreCoverImage(db, store.id, {
-        key: "cover-2",
-        url: "https://app.ufs.sh/f/cover-2",
-      }),
-      { previousKey: "cover-1" },
-    );
-    assert.equal(await removeStoreCoverImage(db, store.id), "cover-2");
+    const cover = {
+      id: "cover",
+      kind: "cover",
+      settings: {
+        background: "photo",
+        imageKey: "cover-1",
+        imageUrl: "https://app.ufs.sh/f/cover-1",
+      },
+      translations: {
+        en: { heading: "Wax, rails, repeat.", body: "Pressed in Ohio." },
+      },
+    };
+    const saved = await saveStoreSections(db, store.id, [cover]);
+    assert.deepEqual(saved?.removedImageKeys, []);
+    const replaced = await saveStoreSections(db, store.id, [
+      {
+        ...cover,
+        settings: {
+          background: "photo",
+          imageKey: "cover-2",
+          imageUrl: "https://app.ufs.sh/f/cover-2",
+        },
+      },
+    ]);
+    assert.deepEqual(replaced?.removedImageKeys, ["cover-1"]);
+    const removed = await saveStoreSections(db, store.id, [
+      { ...cover, settings: { background: "accent" } },
+    ]);
+    assert.deepEqual(removed?.removedImageKeys, ["cover-2"]);
 
     const cleared = await getOwnerStore(db, "user_test", "kickflip");
     assert.equal(cleared?.logo, null);
     assert.equal(cleared?.logoKey, null);
+    assert.deepEqual(cleared?.coverHeadline, { en: "Wax, rails, repeat." });
+    assert.deepEqual(cleared?.coverTagline, { en: "Pressed in Ohio." });
     assert.equal(cleared?.coverImage, null);
     assert.equal(cleared?.coverImageKey, null);
   });
@@ -532,25 +535,21 @@ describe("store appearance", () => {
     assert.equal(await archiveStore(db, store.id, "user_archived_brand"), true);
 
     assert.equal(
-      await updateStoreAppearance(db, store.id, {
-        coverHeadline: null,
-        coverTagline: null,
-      }),
-      false,
+      await saveStoreSections(db, store.id, [
+        {
+          id: "cover",
+          kind: "cover",
+          settings: { background: "accent" },
+          translations: { en: { heading: "Archived" } },
+        },
+      ]),
+      null,
     );
     assert.equal(
       await setStoreLogo(db, store.id, { key: "logo-key", url: "https://x" }),
       null,
     );
-    assert.equal(
-      await setStoreCoverImage(db, store.id, {
-        key: "cover-key",
-        url: "https://x",
-      }),
-      null,
-    );
     assert.equal(await removeStoreLogo(db, store.id), null);
-    assert.equal(await removeStoreCoverImage(db, store.id), null);
   });
 });
 
@@ -649,6 +648,52 @@ describe("updateStoreSettings", () => {
     await db
       .delete(variantTranslations)
       .where(eq(variantTranslations.variantId, deck.id));
+  });
+
+  test("keeps each shipping rate name in its language when the default language changes", async () => {
+    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    assert.ok(kickflip);
+    await addShippingRate(db, kickflip.id, {
+      name: "Standard",
+      amount: 599,
+      translations: { es: "Estándar" },
+    });
+    const names = async (locale: string) =>
+      Object.fromEntries(
+        (await listShippingRates(db, kickflip.id, locale)).map((rate) => [
+          rate.amount,
+          rate.name,
+        ]),
+      );
+    const settings = {
+      name: kickflip.name,
+      description: kickflip.description,
+      locales: ["en", "es"],
+    };
+
+    await updateStoreSettings(db, kickflip.id, "user_test", {
+      ...settings,
+      defaultLocale: "es",
+    });
+    assert.equal((await names("fr"))[599], "Estándar");
+    assert.equal((await names("en"))[599], "Standard");
+    assert.deepEqual(
+      (await listShippingRateTranslations(db, kickflip.id)).map((row) => [
+        row.locale,
+        row.name,
+      ]),
+      [["en", "Standard"]],
+    );
+
+    await updateStoreSettings(db, kickflip.id, "user_test", {
+      ...settings,
+      defaultLocale: "en",
+    });
+    assert.equal((await names("fr"))[599], "Standard");
+    assert.equal((await names("es"))[599], "Estándar");
+    await db
+      .delete(shippingRates)
+      .where(eq(shippingRates.storeId, kickflip.id));
   });
 
   test("updates store details and region before Stripe is connected", async () => {

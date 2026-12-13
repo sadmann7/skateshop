@@ -113,6 +113,18 @@ export function getStoreSubdomainOrigin(
   return `${getProtocol(rootDomain)}://${slug}.${rootDomain}${port}`;
 }
 
+export function getStoreHostname(
+  store: {
+    slug: string;
+    domain: { hostname: string; isVerified: boolean } | null;
+  },
+  rootDomain = getRootDomain(),
+) {
+  return store.domain?.isVerified
+    ? store.domain.hostname
+    : `${store.slug}.${rootDomain}`;
+}
+
 export interface StoreAddress {
   slug: string;
   verifiedDomain?: string | null;

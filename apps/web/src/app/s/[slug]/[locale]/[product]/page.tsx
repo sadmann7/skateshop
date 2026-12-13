@@ -223,6 +223,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 <LiveShippingAccordion
                   storeId={store.id}
                   country={store.country}
+                  defaultLocale={store.defaultLocale}
                   currency={store.currency}
                   locale={storefront.locale}
                 />
@@ -388,16 +389,18 @@ function ShippingAccordion({ title, children }: ShippingAccordionProps) {
 async function LiveShippingAccordion({
   storeId,
   country,
+  defaultLocale,
   currency,
   locale,
 }: {
   storeId: string;
   country: string;
+  defaultLocale: string;
   currency: string;
   locale: Locale;
 }) {
   const t = getTranslator(locale);
-  const rates = await getLiveShippingRates(storeId);
+  const rates = await getLiveShippingRates(storeId, locale);
   const countries = getShippingCountries(country, rates);
   return (
     <ShippingAccordion title={t("store.shipping")}>
@@ -411,7 +414,15 @@ async function LiveShippingAccordion({
       {rates.length > 0 ? (
         rates.map((rate) => (
           <p key={rate.id}>
-            <bdi>{rate.name}</bdi> ·{" "}
+            <bdi
+              {...getTextLanguage(
+                rate.translationLocale ?? defaultLocale,
+                locale,
+              )}
+            >
+              {rate.name}
+            </bdi>{" "}
+            ·{" "}
             <bdi dir="ltr">
               {rate.amount === 0
                 ? t("store.shippingFree")

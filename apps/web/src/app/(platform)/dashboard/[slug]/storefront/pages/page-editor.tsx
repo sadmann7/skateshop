@@ -28,12 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@skateshop/ui/components/select";
-import {
-  Tabs,
-  TabsList,
-  TabsPanel,
-  TabsTab,
-} from "@skateshop/ui/components/tabs";
 import { useShortcut } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, ChevronLeftIcon } from "lucide-react";
@@ -65,6 +59,7 @@ import {
   renameProductHandle,
 } from "@/lib/product-handle";
 
+import { TranslatedTitleFields, TranslationTabs } from "../translation-fields";
 import {
   type PageFormState,
   savePageAction,
@@ -214,7 +209,6 @@ export function PageEditor({
     isEdited: pageId !== null,
   });
   const [isHandleTouched, setIsHandleTouched] = useState(false);
-  const [touchedHandles, setTouchedHandles] = useState<string[]>([]);
   const [body, setBody] = useState(initialValues.body);
   const [kind, setKind] = useState(initialValues.kind);
   const [isVisible, setIsVisible] = useState(initialValues.isVisible);
@@ -454,106 +448,23 @@ export function PageEditor({
     const translation = translations[item.locale];
     const field = (part: Parameters<typeof pageTranslationField>[1]) =>
       pageTranslationField(item.locale, part);
-    const titleError = errors[field("title")];
     const bodyError = errors[field("body")];
-    const slugError =
-      (touchedHandles.includes(item.locale) &&
-      translation?.title &&
-      translation.handle.value
-        ? getPageSlugError(translation.handle.value)
-        : null) ?? errors[field("slug")];
-    const translatedSlug = translation?.handle.value ?? "";
-    const showsDefaultText = item.direction === defaultLanguage?.direction;
-
     return (
       <div className="flex flex-col gap-4.5">
-        {!savedValues.translations[item.locale]?.title &&
-        !translation?.title ? (
-          <div className="flex items-start gap-2.5 rounded-lg bg-warning/14 px-3 py-2.5 text-[13px]/4.5 text-foreground">
-            <span
-              aria-hidden="true"
-              className="mt-1.5 size-1.5 shrink-0 rounded-full bg-warning"
-            />
-            <p>
-              Not translated yet, so {item.label} shoppers see the{" "}
-              {defaultLanguage?.label} page. Add a title to start.
-            </p>
-          </div>
-        ) : null}
-
-        <Field data-invalid={titleError ? true : undefined}>
-          <FieldLabel
-            htmlFor={fieldId(field("title"))}
-            className="text-[13px]/5 font-medium"
-          >
-            Title in {item.label}
-          </FieldLabel>
-          <Input
-            id={fieldId(field("title"))}
-            name={field("title")}
-            maxLength={maxPageTitle}
-            autoComplete="off"
-            lang={item.locale}
-            dir={item.direction}
-            placeholder={showsDefaultText ? title : undefined}
-            value={translation?.title ?? ""}
-            aria-invalid={titleError ? true : undefined}
-            onChange={(event) => {
-              const value = event.target.value;
-              updateTranslation(item.locale, (current) => ({
-                title: value,
-                handle: renameProductHandle(current.handle, value),
-              }));
-            }}
-            className="h-8 rounded-md px-2.5 text-[13px]"
-          />
-          <FieldError>{titleError}</FieldError>
-        </Field>
-
-        <Field data-invalid={slugError ? true : undefined}>
-          <FieldLabel
-            htmlFor={fieldId(field("slug"))}
-            className="text-[13px]/5 font-medium"
-          >
-            URL in {item.label}
-          </FieldLabel>
-          <div
-            dir="ltr"
-            className={cn(
-              "flex h-8 items-center rounded-md bg-card px-2.5 shadow-[inset_0_0_0_1px_var(--input)] focus-within:ring-3 focus-within:ring-ring/50",
-              slugError && "shadow-[inset_0_0_0_1px_var(--destructive)]",
-            )}
-          >
-            <span className="hidden shrink-0 font-mono text-[13px] text-muted-foreground sm:inline">
-              {storeUrlPreview}/{item.locale}/pages/
-            </span>
-            <span className="shrink-0 font-mono text-[13px] text-muted-foreground sm:hidden">
-              /{item.locale}/pages/
-            </span>
-            <input
-              id={fieldId(field("slug"))}
-              name={field("slug")}
-              maxLength={100}
-              autoCapitalize="none"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={handle.value || "shipping"}
-              value={translatedSlug}
-              aria-invalid={slugError ? true : undefined}
-              onChange={(event) =>
-                updateTranslation(item.locale, () => ({
-                  handle: editProductHandle(event.target.value),
-                }))
-              }
-              onBlur={() =>
-                setTouchedHandles((current) => [...current, item.locale])
-              }
-              className="h-full min-w-0 flex-1 bg-transparent font-mono text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
-            />
-          </div>
-          <FieldError>{slugError}</FieldError>
-        </Field>
-
+        <TranslatedTitleFields
+          kind="page"
+          item={item}
+          defaultLanguage={defaultLanguage}
+          defaultTitle={title}
+          defaultSlug={handle.value}
+          translation={translation}
+          savedTitle={savedValues.translations[item.locale]?.title}
+          storeUrlPreview={storeUrlPreview}
+          field={field}
+          fieldId={fieldId}
+          errors={errors}
+          onChange={(changes) => updateTranslation(item.locale, changes)}
+        />
         <Field data-invalid={bodyError ? true : undefined}>
           <FieldLabel
             id={fieldId(`${field("body")}-label`)}
@@ -691,51 +602,16 @@ export function PageEditor({
           </p>
         ) : null}
 
-        {languages.length > 1 ? (
-          <Tabs
-            value={language}
-            onValueChange={(value) => {
-              if (value) setLanguage(value);
-            }}
-            className="flex flex-col gap-4.5"
-          >
-            <TabsList variant="line" aria-label="Page language">
-              {languages.map((item) => {
-                const isMissing =
-                  item.locale !== defaultLocale &&
-                  !savedValues.translations[item.locale]?.title;
-                return (
-                  <TabsTab
-                    key={item.locale}
-                    variant="line"
-                    value={item.locale}
-                    aria-label={
-                      isMissing ? `${item.label}, not translated` : undefined
-                    }
-                  >
-                    {item.label}
-                    {isMissing ? (
-                      <span
-                        aria-hidden="true"
-                        className="size-1.5 rounded-full bg-warning"
-                      />
-                    ) : null}
-                  </TabsTab>
-                );
-              })}
-            </TabsList>
-            <TabsPanel value={defaultLocale} keepMounted>
-              {defaultFields}
-            </TabsPanel>
-            {languages.slice(1).map((item) => (
-              <TabsPanel key={item.locale} value={item.locale} keepMounted>
-                {renderTranslationFields(item)}
-              </TabsPanel>
-            ))}
-          </Tabs>
-        ) : (
-          defaultFields
-        )}
+        <TranslationTabs
+          label="Page language"
+          languages={languages}
+          language={language}
+          onLanguageChange={setLanguage}
+          translations={savedValues.translations}
+          renderTranslation={renderTranslationFields}
+        >
+          {defaultFields}
+        </TranslationTabs>
 
         <Field data-invalid={errors.kind ? true : undefined}>
           <FieldLabel

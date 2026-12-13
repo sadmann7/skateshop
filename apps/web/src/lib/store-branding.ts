@@ -25,7 +25,6 @@ export const storeCoverTypes = [
 
 export const maxStoreLogoBytes = 2 * 1024 * 1024;
 export const maxStoreCoverBytes = 4 * 1024 * 1024;
-export const maxCoverHeadlineLength = 80;
 export const maxCoverTaglineLength = 160;
 export const minAccentContrast = 4.5;
 export const minAccentEdgeContrast = 3;
@@ -213,29 +212,6 @@ export function describeAccent(contrast: AccentContrast) {
   ].filter(Boolean);
   if (pages.length === 0) return text;
   return `${text} On ${pages.join(" and ")} pages, buttons get a thin outline so they stand out.`;
-}
-
-export function getStoreCoverText(
-  store: {
-    name: string;
-    description: string | null;
-    defaultLocale: string;
-    coverHeadline?: Record<string, string> | null;
-    coverTagline?: Record<string, string> | null;
-  },
-  locale: string,
-) {
-  const headline =
-    store.coverHeadline?.[locale]?.trim() ||
-    store.coverHeadline?.[store.defaultLocale]?.trim() ||
-    store.name;
-  const tagline =
-    store.coverTagline?.[locale]?.trim() ||
-    store.coverTagline?.[store.defaultLocale]?.trim() ||
-    store.description?.trim() ||
-    null;
-
-  return { headline, tagline };
 }
 
 export function getStoreBrandInitial(store: { name: string; slug: string }) {

@@ -43,7 +43,11 @@ interface OrderStore {
   orderCount: number;
   trackingPrefix: string;
   buyers: { email: string; locale: string; address: ShippingAddress }[];
-  shippingRates: { name: string; amount: number }[];
+  shippingRates: {
+    name: string;
+    amount: number;
+    translations?: Record<string, string>;
+  }[];
 }
 
 type OrderOutcome = "paid" | "fulfilled" | "canceled" | "refunded" | "partial";
@@ -157,7 +161,9 @@ export function buildDemoOrders(
       stripePaymentIntentId: paidAt ? `pi_seed_${reference}` : null,
       shippingAddress: isCanceled ? null : buyer.address,
       shippingTotal,
-      shippingRateName: isCanceled ? null : rate.name,
+      shippingRateName: isCanceled
+        ? null
+        : (rate.translations?.[buyer.locale] ?? rate.name),
       trackingNumber: shippedAt
         ? `${store.trackingPrefix}${reference.slice(0, 10).toUpperCase()}`
         : null,

@@ -18,6 +18,7 @@ import type { HeaderNavLink } from "@/components/store-header-nav";
 import type { getTextLanguage, Locale } from "@/lib/locales";
 
 import { getLanguageName } from "@/lib/format";
+import { rememberLanguageChoice } from "@/lib/language-choice";
 import { type LanguageLink, withSearch } from "@/lib/language-links";
 
 interface StoreMobileMenuProps {
@@ -41,6 +42,7 @@ interface StoreMobileMenuProps {
   languageLabel: string;
   locale: Locale;
   links: LanguageLink[];
+  storeSlug: string;
 }
 
 export function StoreMobileMenu(props: StoreMobileMenuProps) {
@@ -87,6 +89,7 @@ function StoreMobileMenuInner({
   languageLabel,
   locale,
   links,
+  storeSlug,
   search,
   pathname,
 }: StoreMobileMenuProps & { search: string; pathname: string }) {
@@ -265,7 +268,10 @@ function StoreMobileMenuInner({
                       hrefLang={item.locale}
                       lang={item.locale}
                       aria-current={isCurrent ? "page" : undefined}
-                      onClick={() => setIsOpen(false)}
+                      onClick={() => {
+                        rememberLanguageChoice(storeSlug);
+                        setIsOpen(false);
+                      }}
                       className={cn(
                         "s-ui inline-flex h-8 items-center rounded-(--s-radius-button) px-3 text-[13px]/5 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none",
                         isCurrent

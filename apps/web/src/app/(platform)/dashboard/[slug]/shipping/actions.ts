@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { getDb } from "@/lib/db";
+import { getStoreLanguages } from "@/lib/locales";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { parsePrice } from "@/lib/product-form";
 
@@ -24,9 +25,20 @@ function getText(formData: FormData, name: string) {
 
 const maxNameLength = 60;
 
-function parseRate(formData: FormData, currency: string) {
+function parseRate(
+  formData: FormData,
+  store: { currency: string; defaultLocale: string; locales: string[] },
+) {
   const name = getText(formData, "name").trim();
-  const amount = parsePrice(getText(formData, "amount"), currency);
+  const translations = Object.fromEntries(
+    getStoreLanguages(store)
+      .slice(1)
+      .map(({ locale }) => [
+        locale,
+        getText(formData, `name-${locale}`).trim(),
+      ]),
+  );
+  const amount = parsePrice(getText(formData, "amount"), store.currency);
   const kind = getText(formData, "kind") === "pickup" ? "pickup" : "delivery";
 
   const errors: NonNullable<ShippingRateFormState["errors"]> = {};
@@ -35,10 +47,20 @@ function parseRate(formData: FormData, currency: string) {
     errors.name = `Keep the name to ${maxNameLength} characters.`;
   }
   if (amount === null) errors.amount = "Enter a price, such as 4.99 or 0.";
+  if (
+    Object.values(translations).some(
+      (translation) => translation.length > maxNameLength,
+    )
+  ) {
+    errors.form = `Keep each name to ${maxNameLength} characters.`;
+  }
   if (amount === null || Object.keys(errors).length > 0) {
     return { errors, rate: null };
   }
-  return { errors: null, rate: { name, amount, kind } as const };
+  return {
+    errors: null,
+    rate: { name, amount, kind, translations } as const,
+  };
 }
 
 export async function addShippingRateAction(
@@ -47,7 +69,7 @@ export async function addShippingRateAction(
   formData: FormData,
 ): Promise<ShippingRateFormState> {
   const store = await requireOwnerStore(slug);
-  const { errors, rate } = parseRate(formData, store.currency);
+  const { errors, rate } = parseRate(formData, store);
   if (!rate) return { errors };
 
   const isAdded = await addShippingRate(await getDb(), store.id, rate);
@@ -73,7 +95,7 @@ export async function updateShippingRateAction(
   if (!z.uuid().safeParse(rateId).success) {
     return { errors: { form: "This rate no longer exists." } };
   }
-  const { errors, rate } = parseRate(formData, store.currency);
+  const { errors, rate } = parseRate(formData, store);
   if (!rate) return { errors };
 
   const isUpdated = await updateShippingRate(
