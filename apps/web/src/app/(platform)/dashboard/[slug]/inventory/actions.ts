@@ -10,11 +10,10 @@ import { revalidatePath, updateTag } from "next/cache";
 import * as z from "zod";
 
 import { cacheTags } from "@/lib/cache-tags";
+import { maxInventory, maxPrice, maxSkuLength } from "@/lib/catalog-limits";
 import { getDb } from "@/lib/db";
-import { maxInventory, maxSkuLength } from "@/lib/inventory-grid";
 import { requireOwnerStore } from "@/lib/owner-store";
 
-const maxPrice = 100_000_000;
 const stock = z.number().int().min(0).max(maxInventory);
 
 const changesSchema = z
