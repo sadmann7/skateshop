@@ -10,7 +10,11 @@ import type {
 } from "@skateshop/db/inventory";
 import type { CellChange } from "@skateshop/ui/lib/data-grid-types";
 
-import { getCurrencyDigits, parsePrice } from "./product-form.ts";
+import {
+  getCurrencyDigits,
+  parseGroupedInteger,
+  parsePrice,
+} from "./product-form.ts";
 
 export const maxInventory = 1_000_000;
 export const maxSkuLength = 64;
@@ -235,17 +239,43 @@ export function untouchSettledRows(rows: InventoryRow[]): InventoryRow[] {
 
 /** Reads a price pasted or typed in the currency's main unit, such as "$24.99" or "24,99", or returns undefined to skip it. */
 export function parseGridPrice(text: string, currency: string) {
-  if (/[-(]/.test(text)) return undefined;
-  const amount = parsePrice(text.replaceAll(/[^\d.,]/g, ""), currency);
+  let input = text.trim();
+  if (/[^\d.,\s]/.test(input)) {
+    const tokens = [currency.toUpperCase()];
+    for (const locale of [undefined, "en-US"]) {
+      const symbol = new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+      })
+        .formatToParts(0)
+        .find((part) => part.type === "currency")?.value;
+      if (symbol) tokens.push(symbol);
+      if (symbol?.endsWith("$")) tokens.push("$");
+    }
+    for (const token of tokens.sort((a, b) => b.length - a.length)) {
+      if (input.startsWith(token)) {
+        input = input.slice(token.length);
+        break;
+      }
+      if (input.endsWith(token)) {
+        input = input.slice(0, -token.length);
+        break;
+      }
+    }
+  }
+  const amount = parsePrice(input, currency);
   return amount === null ? undefined : toMainUnit(amount, currency);
 }
 
 /** Reads a whole stock count, or a change to the cell's stock such as "+10" or "−3", or returns undefined to skip it. Counts out of range come back for the row to flag. */
 export function parseGridStock(text: string, previousValue?: unknown) {
-  const match = /^([+\-\u2212])?(\d+)$/.exec(text.replaceAll(/[\s,]/g, ""));
-  if (!match) return undefined;
-  const [, sign, digits] = match;
-  const amount = Number(digits);
+  const input = text.trim();
+  const sign = input.match(/^[+\-\u2212]/)?.[0];
+  const amount = parseGroupedInteger(
+    sign ? input.slice(1).trimStart() : input,
+    ",",
+  );
+  if (amount === null) return undefined;
   if (!sign) return amount;
   const base = typeof previousValue === "number" ? previousValue : 0;
   return sign === "+" ? base + amount : base - amount;
