@@ -12,7 +12,6 @@ import type {
   DataGridColumnMeta,
   Direction,
   EditingCell,
-  FileCellData,
   NavigationDirection,
   PasteDialogState,
   RowHeightValue,
@@ -160,16 +159,6 @@ interface TableOptions_DataGridData<TData extends RowData> {
   enableUndoRedo?: boolean;
   maxHistory?: number;
   onUndoRedoChange?: OnChangeFn<UndoRedoState>;
-  uploadFiles?: (params: {
-    files: File[];
-    rowId: string;
-    columnId: string;
-  }) => Promise<FileCellData[]>;
-  deleteFiles?: (params: {
-    fileIds: string[];
-    rowId: string;
-    columnId: string;
-  }) => void | Promise<void>;
 }
 
 interface Table_DataGridData<TData extends RowData> {
