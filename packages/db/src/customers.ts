@@ -224,12 +224,16 @@ export async function searchStoreCustomers(
 ) {
   const search = query.trim();
   if (!search) return [];
-  const result = await listStoreCustomers(db, storeId, {
+  const { customers, where, orderBy } = getStoreCustomersQuery(db, storeId, {
     query: search,
-    perPage: limit,
     sorting: [{ id: "lastOrder", desc: true }],
   });
-  return result.customers.map(({ id, name, email }) => ({ id, name, email }));
+  return db
+    .select({ id: customers.id, name: customers.name, email: customers.email })
+    .from(customers)
+    .where(where)
+    .orderBy(...orderBy)
+    .limit(limit);
 }
 
 async function findCustomer(db: Database, storeId: string, orderId: string) {

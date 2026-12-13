@@ -43,7 +43,6 @@ import {
   getRowDisplayIndex,
   getSelectionEdgePosition,
   renderDefaultCell,
-  revokeFileObjectUrls,
   scrollCellIntoView,
 } from "@skateshop/ui/lib/data-grid-utils";
 import {
@@ -784,12 +783,9 @@ function useDataGrid<TData extends RowData>({
 
   React.useEffect(
     () => () => {
-      const currentTable = tableRef.current;
-      if (!currentTable) return;
-      currentTable.commitCellUpdates();
-      revokeFileObjectUrls(currentTable, dataPropRef.current);
+      tableRef.current?.commitCellUpdates();
     },
-    [dataPropRef],
+    [],
   );
 
   if (tableRef.current === null) {
@@ -1693,13 +1689,9 @@ function useDataGrid<TData extends RowData>({
         return;
       }
 
-      const editingColumn = editingCell
-        ? tableRef.current?.getColumn(editingCell.columnId)
-        : undefined;
-      editSessionRef.current =
-        editingCell && editingColumn?.columnDef.meta?.variant !== "boolean"
-          ? { rowId: editingCell.rowId, columnId: editingCell.columnId }
-          : null;
+      editSessionRef.current = editingCell
+        ? { rowId: editingCell.rowId, columnId: editingCell.columnId }
+        : null;
       if (
         !editSession?.previousValue ||
         getIsSameCellValue(

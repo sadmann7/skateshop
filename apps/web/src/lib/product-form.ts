@@ -33,25 +33,39 @@ export function getCurrencyDigits(currency: string) {
   );
 }
 
+export function parseGroupedInteger(value: string, separator: "," | ".") {
+  const text = value.replaceAll(/[\u00a0\u202f]/g, " ");
+  if (/^\d+$/.test(text)) return Number(text);
+  const groups = text.split(text.includes(" ") ? " " : separator);
+  const first = groups.shift() ?? "";
+  if (
+    !/^\d{1,3}$/.test(first) ||
+    !groups.every((part) => /^\d{3}$/.test(part))
+  ) {
+    return null;
+  }
+  return Number(first + groups.join(""));
+}
+
 /** Turns a price typed in the currency's main unit, such as 12.50 or 12,50, into its minor unit. */
 export function parsePrice(value: string, currency: string) {
   const digits = getCurrencyDigits(currency);
-  const text = value.replaceAll(/\s/g, "");
-  const lastComma = text.lastIndexOf(",");
-  const isDecimalComma =
-    digits > 0 &&
-    lastComma > text.lastIndexOf(".") &&
-    new RegExp(`^\\d{1,${digits}}$`).test(text.slice(lastComma + 1));
-  const normalized = isDecimalComma
-    ? `${text.slice(0, lastComma).replaceAll(".", "")}.${text.slice(lastComma + 1)}`
-    : text.replaceAll(",", "");
-  const pattern =
-    digits > 0 ? new RegExp(`^(\\d+)(?:\\.(\\d{1,${digits}}))?$`) : /^(\d+)$/;
-  const match = pattern.exec(normalized);
-  if (!match) return null;
-  const [, whole = "0", fraction = ""] = match;
+  const text = value.trim();
+  const comma = text.lastIndexOf(",");
+  const dot = text.lastIndexOf(".");
+  const decimalComma = comma > dot && text.length - comma - 1 <= digits;
+  const decimal = decimalComma ? comma : dot;
+  const whole = parseGroupedInteger(
+    decimal < 0 ? text : text.slice(0, decimal),
+    decimalComma ? "." : ",",
+  );
+  if (whole === null) return null;
+  const fraction = decimal < 0 ? "" : text.slice(decimal + 1);
+  if (decimal >= 0 && (!/^\d+$/.test(fraction) || fraction.length > digits)) {
+    return null;
+  }
   const amount =
-    Number(whole) * 10 ** digits + Number(fraction.padEnd(digits, "0") || 0);
+    whole * 10 ** digits + Number(fraction.padEnd(digits, "0") || 0);
   return Number.isSafeInteger(amount) && amount <= maxPrice ? amount : null;
 }
 

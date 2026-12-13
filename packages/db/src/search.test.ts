@@ -235,6 +235,9 @@ describe("searchOwnerStore", () => {
       [kickflipOrder],
     );
 
+    assert.deepEqual(byEmail.customers, [
+      { id: kickflipOrder, name: null, email: "sam@example.com" },
+    ]);
     const otherStore = await searchOwnerStore(db, kickflipId, {
       query: rayoOrder.slice(0, 8),
       locale: "en",
@@ -248,12 +251,13 @@ describe("searchOwnerStore", () => {
   test("returns nothing for an empty query or one that only holds wildcards", async () => {
     assert.deepEqual(
       await searchOwnerStore(db, kickflipId, { query: "  ", locale: "en" }),
-      { products: [], orders: [] },
+      { products: [], orders: [], customers: [] },
     );
     const wildcard = await searchOwnerStore(db, kickflipId, {
       query: "%",
       locale: "en",
     });
     assert.deepEqual(wildcard.products, []);
+    assert.deepEqual(wildcard.customers, []);
   });
 });
