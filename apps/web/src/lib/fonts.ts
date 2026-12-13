@@ -1,7 +1,9 @@
 import {
   Archivo,
+  Familjen_Grotesk,
   Geist,
   Geist_Mono,
+  IBM_Plex_Mono,
   IBM_Plex_Sans_Arabic,
   Instrument_Serif,
   Newsreader,
@@ -10,6 +12,17 @@ import {
 export const fontPlatform = Geist({
   subsets: ["latin", "latin-ext"],
   variable: "--font-sans",
+});
+
+export const fontLanding = Familjen_Grotesk({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-landing",
+});
+
+export const fontLandingMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-landing-mono",
 });
 
 export const fontStore = Geist({

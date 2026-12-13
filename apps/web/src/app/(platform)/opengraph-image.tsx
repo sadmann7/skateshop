@@ -9,7 +9,7 @@ import {
 import { landingSupportingLine } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
 
-const headline = "A store of your own.";
+const headline = "The open source store builder for small shops";
 const storeName = "Kickflip Supply";
 const storeHeadline = "Decks pressed for street.";
 const storeProducts = [
@@ -85,9 +85,9 @@ export default async function Image() {
         <div style={{ display: "flex", flexDirection: "column", gap: 36 }}>
           <div
             style={{
-              fontSize: 96,
-              lineHeight: 0.96,
-              letterSpacing: -5.8,
+              fontSize: 68,
+              lineHeight: 1,
+              letterSpacing: -3,
               fontWeight: 400,
             }}
           >

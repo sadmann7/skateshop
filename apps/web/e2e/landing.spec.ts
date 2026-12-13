@@ -6,7 +6,7 @@ async function openLanding(page: Page) {
   await page.goto(getPlatformUrl("/"));
   await page.waitForLoadState("networkidle");
   await expect(
-    page.getByRole("banner").getByRole("link", { name: "Open a store" }),
+    page.getByRole("main").getByRole("link", { name: "Open a store" }),
   ).toBeVisible();
 }
 
@@ -93,7 +93,7 @@ for (const width of [320, 360, 390]) {
     expect(scrollWidth).toBe(width);
 
     const source = page.getByRole("region", {
-      name: "Open source, MIT licensed.",
+      name: "Open source under the MIT license",
       exact: false,
     });
     for (const part of [source.locator("dl"), source.locator("pre")]) {
