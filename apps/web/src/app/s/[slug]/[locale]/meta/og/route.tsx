@@ -16,7 +16,7 @@ import {
 } from "@/lib/og";
 import { getStoreCoverText } from "@/lib/store-branding";
 import { getStorefront } from "@/lib/storefront";
-import { getRootDomain } from "@/lib/tenancy";
+import { getStoreHostname } from "@/lib/tenancy";
 
 export async function GET(
   _request: Request,
@@ -27,7 +27,7 @@ export async function GET(
   if (!storefront) return new Response(null, { status: 404 });
 
   const { store } = storefront;
-  const address = `${slug}.${getRootDomain()}`;
+  const address = getStoreHostname(store);
   const palette = getStoreOgPalette(store.accentColor);
   const initial = getStoreInitial(store);
   const { headline } = getStoreCoverText(store, storefront.locale);
