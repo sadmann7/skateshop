@@ -58,17 +58,6 @@ export function getVariantLabel(
     .join(" / ");
 }
 
-/** Finds the variants that would go if this value were removed, so ordered ones can block it. */
-export function getVariantsWithValue<V extends OptionVariant>(
-  variants: V[],
-  optionKey: string,
-  valueKey: string,
-) {
-  return variants.filter(
-    (variant) => variant.optionValues[optionKey] === valueKey,
-  );
-}
-
 /** Turns plain variants into the values of a first option, so each keeps its ID, price and stock. */
 export function toFirstOption<V extends OptionVariant>(
   variants: V[],

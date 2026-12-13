@@ -25,7 +25,6 @@ export const storeCoverTypes = [
 
 export const maxStoreLogoBytes = 2 * 1024 * 1024;
 export const maxStoreCoverBytes = 4 * 1024 * 1024;
-export const maxCoverHeadlineLength = 80;
 export const maxCoverTaglineLength = 160;
 export const minAccentContrast = 4.5;
 export const minAccentEdgeContrast = 3;
