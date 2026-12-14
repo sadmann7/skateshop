@@ -71,8 +71,9 @@ describe("normalizeHandle", () => {
     assert.equal(toHandle("ｽｹｰﾄﾎﾞｰﾄﾞ ﾃﾞｯｷ", "ja"), "スケートボード-デッキ");
   });
 
-  test("leaves Thai spelling as typed", () => {
+  test("leaves Thai and Korean spelling as typed", () => {
     assert.equal(normalizeHandle("น้ำดื่ม", "en"), "น้ำดื่ม");
+    assert.equal(normalizeHandle("ㅋㅋㅠㅠ-티셔츠", "ko"), "ㅋㅋㅠㅠ-티셔츠");
   });
 });
 
@@ -98,10 +99,11 @@ describe("toHandle", () => {
     assert.ok(isHandle(vocalized));
   });
 
-  test("keeps Thai and Lao vowels that have a compatibility form", () => {
+  test("keeps Thai, Lao and Korean letters that have a compatibility form", () => {
     for (const [name, handle] of [
       ["น้ำดื่ม สำหรับ ทำ", "น้ำดื่ม-สำหรับ-ทำ"],
       ["ນ້ຳ ດື່ມ", "ນ້ຳ-ດື່ມ"],
+      ["ㅋㅋㅋ 티셔츠", "ㅋㅋㅋ-티셔츠"],
     ] as const) {
       assert.equal(toHandle(name, "en"), handle);
       assert.ok(isHandle(handle), handle);

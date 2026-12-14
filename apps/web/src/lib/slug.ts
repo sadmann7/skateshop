@@ -25,10 +25,10 @@ export function isHandle(value: string) {
   );
 }
 
-// Folding compatibility forms in every script would respell Thai and Lao words.
+// Folding compatibility forms in every script would respell Thai, Lao and Korean words.
 function foldCompatibilityForms(text: string, form: "NFKC" | "NFKD") {
   return text.replace(
-    /[\p{Script=Latin}\p{Script=Common}\p{Script=Katakana}\p{Script=Hangul}]+/gu,
+    /[\p{Script=Latin}\p{Script=Common}\p{Script=Katakana}]+/gu,
     (run) => run.normalize(form),
   );
 }
