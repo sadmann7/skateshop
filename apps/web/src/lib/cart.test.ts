@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 
 import {
   addCartLine,
+  capCartLines,
   countCartItems,
   emptyCart,
   getCartCookieName,
@@ -115,6 +116,24 @@ describe("addCartLine", () => {
     const lines = addCartLine(addCartLine([], deck, 1), deck, 2);
     assert.deepEqual(lines, [{ variantId: deck, quantity: 3 }]);
     assert.equal(countCartItems(addCartLine(lines, wheels, 4)), 7);
+  });
+});
+
+describe("capCartLines", () => {
+  test("lowers only the lines over the limit", () => {
+    const lines = [
+      { variantId: deck, quantity: 12 },
+      { variantId: wheels, quantity: 10 },
+    ];
+    assert.deepEqual(capCartLines(lines, 10), [
+      { variantId: deck, quantity: 10 },
+      { variantId: wheels, quantity: 10 },
+    ]);
+  });
+
+  test("returns the same lines when none is over the limit", () => {
+    const lines = [{ variantId: deck, quantity: 10 }];
+    assert.equal(capCartLines(lines, 10), lines);
   });
 });
 

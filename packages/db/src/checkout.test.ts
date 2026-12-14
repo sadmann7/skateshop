@@ -215,6 +215,39 @@ describe("reserveOrder", () => {
     assert.equal(await getOrderBySession(db, store.id, "cs_short"), undefined);
   });
 
+  test("holds nothing past the store's limit per item", async () => {
+    const store = await storeBySlug("kickflip");
+    const variant = (await storeVariants(store.id)).at(-1);
+    assert.ok(variant && variant.inventory > store.lineQuantityLimit);
+    const overLimit = store.lineQuantityLimit + 1;
+
+    assert.equal(
+      await reserve(store.id, "cs_hoard", [item(variant.id, overLimit)]),
+      false,
+    );
+    assert.equal(
+      await reserve(store.id, "cs_hoard_split", [
+        item(variant.id, store.lineQuantityLimit),
+        item(variant.id, 1),
+      ]),
+      false,
+    );
+    assert.equal(await inventoryOf(variant.id), variant.inventory);
+    assert.equal(await getOrderBySession(db, store.id, "cs_hoard"), undefined);
+
+    assert.equal(
+      await reserve(store.id, "cs_at_limit", [
+        item(variant.id, store.lineQuantityLimit),
+      ]),
+      true,
+    );
+    assert.equal(
+      await inventoryOf(variant.id),
+      variant.inventory - store.lineQuantityLimit,
+    );
+    await cancelOrder(db, "acct_kickflip", "cs_at_limit");
+  });
+
   test("holds several variants in one order", async () => {
     const store = await storeBySlug("kickflip");
     const [, first, second] = (await storeVariants(store.id)).filter(

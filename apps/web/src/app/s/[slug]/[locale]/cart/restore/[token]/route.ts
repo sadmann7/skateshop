@@ -1,7 +1,7 @@
 import { listAbandonedCartLines } from "@skateshop/db/store-alerts";
 import { notFound, redirect } from "next/navigation";
 
-import { addCartLine, type CartLine } from "@/lib/cart";
+import { addCartLine, capCartLines, type CartLine } from "@/lib/cart";
 import { readCart, writeCart } from "@/lib/cart-cookie";
 import { getDb } from "@/lib/db";
 import { getStorefront } from "@/lib/storefront";
@@ -29,7 +29,12 @@ export async function GET(
           : next,
       [],
     );
-    if (lines.length > 0) await writeCart(store.id, { ...cart, lines });
+    if (lines.length > 0) {
+      await writeCart(store.id, {
+        ...cart,
+        lines: capCartLines(lines, store.lineQuantityLimit),
+      });
+    }
   }
   redirect(storefront.href("/cart"));
 }

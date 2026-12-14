@@ -33,6 +33,7 @@ export interface BuyFormProps {
   hasAccent: boolean;
   variants: BuyFormVariant[];
   canAcceptPayments: boolean;
+  lineQuantityLimit: number;
   labels: Record<
     | "options"
     | "addToCart"
@@ -42,7 +43,8 @@ export interface BuyFormProps {
     | "variantsSoldOut"
     | "added"
     | "viewCart"
-    | "inStock",
+    | "inStock"
+    | "orderLimit",
     string
   >;
   errors: Record<Extract<AddToCartState, { error: unknown }>["error"], string>;
@@ -69,6 +71,7 @@ export function BuyForm({
   hasAccent,
   variants,
   canAcceptPayments,
+  lineQuantityLimit,
   labels,
   errors,
   isLoading = false,
@@ -96,7 +99,10 @@ export function BuyForm({
 
   const stockLabel =
     selected && !selected.isSoldOut && !isLoading
-      ? labels.inStock.replace("{count}", String(selected.stock))
+      ? [
+          labels.inStock.replace("{count}", String(selected.stock)),
+          ...(selected.stock > lineQuantityLimit ? [labels.orderLimit] : []),
+        ].join(" · ")
       : null;
 
   const soldOutVariants = isLoading

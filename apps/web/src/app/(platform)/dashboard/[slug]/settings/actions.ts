@@ -16,13 +16,18 @@ import { getDb } from "@/lib/db";
 import { setDomainRoute } from "@/lib/domain-routes";
 import { getDomains } from "@/lib/domains";
 import { parseStoreSettings, type StoreSettingsErrors } from "@/lib/new-store";
-import { parseEmailAlerts, parseTaxSettings } from "@/lib/store-settings";
+import {
+  parseEmailAlerts,
+  parseLineQuantityLimit,
+  parseTaxSettings,
+} from "@/lib/store-settings";
 import { loadStripeTaxStatus } from "@/lib/stripe-tax";
 
 export interface StoreSettingsState {
   errors?: StoreSettingsErrors & {
     tax?: string;
     emails?: string;
+    checkout?: string;
     form?: string;
   };
   savedAt?: number;
@@ -65,10 +70,12 @@ export async function updateStoreSettingsAction(
   });
   const tax = parseTaxSettings(formData);
   const emailAlerts = parseEmailAlerts(formData);
+  const lineQuantityLimit = parseLineQuantityLimit(formData);
   const allErrors: NonNullable<StoreSettingsState["errors"]> = {
     ...errors,
     ...(tax.error ? { tax: tax.error } : {}),
     ...(emailAlerts.error ? { emails: emailAlerts.error } : {}),
+    ...(lineQuantityLimit.error ? { checkout: lineQuantityLimit.error } : {}),
   };
   if (tax.value?.isTaxEnabled && !store.isTaxEnabled) {
     const taxError = await checkTaxReady(store.stripeAccountId);
@@ -82,6 +89,7 @@ export async function updateStoreSettingsAction(
     ...settings,
     tax: tax.value,
     emailAlerts: emailAlerts.value,
+    lineQuantityLimit: lineQuantityLimit.value,
   });
   if (result.error === "region-locked") {
     return {

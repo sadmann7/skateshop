@@ -83,6 +83,7 @@ interface SettingsFormProps {
   domains?: ReactNode;
   tax?: ReactNode;
   emails?: ReactNode;
+  checkout?: ReactNode;
   initialValues: {
     name: string;
     description: string;
@@ -92,11 +93,12 @@ interface SettingsFormProps {
   };
 }
 
-type SettingsSection = "General" | "Languages" | "Tax" | "Emails";
+type SettingsSection = "General" | "Languages" | "Checkout" | "Tax" | "Emails";
 
 const sectionOrder: SettingsSection[] = [
   "General",
   "Languages",
+  "Checkout",
   "Tax",
   "Emails",
 ];
@@ -158,6 +160,7 @@ export function SettingsForm({
   domains,
   tax,
   emails,
+  checkout,
   initialValues,
 }: SettingsFormProps) {
   const [state, formAction, isPending] = useActionState(
@@ -243,6 +246,7 @@ export function SettingsForm({
       defaultLocale: firstLanguageSwitchId,
       tax: "settings-tax-enabled",
       emails: "settings-low-stock-threshold",
+      checkout: "settings-line-quantity-limit",
     };
     const invalid = (Object.keys(fieldIds) as (keyof typeof fieldIds)[]).find(
       (field) => state.errors?.[field],
@@ -555,6 +559,7 @@ export function SettingsForm({
           </section>
 
           <SettingsSaveContext value={{ state, isPending, setSectionDirty }}>
+            {checkout}
             {tax}
             {emails}
           </SettingsSaveContext>

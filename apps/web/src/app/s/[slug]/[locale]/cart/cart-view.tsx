@@ -26,7 +26,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { useCartCount } from "@/components/cart-provider";
-import { maxCartEmailLength, maxLineQuantity } from "@/lib/cart";
+import { maxCartEmailLength } from "@/lib/cart";
 import {
   type CartDiscountTerms,
   type DiscountCodeError,
@@ -70,6 +70,7 @@ interface CartViewProps {
   hasAccent: boolean;
   canAcceptPayments: boolean;
   hasReminders: boolean;
+  lineQuantityLimit: number;
   contact: { email: string; wantsReminder: boolean };
   hasDiscountCodes: boolean;
   discount:
@@ -84,6 +85,7 @@ interface CartViewProps {
     | "emptyHint"
     | "keepShopping"
     | "quantity"
+    | "orderLimit"
     | "decrease"
     | "increase"
     | "remove"
@@ -145,6 +147,7 @@ export function CartView({
   hasAccent,
   canAcceptPayments,
   hasReminders,
+  lineQuantityLimit,
   contact,
   hasDiscountCodes,
   discount,
@@ -354,6 +357,12 @@ export function CartView({
         >
           {lines.map((line) => {
             const isLineOverStock = line.quantity > line.available;
+            const lineNote = [
+              line.stockNote,
+              line.quantity >= lineQuantityLimit ? labels.orderLimit : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
             return (
               <li
                 key={line.variantId}
@@ -445,7 +454,7 @@ export function CartView({
                             )}
                           >
                             <bdi dir="ltr">{line.variantName}</bdi>
-                            {line.stockNote ? ` · ${line.stockNote}` : null}
+                            {lineNote ? ` · ${lineNote}` : null}
                           </span>
                         )}
                       </div>
@@ -471,6 +480,7 @@ export function CartView({
                       <LineQuantity
                         line={line}
                         isOverStock={isLineOverStock}
+                        limit={lineQuantityLimit}
                         labels={labels}
                         isCompact={isSheet}
                         onCommit={(quantity) => changeQuantity(line, quantity)}
@@ -850,6 +860,7 @@ export function CartView({
 interface LineQuantityProps {
   line: CartViewLine;
   isOverStock: boolean;
+  limit: number;
   labels: CartViewProps["labels"];
   isCompact: boolean;
   onCommit: (quantity: number) => void;
@@ -858,6 +869,7 @@ interface LineQuantityProps {
 function LineQuantity({
   line,
   isOverStock,
+  limit,
   labels,
   isCompact,
   onCommit,
@@ -869,7 +881,7 @@ function LineQuantity({
     <NumberInput
       value={draft ?? line.quantity}
       min={1}
-      max={Math.max(Math.min(line.available, maxLineQuantity), 1)}
+      max={Math.max(Math.min(line.available, limit), 1)}
       onValueChange={(value, details) => {
         if (
           value !== null &&

@@ -46,6 +46,7 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       stripeAccountId: stores.stripeAccountId,
       canAcceptPayments: stores.canAcceptPayments,
       hasAbandonedCartReminders: stores.hasAbandonedCartReminders,
+      lineQuantityLimit: stores.lineQuantityLimit,
       hasDiscountCodes: exists(
         db
           .select({ id: discountCodes.id })
@@ -184,7 +185,7 @@ export interface CheckoutItem {
   quantity: number;
 }
 
-/** Holds stock for each item and records a pending order, or returns false and holds nothing when an item is short or the store is archived. */
+/** Holds stock for each item and records a pending order, or returns false and holds nothing when an item is short, over the store's limit per item, or the store is archived. */
 export async function reserveOrder(
   db: Database,
   order: {
@@ -207,11 +208,18 @@ export async function reserveOrder(
   return db
     .transaction(async (tx) => {
       const [store] = await tx
-        .select({ id: stores.id })
+        .select({ lineQuantityLimit: stores.lineQuantityLimit })
         .from(stores)
         .where(and(eq(stores.id, order.storeId), isNull(stores.archivedAt)))
         .for("share");
-      if (!store) tx.rollback();
+      if (!store) return tx.rollback();
+
+      const quantities = new Map<string, number>();
+      for (const item of order.items) {
+        const quantity = (quantities.get(item.variantId) ?? 0) + item.quantity;
+        if (quantity > store.lineQuantityLimit) tx.rollback();
+        quantities.set(item.variantId, quantity);
+      }
 
       // Locking variants in one order keeps concurrent checkouts from deadlocking.
       const byVariant = [...order.items].sort((a, b) =>

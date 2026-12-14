@@ -15,10 +15,10 @@ import { randomUUID } from "node:crypto";
 
 import {
   addCartLine,
+  capCartLines,
   emptyCart,
   isVariantId,
   maxCartEmailLength,
-  maxLineQuantity,
   parseCartEmail,
   setCartLine,
 } from "@/lib/cart";
@@ -59,11 +59,20 @@ import {
 
 export type AddToCartState =
   | { status: "added"; at: number }
-  | { error: "soldOut" | "limit" | "full" | "unavailable" | "network" };
+  | {
+      error:
+        | "soldOut"
+        | "limit"
+        | "orderLimit"
+        | "full"
+        | "unavailable"
+        | "network";
+    };
 
 export interface CheckoutState {
   error:
     | "soldOut"
+    | "orderLimit"
     | "empty"
     | "unavailable"
     | "demo"
@@ -143,9 +152,8 @@ export async function addToCart(
 
   const inCart =
     cart.lines.find((line) => line.variantId === variant.id)?.quantity ?? 0;
-  if (inCart >= Math.min(variant.inventory, maxLineQuantity)) {
-    return { error: "limit" };
-  }
+  if (inCart >= store.lineQuantityLimit) return { error: "orderLimit" };
+  if (inCart >= variant.inventory) return { error: "limit" };
 
   const lines = addCartLine(cart.lines, variant.id, 1);
   if (lines === cart.lines) return { error: "full" };
@@ -168,7 +176,9 @@ export async function updateCartLine(
 
   const cart = await readCart(store.id);
   const [variant] = await listCartVariants(storefront, cart, [variantId]);
-  const nextQuantity = variant ? Math.min(quantity, variant.inventory) : 0;
+  const nextQuantity = variant
+    ? Math.min(quantity, variant.inventory, store.lineQuantityLimit)
+    : 0;
   await writeCart(store.id, {
     ...cart,
     lines: setCartLine(cart.lines, variantId, nextQuantity),
@@ -275,6 +285,12 @@ export async function checkoutCart(
     email: contact.email || null,
     wantsReminder: contact.wantsReminder,
   };
+  const cappedLines = capCartLines(cart.lines, store.lineQuantityLimit);
+  if (cappedLines !== cart.lines) {
+    await writeCart(store.id, { ...cart, lines: cappedLines });
+    refresh();
+    return { error: "orderLimit" };
+  }
   const email = contact.email ? parseCartEmail(contact.email) : null;
   const hasReminderConsent =
     store.hasAbandonedCartReminders && contact.wantsReminder;

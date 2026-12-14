@@ -73,6 +73,7 @@ export async function getCartViewData(
     hasAccent: hasStoreAccent(store.accentColor),
     canAcceptPayments,
     hasReminders,
+    lineQuantityLimit: store.lineQuantityLimit,
     contact: { email: cart.email ?? "", wantsReminder: cart.wantsReminder },
     hasDiscountCodes: hasDiscountCodes || Boolean(discountCode),
     discount: !discountCode
@@ -117,6 +118,7 @@ export async function getCartViewData(
       emptyHint: t("cart.emptyHint"),
       keepShopping: t("cart.keepShopping"),
       quantity: t("cart.quantity"),
+      orderLimit: t("store.orderLimit", { count: store.lineQuantityLimit }),
       decrease: t("cart.decrease"),
       increase: t("cart.increase"),
       remove: t("cart.remove"),
@@ -145,6 +147,9 @@ export async function getCartViewData(
     },
     errors: {
       soldOut: t("cart.changed"),
+      orderLimit: t("cart.orderLimitApplied", {
+        count: store.lineQuantityLimit,
+      }),
       empty: t("cart.emptyError"),
       unavailable: t("checkout.unavailable"),
       demo: t("demo.checkoutBlocked"),

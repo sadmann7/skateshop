@@ -54,6 +54,7 @@ export function getCatalogItems(
   const quickAddErrors = {
     soldOut: t("checkout.soldOut"),
     limit: t("cart.limit"),
+    orderLimit: t("cart.orderLimit", { count: store.lineQuantityLimit }),
     full: t("cart.full"),
     unavailable: t("checkout.unavailable"),
     network: t("cart.network"),
