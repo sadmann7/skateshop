@@ -63,6 +63,17 @@ describe("getProductSlugError", () => {
     assert.equal(getProductSlugError("street-wheels-52mm"), null);
   });
 
+  test("accepts letters and numbers in any script", () => {
+    for (const slug of [
+      "لوح-البرق",
+      "स्केटबोर्ड-डेक",
+      "スケートボード",
+      "tabla-clásica",
+    ]) {
+      assert.equal(getProductSlugError(slug), null, slug);
+    }
+  });
+
   test("refuses reserved paths and locale codes", () => {
     for (const slug of ["checkout", "cart", "blog", "en", "es", "ar"]) {
       assert.equal(getProductSlugError(slug), "That URL is reserved.", slug);
@@ -76,6 +87,10 @@ describe("getProductSlugError", () => {
       "-edge",
       "a/b",
       "tabla clásica",
+      "Доска",
+      "لوح--البرق",
+      "لوح_البرق",
+      "\u0301deck",
     ]) {
       assert.ok(getProductSlugError(slug), slug);
     }
@@ -206,9 +221,29 @@ describe("parseProductForm translations", () => {
     ]);
   });
 
-  test("uses the default URL when the name has no Latin letters", () => {
+  test("saves a URL handle in another script", () => {
+    const result = parseProductForm(
+      formData([
+        ...base.filter(([name]) => name !== "slug"),
+        ["slug", "لوح-البرق"],
+      ]),
+      { ...options, locale: "ar" },
+    );
+    assert.equal(result.errors, undefined);
+    assert.equal(result.product?.slug, "لوح-البرق");
+  });
+
+  test("builds the URL from a name in another script", () => {
     const result = parseProductForm(
       formData([...base, [translationField("ar", "name"), "محور الشارع"]]),
+      options,
+    );
+    assert.equal(result.product?.translations?.[0]?.slug, "محور-الشارع");
+  });
+
+  test("uses the default URL when the name has no letters or numbers", () => {
+    const result = parseProductForm(
+      formData([...base, [translationField("ar", "name"), "★ ★ ★"]]),
       options,
     );
     assert.equal(result.product?.translations?.[0]?.slug, "street-truck");

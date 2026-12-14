@@ -436,7 +436,7 @@ export function PostEditor({
           onChange={(event) => {
             setTitle(event.target.value);
             setHandle((current) =>
-              renameProductHandle(current, event.target.value),
+              renameProductHandle(current, event.target.value, defaultLocale),
             );
           }}
           className="h-8 rounded-md px-2.5 text-[13px]"
@@ -476,7 +476,7 @@ export function PostEditor({
             value={handle.value}
             aria-invalid={handleError ? true : undefined}
             onChange={(event) =>
-              setHandle(editProductHandle(event.target.value))
+              setHandle(editProductHandle(event.target.value, defaultLocale))
             }
             onBlur={() => setIsHandleTouched(true)}
             className="h-full min-w-0 flex-1 bg-transparent font-mono text-[13px] text-foreground outline-none placeholder:text-muted-foreground"

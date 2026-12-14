@@ -313,7 +313,7 @@ export function CollectionForm({
           onChange={(event) => {
             setName(event.target.value);
             setHandle((current) =>
-              renameProductHandle(current, event.target.value),
+              renameProductHandle(current, event.target.value, defaultLocale),
             );
           }}
         />
@@ -401,7 +401,7 @@ export function CollectionForm({
               const value = event.target.value;
               updateTranslation(item.locale, (current) => ({
                 name: value,
-                handle: renameProductHandle(current.handle, value),
+                handle: renameProductHandle(current.handle, value, item.locale),
               }));
             }}
           />
@@ -461,7 +461,7 @@ export function CollectionForm({
             onChange={(event) => {
               const value = event.target.value;
               updateTranslation(item.locale, () => ({
-                handle: editProductHandle(value),
+                handle: editProductHandle(value, item.locale),
               }));
             }}
             onBlur={() =>
@@ -669,7 +669,7 @@ export function CollectionForm({
               handleError && fieldId("slug-error"),
             )}
             onChange={(event) =>
-              setHandle(editProductHandle(event.target.value))
+              setHandle(editProductHandle(event.target.value, defaultLocale))
             }
             onBlur={() => setIsHandleTouched(true)}
           />

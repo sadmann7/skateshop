@@ -110,7 +110,7 @@ describe("htmlToText", () => {
 
 describe("readProductImport", () => {
   test("reads Shopify's export, grouping variant and image rows by handle", () => {
-    const { products, errors } = readProductImport(shopifyCsv, "usd");
+    const { products, errors } = readProductImport(shopifyCsv, "usd", "en");
     assert.deepEqual(errors, []);
     assert.equal(products.length, 2);
 
@@ -167,10 +167,28 @@ describe("readProductImport", () => {
     );
   });
 
+  test("keeps handles and titles in other scripts", () => {
+    const { products, errors } = readProductImport(
+      "Handle,Title,Price\nلوح-البرق,لوح البرق,49\n,عجلات الشارع 54,30\nStreet-Truck,Truck,20\n",
+      "sar",
+      "ar",
+    );
+    assert.deepEqual(errors, []);
+    assert.deepEqual(
+      products.map((product) => [product.handle, product.errors]),
+      [
+        ["لوح-البرق", []],
+        ["عجلات-الشارع-54", []],
+        ["street-truck", []],
+      ],
+    );
+  });
+
   test("reads a simple file without handles or options", () => {
     const { products, errors } = readProductImport(
       "Name,Price,SKU\nClassic Deck,49.99,DECK-1\n",
       "eur",
+      "en",
     );
     assert.deepEqual(errors, []);
     assert.equal(products[0]?.handle, "classic-deck");
@@ -219,6 +237,7 @@ describe("readProductImport", () => {
         ],
       ),
       "usd",
+      "en",
     );
     assert.deepEqual(
       products.map((product) => product.errors),
@@ -226,7 +245,8 @@ describe("readProductImport", () => {
         [
           {
             row: 2,
-            message: "Use lowercase letters, numbers and single hyphens.",
+            message:
+              "Use lowercase letters and numbers in any language, joined by single hyphens.",
           },
         ],
         [
@@ -246,6 +266,7 @@ describe("readProductImport", () => {
     const [product] = readProductImport(
       "Handle,Title,Variant Price,Variant Inventory Qty\ndeck,Deck,50,-2\n",
       "usd",
+      "en",
     ).products;
     assert.deepEqual(product?.errors, []);
     assert.equal(product?.variants[0]?.inventory, 0);
@@ -256,6 +277,7 @@ describe("readProductImport", () => {
     const [product] = readProductImport(
       "Handle,Title,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Option3 Name,Option3 Value,Variant Price\ntee,Tee,Size,M,,,Color,Red,20\ntee,,,L,,,,Blue,20\n",
       "usd",
+      "en",
     ).products;
     assert.deepEqual(product?.errors, []);
     assert.deepEqual(product?.options, [
@@ -268,6 +290,7 @@ describe("readProductImport", () => {
     const [product] = readProductImport(
       "Handle,Title,Option2 Name,Option2 Value,Variant Price\ntee,Tee,Size,M,20\ntee,,,L,20\n",
       "usd",
+      "en",
     ).products;
     assert.equal(product?.hasOptionColumns, true);
     assert.deepEqual(product?.errors, []);
@@ -278,6 +301,7 @@ describe("readProductImport", () => {
     const [product] = readProductImport(
       "Handle,Title,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant Price\ntee,Tee,Size,M,size,L,20\n",
       "usd",
+      "en",
     ).products;
     assert.deepEqual(product?.errors, [
       { row: 2, message: "Give each option a different name." },
@@ -285,10 +309,13 @@ describe("readProductImport", () => {
   });
 
   test("asks for the columns it can't do without", () => {
-    assert.deepEqual(readProductImport("SKU,Stock\nA,1\n", "usd").errors, [
-      { row: 1, message: "Add a Handle or Title column." },
-      { row: 1, message: "Add a Variant Price or Price column." },
-    ]);
+    assert.deepEqual(
+      readProductImport("SKU,Stock\nA,1\n", "usd", "en").errors,
+      [
+        { row: 1, message: "Add a Handle or Title column." },
+        { row: 1, message: "Add a Variant Price or Price column." },
+      ],
+    );
   });
 });
 
@@ -336,7 +363,7 @@ describe("planProductImport", () => {
   };
 
   test("updates the product a handle matches, keeping its IDs, URL and loaded stock", () => {
-    const { products } = readProductImport(shopifyCsv, "usd");
+    const { products } = readProductImport(shopifyCsv, "usd", "en");
     const [wheels, grip] = planProductImport(
       products,
       {
@@ -382,6 +409,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant SKU,Variant Price\nnew-wheels,Wheels,WHL-52-99,30\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -431,6 +459,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Option1 Name,Option1 Value,Variant Price\nstreet-wheels,Wheels,Size,52mm,31\nstreet-wheels,,,56mm,33\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -452,6 +481,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant SKU,Variant Price\nstreet-wheels,Wheels,WHL-NEW,30\nstreet-wheels,,WHL-52-99,31\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -472,6 +502,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant SKU,Variant Price\ncaps,Cap,WHL-52-99,30\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -532,6 +563,7 @@ describe("planProductImport", () => {
         }),
       ]),
       "usd",
+      "en",
     );
     assert.deepEqual(errors, []);
     const [plan] = planProductImport(
@@ -587,6 +619,7 @@ describe("planProductImport", () => {
         "classic-deck,,Small,,59.99,12\n" +
         "classic-deck,,Medium,,60.99,5\n",
       "usd",
+      "en",
     );
     assert.deepEqual(errors, []);
     const [plan] = planProductImport(
@@ -635,7 +668,7 @@ describe("planProductImport", () => {
     };
     const plan = (csv: string) =>
       planProductImport(
-        readProductImport(csv, "usd").products,
+        readProductImport(csv, "usd", "en").products,
         { bySlug: new Map([["beanie", beanie.id]]), bySku: new Map() },
         new Map([[beanie.id, beanie]]),
         "en",
@@ -684,6 +717,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant Name,Variant Price\nbeanie,Beanie,Black,20\nbeanie,,Grey,21\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -723,6 +757,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant Name,Variant Price\nsocks,Socks,New A,9\nsocks,,New B,9\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -739,6 +774,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant Name,Variant Price\nbeanie,Beanie,Black,20\nbeanie,,,21\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -759,6 +795,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant Name,Variant Price\nbeanie,Beanie,Black,20\nbeanie,,black,21\n",
       "usd",
+      "en",
     );
     assert.deepEqual(products[0]?.errors, [
       {
@@ -771,7 +808,7 @@ describe("planProductImport", () => {
   test("saves the stock change since the export, keeping sales made after it", () => {
     const plan = (csv: string) =>
       planProductImport(
-        readProductImport(csv, "usd").products,
+        readProductImport(csv, "usd", "en").products,
         { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
         new Map([[existing.id, existing]]),
         "en",
@@ -806,7 +843,7 @@ describe("planProductImport", () => {
 
     const warningsFor = (csv: string) =>
       planProductImport(
-        readProductImport(csv, "usd").products,
+        readProductImport(csv, "usd", "en").products,
         { bySlug: new Map([["street-wheels", existing.id]]), bySku: new Map() },
         new Map([[existing.id, existing]]),
         "en",
@@ -834,6 +871,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Option1 Name,Option1 Value,Variant SKU,Variant Price,Variant Inventory Qty,Exported Inventory Qty\nstreet-wheels,Street Wheels,size,52MM,WHL-52-99,30,5,5\nstreet-wheels,,,60mm,WHL-60,32,7,3\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -853,6 +891,7 @@ describe("planProductImport", () => {
     const { products } = readProductImport(
       "Handle,Title,Variant SKU,Variant Price,Image Src\nstreet-wheels,Street Wheels,WHL-52-99,30,https://utfs.io/f/street-wheels.jpg\nstreet-wheels,,,,https://shop.test/images/seed/wheels.webp\n",
       "usd",
+      "en",
     );
     const [plan] = planProductImport(
       products,
@@ -870,6 +909,7 @@ describe("readProductImport formula escapes", () => {
     const { products } = readProductImport(
       "Handle,Title,Body (HTML),Price\nplus-grip,'+1 Grip,'=not a formula,9\nquote-deck,'Tis Deck,'- dash,9\nwink-grip,''-) Grip,,9\n",
       "usd",
+      "en",
     );
     assert.equal(products[0]?.name, "+1 Grip");
     assert.equal(products[0]?.description, "=not a formula");
@@ -896,7 +936,7 @@ describe("decodeImportFile", () => {
     assert.ok("text" in decoded);
     assert.match(decoded.text, /Café Niño Deck – Über/);
     assert.equal(decoded.notices.length, 1);
-    const { products } = readProductImport(decoded.text, "usd");
+    const { products } = readProductImport(decoded.text, "usd", "en");
     assert.equal(products[0]?.name, "Café Niño Deck – Über");
   });
 
@@ -941,6 +981,7 @@ describe("readProductImport delimiters", () => {
     const { products, errors } = readProductImport(
       "Handle;Title;Price;Stock\nsemi-deck;Semi Deck;49,99;3\n",
       "eur",
+      "en",
     );
     assert.deepEqual(errors, []);
     assert.equal(products[0]?.name, "Semi Deck");
@@ -1043,6 +1084,7 @@ describe("readProductImport with Shopify's full export", () => {
         ...productRows("old-deck", { Published: "false", Status: "archived" }),
       ]),
       "usd",
+      "en",
     );
     assert.deepEqual(
       products.map((product) => [product.handle, product.status]),
@@ -1078,6 +1120,7 @@ describe("readProductImport with Shopify's full export", () => {
         }),
       ]),
       "usd",
+      "en",
     );
     const [street, plain, long] = products;
     assert.equal(street?.seoTitle, "Street Deck | Kickflip");
@@ -1109,6 +1152,7 @@ describe("readProductImport with Shopify's full export", () => {
     const [product] = readProductImport(
       "Handle,Title,Price\ndeck,Deck,50\n",
       "usd",
+      "en",
     ).products;
     assert.equal(product?.seoTitle, undefined);
     assert.equal(product?.seoDescription, undefined);
@@ -1121,6 +1165,7 @@ describe("readProductImport with Shopify's full export", () => {
         ...productRows("grip-tape", { "Variant Compare At Price": "" }),
       ]),
       "usd",
+      "en",
     );
     assert.equal(ignoredColumns[0]?.position, 4);
     assert.deepEqual(
@@ -1160,6 +1205,7 @@ describe("readProductImport with Shopify's full export", () => {
         ...productRows("grip-tape", { "Body (HTML)": "Grippy &amp; sharp" }),
       ]),
       "usd",
+      "en",
     );
     assert.equal(products[0]?.description, "Built for parks.");
     assert.equal(products[1]?.description, "Grippy & sharp");
@@ -1180,6 +1226,7 @@ describe("readProductImport with Shopify's full export", () => {
         }),
       ]),
       "usd",
+      "en",
     );
     assert.equal(products[1]?.description, "Line one\nLine two");
     assert.deepEqual(getImportNotices(products), []);
@@ -1189,6 +1236,7 @@ describe("readProductImport with Shopify's full export", () => {
     const [product] = readProductImport(
       "Title,URL handle,Description,Published on online store,Status,Price\nDeck,deck,hi,FALSE,Active,10\n",
       "usd",
+      "en",
     ).products;
     assert.equal(product?.status, "draft");
     assert.deepEqual(getImportNotices(product ? [product] : []), [
@@ -1203,6 +1251,7 @@ describe("readProductImport with Shopify's full export", () => {
     const { products, errors, skippedProducts } = readProductImport(
       toCsv(fullHeader, rows),
       "usd",
+      "en",
     );
     assert.deepEqual(errors, []);
     assert.equal(products.length, 1000);

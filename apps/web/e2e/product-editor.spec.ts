@@ -101,7 +101,7 @@ test("the URL handle follows the name until it's edited", async ({ page }) => {
   await handle.fill("Bad handle!");
   await handle.blur();
   await expect(page.locator("[data-slot=field-error]")).toHaveText(
-    "Use lowercase letters, numbers and single hyphens.",
+    "Use lowercase letters and numbers in any language, joined by single hyphens.",
   );
   await expect(handle).toHaveAttribute("aria-invalid", "true");
 });

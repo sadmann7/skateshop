@@ -12,7 +12,7 @@ import {
   type PageBodyOptions,
   parsePageBody,
 } from "./page-form.ts";
-import { toSlug } from "./slug.ts";
+import { normalizeHandle, toHandle } from "./slug.ts";
 
 export type PostFormErrors = Partial<Record<string, string>>;
 
@@ -124,7 +124,7 @@ export function parsePostForm(
   const text = parseText(formData, (name) => name, errors, bodyOptions);
   if (!text.title) errors.title = "Give the post a title.";
 
-  const slug = getText(formData, "slug").toLowerCase();
+  const slug = normalizeHandle(getText(formData, "slug"), locale);
   const slugError = getPostSlugError(slug);
   if (slugError) errors.slug = slugError;
 
@@ -168,12 +168,16 @@ export function parsePostForm(
     if (!translated.title && hasContent) {
       errors[field("title")] = "Add a title, or clear this language's post.";
     }
-    const typedSlug = getText(formData, field("slug")).toLowerCase();
+    const typedSlug = normalizeHandle(
+      getText(formData, field("slug")),
+      translationLocale,
+    );
     if (translated.title && typedSlug) {
       const translatedSlugError = getPostSlugError(typedSlug);
       if (translatedSlugError) errors[field("slug")] = translatedSlugError;
     }
-    const translatedSlug = typedSlug || toSlug(translated.title) || slug;
+    const translatedSlug =
+      typedSlug || toHandle(translated.title, translationLocale) || slug;
     translations.push({
       locale: translationLocale,
       title: translated.title,

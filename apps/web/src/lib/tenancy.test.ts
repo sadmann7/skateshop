@@ -107,6 +107,7 @@ describe("decodeSegment", () => {
     assert.equal(decodeSegment("%D9%84%D9%88%D8%AD"), "لوح");
     assert.equal(decodeSegment("لوح"), "لوح");
     assert.equal(decodeSegment("tabla-clasica"), "tabla-clasica");
+    assert.equal(decodeSegment("cla%CC%81sica"), "cl\u00e1sica");
   });
 
   test("leaves a malformed segment as it is", () => {

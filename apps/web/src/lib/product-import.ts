@@ -17,7 +17,7 @@ import {
   searchDescriptionLength,
   searchTitleLength,
 } from "./product-form.ts";
-import { toSlug } from "./slug.ts";
+import { normalizeHandle, toHandle } from "./slug.ts";
 
 export const maxImportBytes = 4 * 1024 * 1024;
 export const maxImportProducts = 1000;
@@ -277,6 +277,7 @@ function hasFormatting(html: string) {
 export function readProductImport(
   text: string,
   currency: string,
+  locale: string,
 ): ProductImportFile {
   const { delimiter, body } = detectDelimiter(text);
   const [header, ...records] = parseCsv(body, delimiter);
@@ -321,7 +322,10 @@ export function readProductImport(
         ];
       }),
     ) as ImportRow;
-    const handle = (values.handle || toSlug(values.name)).toLowerCase();
+    const handle = normalizeHandle(
+      values.handle || toHandle(values.name, locale),
+      locale,
+    );
     if (!handle) {
       errors.push({ row, message: "Give the row a handle or a title." });
       continue;
