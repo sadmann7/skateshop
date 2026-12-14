@@ -139,6 +139,14 @@ export function addCartLine(
   return setCartLine(lines, variantId, current + clampQuantity(quantity));
 }
 
+/** Lowers each line to a store's limit per item, returning the same lines when none is over it. */
+export function capCartLines(lines: CartLine[], limit: number) {
+  if (lines.every((line) => line.quantity <= limit)) return lines;
+  return lines.map((line) =>
+    line.quantity > limit ? { ...line, quantity: limit } : line,
+  );
+}
+
 export function countCartItems(lines: CartLine[]) {
   return lines.reduce((sum, line) => sum + line.quantity, 0);
 }

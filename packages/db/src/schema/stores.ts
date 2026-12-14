@@ -96,6 +96,7 @@ export const stores = skateshop.table(
     coverTagline: jsonb().$type<Record<string, string>>(),
     hasAbandonedCartReminders: boolean().notNull().default(false),
     lowStockThreshold: integer(),
+    lineQuantityLimit: integer().notNull().default(10),
     archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
@@ -119,6 +120,10 @@ export const stores = skateshop.table(
     check(
       "stores_low_stock_threshold_range",
       sql`${table.lowStockThreshold} between 1 and 10000`,
+    ),
+    check(
+      "stores_line_quantity_limit_range",
+      sql`${table.lineQuantityLimit} between 1 and 99`,
     ),
     check(
       "stores_accent_color_format",

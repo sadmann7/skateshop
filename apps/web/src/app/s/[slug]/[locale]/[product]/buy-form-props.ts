@@ -25,6 +25,7 @@ export function getBuyFormProps(
     cartHref: storefront.href("/cart"),
     hasAccent: hasStoreAccent(store.accentColor),
     canAcceptPayments: store.canAcceptPayments,
+    lineQuantityLimit: store.lineQuantityLimit,
     variants: product.variants.map((variant) => ({
       id: variant.id,
       name: variant.name,
@@ -45,10 +46,12 @@ export function getBuyFormProps(
       added: t("cart.added"),
       viewCart: t("cart.view"),
       inStock: t("store.inStock", { count: "{count}" }),
+      orderLimit: t("store.orderLimit", { count: store.lineQuantityLimit }),
     },
     errors: {
       soldOut: t("checkout.soldOut"),
       limit: t("cart.limit"),
+      orderLimit: t("cart.orderLimit", { count: store.lineQuantityLimit }),
       full: t("cart.full"),
       unavailable: t("checkout.unavailable"),
       network: t("cart.network"),

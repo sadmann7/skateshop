@@ -52,6 +52,7 @@ const ownerStoreColumns = {
   taxCode: stores.taxCode,
   hasAbandonedCartReminders: stores.hasAbandonedCartReminders,
   lowStockThreshold: stores.lowStockThreshold,
+  lineQuantityLimit: stores.lineQuantityLimit,
   logo: stores.logo,
   logoKey: stores.logoKey,
   accentColor: stores.accentColor,
@@ -424,13 +425,14 @@ export interface StoreSettingsInput {
   currency?: string;
   tax?: { isTaxEnabled: boolean; taxCode: string };
   emailAlerts?: StoreEmailAlerts;
+  lineQuantityLimit?: number;
 }
 
 export type UpdateStoreSettingsResult =
   | { store: OwnerStore; error?: undefined }
   | { store?: undefined; error: "not-found" | "region-locked" };
 
-/** Updates a store's details, tax and email alerts in one transaction, refusing country or currency changes once a Stripe account is connected. */
+/** Updates a store's details, tax, email alerts and limit per item in one transaction, refusing country or currency changes once a Stripe account is connected. */
 export async function updateStoreSettings(
   db: Database,
   storeId: string,
@@ -519,6 +521,9 @@ export async function updateStoreSettings(
           : {}),
         ...input.tax,
         ...input.emailAlerts,
+        ...(input.lineQuantityLimit === undefined
+          ? {}
+          : { lineQuantityLimit: input.lineQuantityLimit }),
       })
       .where(
         and(

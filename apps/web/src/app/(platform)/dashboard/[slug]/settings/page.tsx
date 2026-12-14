@@ -28,6 +28,7 @@ import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
 import { StoreAppearanceForm } from "./appearance-form";
+import { CheckoutLimit } from "./checkout-limit";
 import { DomainSettings } from "./domain-settings";
 import { EmailAlerts } from "./email-alerts";
 import { PolicySettings } from "./policy-settings";
@@ -293,6 +294,7 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
           <TaxSettings store={store} />
         </Suspense>
       }
+      checkout={<CheckoutLimit initialLimit={store.lineQuantityLimit} />}
       emails={
         <EmailAlerts
           initialValues={{

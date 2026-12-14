@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { parseEmailAlerts, parseTaxSettings } from "./store-settings.ts";
+import {
+  parseEmailAlerts,
+  parseLineQuantityLimit,
+  parseTaxSettings,
+} from "./store-settings.ts";
 
 function form(entries: Record<string, string>) {
   const formData = new FormData();
@@ -77,6 +81,28 @@ describe("parseEmailAlerts", () => {
           }),
         ),
         { error: "Pick a stock level from 1 to 10,000." },
+      );
+    }
+  });
+});
+
+describe("parseLineQuantityLimit", () => {
+  test("leaves the limit alone when the form didn't include it", () => {
+    assert.deepEqual(parseLineQuantityLimit(form({})), {});
+  });
+
+  test("reads the limit", () => {
+    assert.deepEqual(
+      parseLineQuantityLimit(form({ lineQuantityLimit: "10" })),
+      { value: 10 },
+    );
+  });
+
+  test("refuses a limit outside 1 to 99", () => {
+    for (const limit of ["0", "2.5", "1e1", "100", ""]) {
+      assert.deepEqual(
+        parseLineQuantityLimit(form({ lineQuantityLimit: limit })),
+        { error: "Pick a limit from 1 to 99." },
       );
     }
   });

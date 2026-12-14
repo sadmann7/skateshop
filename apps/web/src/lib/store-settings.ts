@@ -1,3 +1,4 @@
+import { maxLineQuantity } from "./cart.ts";
 import { maxLowStockLevel } from "./low-stock.ts";
 import { isTaxCode } from "./tax.ts";
 
@@ -44,4 +45,19 @@ export function parseEmailAlerts(formData: FormData): Parsed<EmailAlertsInput> {
     };
   }
   return { value: { hasAbandonedCartReminders, lowStockThreshold: threshold } };
+}
+
+export function parseLineQuantityLimit(formData: FormData): Parsed<number> {
+  if (!formData.has("lineQuantityLimit")) return {};
+  const text = formData.get("lineQuantityLimit");
+  const limit = Number(text);
+  if (
+    typeof text !== "string" ||
+    !/^\d+$/.test(text.trim()) ||
+    limit < 1 ||
+    limit > maxLineQuantity
+  ) {
+    return { error: `Pick a limit from 1 to ${maxLineQuantity}.` };
+  }
+  return { value: limit };
 }

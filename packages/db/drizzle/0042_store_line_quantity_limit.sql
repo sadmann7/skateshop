@@ -1,0 +1,2 @@
+ALTER TABLE "skateshop"."stores" ADD COLUMN "line_quantity_limit" integer DEFAULT 10 NOT NULL;--> statement-breakpoint
+ALTER TABLE "skateshop"."stores" ADD CONSTRAINT "stores_line_quantity_limit_range" CHECK ("skateshop"."stores"."line_quantity_limit" between 1 and 99);

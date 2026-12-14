@@ -33,6 +33,7 @@ export interface BuyFormProps {
   hasAccent: boolean;
   variants: BuyFormVariant[];
   canAcceptPayments: boolean;
+  lineQuantityLimit: number;
   labels: Record<
     | "options"
     | "addToCart"
@@ -42,7 +43,8 @@ export interface BuyFormProps {
     | "variantsSoldOut"
     | "added"
     | "viewCart"
-    | "inStock",
+    | "inStock"
+    | "orderLimit",
     string
   >;
   errors: Record<Extract<AddToCartState, { error: unknown }>["error"], string>;
@@ -69,6 +71,7 @@ export function BuyForm({
   hasAccent,
   variants,
   canAcceptPayments,
+  lineQuantityLimit,
   labels,
   errors,
   isLoading = false,
@@ -97,6 +100,10 @@ export function BuyForm({
   const stockLabel =
     selected && !selected.isSoldOut && !isLoading
       ? labels.inStock.replace("{count}", String(selected.stock))
+      : null;
+  const limitNote =
+    selected && !selected.isSoldOut && selected.stock > lineQuantityLimit
+      ? labels.orderLimit
       : null;
 
   const soldOutVariants = isLoading
@@ -253,6 +260,9 @@ export function BuyForm({
               {soldOutNote ? (
                 <p className="text-xs/4 text-(--s-soft)">{soldOutNote}</p>
               ) : null}
+              {limitNote ? (
+                <p className="text-xs/4 text-(--s-soft)">{limitNote}</p>
+              ) : null}
             </div>
 
             {!canAcceptPayments ? (
@@ -320,7 +330,7 @@ export function BuyForm({
               <bdi dir="ltr">{selected.price}</bdi>
             </span>
             {state && "error" in state ? (
-              <span className="truncate text-xs/4 text-(--s-error)">
+              <span className="line-clamp-2 text-xs/4 text-(--s-error)">
                 {errors[state.error]}
               </span>
             ) : isAdded ? (
