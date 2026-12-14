@@ -79,6 +79,38 @@ test("a buyer fills a cart that survives a reload and stays in its store", async
   ).toHaveAccessibleName("السلة");
 });
 
+test("a buyer can't put more of a size in the cart than the store's limit per order", async ({
+  page,
+}) => {
+  await page.goto(`${store}/classic-deck`);
+  await page.getByRole("radio", { name: '8.0"' }).check();
+  await expect(page.getByText("12 in stock")).toBeVisible();
+  await expect(page.getByText("Limit 10 per order")).toBeVisible();
+  await addToCart(page, "classic-deck", '8.0"');
+
+  await page.goto(`${store}/cart`);
+  const quantity = page.getByRole("textbox", {
+    name: 'Quantity, Classic Deck 8.0"',
+  });
+  await quantity.fill("99");
+  await Promise.all([waitForSave(page), quantity.press("Enter")]);
+  await expect(quantity).toHaveValue("10");
+  await expect(page.getByText("Limit 10 per order")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Increase quantity" }),
+  ).toBeDisabled();
+
+  await page.reload();
+  await expect(quantity).toHaveValue("10");
+
+  await page.goto(`${store}/classic-deck`);
+  await page.getByRole("radio", { name: '8.0"' }).check();
+  await page.getByRole("button", { name: "Add to cart", exact: true }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "up to 10 of an item" }),
+  ).toBeVisible();
+});
+
 async function closeCartSheet(page: Page) {
   const sheet = page.getByRole("dialog", { name: "Your cart" });
   await expect(sheet).toBeVisible();

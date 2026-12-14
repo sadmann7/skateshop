@@ -99,10 +99,11 @@ export function BuyForm({
 
   const stockLabel =
     selected && !selected.isSoldOut && !isLoading
-      ? [
-          labels.inStock.replace("{count}", String(selected.stock)),
-          ...(selected.stock > lineQuantityLimit ? [labels.orderLimit] : []),
-        ].join(" · ")
+      ? labels.inStock.replace("{count}", String(selected.stock))
+      : null;
+  const limitNote =
+    selected && !selected.isSoldOut && selected.stock > lineQuantityLimit
+      ? labels.orderLimit
       : null;
 
   const soldOutVariants = isLoading
@@ -258,6 +259,9 @@ export function BuyForm({
 
               {soldOutNote ? (
                 <p className="text-xs/4 text-(--s-soft)">{soldOutNote}</p>
+              ) : null}
+              {limitNote ? (
+                <p className="text-xs/4 text-(--s-soft)">{limitNote}</p>
               ) : null}
             </div>
 
