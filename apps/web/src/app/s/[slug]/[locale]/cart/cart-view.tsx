@@ -359,7 +359,10 @@ export function CartView({
             const isLineOverStock = line.quantity > line.available;
             const lineNote = [
               line.stockNote,
-              line.quantity >= lineQuantityLimit ? labels.orderLimit : null,
+              line.quantity >= lineQuantityLimit &&
+              line.available > lineQuantityLimit
+                ? labels.orderLimit
+                : null,
             ]
               .filter(Boolean)
               .join(" · ");
@@ -479,7 +482,9 @@ export function CartView({
                     >
                       <LineQuantity
                         line={line}
-                        isOverStock={isLineOverStock}
+                        isOverStock={
+                          isLineOverStock || line.quantity > lineQuantityLimit
+                        }
                         limit={lineQuantityLimit}
                         labels={labels}
                         isCompact={isSheet}

@@ -152,8 +152,8 @@ export async function addToCart(
 
   const inCart =
     cart.lines.find((line) => line.variantId === variant.id)?.quantity ?? 0;
-  if (inCart >= store.lineQuantityLimit) return { error: "orderLimit" };
   if (inCart >= variant.inventory) return { error: "limit" };
+  if (inCart >= store.lineQuantityLimit) return { error: "orderLimit" };
 
   const lines = addCartLine(cart.lines, variant.id, 1);
   if (lines === cart.lines) return { error: "full" };

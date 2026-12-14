@@ -330,7 +330,7 @@ export function BuyForm({
               <bdi dir="ltr">{selected.price}</bdi>
             </span>
             {state && "error" in state ? (
-              <span className="truncate text-xs/4 text-(--s-error)">
+              <span className="line-clamp-2 text-xs/4 text-(--s-error)">
                 {errors[state.error]}
               </span>
             ) : isAdded ? (

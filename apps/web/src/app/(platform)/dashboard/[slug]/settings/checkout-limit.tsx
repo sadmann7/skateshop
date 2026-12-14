@@ -15,7 +15,7 @@ export function CheckoutLimit({ initialLimit }: CheckoutLimitProps) {
   const [limit, setLimit] = useState(String(initialLimit));
   const { state } = useSettingsSection(
     "Checkout",
-    Number(limit) !== initialLimit,
+    limit.trim() !== String(initialLimit),
   );
   const error = state.errors?.checkout;
 
