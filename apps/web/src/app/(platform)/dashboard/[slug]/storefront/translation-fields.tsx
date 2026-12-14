@@ -167,7 +167,7 @@ export function TranslatedTitleFields({
             const value = event.target.value;
             onChange((current) => ({
               title: value,
-              handle: renameProductHandle(current.handle, value),
+              handle: renameProductHandle(current.handle, value, item.locale),
             }));
           }}
           className="h-8 rounded-md px-2.5 text-[13px]"
@@ -207,7 +207,7 @@ export function TranslatedTitleFields({
             value={slug}
             aria-invalid={slugError ? true : undefined}
             onChange={(event) => {
-              const handle = editProductHandle(event.target.value);
+              const handle = editProductHandle(event.target.value, item.locale);
               onChange(() => ({ handle }));
             }}
             onBlur={() => setTouched(true)}

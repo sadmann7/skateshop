@@ -55,7 +55,11 @@ async function snapshotCatalog(store: Store) {
 }
 
 async function importCsv(store: Store, text: string) {
-  const { products, errors } = readProductImport(text, store.currency);
+  const { products, errors } = readProductImport(
+    text,
+    store.currency,
+    store.defaultLocale,
+  );
   assert.deepEqual(errors, []);
   const matches = await findProductImportMatches(
     db,

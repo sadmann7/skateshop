@@ -790,7 +790,7 @@ export function ProductForm({
           onChange={(event) => {
             setName(event.target.value);
             setHandle((current) =>
-              renameProductHandle(current, event.target.value),
+              renameProductHandle(current, event.target.value, defaultLocale),
             );
           }}
         />
@@ -958,7 +958,7 @@ export function ProductForm({
               const value = event.target.value;
               updateTranslation(item.locale, (current) => ({
                 name: value,
-                handle: renameProductHandle(current.handle, value),
+                handle: renameProductHandle(current.handle, value, item.locale),
               }));
             }}
           />
@@ -1018,7 +1018,7 @@ export function ProductForm({
             onChange={(event) => {
               const value = event.target.value;
               updateTranslation(item.locale, () => ({
-                handle: editProductHandle(value),
+                handle: editProductHandle(value, item.locale),
               }));
             }}
             onBlur={() =>
@@ -1985,7 +1985,9 @@ export function ProductForm({
                         handleError && fieldId("slug-error"),
                       )}
                       onChange={(event) =>
-                        setHandle(editProductHandle(event.target.value))
+                        setHandle(
+                          editProductHandle(event.target.value, defaultLocale),
+                        )
                       }
                       onBlur={() => setIsHandleTouched(true)}
                     />

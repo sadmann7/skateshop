@@ -119,7 +119,7 @@ describe("parsePostForm", () => {
       ).errors,
       {
         title: "Give the post a title.",
-        slug: "Use lowercase letters, numbers and single hyphens.",
+        slug: "Use lowercase letters and numbers in any language, joined by single hyphens.",
         excerpt: "Keep the excerpt to 300 characters.",
         authorName: "Keep the author to 80 characters.",
       },

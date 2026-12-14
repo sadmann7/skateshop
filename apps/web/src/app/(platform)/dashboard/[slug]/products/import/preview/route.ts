@@ -56,7 +56,7 @@ export async function POST(
   const decoded = decodeImportFile(new Uint8Array(await file.arrayBuffer()));
   if ("error" in decoded) return preview({ error: decoded.error }, 400);
   const { products, errors, ignoredColumns, skippedProducts } =
-    readProductImport(decoded.text, store.currency);
+    readProductImport(decoded.text, store.currency, store.defaultLocale);
   if (products.length === 0) {
     return preview(
       {

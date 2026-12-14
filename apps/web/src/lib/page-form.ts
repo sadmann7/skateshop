@@ -2,11 +2,15 @@ import type { PageInput } from "@skateshop/db/navigation";
 import type { StorePageKind } from "@skateshop/db/schema";
 
 import { richTextToPlainText, sanitizeRichText } from "./rich-text.ts";
-import { toSlug } from "./slug.ts";
+import {
+  handleFormatError,
+  isHandle,
+  normalizeHandle,
+  toHandle,
+} from "./slug.ts";
 
 export type PageFormErrors = Partial<Record<string, string>>;
 
-const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const maxPageTitle = 120;
 export const maxPageBody = 50_000;
 export const maxRawPageBody = maxPageBody * 2;
@@ -32,9 +36,7 @@ function isStorePageKind(value: string): value is StorePageKind {
 export function getPageSlugError(slug: string) {
   if (!slug) return "Choose a URL for the page.";
   if (slug.length > 100) return "Keep the URL to 100 characters.";
-  if (!slugPattern.test(slug)) {
-    return "Use lowercase letters, numbers and single hyphens.";
-  }
+  if (!isHandle(slug)) return handleFormatError;
   return null;
 }
 
@@ -87,7 +89,7 @@ function parseTranslation(
     getRawText(formData, field("body")),
     bodyOptions,
   );
-  const typedSlug = getText(formData, field("slug")).toLowerCase();
+  const typedSlug = normalizeHandle(getText(formData, field("slug")), locale);
 
   if (title.length > maxPageTitle) {
     errors[field("title")] = `Keep the title to ${maxPageTitle} characters.`;
@@ -98,7 +100,7 @@ function parseTranslation(
     errors[field("body")] = "Keep the page content under 50,000 characters.";
   }
 
-  const slug = typedSlug || toSlug(title) || defaultSlug;
+  const slug = typedSlug || toHandle(title, locale) || defaultSlug;
   if (title && typedSlug) {
     const slugError = getPageSlugError(typedSlug);
     if (slugError) errors[field("slug")] = slugError;
@@ -134,7 +136,7 @@ export function parsePageForm(
     errors.title = `Keep the title to ${maxPageTitle} characters.`;
   }
 
-  const slug = getText(formData, "slug").toLowerCase();
+  const slug = normalizeHandle(getText(formData, "slug"), locale);
   const slugError = getPageSlugError(slug);
   if (slugError) errors.slug = slugError;
 

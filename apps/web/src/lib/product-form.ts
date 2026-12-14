@@ -3,11 +3,15 @@ import type { ProductInput } from "@skateshop/db/catalog";
 import { maxInventory, maxPrice, maxSkuLength } from "./catalog-limits.ts";
 import { locales } from "./locales.ts";
 import { isProductId } from "./product-id.ts";
-import { toSlug } from "./slug.ts";
+import {
+  handleFormatError,
+  isHandle,
+  normalizeHandle,
+  toHandle,
+} from "./slug.ts";
 
 export type ProductFormErrors = Partial<Record<string, string>>;
 
-const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const reservedProductSlugs = new Set<string>([
   "blog",
   "checkout",
@@ -78,9 +82,7 @@ export function formatPriceInput(amount: number, currency: string) {
 export function getProductSlugError(slug: string) {
   if (!slug) return "Choose a URL for the product.";
   if (slug.length > 100) return "Keep the URL to 100 characters.";
-  if (!slugPattern.test(slug)) {
-    return "Use lowercase letters, numbers and single hyphens.";
-  }
+  if (!isHandle(slug)) return handleFormatError;
   if (reservedProductSlugs.has(slug)) return "That URL is reserved.";
   return null;
 }
@@ -202,7 +204,7 @@ function parseTranslation(
 
   const name = getText(formData, field("name"));
   const description = getText(formData, field("description"));
-  const typedSlug = getText(formData, field("slug")).toLowerCase();
+  const typedSlug = normalizeHandle(getText(formData, field("slug")), locale);
   const search = parseSearchFields(
     formData,
     { seoTitle: field("seoTitle"), seoDescription: field("seoDescription") },
@@ -221,7 +223,7 @@ function parseTranslation(
     errors[field("description")] = "Keep the description to 5,000 characters.";
   }
 
-  const slug = typedSlug || toSlug(name) || defaultSlug;
+  const slug = typedSlug || toHandle(name, locale) || defaultSlug;
   if (name && typedSlug) {
     const slugError = getProductSlugError(typedSlug);
     if (slugError) errors[field("slug")] = slugError;
@@ -283,7 +285,7 @@ export function parseProductForm(
   if (!name) errors.name = "Name the product.";
   else if (name.length > 120) errors.name = "Keep the name to 120 characters.";
 
-  const slug = getText(formData, "slug").toLowerCase();
+  const slug = normalizeHandle(getText(formData, "slug"), locale);
   const slugError = getProductSlugError(slug);
   if (slugError) errors.slug = slugError;
 

@@ -19,6 +19,7 @@ const es = (field: "name" | "description" | "slug") =>
 describe("getCollectionSlugError", () => {
   test("accepts lowercase words joined by single hyphens", () => {
     assert.equal(getCollectionSlugError("street-decks"), null);
+    assert.equal(getCollectionSlugError("ألواح-الشارع"), null);
     assert.ok(getCollectionSlugError(""));
     assert.ok(getCollectionSlugError("Street"));
     assert.ok(getCollectionSlugError("street--decks"));
@@ -57,7 +58,7 @@ describe("parseCollectionForm", () => {
     });
   });
 
-  test("falls back to the default URL when a translated name has no Latin letters", () => {
+  test("builds the URL from a translated name in another script", () => {
     const result = parseCollectionForm(
       formData([
         ["name", "Decks"],
@@ -67,7 +68,7 @@ describe("parseCollectionForm", () => {
       ]),
       { locale: "en", translationLocales: ["ar"] },
     );
-    assert.equal(result.collection?.translations?.[0]?.slug, "decks");
+    assert.equal(result.collection?.translations?.[0]?.slug, "ألواح");
   });
 
   test("points out a missing name, a bad URL and a description without a name", () => {

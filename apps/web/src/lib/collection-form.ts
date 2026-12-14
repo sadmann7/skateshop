@@ -1,18 +1,20 @@
 import type { CollectionInput } from "@skateshop/db/collections";
 
-import { toSlug } from "./slug.ts";
+import {
+  handleFormatError,
+  isHandle,
+  normalizeHandle,
+  toHandle,
+} from "./slug.ts";
 
 export type CollectionFormErrors = Partial<Record<string, string>>;
 
-const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const maxCollectionDescription = 2000;
 
 export function getCollectionSlugError(slug: string) {
   if (!slug) return "Choose a URL for the collection.";
   if (slug.length > 100) return "Keep the URL to 100 characters.";
-  if (!slugPattern.test(slug)) {
-    return "Use lowercase letters, numbers and single hyphens.";
-  }
+  if (!isHandle(slug)) return handleFormatError;
   return null;
 }
 
@@ -39,7 +41,7 @@ function parseTranslation(
 
   const name = getText(formData, field("name"));
   const description = getText(formData, field("description"));
-  const typedSlug = getText(formData, field("slug")).toLowerCase();
+  const typedSlug = normalizeHandle(getText(formData, field("slug")), locale);
 
   if (name.length > 120) {
     errors[field("name")] = "Keep the name to 120 characters.";
@@ -50,7 +52,7 @@ function parseTranslation(
     errors[field("description")] = "Keep the description to 2,000 characters.";
   }
 
-  const slug = typedSlug || toSlug(name) || defaultSlug;
+  const slug = typedSlug || toHandle(name, locale) || defaultSlug;
   if (name && typedSlug) {
     const slugError = getCollectionSlugError(typedSlug);
     if (slugError) errors[field("slug")] = slugError;
@@ -79,7 +81,7 @@ export function parseCollectionForm(
   if (!name) errors.name = "Name the collection.";
   else if (name.length > 120) errors.name = "Keep the name to 120 characters.";
 
-  const slug = getText(formData, "slug").toLowerCase();
+  const slug = normalizeHandle(getText(formData, "slug"), locale);
   const slugError = getCollectionSlugError(slug);
   if (slugError) errors.slug = slugError;
 
