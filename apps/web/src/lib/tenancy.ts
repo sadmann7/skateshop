@@ -284,7 +284,7 @@ export function getStorefrontPath(slug: string, pathname: string) {
 
 export function decodeSegment(segment: string) {
   try {
-    return decodeURIComponent(segment);
+    return decodeURIComponent(segment).normalize("NFC");
   } catch {
     return segment;
   }

@@ -13,6 +13,9 @@ describe("isHandle", () => {
       "สเก็ตบอร์ด",
       "滑板-8",
       "доска-для-скейта",
+      "น้ำดื่ม",
+      "می\u200cخواهم",
+      "ශ්\u200dරී-ලංකා",
     ]) {
       assert.ok(isHandle(handle), handle);
     }
@@ -32,6 +35,10 @@ describe("isHandle", () => {
       "deck?",
       "\u093fडेक",
       "8\u20e3",
+      "می\u200c",
+      "\u200cمی",
+      "می\u200c-خواهم",
+      "cafe\u0301",
     ]) {
       assert.ok(!isHandle(handle), JSON.stringify(handle));
     }
@@ -52,6 +59,15 @@ describe("normalizeHandle", () => {
 
   test("composes a letter typed as a base and a combining mark", () => {
     assert.equal(normalizeHandle("cafe\u0301", "en"), "caf\u00e9");
+  });
+
+  test("folds wide and styled Latin letters and digits", () => {
+    assert.equal(normalizeHandle("ｃｈｅｃｋｏｕｔ", "en"), "checkout");
+    assert.equal(normalizeHandle("𝓼𝓴𝓪𝓽𝓮-２", "en"), "skate-2");
+  });
+
+  test("leaves Thai spelling as typed", () => {
+    assert.equal(normalizeHandle("น้ำดื่ม", "en"), "น้ำดื่ม");
   });
 });
 
@@ -77,11 +93,35 @@ describe("toHandle", () => {
     assert.ok(isHandle(vocalized));
   });
 
+  test("keeps Thai and Lao vowels that have a compatibility form", () => {
+    for (const [name, handle] of [
+      ["น้ำดื่ม สำหรับ ทำ", "น้ำดื่ม-สำหรับ-ทำ"],
+      ["ນ້ຳ ດື່ມ", "ນ້ຳ-ດື່ມ"],
+    ] as const) {
+      assert.equal(toHandle(name, "en"), handle);
+      assert.ok(isHandle(handle), handle);
+    }
+  });
+
+  test("keeps the joiners inside a word and drops loose ones", () => {
+    for (const [name, handle] of [
+      ["می\u200cخواهم", "می\u200cخواهم"],
+      ["ශ්\u200dරී ලංකා", "ශ්\u200dරී-ලංකා"],
+      ["র\u200d্যাম্প", "র\u200d্যাম্প"],
+      ["می\u200c خواهم\u200c", "می-خواهم"],
+      ["\u200d8\u200d", "8"],
+    ] as const) {
+      assert.equal(toHandle(name, "fa"), handle);
+      assert.ok(isHandle(handle), JSON.stringify(handle));
+    }
+  });
+
   test("builds a valid handle from symbols, emoji and wide characters", () => {
     for (const [name, handle] of [
       ["Deck™ ❤️ 8", "decktm-8"],
       ["１️⃣ Ｄｅｃｋ", "1-deck"],
       ["★ ★ ★", ""],
+      ["ϒ Deck", "deck"],
     ] as const) {
       assert.equal(toHandle(name, "en"), handle);
       assert.ok(handle === "" || isHandle(handle), handle);
