@@ -66,6 +66,11 @@ describe("normalizeHandle", () => {
     assert.equal(normalizeHandle("𝓼𝓴𝓪𝓽𝓮-２", "en"), "skate-2");
   });
 
+  test("folds half-width katakana with its marks", () => {
+    assert.equal(normalizeHandle("ｽｹｰﾄﾎﾞｰﾄﾞ", "ja"), "スケートボード");
+    assert.equal(toHandle("ｽｹｰﾄﾎﾞｰﾄﾞ ﾃﾞｯｷ", "ja"), "スケートボード-デッキ");
+  });
+
   test("leaves Thai spelling as typed", () => {
     assert.equal(normalizeHandle("น้ำดื่ม", "en"), "น้ำดื่ม");
   });
