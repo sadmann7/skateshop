@@ -13,6 +13,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 
+import { resolveActionStorefront } from "@/lib/action-storefront";
 import {
   addCartLine,
   capCartLines,
@@ -44,18 +45,10 @@ import {
   discountCodeLimit,
   getClientIp,
 } from "@/lib/rate-limit";
-import { getStorefront, getStorePolicyPages, pagePath } from "@/lib/storefront";
+import { getStorePolicyPages, pagePath } from "@/lib/storefront";
 import { getStripe, isStripeLiveMode } from "@/lib/stripe";
 import { loadCheckoutLogoFile } from "@/lib/stripe-branding";
 import { defaultTaxCode } from "@/lib/tax";
-import {
-  getCustomDomainHostname,
-  getDeploymentHostnames,
-  getDomainStoreSegment,
-  getRootDomain,
-  getStoreOrigin,
-  getStoreSegment,
-} from "@/lib/tenancy";
 
 export type AddToCartState =
   | { status: "added"; at: number }
@@ -103,33 +96,6 @@ function getField(formData: FormData, name: string) {
   return typeof value === "string" ? value : "";
 }
 
-async function resolveStorefront(slug: string, localeSegment: string) {
-  const host = (await headers()).get("host") ?? "";
-  const rootDomain = getRootDomain();
-  const deploymentHostnames = getDeploymentHostnames();
-  const domainHostname = getCustomDomainHostname(
-    host,
-    rootDomain,
-    deploymentHostnames,
-  );
-  if (domainHostname) {
-    const storefront = await getStorefront(
-      getDomainStoreSegment(slug, host),
-      localeSegment,
-    );
-    if (storefront?.store.domain?.hostname !== domainHostname) return null;
-    return storefront.origin ? { origin: storefront.origin, storefront } : null;
-  }
-
-  const origin = getStoreOrigin(host, slug, rootDomain, deploymentHostnames);
-  if (!origin) return null;
-  const storefront = await getStorefront(
-    getStoreSegment(slug, host, rootDomain),
-    localeSegment,
-  );
-  return storefront ? { origin, storefront } : null;
-}
-
 export async function addToCart(
   _state: AddToCartState | null,
   formData: FormData,
@@ -137,7 +103,7 @@ export async function addToCart(
   const variantId = getField(formData, "variantId").toLowerCase();
   if (!isVariantId(variantId)) return { error: "unavailable" };
 
-  const resolved = await resolveStorefront(
+  const resolved = await resolveActionStorefront(
     getField(formData, "slug"),
     getField(formData, "locale"),
   );
@@ -169,7 +135,7 @@ export async function updateCartLine(
   quantity: number,
 ) {
   if (!isVariantId(variantId)) return;
-  const resolved = await resolveStorefront(slug, localeSegment);
+  const resolved = await resolveActionStorefront(slug, localeSegment);
   if (!resolved) return;
   const { storefront } = resolved;
   const { store } = storefront;
@@ -197,7 +163,7 @@ export async function saveCartContact(
   localeSegment: string,
   formData: FormData,
 ) {
-  const resolved = await resolveStorefront(slug, localeSegment);
+  const resolved = await resolveActionStorefront(slug, localeSegment);
   if (!resolved) return;
   const { store } = resolved.storefront;
   const cart = await readCart(store.id);
@@ -212,7 +178,7 @@ export async function applyDiscountCode(
   _state: DiscountCodeState,
   formData: FormData,
 ): Promise<DiscountCodeState> {
-  const resolved = await resolveStorefront(slug, localeSegment);
+  const resolved = await resolveActionStorefront(slug, localeSegment);
   if (!resolved) return { error: "unknown", at: Date.now() };
   const { store } = resolved.storefront;
   const cart = await readCart(store.id);
@@ -238,7 +204,7 @@ export async function applyDiscountCode(
 }
 
 export async function removeDiscountCode(slug: string, localeSegment: string) {
-  const resolved = await resolveStorefront(slug, localeSegment);
+  const resolved = await resolveActionStorefront(slug, localeSegment);
   if (!resolved) return;
   const { store } = resolved.storefront;
   const cart = await readCart(store.id);
@@ -251,7 +217,7 @@ export async function checkoutCart(
   _state: CheckoutState | null,
   formData: FormData,
 ): Promise<CheckoutState> {
-  const resolved = await resolveStorefront(slug, localeSegment);
+  const resolved = await resolveActionStorefront(slug, localeSegment);
   if (!resolved) return { error: "unavailable" };
   const { origin, storefront } = resolved;
   const contact = readCartContact(formData);
@@ -446,7 +412,7 @@ export async function clearCheckedOutCart(
   localeSegment: string,
   sessionId: string,
 ) {
-  const resolved = await resolveStorefront(slug, localeSegment);
+  const resolved = await resolveActionStorefront(slug, localeSegment);
   if (!resolved) return;
   const { store } = resolved.storefront;
 
@@ -462,7 +428,7 @@ export async function stopCartReminders(
   localeSegment: string,
   token: string,
 ): Promise<CartReminderOptOutState> {
-  const resolved = await resolveStorefront(slug, localeSegment);
+  const resolved = await resolveActionStorefront(slug, localeSegment);
   if (!resolved) return { status: "invalid" };
   const isStopped = await optOutOfCartReminders(
     await getDb(),

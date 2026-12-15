@@ -6,6 +6,7 @@ import { type ComponentProps, type ReactNode, Suspense } from "react";
 
 import type { Translator } from "@/lib/i18n";
 
+import { RatingSummary } from "@/components/product-rating";
 import { formatPrice } from "@/lib/format";
 import { getTextLanguage } from "@/lib/locales";
 import {
@@ -144,6 +145,14 @@ export function getCatalogItems(
                 />
               </Suspense>
             </div>
+            {product.rating ? (
+              <RatingSummary
+                rating={product.rating}
+                locale={storefront.locale}
+                t={t}
+                className="-mt-1.5 md:-mt-2"
+              />
+            ) : null}
           </Link>
           <Suspense>
             <LiveProductCardAction storeId={store.id} productId={product.id}>

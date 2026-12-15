@@ -4,6 +4,7 @@ import type { Database } from "./index.ts";
 
 import { listOrderTimeline } from "./order-events.ts";
 import { getStoreOrder } from "./orders.ts";
+import { getDefaultReviewAuthorName, listOrderReviews } from "./reviews.ts";
 import { orderRefunds, orders } from "./schema/index.ts";
 
 const statusTokenPattern = /^[0-9a-f]{64}$/;
@@ -36,7 +37,7 @@ export async function getOrderByStatusToken(
     .where(and(eq(orders.statusToken, token), eq(orders.storeId, storeId)));
   if (!match) return null;
 
-  const [order, timeline, refunds] = await Promise.all([
+  const [order, timeline, refunds, reviews] = await Promise.all([
     getStoreOrder(db, storeId, match.id),
     listOrderTimeline(db, storeId, match.id),
     db
@@ -55,6 +56,7 @@ export async function getOrderByStatusToken(
         ),
       )
       .orderBy(asc(orderRefunds.appliedAt)),
+    listOrderReviews(db, storeId, match.id),
   ]);
   if (!order) return null;
 
@@ -113,6 +115,7 @@ export async function getOrderByStatusToken(
     createdAt: order.createdAt,
     items: order.items.map((item) => ({
       id: item.id,
+      productId: item.productId,
       productName: item.productName,
       variantName: item.variantName,
       unitPrice: item.unitPrice,
@@ -121,6 +124,10 @@ export async function getOrderByStatusToken(
       image: item.image,
     })),
     history,
+    defaultReviewAuthorName: getDefaultReviewAuthorName(
+      order.shippingAddress?.name,
+    ),
+    reviews,
   };
 }
 

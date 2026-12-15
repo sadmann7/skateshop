@@ -6,7 +6,11 @@ import type en from "../messages/en.json";
 
 import { formatPrice } from "./format.ts";
 import { getDirection, isLocale, type Locale } from "./locales.ts";
-import { formatOrderNumber, getOrderStatusPath } from "./orders.ts";
+import {
+  formatOrderNumber,
+  getOrderStatusPath,
+  orderReviewsAnchor,
+} from "./orders.ts";
 import {
   getStoreBrandInitial,
   resolveAccentContrast,
@@ -45,6 +49,7 @@ export interface OrderEmailContent {
   totals: { label: string; value: string; isStrong?: boolean }[];
   shipTo: { label: string; lines: string[] } | null;
   action: { label: string; href: string };
+  review: { prompt: string; label: string; href: string } | null;
   footer: string;
 }
 
@@ -263,6 +268,14 @@ export function getOrderEmailContent(
     action: isOwner
       ? { label: t("newOrder.action"), href: orderHref }
       : { label: t("viewOrder"), href: statusHref },
+    review:
+      email.kind === "order_shipped"
+        ? {
+            prompt: t("shipped.reviewPrompt"),
+            label: t("shipped.reviewAction"),
+            href: `${statusHref}#${orderReviewsAnchor}`,
+          }
+        : null,
     footer: isOwner
       ? t("newOrder.footer", { store: storeName })
       : t("buyerFooter", { store: storeName }),

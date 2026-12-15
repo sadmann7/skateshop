@@ -24,14 +24,21 @@ import { type ReactNode, Suspense } from "react";
 import type { Locale } from "@/lib/locales";
 import type { Storefront } from "@/lib/storefront";
 
+import { Stars } from "@/components/product-rating";
 import { StoreHeader } from "@/components/store-header";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getDb } from "@/lib/db";
 import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator, type Translator } from "@/lib/i18n";
-import { formatOrderNumber, getOrderStatusPath } from "@/lib/orders";
+import {
+  formatOrderNumber,
+  getOrderStatusPath,
+  orderReviewsAnchor,
+} from "@/lib/orders";
 import { getTaxBehavior } from "@/lib/tax";
 import { getTrackingLink } from "@/lib/tracking";
+
+import { ReviewForm } from "./review-form";
 
 type OrderStatusPageProps = PageProps<"/s/[slug]/[locale]/orders/[token]">;
 
@@ -213,6 +220,15 @@ async function OrderStatus({
         </div>
       ) : null}
 
+      {status === "shipped" ? (
+        <OrderReviews
+          order={order}
+          token={token}
+          storefront={storefront}
+          t={t}
+        />
+      ) : null}
+
       <section aria-labelledby="order-history" className="flex flex-col gap-3">
         <h2
           id="order-history"
@@ -370,6 +386,125 @@ async function OrderStatus({
         {t("orderStatus.backToStore")}
       </Link>
     </Main>
+  );
+}
+
+function OrderReviews({
+  order,
+  token,
+  storefront,
+  t,
+}: {
+  order: BuyerOrder;
+  token: string;
+  storefront: Storefront;
+  t: Translator;
+}) {
+  const products = new Map<string, BuyerOrder["items"][number]>();
+  for (const item of order.items) {
+    if (item.productId && !products.has(item.productId)) {
+      products.set(item.productId, item);
+    }
+  }
+  if (products.size === 0) return null;
+
+  const labels = {
+    rating: t("orderStatus.reviews.rating"),
+    ratingOptions: [1, 2, 3, 4, 5].map((rating) =>
+      t("orderStatus.reviews.ratingOption", { rating }),
+    ),
+    name: t("orderStatus.reviews.name"),
+    body: t("orderStatus.reviews.body"),
+    optional: t("orderStatus.reviews.optional"),
+    submit: t("orderStatus.reviews.submit"),
+    submitting: t("orderStatus.reviews.submitting"),
+    posted: t("orderStatus.reviews.posted"),
+  };
+  const errors = {
+    rating: t("orderStatus.reviews.errors.rating"),
+    authorName: t("orderStatus.reviews.errors.authorName"),
+    body: t("orderStatus.reviews.errors.body"),
+    busy: t("orderStatus.reviews.errors.busy"),
+    notFulfilled: t("orderStatus.reviews.errors.notFulfilled"),
+    alreadyReviewed: t("orderStatus.reviews.errors.alreadyReviewed"),
+    unavailable: t("orderStatus.reviews.errors.unavailable"),
+    network: t("orderStatus.reviews.errors.network"),
+  };
+
+  return (
+    <section
+      id={orderReviewsAnchor}
+      aria-labelledby="order-reviews"
+      className="flex scroll-mt-24 flex-col gap-3"
+    >
+      <div className="flex flex-col gap-1">
+        <h2
+          id="order-reviews"
+          className="text-sm/5 font-semibold text-(--s-foreground)"
+        >
+          {t("orderStatus.reviews.heading")}
+        </h2>
+        <p className="text-[13px]/5 text-pretty text-(--s-soft) lg:text-sm/5">
+          {t("orderStatus.reviews.intro")}
+        </p>
+      </div>
+      <ul className="flex flex-col gap-3">
+        {[...products].map(([productId, item]) => {
+          const review = order.reviews[productId];
+          return (
+            <li
+              key={productId}
+              className="flex flex-col gap-3.5 rounded-(--s-radius-tile) bg-(--s-subtle) px-3.5 py-3.5 shadow-(--s-panel-ring) lg:px-6 lg:py-5"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                {item.image ? (
+                  <Image
+                    src={item.image.url}
+                    alt=""
+                    width={40}
+                    height={40}
+                    sizes="40px"
+                    className="size-10 shrink-0 rounded-(--s-radius-badge) bg-(--s-tile) object-cover"
+                  />
+                ) : null}
+                <bdi className="min-w-0 truncate text-sm/5 font-medium text-(--s-foreground)">
+                  {item.productName}
+                </bdi>
+              </div>
+              {review ? (
+                <div className="flex flex-col gap-1.5">
+                  <span className="inline-flex items-center gap-2 text-[13px]/5 text-(--s-soft)">
+                    <Stars rating={review.rating} />
+                    <span className="sr-only">
+                      {t("store.reviewRating", { rating: review.rating })}
+                    </span>
+                    {t("orderStatus.reviews.yourReview")}
+                    {" · "}
+                    <bdi>{review.authorName}</bdi>
+                  </span>
+                  {review.body ? (
+                    <p className="text-sm/5.5 text-pretty wrap-anywhere whitespace-pre-line text-(--s-body)">
+                      {review.body}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <ReviewForm
+                  slug={storefront.store.slug}
+                  locale={storefront.locale}
+                  token={token}
+                  productId={productId}
+                  productName={item.productName}
+                  defaultAuthorName={order.defaultReviewAuthorName}
+                  labels={labels}
+                  errors={errors}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

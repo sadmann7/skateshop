@@ -302,6 +302,13 @@
       "when": 1797253604676,
       "tag": "0042_store_line_quantity_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797356283378,
+      "tag": "0043_product_reviews",
+      "breakpoints": true
     }
   ]
 }

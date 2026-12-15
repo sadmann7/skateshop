@@ -2,6 +2,8 @@ import type { OrderStatus } from "@skateshop/db/orders";
 
 import { getStripeDashboardUrl } from "./payments.ts";
 
+export const orderReviewsAnchor = "reviews";
+
 export function getOrderStatusPath(statusToken: string) {
   return `/orders/${statusToken}`;
 }

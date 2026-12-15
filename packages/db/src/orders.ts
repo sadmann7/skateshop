@@ -331,6 +331,7 @@ export async function getStoreOrder(
     ...order,
     items: rawItems.map((item) => ({
       id: item.id,
+      productId: item.productId,
       productName: item.productName,
       variantName: item.variantName,
       storeProductName: getStoreItemName(itemNames, item, order.locale)

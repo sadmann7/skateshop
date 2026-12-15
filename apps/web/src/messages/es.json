@@ -84,7 +84,12 @@
     "blogByAuthor": "Por {author}",
     "latestPosts": "Últimas entradas",
     "blogViewAll": "Ver todas las entradas",
-    "blogFeed": "Blog de {store}"
+    "blogFeed": "Blog de {store}",
+    "ratingSummary": "Valorado con {rating} de 5 en {count, plural, one {# reseña} other {# reseñas}}",
+    "reviewCount": "{count, plural, one {# reseña} other {# reseñas}}",
+    "reviewsHeading": "Reseñas",
+    "reviewRating": "{rating} de 5",
+    "reviewVerified": "Compra verificada"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",
@@ -225,7 +230,9 @@
     "shipped": {
       "subject": "Tu pedido {number} de {store} va en camino",
       "heading": "Tu pedido va en camino",
-      "intro": "{store} ha enviado tu pedido."
+      "intro": "{store} ha enviado tu pedido.",
+      "reviewPrompt": "Cuando llegue, cuéntales a otros compradores qué te pareció.",
+      "reviewAction": "Valorar tus productos"
     },
     "refund": {
       "subject": "{store} reembolsó {amount} del pedido {number}",
@@ -313,7 +320,30 @@
     "taxIncluded": "Impuestos incluidos",
     "total": "Total",
     "refunded": "Reembolsado",
-    "backToStore": "Volver a la tienda"
+    "backToStore": "Volver a la tienda",
+    "reviews": {
+      "heading": "Valora tus productos",
+      "intro": "Cuéntales a otros compradores qué te pareció. Tu reseña aparece en la página del producto con el nombre que elijas.",
+      "rating": "Valoración",
+      "ratingOption": "{rating, plural, one {# estrella} other {# estrellas}}",
+      "name": "Nombre visible",
+      "body": "Reseña",
+      "optional": "Opcional",
+      "submit": "Publicar reseña",
+      "submitting": "Publicando…",
+      "posted": "Gracias, tu reseña ya está publicada.",
+      "yourReview": "Tu reseña",
+      "errors": {
+        "rating": "Elige una valoración.",
+        "authorName": "Escribe un nombre de hasta 60 caracteres.",
+        "body": "Tu reseña puede tener como máximo 2000 caracteres.",
+        "busy": "Demasiadas reseñas desde esta conexión. Vuelve a intentarlo en unos minutos.",
+        "notFulfilled": "Podrás valorar tus productos cuando se envíe el pedido.",
+        "alreadyReviewed": "Ya has valorado este producto.",
+        "unavailable": "Este producto no se puede valorar.",
+        "network": "No se pudo publicar tu reseña. Revisa tu conexión y vuelve a intentarlo."
+      }
+    }
   },
   "auth": {
     "signInTitle": "Inicia sesión en skateshop",
