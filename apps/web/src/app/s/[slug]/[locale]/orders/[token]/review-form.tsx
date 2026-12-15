@@ -78,6 +78,9 @@ export function ReviewForm({
   const fieldErrors = ["rating", "authorName", "body"] as const;
   const formError =
     error && !(fieldErrors as readonly string[]).includes(error) ? error : null;
+  function settleError(field: ReviewFormError) {
+    if (error === field || formError) setSettledState(state);
+  }
   const errorMessage = (field: ReviewFormError) =>
     error === field ? (
       <p
@@ -116,7 +119,7 @@ export function ReviewForm({
           value={rating}
           onValueChange={(value) => {
             setRating(value);
-            setSettledState(state);
+            settleError("rating");
           }}
           aria-labelledby={`${id}-rating`}
           aria-describedby={error === "rating" ? `${id}-error` : undefined}
@@ -148,7 +151,7 @@ export function ReviewForm({
           value={authorName}
           onChange={(event) => {
             setAuthorName(event.target.value);
-            setSettledState(state);
+            settleError("authorName");
           }}
           aria-invalid={error === "authorName" ? true : undefined}
           aria-describedby={error === "authorName" ? `${id}-error` : undefined}
@@ -175,7 +178,7 @@ export function ReviewForm({
           value={body}
           onChange={(event) => {
             setBody(event.target.value);
-            setSettledState(state);
+            settleError("body");
           }}
           rows={4}
           maxLength={maxBodyLength}

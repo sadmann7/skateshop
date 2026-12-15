@@ -489,19 +489,20 @@ function OrderReviews({
                       </p>
                     ) : null}
                   </div>
-                ) : (
-                  <ReviewForm
-                    slug={storefront.store.slug}
-                    locale={storefront.locale}
-                    token={token}
-                    productId={productId}
-                    productName={item.productName}
-                    defaultAuthorName={order.defaultReviewAuthorName}
-                    labels={labels}
-                    errors={errors}
-                  />
-                )}
+                ) : null}
               </div>
+              {review ? null : (
+                <ReviewForm
+                  slug={storefront.store.slug}
+                  locale={storefront.locale}
+                  token={token}
+                  productId={productId}
+                  productName={item.productName}
+                  defaultAuthorName={order.defaultReviewAuthorName}
+                  labels={labels}
+                  errors={errors}
+                />
+              )}
             </li>
           );
         })}
