@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
+import { storeVerifiedDomain } from "./domains.ts";
 import {
   type SocialPlatform,
   socialPlatformMeta,
@@ -997,6 +998,22 @@ export async function listStorePolicyPages(
         ]
       : [];
   });
+}
+
+/** Lists the active stores served on a platform subdomain rather than a verified custom domain. */
+export async function listSubdomainSitemapStores(db: Database) {
+  const rows = await db
+    .select({
+      slug: stores.slug,
+      updatedAt: stores.updatedAt,
+      verifiedDomain: storeVerifiedDomain,
+    })
+    .from(stores)
+    .where(isNull(stores.archivedAt))
+    .orderBy(asc(stores.slug));
+  return rows
+    .filter((row) => !row.verifiedDomain)
+    .map(({ slug, updatedAt }) => ({ slug, updatedAt }));
 }
 
 /** Lists a store's active products, filled collections and visible pages with their localized slugs for its sitemap. */
