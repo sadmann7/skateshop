@@ -18,7 +18,6 @@ import {
   capCartLines,
   emptyCart,
   isVariantId,
-  maxCartEmailLength,
   parseCartEmail,
   setCartLine,
 } from "@/lib/cart";
@@ -35,6 +34,7 @@ import {
   getDiscountCodeError,
   parseDiscountCode,
 } from "@/lib/cart-discount";
+import { maxCartEmailLength } from "@/lib/cart-limits";
 import { getCheckoutSessionParams, isCheckoutPolicyKind } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isDemoCheckoutBlocked } from "@/lib/demo-store";

@@ -1,4 +1,4 @@
-import { maxLineQuantity } from "./cart.ts";
+import { maxLineQuantity } from "./cart-limits.ts";
 import { maxLowStockLevel } from "./low-stock.ts";
 import { isTaxCode } from "./tax.ts";
 

@@ -1,8 +1,10 @@
 import * as z from "zod";
 
-export const maxCartLines = 20;
-export const maxLineQuantity = 99;
-export const maxCartEmailLength = 254;
+import {
+  maxCartEmailLength,
+  maxCartLines,
+  maxLineQuantity,
+} from "./cart-limits.ts";
 
 export interface CartLine {
   variantId: string;
