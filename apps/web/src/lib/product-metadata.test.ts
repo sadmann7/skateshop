@@ -5,6 +5,8 @@ import {
   getProductMetadata,
   getProductSearchDescription,
   getProductSearchTitle,
+  getProductStructuredData,
+  serializeStructuredData,
 } from "./product-metadata.ts";
 
 const options = {
@@ -99,5 +101,57 @@ describe("product search preview", () => {
       getProductSearchDescription({ description: null, seoDescription: null }),
       null,
     );
+  });
+});
+
+describe("getProductStructuredData", () => {
+  const product = {
+    name: "Classic Deck",
+    description: "Seven-ply maple.",
+    images: [{ url: "https://utfs.io/f/deck.jpg" }],
+    variants: [{ price: 5900 }],
+    rating: null,
+  };
+  const options = { storeName: "Kickflip Supply", currency: "usd" };
+
+  test("gives the price in major units and no rating without reviews", () => {
+    const data = getProductStructuredData(product, options);
+    assert.deepEqual(data.offers, {
+      "@type": "Offer",
+      price: "59.00",
+      priceCurrency: "USD",
+    });
+    assert.equal("aggregateRating" in data, false);
+  });
+
+  test("adds the rating and a price range across variants", () => {
+    const data = getProductStructuredData(
+      {
+        ...product,
+        variants: [{ price: 1000 }, { price: 2500 }],
+        rating: { average: 4.5, count: 12 },
+      },
+      { ...options, currency: "jpy" },
+    );
+    assert.deepEqual(data.offers, {
+      "@type": "AggregateOffer",
+      lowPrice: "1000",
+      highPrice: "2500",
+      offerCount: 2,
+      priceCurrency: "JPY",
+    });
+    assert.deepEqual(data.aggregateRating, {
+      "@type": "AggregateRating",
+      ratingValue: 4.5,
+      reviewCount: 12,
+      bestRating: 5,
+      worstRating: 1,
+    });
+  });
+
+  test("can't close its script element", () => {
+    const text = serializeStructuredData({ name: "</script><script>" });
+    assert.equal(text.includes("</script>"), false);
+    assert.deepEqual(JSON.parse(text), { name: "</script><script>" });
   });
 });

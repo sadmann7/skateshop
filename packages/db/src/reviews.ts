@@ -1,13 +1,4 @@
-import {
-  and,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  sql,
-} from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -211,14 +202,9 @@ export async function createProductReview(
   return { status: "created", id: created.id };
 }
 
-export type ReviewVisibility = "all" | "visible" | "hidden";
+export const ownerReviewLimit = 200;
 
-/** Lists a store's reviews for its owner, newest first, named in the store's default locale. */
-export async function listStoreReviews(
-  db: Database,
-  storeId: string,
-  { visibility = "all" }: { visibility?: ReviewVisibility } = {},
-) {
+function selectStoreReviews(db: Database) {
   return db
     .select({
       id: productReviews.id,
@@ -240,16 +226,31 @@ export async function listStoreReviews(
     })
     .from(productReviews)
     .innerJoin(stores, eq(stores.id, productReviews.storeId))
-    .where(
-      and(
-        eq(productReviews.storeId, storeId),
-        visibility === "visible" ? isNull(productReviews.hiddenAt) : undefined,
-        visibility === "hidden"
-          ? isNotNull(productReviews.hiddenAt)
-          : undefined,
-      ),
-    )
-    .orderBy(desc(productReviews.createdAt), desc(productReviews.id));
+    .$dynamic();
+}
+
+/** Lists a store's newest reviews for its owner, hidden ones included, with product names in the store's default locale. */
+export async function listStoreReviews(
+  db: Database,
+  storeId: string,
+  limit = ownerReviewLimit,
+) {
+  return selectStoreReviews(db)
+    .where(eq(productReviews.storeId, storeId))
+    .orderBy(desc(productReviews.createdAt), desc(productReviews.id))
+    .limit(limit);
+}
+
+/** Loads one of a store's reviews for its owner. */
+export async function getStoreReview(
+  db: Database,
+  storeId: string,
+  reviewId: string,
+) {
+  const [review] = await selectStoreReviews(db).where(
+    and(eq(productReviews.storeId, storeId), eq(productReviews.id, reviewId)),
+  );
+  return review;
 }
 
 export type StoreReview = Awaited<ReturnType<typeof listStoreReviews>>[number];
