@@ -471,35 +471,37 @@ function OrderReviews({
                   {item.productName}
                 </bdi>
               </div>
-              {review ? (
-                <div className="flex flex-col gap-1.5">
-                  <span className="inline-flex items-center gap-2 text-[13px]/5 text-(--s-soft)">
-                    <Stars rating={review.rating} />
-                    <span className="sr-only">
-                      {t("store.reviewRating", { rating: review.rating })}
+              <div aria-live="polite">
+                {review ? (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="inline-flex items-center gap-2 text-[13px]/5 text-(--s-soft)">
+                      <Stars rating={review.rating} />
+                      <span className="sr-only">
+                        {t("store.reviewRating", { rating: review.rating })}
+                      </span>
+                      {t("orderStatus.reviews.yourReview")}
+                      {" · "}
+                      <bdi>{review.authorName}</bdi>
                     </span>
-                    {t("orderStatus.reviews.yourReview")}
-                    {" · "}
-                    <bdi>{review.authorName}</bdi>
-                  </span>
-                  {review.body ? (
-                    <p className="text-sm/5.5 text-pretty wrap-anywhere whitespace-pre-line text-(--s-body)">
-                      {review.body}
-                    </p>
-                  ) : null}
-                </div>
-              ) : (
-                <ReviewForm
-                  slug={storefront.store.slug}
-                  locale={storefront.locale}
-                  token={token}
-                  productId={productId}
-                  productName={item.productName}
-                  defaultAuthorName={order.defaultReviewAuthorName}
-                  labels={labels}
-                  errors={errors}
-                />
-              )}
+                    {review.body ? (
+                      <p className="text-sm/5.5 text-pretty wrap-anywhere whitespace-pre-line text-(--s-body)">
+                        {review.body}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : (
+                  <ReviewForm
+                    slug={storefront.store.slug}
+                    locale={storefront.locale}
+                    token={token}
+                    productId={productId}
+                    productName={item.productName}
+                    defaultAuthorName={order.defaultReviewAuthorName}
+                    labels={labels}
+                    errors={errors}
+                  />
+                )}
+              </div>
             </li>
           );
         })}

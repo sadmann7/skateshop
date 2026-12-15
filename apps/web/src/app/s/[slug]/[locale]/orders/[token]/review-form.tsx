@@ -59,6 +59,9 @@ export function ReviewForm({
   errors,
 }: ReviewFormProps) {
   const id = React.useId();
+  const [rating, setRating] = React.useState<number | null>(null);
+  const [authorName, setAuthorName] = React.useState(defaultAuthorName);
+  const [body, setBody] = React.useState("");
   const [state, formAction, isPending] = React.useActionState(
     (previous: ReviewFormState, formData: FormData) =>
       withNetworkFallback(() => postReview(previous, formData), {
@@ -93,6 +96,8 @@ export function ReviewForm({
         </span>
         <Rating
           name="rating"
+          value={rating}
+          onValueChange={setRating}
           aria-labelledby={`${id}-rating`}
           aria-describedby={error === "rating" ? `${id}-error` : undefined}
           getValueLabel={(value) =>
@@ -119,7 +124,8 @@ export function ReviewForm({
           type="text"
           autoComplete="given-name"
           maxLength={maxAuthorNameLength}
-          defaultValue={defaultAuthorName}
+          value={authorName}
+          onChange={(event) => setAuthorName(event.target.value)}
           aria-invalid={error === "authorName" ? true : undefined}
           aria-describedby={error === "authorName" ? `${id}-error` : undefined}
           className={cn(
@@ -141,6 +147,8 @@ export function ReviewForm({
         <textarea
           id={`${id}-body`}
           name="body"
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
           rows={4}
           maxLength={maxBodyLength}
           aria-invalid={error === "body" ? true : undefined}
