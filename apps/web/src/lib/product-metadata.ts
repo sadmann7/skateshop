@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { toMajorUnits } from "./format.ts";
 import { ogSize } from "./og-helpers.ts";
 
 export interface ProductSearchText {
@@ -54,4 +55,65 @@ export function getProductMetadata(
       images: [ogImageUrl],
     },
   };
+}
+
+interface StructuredDataProduct {
+  name: string;
+  description: string | null;
+  images: { url: string }[];
+  variants: { price: number }[];
+  rating: { average: number; count: number } | null;
+}
+
+export function getProductStructuredData(
+  product: StructuredDataProduct,
+  { storeName, currency }: { storeName: string; currency: string },
+) {
+  const prices = product.variants.map((variant) => variant.price);
+  const lowPrice = Math.min(...prices);
+  const highPrice = Math.max(...prices);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    ...(product.description ? { description: product.description } : {}),
+    ...(product.images.length > 0
+      ? { image: product.images.map((image) => image.url) }
+      : {}),
+    brand: { "@type": "Brand", name: storeName },
+    ...(prices.length > 0
+      ? {
+          offers:
+            lowPrice === highPrice
+              ? {
+                  "@type": "Offer",
+                  price: toMajorUnits(lowPrice, currency),
+                  priceCurrency: currency.toUpperCase(),
+                }
+              : {
+                  "@type": "AggregateOffer",
+                  lowPrice: toMajorUnits(lowPrice, currency),
+                  highPrice: toMajorUnits(highPrice, currency),
+                  offerCount: prices.length,
+                  priceCurrency: currency.toUpperCase(),
+                },
+        }
+      : {}),
+    ...(product.rating && product.rating.count > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: product.rating.average,
+            reviewCount: product.rating.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+  };
+}
+
+// Escapes `<` so text in the data can't close the script element.
+export function serializeStructuredData(data: object) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
 }

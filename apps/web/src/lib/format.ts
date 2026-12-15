@@ -21,3 +21,11 @@ export function isolate(value: string) {
   // First-strong isolate characters, for text that can't hold a <bdi>.
   return `\u2068${value}\u2069`;
 }
+
+export function toMajorUnits(amount: number, currency: string) {
+  const { maximumFractionDigits = 2 } = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency.toUpperCase(),
+  }).resolvedOptions();
+  return (amount / 10 ** maximumFractionDigits).toFixed(maximumFractionDigits);
+}

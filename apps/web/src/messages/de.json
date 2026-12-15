@@ -84,7 +84,12 @@
     "blogByAuthor": "Von {author}",
     "latestPosts": "Neueste Beiträge",
     "blogViewAll": "Alle Beiträge ansehen",
-    "blogFeed": "Blog von {store}"
+    "blogFeed": "Blog von {store}",
+    "ratingSummary": "Mit {rating} von 5 bewertet, {count, plural, one {# Bewertung} other {# Bewertungen}}",
+    "reviewCount": "{count, plural, one {# Bewertung} other {# Bewertungen}}",
+    "reviewsHeading": "Bewertungen",
+    "reviewRating": "{rating} von 5",
+    "reviewVerified": "Verifizierter Kauf"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",
@@ -225,7 +230,9 @@
     "shipped": {
       "subject": "Deine Bestellung {number} bei {store} ist unterwegs",
       "heading": "Deine Bestellung ist unterwegs",
-      "intro": "{store} hat deine Bestellung versandt."
+      "intro": "{store} hat deine Bestellung versandt.",
+      "reviewPrompt": "Wenn sie angekommen ist, sag anderen Käufern, was du denkst.",
+      "reviewAction": "Artikel bewerten"
     },
     "refund": {
       "subject": "{store} hat {amount} für Bestellung {number} erstattet",
@@ -313,7 +320,30 @@
     "taxIncluded": "inkl. Steuern",
     "total": "Gesamt",
     "refunded": "Erstattet",
-    "backToStore": "Zurück zum Shop"
+    "backToStore": "Zurück zum Shop",
+    "reviews": {
+      "heading": "Bewerte deine Artikel",
+      "intro": "Sag anderen Käufern, was du denkst. Deine Bewertung erscheint auf der Produktseite unter dem Namen, den du wählst.",
+      "rating": "Bewertung",
+      "ratingOption": "{rating, plural, one {# Stern} other {# Sterne}}",
+      "name": "Angezeigter Name",
+      "body": "Rezension",
+      "optional": "Optional",
+      "submit": "Bewertung veröffentlichen",
+      "submitting": "Wird veröffentlicht…",
+      "posted": "Danke, deine Bewertung ist veröffentlicht.",
+      "yourReview": "Deine Bewertung",
+      "errors": {
+        "rating": "Wähle eine Bewertung.",
+        "authorName": "Gib einen Namen mit bis zu 60 Zeichen ein.",
+        "body": "Deine Rezension darf höchstens 2.000 Zeichen lang sein.",
+        "busy": "Zu viele Bewertungen von dieser Verbindung. Versuch es in ein paar Minuten noch einmal.",
+        "notFulfilled": "Du kannst deine Artikel bewerten, sobald die Bestellung versandt ist.",
+        "alreadyReviewed": "Du hast diesen Artikel bereits bewertet.",
+        "unavailable": "Dieser Artikel kann nicht bewertet werden.",
+        "network": "Deine Bewertung konnte nicht veröffentlicht werden. Prüfe deine Verbindung und versuch es noch einmal."
+      }
+    }
   },
   "auth": {
     "signInTitle": "Bei skateshop anmelden",

@@ -9,13 +9,18 @@ import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { RatingSummary } from "@/components/product-rating";
 import { StoreHeader } from "@/components/store-header";
 import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getTextLanguage, type Locale } from "@/lib/locales";
-import { getProductMetadata } from "@/lib/product-metadata";
+import {
+  getProductMetadata,
+  getProductStructuredData,
+  serializeStructuredData,
+} from "@/lib/product-metadata";
 import { formatCountries, getShippingCountries } from "@/lib/shipping";
 import {
   getLiveProductStock,
@@ -31,6 +36,7 @@ import { decodeSegment } from "@/lib/tenancy";
 import { BuyForm, type BuyFormProps } from "./buy-form";
 import { getBuyFormProps, withLiveStock } from "./buy-form-props";
 import { ProductGallery } from "./product-gallery";
+import { ProductReviews, productReviewsId } from "./product-reviews";
 import {
   ProductPriceDisplay,
   ProductSelectionProvider,
@@ -122,6 +128,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
         storefront={storefront}
         alternates={mapLocalePaths(localePaths, storefront.href)}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeStructuredData(
+            getProductStructuredData(product, {
+              storeName: store.name,
+              currency: store.currency,
+            }),
+          ),
+        }}
+      />
       <Main
         id={MAIN_CONTENT_ID}
         className="mx-auto flex w-full max-w-360 flex-1 flex-col bg-(--s-background) pb-8 lg:px-12 lg:pt-12 lg:pb-16"
@@ -164,6 +181,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
               >
                 {product.name}
               </h1>
+              {product.rating ? (
+                <Link
+                  href={`#${productReviewsId}`}
+                  className="self-start rounded-(--s-radius-badge) transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
+                >
+                  <RatingSummary
+                    rating={product.rating}
+                    locale={storefront.locale}
+                    t={t}
+                    variant="product"
+                  />
+                </Link>
+              ) : null}
               <Suspense
                 fallback={<ProductPriceDisplay variants={formattedVariants} />}
               >
@@ -232,6 +262,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </div>
         </ProductSelectionProvider>
 
+        {product.rating ? (
+          <ProductReviews
+            storefront={storefront}
+            productId={product.id}
+            rating={product.rating}
+          />
+        ) : null}
+
         {moreProducts.length > 0 ? (
           <section
             aria-labelledby="more-products-heading"
@@ -292,6 +330,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
                         >
                           {item.name}
                         </span>
+                        {item.rating ? (
+                          <RatingSummary
+                            rating={item.rating}
+                            locale={storefront.locale}
+                            t={t}
+                          />
+                        ) : null}
                         <Suspense
                           fallback={
                             <span className="inline-flex flex-wrap items-baseline gap-1 text-(--s-soft) tabular-nums">
