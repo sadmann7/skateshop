@@ -26,12 +26,12 @@ import Link from "next/link";
 import * as React from "react";
 
 import { useCartCount } from "@/components/cart-provider";
-import { maxCartEmailLength } from "@/lib/cart";
 import {
   type CartDiscountTerms,
   type DiscountCodeError,
   getCartDiscount,
 } from "@/lib/cart-discount";
+import { maxCartEmailLength } from "@/lib/cart-limits";
 import { formatPrice } from "@/lib/format";
 import { withNetworkFallback } from "@/lib/store-action";
 

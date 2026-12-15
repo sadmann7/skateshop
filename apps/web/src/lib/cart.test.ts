@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import { maxCartLines, maxLineQuantity } from "./cart-limits.ts";
 import {
   addCartLine,
   capCartLines,
   countCartItems,
   emptyCart,
   getCartCookieName,
-  maxCartLines,
-  maxLineQuantity,
   parseCart,
   parseCartEmail,
   serializeCart,

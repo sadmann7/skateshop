@@ -3,7 +3,7 @@
 import { Input } from "@skateshop/ui/components/input";
 import { useState } from "react";
 
-import { maxLineQuantity } from "@/lib/cart";
+import { maxLineQuantity } from "@/lib/cart-limits";
 
 import { useSettingsSection } from "./settings-form";
 
