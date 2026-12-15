@@ -70,7 +70,24 @@ export function ReviewForm({
       }),
     null,
   );
-  const error = !isPending && state && "error" in state ? state.error : null;
+  const [settledState, setSettledState] = React.useState<ReviewFormState>(null);
+  const error =
+    !isPending && state && "error" in state && state !== settledState
+      ? state.error
+      : null;
+  const fieldErrors = ["rating", "authorName", "body"] as const;
+  const formError =
+    error && !(fieldErrors as readonly string[]).includes(error) ? error : null;
+  const errorMessage = (field: ReviewFormError) =>
+    error === field ? (
+      <p
+        id={`${id}-error`}
+        role="alert"
+        className="text-[13px]/4.5 text-(--s-error)"
+      >
+        {errors[field]}
+      </p>
+    ) : null;
 
   if (state && "status" in state) {
     return (
@@ -97,7 +114,10 @@ export function ReviewForm({
         <Rating
           name="rating"
           value={rating}
-          onValueChange={setRating}
+          onValueChange={(value) => {
+            setRating(value);
+            setSettledState(state);
+          }}
           aria-labelledby={`${id}-rating`}
           aria-describedby={error === "rating" ? `${id}-error` : undefined}
           getValueLabel={(value) =>
@@ -105,10 +125,11 @@ export function ReviewForm({
           }
           className="-ms-1.5"
         >
-          <RatingItem className="size-9 rounded-(--s-radius-badge) text-(--s-line) has-focus-visible:ring-(--s-ring) data-filled:text-(--s-foreground) data-highlighted:text-(--s-foreground) data-checked:text-(--s-foreground)">
+          <RatingItem className="size-9 rounded-(--s-radius-badge) text-(--s-soft) has-focus-visible:ring-(--s-ring) data-filled:text-(--s-foreground) data-highlighted:text-(--s-foreground) data-checked:text-(--s-foreground) [&_svg]:fill-transparent data-filled:[&_svg]:fill-current data-highlighted:[&_svg]:fill-current data-checked:[&_svg]:fill-current">
             <StarIcon aria-hidden="true" strokeWidth={1.5} />
           </RatingItem>
         </Rating>
+        {errorMessage("rating")}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -125,7 +146,10 @@ export function ReviewForm({
           autoComplete="given-name"
           maxLength={maxAuthorNameLength}
           value={authorName}
-          onChange={(event) => setAuthorName(event.target.value)}
+          onChange={(event) => {
+            setAuthorName(event.target.value);
+            setSettledState(state);
+          }}
           aria-invalid={error === "authorName" ? true : undefined}
           aria-describedby={error === "authorName" ? `${id}-error` : undefined}
           className={cn(
@@ -134,6 +158,7 @@ export function ReviewForm({
             lineClassName(error === "authorName"),
           )}
         />
+        {errorMessage("authorName")}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -148,7 +173,10 @@ export function ReviewForm({
           id={`${id}-body`}
           name="body"
           value={body}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={(event) => {
+            setBody(event.target.value);
+            setSettledState(state);
+          }}
           rows={4}
           maxLength={maxBodyLength}
           aria-invalid={error === "body" ? true : undefined}
@@ -159,15 +187,12 @@ export function ReviewForm({
             lineClassName(error === "body"),
           )}
         />
+        {errorMessage("body")}
       </div>
 
-      {error ? (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          className="text-[13px]/4.5 text-(--s-error)"
-        >
-          {errors[error]}
+      {formError ? (
+        <p role="alert" className="text-[13px]/4.5 text-(--s-error)">
+          {errors[formError]}
         </p>
       ) : null}
 

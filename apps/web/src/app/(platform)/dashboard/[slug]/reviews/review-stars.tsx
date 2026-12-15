@@ -9,7 +9,9 @@ export function ReviewStars({
   className?: string;
 }) {
   return (
-    <span className={cn("inline-flex shrink-0 items-center", className)}>
+    <span
+      className={cn("relative inline-flex shrink-0 items-center", className)}
+    >
       <span aria-hidden="true" className="inline-flex gap-px">
         {[1, 2, 3, 4, 5].map((star) => (
           <StarIcon
@@ -19,7 +21,7 @@ export function ReviewStars({
               "size-3 shrink-0",
               star <= rating
                 ? "fill-foreground text-foreground"
-                : "fill-border text-border",
+                : "fill-transparent text-muted-foreground",
             )}
           />
         ))}

@@ -21,7 +21,7 @@ export function Stars({ rating, className, starClassName }: StarsProps) {
           "size-3.5 shrink-0",
           isFilled
             ? "fill-(--s-foreground) text-(--s-foreground)"
-            : "fill-(--s-line) text-(--s-line)",
+            : "fill-transparent text-(--s-soft)",
           starClassName,
         )}
       />
