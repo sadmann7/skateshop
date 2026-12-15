@@ -12,10 +12,9 @@ import {
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { ArrowUpRightIcon, XIcon } from "lucide-react";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
-import { Suspense, use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AccountMenu } from "./account-menu";
-import { AccountMenuSkeleton } from "./skeleton";
 import { StoreNav, type StoreNavCounts } from "./store-nav";
 import { StoreSwitcher, type SwitcherStore } from "./store-switcher";
 
@@ -41,19 +40,7 @@ interface MobileNavDialogProps {
   storeUrl: string;
   storeHost: string;
   counts: StoreNavCounts;
-  account: Promise<DashboardAccount>;
-}
-
-function MobileAccountMenu({
-  account,
-  onManageAccount,
-}: {
-  account: Promise<DashboardAccount>;
-  onManageAccount: () => void;
-}) {
-  return (
-    <AccountMenu account={use(account)} onManageAccount={onManageAccount} />
-  );
+  account: DashboardAccount;
 }
 
 function MobileNavDialog({
@@ -140,12 +127,10 @@ function MobileNavDialog({
             </a>
           </div>
           <div className="border-t border-border pt-3">
-            <Suspense fallback={<AccountMenuSkeleton />}>
-              <MobileAccountMenu
-                account={account}
-                onManageAccount={() => setIsOpen(false)}
-              />
-            </Suspense>
+            <AccountMenu
+              account={account}
+              onManageAccount={() => setIsOpen(false)}
+            />
           </div>
         </div>
       </DialogContent>
