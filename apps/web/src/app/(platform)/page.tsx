@@ -33,7 +33,7 @@ import { LineCarriesColour } from "@/components/landing/line-carries-colour";
 import { OpenStoreButton } from "@/components/landing/open-store-button";
 import { StoreLink } from "@/components/landing/store-link";
 import { StyleVideo } from "@/components/landing/style-video";
-import { fontLanding, fontLandingMono } from "@/lib/fonts";
+import { fontLanding, fontLandingMono } from "@/lib/landing-fonts";
 import { demoStoreSlug } from "@/lib/site";
 import { getRootDomain } from "@/lib/tenancy";
 
