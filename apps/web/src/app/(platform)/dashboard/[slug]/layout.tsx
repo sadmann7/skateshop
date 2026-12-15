@@ -19,7 +19,7 @@ import {
   DashboardShell,
   MobileNav,
 } from "./dashboard-shell";
-import { Skeleton } from "./skeleton";
+import { AccountMenuSkeleton, Skeleton } from "./skeleton";
 import { StoreNav } from "./store-nav";
 import { StoreSwitcher, type SwitcherStore } from "./store-switcher";
 
@@ -93,10 +93,7 @@ async function StoreSidebar({ params }: { params: SlugParams }) {
 
 async function MobileStoreHeader({ params }: { params: SlugParams }) {
   const { slug } = await params;
-  const [chrome, account] = await Promise.all([
-    getStoreChrome(slug),
-    getAccount(),
-  ]);
+  const chrome = await getStoreChrome(slug);
 
   return (
     <>
@@ -109,7 +106,7 @@ async function MobileStoreHeader({ params }: { params: SlugParams }) {
       />
       <div className="flex shrink-0 items-center gap-1">
         <CommandMenuTrigger variant="mobile" />
-        <MobileNav {...chrome} account={account} />
+        <MobileNav {...chrome} account={getAccount()} />
       </div>
     </>
   );
@@ -159,17 +156,7 @@ export default function StoreDashboardLayout({
         </Suspense>
       }
       account={
-        <Suspense
-          fallback={
-            <div className="flex h-11 items-center gap-2.5 px-2">
-              <Skeleton className="size-7 shrink-0 rounded-full" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="h-3 w-32" />
-              </div>
-            </div>
-          }
-        >
+        <Suspense fallback={<AccountMenuSkeleton />}>
           <SidebarAccountMenu />
         </Suspense>
       }
