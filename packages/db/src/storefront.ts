@@ -7,6 +7,7 @@ import {
   socialPlatformMeta,
   socialPlatforms,
 } from "./navigation.ts";
+import { listProductRatings } from "./reviews.ts";
 import {
   collections,
   collectionTranslations,
@@ -151,6 +152,11 @@ async function loadProductTiles(
       images: { columns: imageColumns, orderBy: imageOrder, limit: 1 },
     },
   });
+  const ratings = await listProductRatings(
+    db,
+    store.id,
+    rows.map((row) => row.id),
+  );
 
   return rows.flatMap((row) => {
     const translation = pickTranslation(
@@ -171,6 +177,7 @@ async function loadProductTiles(
         hasMultiplePrices: new Set(prices).size > 1,
         singleVariantId: row.variants.length === 1 ? row.variants[0]!.id : null,
         image: row.images[0] ?? null,
+        rating: ratings.get(row.id) ?? null,
         createdAt: row.createdAt,
       },
     ];
@@ -496,6 +503,7 @@ export async function getStoreProduct(
     },
   });
   if (!product) return undefined;
+  const ratings = await listProductRatings(db, store.id, [product.id]);
 
   const translation = pickTranslation(
     product.translations,
@@ -540,6 +548,7 @@ export async function getStoreProduct(
       (option) => option.translations[0]?.name ?? option.name,
     ),
     images: product.images,
+    rating: ratings.get(product.id) ?? null,
   };
 }
 

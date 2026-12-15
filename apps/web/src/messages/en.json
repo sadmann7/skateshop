@@ -84,7 +84,12 @@
     "blogByAuthor": "By {author}",
     "latestPosts": "Latest posts",
     "blogViewAll": "View all posts",
-    "blogFeed": "{store} blog"
+    "blogFeed": "{store} blog",
+    "ratingSummary": "Rated {rating} out of 5 from {count, plural, one {# review} other {# reviews}}",
+    "reviewCount": "{count, plural, one {# review} other {# reviews}}",
+    "reviewsHeading": "Reviews",
+    "reviewRating": "{rating} out of 5",
+    "reviewVerified": "Verified buyer"
   },
   "checkout": {
     "soldOut": "This just sold out.",
@@ -225,7 +230,9 @@
     "shipped": {
       "subject": "Your {store} order {number} is on its way",
       "heading": "Your order is on its way",
-      "intro": "{store} has shipped your order."
+      "intro": "{store} has shipped your order.",
+      "reviewPrompt": "Once it arrives, tell other buyers what you think.",
+      "reviewAction": "Review your items"
     },
     "refund": {
       "subject": "{store} refunded {amount} on order {number}",
@@ -313,7 +320,30 @@
     "taxIncluded": "Tax included",
     "total": "Total",
     "refunded": "Refunded",
-    "backToStore": "Back to the store"
+    "backToStore": "Back to the store",
+    "reviews": {
+      "heading": "Rate your items",
+      "intro": "Tell other buyers what you think. Your review shows on the product page under the name you choose.",
+      "rating": "Rating",
+      "ratingOption": "{rating, plural, one {# star} other {# stars}}",
+      "name": "Name shown",
+      "body": "Review",
+      "optional": "Optional",
+      "submit": "Post review",
+      "submitting": "Posting…",
+      "posted": "Thanks, your review is posted.",
+      "yourReview": "Your review",
+      "errors": {
+        "rating": "Choose a rating.",
+        "authorName": "Enter a name to show, up to 60 characters.",
+        "body": "Keep your review under 2,000 characters.",
+        "busy": "Too many reviews from this connection. Try again in a few minutes.",
+        "notFulfilled": "You can review your items once the order ships.",
+        "alreadyReviewed": "You've already reviewed this item.",
+        "unavailable": "This item can't be reviewed.",
+        "network": "Couldn't post your review. Check your connection and try again."
+      }
+    }
   },
   "auth": {
     "signInTitle": "Sign in to skateshop",

@@ -7,6 +7,7 @@ import {
   listStorefrontPosts,
   normalizePostTags,
 } from "@skateshop/db/posts";
+import { listProductReviews } from "@skateshop/db/reviews";
 import { listStorefrontHomeSections } from "@skateshop/db/sections";
 import { listShippingRates } from "@skateshop/db/shipping";
 import {
@@ -117,6 +118,7 @@ function toCatalogProduct({
   hasMultiplePrices,
   singleVariantId,
   image,
+  rating,
   createdAt,
 }: ProductTile) {
   return {
@@ -128,6 +130,7 @@ function toCatalogProduct({
     hasMultiplePrices,
     singleVariantId,
     image,
+    rating,
     createdAt: createdAt.getTime(),
   };
 }
@@ -248,6 +251,17 @@ export async function getStoreProductBySlug(
       price,
     })),
   };
+}
+
+export async function getStoreProductReviews(
+  store: StorefrontStore,
+  productId: string,
+) {
+  "use cache";
+  cacheLife("days");
+  cacheTag(cacheTags.store(store.id));
+
+  return listProductReviews(await getDb(), store.id, productId);
 }
 
 export const getLiveProductStocks = cache(async (storeId: string) => {

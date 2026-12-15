@@ -10,6 +10,7 @@ import {
   Hr,
   Html,
   Img,
+  Link,
   Preview,
   Row,
   Section,
@@ -318,6 +319,24 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
             >
               <IsolatedText text={content.action.label} />
             </Button>
+            {content.review ? (
+              <Text
+                style={{
+                  ...muted,
+                  margin: "20px 0 0",
+                  fontSize: 14,
+                  lineHeight: "21px",
+                }}
+              >
+                <IsolatedText text={content.review.prompt} />{" "}
+                <Link
+                  href={content.review.href}
+                  style={{ color: colors.text, textDecoration: "underline" }}
+                >
+                  <IsolatedText text={content.review.label} />
+                </Link>
+              </Text>
+            ) : null}
           </Section>
         </Container>
         <Text

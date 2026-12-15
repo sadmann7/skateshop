@@ -314,6 +314,22 @@ describe("getOrderEmailContent", () => {
     });
   });
 
+  test("invites the buyer to review once shipped, and only then", () => {
+    const shipped = getOrderEmailContent(
+      claimed({ kind: "order_shipped" }),
+      options,
+    );
+    assert.equal(shipped.review?.label, "Review your items");
+    assert.equal(shipped.review?.href, `${shipped.action.href}#reviews`);
+
+    for (const kind of ["order_confirmation", "new_order"] as const) {
+      assert.equal(
+        getOrderEmailContent(claimed({ kind }), options).review,
+        null,
+      );
+    }
+  });
+
   test("tells the buyer how much was refunded", () => {
     const partial = getOrderEmailContent(
       claimed({

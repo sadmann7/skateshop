@@ -84,7 +84,12 @@
     "blogByAuthor": "بقلم {author}",
     "latestPosts": "أحدث المنشورات",
     "blogViewAll": "عرض كل المنشورات",
-    "blogFeed": "مدونة {store}"
+    "blogFeed": "مدونة {store}",
+    "ratingSummary": "التقييم {rating} من 5 من {count, plural, zero {دون مراجعات} one {مراجعة واحدة} two {مراجعتين} few {# مراجعات} many {# مراجعة} other {# مراجعة}}",
+    "reviewCount": "{count, plural, zero {لا مراجعات} one {مراجعة واحدة} two {مراجعتان} few {# مراجعات} many {# مراجعة} other {# مراجعة}}",
+    "reviewsHeading": "المراجعات",
+    "reviewRating": "{rating} من 5",
+    "reviewVerified": "مشترٍ موثّق"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",
@@ -229,7 +234,9 @@
     "shipped": {
       "subject": "طلبك {number} من {store} في الطريق",
       "heading": "طلبك في الطريق",
-      "intro": "شحن {store} طلبك."
+      "intro": "شحن {store} طلبك.",
+      "reviewPrompt": "عندما يصل، أخبر المشترين الآخرين برأيك.",
+      "reviewAction": "قيّم منتجاتك"
     },
     "refund": {
       "subject": "ردّ {store} مبلغ {amount} من الطلب {number}",
@@ -317,7 +324,30 @@
     "taxIncluded": "شامل الضريبة",
     "total": "الإجمالي",
     "refunded": "المبلغ المردود",
-    "backToStore": "العودة إلى المتجر"
+    "backToStore": "العودة إلى المتجر",
+    "reviews": {
+      "heading": "قيّم منتجاتك",
+      "intro": "أخبر المشترين الآخرين برأيك. تظهر مراجعتك في صفحة المنتج بالاسم الذي تختاره.",
+      "rating": "التقييم",
+      "ratingOption": "{rating, plural, one {نجمة واحدة} two {نجمتان} few {# نجوم} other {# نجمة}}",
+      "name": "الاسم الظاهر",
+      "body": "المراجعة",
+      "optional": "اختياري",
+      "submit": "انشر المراجعة",
+      "submitting": "جارٍ النشر…",
+      "posted": "شكرًا، نُشرت مراجعتك.",
+      "yourReview": "مراجعتك",
+      "errors": {
+        "rating": "اختر تقييمًا.",
+        "authorName": "أدخل اسمًا لا يتجاوز 60 حرفًا.",
+        "body": "يجب ألا تتجاوز مراجعتك 2000 حرف.",
+        "busy": "مراجعات كثيرة من هذا الاتصال. حاول مرة أخرى بعد بضع دقائق.",
+        "notFulfilled": "يمكنك تقييم منتجاتك بعد شحن الطلب.",
+        "alreadyReviewed": "لقد قيّمت هذا المنتج من قبل.",
+        "unavailable": "لا يمكن تقييم هذا المنتج.",
+        "network": "تعذّر نشر مراجعتك. تحقق من اتصالك وحاول مرة أخرى."
+      }
+    }
   },
   "auth": {
     "signInTitle": "سجّل الدخول إلى skateshop",
