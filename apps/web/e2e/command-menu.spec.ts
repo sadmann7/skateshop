@@ -117,7 +117,16 @@ test("the command menu opens from the keyboard and jumps to pages, products, ord
   await expect(page.getByRole("button", { name: "Search" })).toBeFocused();
 
   await page.goto(getPlatformUrl(`/dashboard/${store}/settings/general`));
-  await page.getByRole("switch", { name: "English" }).click();
+  const english = page.getByRole("switch", { name: "English" });
+  await expect(async () => {
+    if (await english.isChecked()) await english.click();
+    await expect(english).not.toBeChecked({ timeout: 1000 });
+  }).toPass();
+  await expect(
+    page
+      .getByRole("region", { name: "Save changes" })
+      .getByText("Unsaved changes"),
+  ).toBeVisible();
   let leavePrompt = "";
   page.once("dialog", async (dialog) => {
     leavePrompt = dialog.message();
