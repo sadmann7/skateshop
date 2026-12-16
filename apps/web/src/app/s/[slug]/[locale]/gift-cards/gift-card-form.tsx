@@ -74,6 +74,17 @@ export function GiftCardForm({
     ...fieldError("messageTooLong", "message"),
   ]);
   const errorId = `${id}-error`;
+  const formRef = React.useRef<HTMLFormElement>(null);
+  React.useEffect(() => {
+    if (!state?.error) return;
+    const field = formRef.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]',
+    );
+    const target = field?.matches("fieldset")
+      ? field.querySelector<HTMLElement>("input:checked, input")
+      : field;
+    target?.focus();
+  }, [state]);
   const selected = amounts.find((option) => String(option.value) === amount);
 
   const bind = (name: keyof typeof values) => ({
@@ -89,6 +100,7 @@ export function GiftCardForm({
 
   return (
     <form
+      ref={formRef}
       action={formAction}
       noValidate
       className="flex flex-col gap-5 rounded-(--s-radius-tile) bg-(--s-subtle) p-4 shadow-(--s-panel-ring) lg:gap-6 lg:p-6"

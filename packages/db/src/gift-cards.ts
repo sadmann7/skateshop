@@ -116,6 +116,24 @@ export type GiftCardListItem = Awaited<
   ReturnType<typeof listGiftCards>
 >[number];
 
+/** Lists the gift cards an order bought, for the dashboard's order page. */
+export async function listOrderGiftCards(
+  db: Database,
+  storeId: string,
+  orderId: string,
+) {
+  return db
+    .select({
+      id: giftCards.id,
+      code: giftCards.code,
+      recipientEmail: giftCards.recipientEmail,
+      recipientName: giftCards.recipientName,
+    })
+    .from(giftCards)
+    .where(and(eq(giftCards.storeId, storeId), eq(giftCards.orderId, orderId)))
+    .orderBy(asc(giftCards.id));
+}
+
 /** Loads a store's paid or issued gift card with every change to its balance, oldest first, and the order each came from. */
 export async function getGiftCard(
   db: Database,
