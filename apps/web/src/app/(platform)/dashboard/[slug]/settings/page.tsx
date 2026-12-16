@@ -5,7 +5,9 @@ import {
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
 import { listStorePolicies } from "@skateshop/db/policies";
+import { Button } from "@skateshop/ui/components/button";
 import { Main } from "@skateshop/ui/components/main";
+import { ArrowUpRightIcon } from "lucide-react";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
@@ -63,6 +65,11 @@ export default function StoreSettingsPage({
             </Suspense>{" "}
             as soon as you save.
           </>
+        }
+        actions={
+          <Suspense fallback={<Skeleton className="h-8 w-28 rounded-lg" />}>
+            <ViewStoreButton params={params} />
+          </Suspense>
         }
       />
       <Suspense fallback={<StoreSettingsSkeleton />}>
@@ -150,13 +157,6 @@ function StoreSettingsSkeleton() {
         </div>
         <SettingsSectionSkeleton bodyHeight="h-56 sm:h-40" />
         <SettingsSectionSkeleton bodyHeight="h-44 sm:h-28" />
-        <div className="flex min-h-14.5 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-          <Skeleton className="h-4 w-32" />
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-25 rounded-md" />
-            <Skeleton className="h-8 w-16 rounded-md" />
-          </div>
-        </div>
         <SettingsSectionSkeleton bodyHeight="h-96 sm:h-69" />
         <SettingsSectionSkeleton bodyHeight="h-18 sm:h-6.5" />
         <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -221,6 +221,21 @@ async function StoreHost({ params }: { params: SettingsParams }) {
   return storeHost;
 }
 
+async function ViewStoreButton({ params }: { params: SettingsParams }) {
+  const { slug } = await params;
+  const { storeUrl } = await getStoreHost(slug);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
+    >
+      View store
+      <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+    </Button>
+  );
+}
+
 async function StoreSettings({ params }: { params: SettingsParams }) {
   const { slug } = await params;
   const store = await requireOwnerStore(slug);
@@ -277,7 +292,6 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
             accentColor: store.accentColor,
           }}
           displayHost={storeHost}
-          storeUrl={storeUrl}
         />
       }
       policies={<PolicySettings slug={store.slug} policies={policies} />}
