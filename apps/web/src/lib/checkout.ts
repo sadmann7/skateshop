@@ -107,11 +107,13 @@ export function getCheckoutSessionParams(checkout: {
   couponId?: string | null;
   customerEmail?: string | null;
   tax: { taxCode: string } | null;
+  taxCalculation?: { id: string; addedAmount: number; label: string } | null;
   successUrl: string;
   cancelUrl: string;
   now: Date;
 }): Stripe.Checkout.SessionCreateParams {
-  const { tax } = checkout;
+  const { taxCalculation } = checkout;
+  const tax = taxCalculation ? null : checkout.tax;
   const taxBehavior = tax ? getTaxBehavior(checkout.currency) : undefined;
   const branding = checkout.branding
     ? getCheckoutBranding(checkout.branding)
@@ -124,27 +126,48 @@ export function getCheckoutSessionParams(checkout: {
   return {
     mode: "payment",
     client_reference_id: checkout.orderId,
-    metadata: { orderId: checkout.orderId },
-    line_items: checkout.items.map((item) => ({
-      quantity: item.quantity,
-      price_data: {
-        currency: checkout.currency,
-        unit_amount: item.unitPrice,
-        ...(taxBehavior ? { tax_behavior: taxBehavior } : {}),
-        product_data: {
-          name: item.productName,
-          description: item.variantName,
-          metadata: { variantId: item.variantId },
-          ...(tax ? { tax_code: tax.taxCode } : {}),
+    metadata: {
+      orderId: checkout.orderId,
+      ...(taxCalculation ? { taxCalculationId: taxCalculation.id } : {}),
+    },
+    line_items: [
+      ...checkout.items.map((item) => ({
+        quantity: item.quantity,
+        price_data: {
+          currency: checkout.currency,
+          unit_amount: item.unitPrice,
+          ...(taxBehavior ? { tax_behavior: taxBehavior } : {}),
+          product_data: {
+            name: item.productName,
+            description: item.variantName,
+            metadata: { variantId: item.variantId },
+            ...(tax ? { tax_code: tax.taxCode } : {}),
+          },
         },
-      },
-    })),
+      })),
+      ...(taxCalculation && taxCalculation.addedAmount > 0
+        ? [
+            {
+              quantity: 1,
+              price_data: {
+                currency: checkout.currency,
+                unit_amount: taxCalculation.addedAmount,
+                product_data: { name: taxCalculation.label },
+              },
+            },
+          ]
+        : []),
+    ],
     ...(checkout.customerEmail
       ? { customer_email: checkout.customerEmail }
       : {}),
-    shipping_address_collection: {
-      allowed_countries: [checkout.country.toUpperCase()],
-    },
+    ...(taxCalculation
+      ? {}
+      : {
+          shipping_address_collection: {
+            allowed_countries: [checkout.country.toUpperCase()],
+          },
+        }),
     ...(checkout.shippingRates.length > 0
       ? {
           shipping_options: sortDeliveryFirst(checkout.shippingRates).map(

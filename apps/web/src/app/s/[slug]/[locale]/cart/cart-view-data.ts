@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 
+import { getCheckoutStore } from "@skateshop/db/checkout";
 import { maskGiftCardCode } from "@skateshop/db/gift-cards";
 import { listShippingRates } from "@skateshop/db/shipping";
 
@@ -14,6 +15,7 @@ import {
   formatCountries,
   getShippingCountries,
   getShippingNote,
+  sortDeliveryFirst,
 } from "@/lib/shipping";
 import { hasStoreAccent } from "@/lib/store-branding";
 import {
@@ -50,7 +52,7 @@ export async function getCartViewData(
     cartCodes,
   ] = await Promise.all([
     loadCart(storefront),
-    isEmpty ? [] : listShippingRates(db, store.id),
+    isEmpty ? [] : listShippingRates(db, store.id, storefront.locale),
     isEmpty ? false : getLiveCanAcceptPayments(store.id),
     isEmpty ? false : getLiveHasCartReminders(store.id),
     isEmpty
@@ -77,6 +79,10 @@ export async function getCartViewData(
     : null;
   const price = (amount: number) =>
     formatPrice(amount, store.currency, storefront.locale);
+  const isTaxedBeforeGiftCard =
+    giftCard && !giftCardError
+      ? Boolean((await getCheckoutStore(db, store.id))?.isTaxEnabled)
+      : false;
 
   return {
     slug: store.slug,
@@ -127,6 +133,28 @@ export async function getCartViewData(
               code: maskGiftCardCode(giftCard.code),
               balance: giftCard.balance,
             },
+    addressStep: isTaxedBeforeGiftCard
+      ? {
+          rates: sortDeliveryFirst(shippingRates).map((rate) => ({
+            id: rate.id,
+            label: t("cart.shippingRate", {
+              name: rate.name,
+              price: price(rate.amount),
+            }),
+          })),
+          labels: {
+            heading: t("cart.addressHeading"),
+            note: t("cart.addressNote"),
+            name: t("cart.addressName"),
+            line1: t("cart.addressLine1"),
+            line2: t("cart.addressLine2"),
+            city: t("cart.addressCity"),
+            state: t("cart.addressState"),
+            postalCode: t("cart.addressPostalCode"),
+            rate: t("cart.addressRate"),
+          },
+        }
+      : null,
     lines: lines.map(({ variant, quantity }) => ({
       variantId: variant.id,
       productName: variant.productName,
@@ -176,13 +204,19 @@ export async function getCartViewData(
       ),
       applyCode: t("cart.applyCode"),
       discount: t("cart.discount"),
-      total: t("cart.total"),
+      total: t(isTaxedBeforeGiftCard ? "cart.totalBeforeTax" : "cart.total"),
       discountApplied: t("cart.discountApplied", {
         code: discountCode?.code ?? "",
       }),
       giftCard: t("cart.giftCard"),
-      giftCardNote: t("cart.giftCardNote", { amount: "{amount}" }),
-      giftCardNoteSpent: t("cart.giftCardNoteSpent"),
+      giftCardNote: isTaxedBeforeGiftCard
+        ? t("cart.giftCardNoteTax")
+        : t("cart.giftCardNote", { amount: "{amount}" }),
+      giftCardNoteSpent: t(
+        isTaxedBeforeGiftCard
+          ? "cart.giftCardNoteTax"
+          : "cart.giftCardNoteSpent",
+      ),
     },
     errors: {
       soldOut: t("cart.changed"),
@@ -205,6 +239,8 @@ export async function getCartViewData(
       giftCardEmpty: t("cart.giftCardEmpty"),
       giftCardDisabled: t("cart.giftCardDisabled"),
       giftCardChanged: t("cart.giftCardChanged"),
+      addressRequired: t("cart.addressRequired"),
+      addressInvalid: t("cart.addressInvalid"),
       discountBusy: t("cart.discountBusy"),
       network: t("cart.network"),
     },

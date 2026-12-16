@@ -1,6 +1,10 @@
 "use server";
 
-import { getCheckoutStore, reserveOrder } from "@skateshop/db/checkout";
+import {
+  getCheckoutStore,
+  type OrderTaxCalculation,
+  reserveOrder,
+} from "@skateshop/db/checkout";
 import {
   findCartDiscountCode,
   getCartDiscountCode,
@@ -48,6 +52,12 @@ import { maxCartEmailLength } from "@/lib/cart-limits";
 import { getCheckoutSessionParams, isCheckoutPolicyKind } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { isDemoCheckoutBlocked } from "@/lib/demo-store";
+import {
+  getCalculatedTax,
+  getTaxCalculationParams,
+  isTaxLocationError,
+  readShippingAddress,
+} from "@/lib/gift-card-tax";
 import { getTranslator } from "@/lib/i18n";
 import {
   checkoutLimit,
@@ -87,7 +97,9 @@ export interface CheckoutState {
     | "discountUsedUp"
     | "discountMinimum"
     | GiftCardError
-    | "giftCardChanged";
+    | "giftCardChanged"
+    | "addressRequired"
+    | "addressInvalid";
 }
 
 export type DiscountCodeState = {
@@ -343,7 +355,12 @@ export async function checkoutCart(
     promotionCode = discountCode.stripePromotionCodeId;
   }
 
-  let giftCard: { id: string; amount: number; code: string } | null = null;
+  let giftCard: {
+    id: string;
+    balance: number;
+    amount: number;
+    code: string;
+  } | null = null;
   const giftCardId =
     cart.giftCardId && getField(formData, "giftCardId") === cart.giftCardId
       ? cart.giftCardId
@@ -359,6 +376,7 @@ export async function checkoutCart(
     }
     giftCard = {
       id: card.id,
+      balance: card.balance,
       code: card.code,
       amount: getGiftCardAmount(
         card.balance,
@@ -385,12 +403,62 @@ export async function checkoutCart(
     unitPrice: variant.price,
     quantity,
   }));
-  const shippingRates = await listShippingRates(
-    db,
-    store.id,
-    storefront.locale,
-  );
+  const storeRates = await listShippingRates(db, store.id, storefront.locale);
   const stripe = getStripe();
+
+  const shippingAddress =
+    giftCard && store.isTaxEnabled
+      ? readShippingAddress(formData, store.country)
+      : null;
+  const shippingRate =
+    storeRates.find(
+      (rate) => rate.id === getField(formData, "shippingRateId"),
+    ) ?? null;
+  if (giftCard && store.isTaxEnabled) {
+    if (!shippingAddress || (storeRates.length > 0 && !shippingRate)) {
+      await writeCart(store.id, cart);
+      refresh();
+      return { error: "addressRequired" };
+    }
+  }
+  const shippingRates =
+    shippingAddress && shippingRate ? [shippingRate] : storeRates;
+  const taxCode = store.taxCode ?? defaultTaxCode;
+  let taxCalculation: OrderTaxCalculation | null = null;
+  if (giftCard && shippingAddress) {
+    try {
+      const calculation = await stripe.tax.calculations.create(
+        getTaxCalculationParams({
+          currency: store.currency,
+          taxCode,
+          items,
+          shippingAmount: shippingRate?.amount ?? null,
+          address: shippingAddress,
+        }),
+        { stripeAccount },
+      );
+      const { id } = calculation;
+      if (!id)
+        throw new Error("Stripe returned a tax calculation without an ID");
+      taxCalculation = getCalculatedTax({ ...calculation, id }, store.currency);
+    } catch (error) {
+      await writeCart(store.id, cart);
+      if (isTaxLocationError(error)) return { error: "addressInvalid" };
+      console.error("Could not work out tax for a gift card order", error);
+      return { error: "failed" };
+    }
+    giftCard = {
+      ...giftCard,
+      amount: getGiftCardAmount(
+        giftCard.balance,
+        lines.map((line) => ({
+          unitPrice: line.variant.price,
+          quantity: line.quantity,
+        })),
+        taxCalculation?.isAdded ? taxCalculation.itemsAmount : 0,
+      ),
+    };
+  }
   const [logoFile, policyPages] = await Promise.all([
     loadCheckoutLogoFile(stripeAccount, storefront.store.logo),
     getStorePolicyPages(storefront.store, storefront.locale),
@@ -456,9 +524,12 @@ export async function checkoutCart(
         promotionCode,
         couponId,
         customerEmail: email,
-        tax: store.isTaxEnabled
-          ? { taxCode: store.taxCode ?? defaultTaxCode }
-          : null,
+        tax: store.isTaxEnabled ? { taxCode } : null,
+        taxCalculation: taxCalculation && {
+          id: taxCalculation.calculationId,
+          addedAmount: taxCalculation.isAdded ? taxCalculation.amount : 0,
+          label: getTranslator(storefront.locale)("checkout.tax"),
+        },
         successUrl: new URL(storefront.href("/checkout"), origin).href,
         cancelUrl: new URL(
           `${storefront.href("/cart")}?checkout=canceled`,
@@ -486,6 +557,8 @@ export async function checkoutCart(
     cartEmail: email,
     cartReminderConsentAt: hasReminderConsent ? new Date() : null,
     giftCard: giftCard && { id: giftCard.id, amount: giftCard.amount },
+    shippingAddress,
+    tax: taxCalculation,
   });
   if (!isReserved || !session.url) {
     await stripe.checkout.sessions

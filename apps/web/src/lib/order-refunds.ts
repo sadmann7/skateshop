@@ -11,6 +11,7 @@ import {
 
 import { syncChargeRefund } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
+import { syncOrderTax } from "@/lib/order-tax";
 import {
   getStripeRefundAmount,
   isDeclinedStripeError,
@@ -80,7 +81,9 @@ async function settleUnsentRefunds(
   }
   for (const id of missing) await markOrderRefundFailed(db, storeId, id);
   if (charge && found.length > 0) {
-    await syncChargeRefund(unsent.stripeAccountId, charge.id);
+    await syncChargeRefund(unsent.stripeAccountId, charge.id, {
+      isTaxRetried: false,
+    });
   }
 }
 
@@ -93,8 +96,13 @@ export async function refundOrder(
   const db = await getDb();
   if (request.cancel) {
     const uncharged = await cancelUnchargedOrder(db, storeId, orderId, request);
-    if (uncharged === "canceled") return "refunded";
-    if (uncharged !== "charged") return uncharged;
+    if (uncharged !== "charged") {
+      // No refund webhook follows a cancel without a charge, so its tax reversal is retried by canceling again.
+      if (uncharged === "canceled" || uncharged === "not-refundable") {
+        await syncOrderTax({ storeId }, { orderId });
+      }
+      return uncharged === "canceled" ? "refunded" : uncharged;
+    }
   }
 
   const stripe = getStripe();
@@ -155,6 +163,8 @@ export async function refundOrder(
     }
   }
 
-  await syncChargeRefund(order.stripeAccountId, charge.id);
+  await syncChargeRefund(order.stripeAccountId, charge.id, {
+    isTaxRetried: false,
+  });
   return "refunded";
 }

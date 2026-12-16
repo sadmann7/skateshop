@@ -46,6 +46,7 @@ import {
   saveCartContact,
   updateCartLine,
 } from "./actions";
+import { CartAddressFields, type CartAddressStep } from "./cart-address-fields";
 import { cartLayout } from "./cart-layout";
 
 interface CartViewLine {
@@ -83,6 +84,7 @@ interface CartViewProps {
     | { id: string; code: string; balance: number }
     | { id: string; code: string; error: GiftCardError }
     | null;
+  addressStep: CartAddressStep | null;
   lines: CartViewLine[];
   labels: Record<
     | "title"
@@ -163,6 +165,7 @@ export function CartView({
   hasDiscountCodes,
   discount,
   giftCard,
+  addressStep,
   lines: savedLines,
   labels,
   errors,
@@ -246,6 +249,7 @@ export function CartView({
   }
 
   function removeCode() {
+    setSettledState(state);
     startRemovingCode(async () => {
       const result = await reachServer(
         () => removeDiscountCode(slug, locale),
@@ -357,6 +361,8 @@ export function CartView({
   }
 
   const checkoutDisabled = isCheckingOut || isOverStock;
+  const isAddressError =
+    state?.error === "addressRequired" || state?.error === "addressInvalid";
   const isEmailError =
     state?.error === "emailRequired" || state?.error === "emailInvalid";
   if (isSheet && isEmailError && !showsContactFields) {
@@ -853,6 +859,17 @@ export function CartView({
                 ) : null}
               </>
             )}
+            {addressStep && giftCard && giftCardAmount !== null ? (
+              <CartAddressFields
+                step={addressStep}
+                isSheet={isSheet}
+                error={
+                  state?.error === "addressRequired" && state !== settledState
+                    ? state
+                    : null
+                }
+              />
+            ) : null}
             <Button
               type="submit"
               disabled={checkoutDisabled}
@@ -890,7 +907,9 @@ export function CartView({
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.network}
           </p>
-        ) : state && !isEmailError ? (
+        ) : state &&
+          !isEmailError &&
+          !(isAddressError && state === settledState) ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors[state.error]}
           </p>

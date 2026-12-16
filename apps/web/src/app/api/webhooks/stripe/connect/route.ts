@@ -11,6 +11,7 @@ import {
   syncCheckoutSession,
 } from "@/lib/checkout-sync";
 import { deliverOrderEmails } from "@/lib/order-email-delivery";
+import { syncOrderTax } from "@/lib/order-tax";
 import { getStripe } from "@/lib/stripe";
 import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
@@ -85,6 +86,10 @@ export async function POST(request: NextRequest) {
       stripeAccountId: event.account,
       sessionId: session.id,
     });
+    await syncOrderTax(
+      { stripeAccountId: event.account },
+      { sessionId: session.id },
+    );
   }
 
   return new Response(null, { status: 204 });

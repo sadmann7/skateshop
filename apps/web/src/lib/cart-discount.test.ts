@@ -131,4 +131,15 @@ describe("gift cards in the cart", () => {
       2500,
     );
   });
+
+  test("lets a gift card pay the tax added to the items too", () => {
+    assert.equal(
+      getGiftCardAmount(2500, [{ unitPrice: 1000, quantity: 1 }], 86),
+      1086,
+    );
+    assert.equal(
+      getGiftCardAmount(1050, [{ unitPrice: 1000, quantity: 1 }], 86),
+      1050,
+    );
+  });
 });

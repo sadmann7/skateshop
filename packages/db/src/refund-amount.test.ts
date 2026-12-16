@@ -33,4 +33,33 @@ describe("getItemsRefundAmount", () => {
       5500,
     );
   });
+
+  test("splits tax worked out on the full price between the buyer and the gift card", () => {
+    const order = {
+      subtotal: 1998,
+      discountTotal: 0,
+      giftCardTotal: 1501,
+      isTaxedBeforeGiftCard: true,
+      shippingTotal: 500,
+      taxTotal: 222,
+      total: 1219,
+    };
+    assert.equal(getItemsRefundAmount(999, order), 337);
+    assert.equal(getItemsRefundAmount(1998, order), 675);
+  });
+
+  test("leaves tax included in the price out of a refund taxed before the gift card", () => {
+    assert.equal(
+      getItemsRefundAmount(1000, {
+        subtotal: 2000,
+        discountTotal: 0,
+        giftCardTotal: 1000,
+        isTaxedBeforeGiftCard: true,
+        shippingTotal: 0,
+        taxTotal: 333,
+        total: 1000,
+      }),
+      500,
+    );
+  });
 });

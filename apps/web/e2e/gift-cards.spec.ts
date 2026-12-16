@@ -6,20 +6,26 @@ import path from "node:path";
 import {
   completeStripeCheckout,
   connectDemoStore,
+  createE2eStripe,
   getGiftCardByCode,
   getGiftCardEmail,
   getOrderGiftCardTotals,
+  getOrderTaxRecord,
   getStoreSubdomainUrl,
+  issueGiftCard,
+  setStoreTax,
+  setUpStripeTax,
 } from "./helpers";
 
 const giftCardCodePattern = /[A-Z0-9]{4}(?:-[A-Z0-9]{4}){3}/;
 
 let storeId: string;
+let stripeAccountId: string;
 
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
-  ({ storeId } = await connectDemoStore());
+  ({ storeId, stripeAccountId } = await connectDemoStore());
 });
 
 async function findPaymentFrame(page: Page): Promise<Frame> {
@@ -60,6 +66,19 @@ function main(page: Page) {
 
 function getSessionId(page: Page) {
   return new URL(page.url()).searchParams.get("session_id") ?? "";
+}
+
+async function waitForClearedCart(page: Page) {
+  const sessionId = getSessionId(page);
+  await expect
+    .poll(async () =>
+      (await page.context().cookies()).some(
+        (cookie) =>
+          cookie.name.startsWith("cart_") &&
+          decodeURIComponent(cookie.value).includes(sessionId),
+      ),
+    )
+    .toBe(false);
 }
 
 async function addToCart(page: Page, productSlug: string) {
@@ -132,6 +151,7 @@ test("a buyer buys a gift card and the recipient spends it over two orders", asy
   await completeStripeCheckout(page, recipient);
   await page.waitForURL(/\/checkout\?session_id=cs_/, { timeout: 45_000 });
   await expect(main(page).getByText("−$9.99")).toBeVisible();
+  await waitForClearedCart(page);
   const firstOrder = await getOrderGiftCardTotals(storeId, getSessionId(page));
   expect(firstOrder).toMatchObject({
     status: "paid",
@@ -174,4 +194,124 @@ test("a buyer buys a gift card and the recipient spends it over two orders", asy
   await expect(main(page).getByRole("alert")).toHaveText(
     "This gift card has no balance left.",
   );
+});
+
+test("a gift card pays toward tax worked out on the full price, and a refund reverses it", async ({
+  page,
+}, testInfo) => {
+  await setUpStripeTax(stripeAccountId);
+  await setStoreTax(storeId, true);
+  try {
+    const code = await issueGiftCard(storeId, 1000);
+    await addToCart(page, "grip-tape");
+    await addToCart(page, "grip-tape");
+    await applyCode(page, code);
+    await expect(main(page).getByText(/^Gift card ••••/)).toBeVisible();
+
+    const address = main(page).getByRole("group", {
+      name: "Shipping address",
+    });
+    await address.getByLabel("Full name").fill("Alex Rivera");
+    await address.getByLabel("Address", { exact: true }).fill("185 Berry St");
+    await address.getByLabel("City").fill("San Francisco");
+    await address.getByLabel("State or region").fill("CA");
+    await address.getByLabel("ZIP or postal code").fill("94107");
+    await page.getByRole("button", { name: "Check out" }).click();
+
+    await page.waitForURL(/^https:\/\/checkout\.stripe\.com\//, {
+      timeout: 30_000,
+    });
+    await expect(page.getByText("Tax", { exact: true }).first()).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.screenshot({
+      path: testInfo.outputPath("stripe-tax-line.png"),
+      fullPage: true,
+    });
+    await payWithoutShipping(page, `tax-${Date.now()}@example.com`);
+    await page.waitForURL(/\/checkout\?session_id=cs_/, { timeout: 45_000 });
+    const sessionId = getSessionId(page);
+
+    await expect
+      .poll(
+        async () =>
+          (await getOrderTaxRecord(storeId, sessionId))?.taxTransactionId ??
+          null,
+        { timeout: 30_000 },
+      )
+      .not.toBeNull();
+    const order = await getOrderTaxRecord(storeId, sessionId);
+    expect(order).toMatchObject({
+      status: "paid",
+      subtotal: 1998,
+      giftCardTotal: 1000,
+    });
+    expect(order?.shippingAddress?.postalCode).toBe("94107");
+    expect(order?.taxTotal).toBeGreaterThan(0);
+    expect(order?.total).toBe(
+      1998 + (order?.shippingTotal ?? 0) + (order?.taxTotal ?? 0) - 1000,
+    );
+
+    const stripe = createE2eStripe();
+    const options = { stripeAccount: stripeAccountId };
+    const transactionId = order?.taxTransactionId ?? "";
+    const transaction = await stripe.tax.transactions.retrieve(
+      transactionId,
+      {},
+      options,
+    );
+    const lines = await stripe.tax.transactions.listLineItems(
+      transactionId,
+      {},
+      options,
+    );
+    const shippingTax = transaction.shipping_cost?.amount_tax ?? 0;
+    expect(lines.data.reduce((sum, line) => sum + line.amount, 0)).toBe(1998);
+    expect(
+      lines.data.reduce((sum, line) => sum + line.amount_tax, 0) + shippingTax,
+    ).toBe(order?.taxTotal);
+
+    const taxOnRemainder = await stripe.tax.calculations.create(
+      {
+        currency: "usd",
+        line_items: [
+          {
+            amount: 1998 - 1000,
+            reference: "remainder",
+            tax_behavior: "exclusive",
+            tax_code: lines.data[0]?.tax_code,
+          },
+        ],
+        customer_details: {
+          address: {
+            country: "US",
+            line1: "185 Berry St",
+            city: "San Francisco",
+            state: "CA",
+            postal_code: "94107",
+          },
+          address_source: "shipping",
+        },
+      },
+      options,
+    );
+    expect((order?.taxTotal ?? 0) - shippingTax).toBeGreaterThan(
+      taxOnRemainder.tax_amount_exclusive,
+    );
+
+    await stripe.refunds.create(
+      { payment_intent: order?.paymentIntentId ?? "" },
+      options,
+    );
+    await expect
+      .poll(
+        async () =>
+          (await getOrderTaxRecord(storeId, sessionId))?.taxReversedAmount,
+        { timeout: 45_000 },
+      )
+      .toBe((order?.total ?? 0) + 1000);
+    expect((await getGiftCardByCode(storeId, code))?.balance).toBe(1000);
+  } finally {
+    await setStoreTax(storeId, false);
+  }
 });

@@ -18,6 +18,7 @@ import {
 } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { deliverOrderEmails } from "@/lib/order-email-delivery";
+import { syncOrderTax } from "@/lib/order-tax";
 import { getStripe } from "@/lib/stripe";
 
 const sessionExpand = {
@@ -161,6 +162,7 @@ export async function releaseCheckoutSession(
 export async function syncChargeRefund(
   stripeAccountId: string,
   chargeId: string,
+  { isTaxRetried = true }: { isTaxRetried?: boolean } = {},
 ) {
   const stripe = getStripe();
   const stripeAccount = { stripeAccount: stripeAccountId };
@@ -198,7 +200,15 @@ export async function syncChargeRefund(
     await syncCheckoutSession(stripeAccountId, session.id);
     result = await syncOrderRefund(await getDb(), stripeAccountId, refund);
   }
-
   await deliverOrderEmails({ stripeAccountId, paymentIntentId });
+  if (result !== "missing" && result !== "ignored") {
+    // The refund webhook retries a failed tax reversal, so other callers only log it.
+    await syncOrderTax({ stripeAccountId }, { paymentIntentId }).catch(
+      (error: unknown) => {
+        if (isTaxRetried) throw error;
+        console.error("Could not reverse a refunded order's tax", error);
+      },
+    );
+  }
   return result;
 }

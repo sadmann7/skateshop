@@ -63,6 +63,7 @@ interface OrderActionsProps {
     subtotal: number;
     discountTotal: number;
     giftCardTotal: number;
+    isTaxedBeforeGiftCard: boolean;
     shippingTotal: number;
     taxTotal: number;
     total: number;

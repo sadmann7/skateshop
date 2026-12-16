@@ -195,7 +195,21 @@
     "giftCardChanged": "Das Guthaben deiner Geschenkkarte hat sich geändert. Prüfe die Summe und versuche es noch einmal.",
     "giftCardCoupon": "Geschenkkarte {code}",
     "discountBusy": "Von hier wurden zu viele Codes probiert. Versuch es in ein paar Minuten noch einmal.",
-    "network": "Der Shop ist gerade nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal."
+    "network": "Der Shop ist gerade nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal.",
+    "addressHeading": "Lieferadresse",
+    "addressNote": "Die Steuer wird vor dem Bezahlen anhand dieser Adresse berechnet. Deine Geschenkkarte zahlt auch die Steuer, aber nicht den Versand.",
+    "addressName": "Vollständiger Name",
+    "addressLine1": "Adresse",
+    "addressLine2": "Wohnung, Etage usw. (optional)",
+    "addressCity": "Stadt",
+    "addressState": "Bundesland oder Region (optional)",
+    "addressPostalCode": "Postleitzahl",
+    "addressRate": "Lieferung",
+    "shippingRate": "{name} · {price}",
+    "addressRequired": "Gib deine Lieferadresse ein, um zur Kasse zu gehen.",
+    "addressInvalid": "Für diese Adresse konnten wir keine Steuer berechnen. Prüfe sie und versuche es noch einmal.",
+    "totalBeforeTax": "Summe vor Steuern",
+    "giftCardNoteTax": "Die Karte zahlt Artikel und ihre Steuer, aber nicht den Versand. Stripe zeigt, was nach der Steuer darauf bleibt."
   },
   "cartReminders": {
     "title": "Warenkorb-Erinnerungen abbestellen",

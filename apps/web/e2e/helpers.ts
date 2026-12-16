@@ -29,6 +29,7 @@ import {
 import { getStoreBySlug, getStoreProduct } from "@skateshop/db/storefront";
 import { ensureUser } from "@skateshop/db/users";
 import { env as e2eEnv } from "@skateshop/env/e2e";
+import { randomInt } from "node:crypto";
 import { Stripe } from "stripe";
 
 export function getE2ePort() {
@@ -942,6 +943,66 @@ export async function getOrderGiftCardTotals(
     }>(
       `select status, subtotal, shipping_total as "shippingTotal", discount_total as "discountTotal", gift_card_total as "giftCardTotal", total
        from skateshop.orders where store_id = $1 and stripe_checkout_session_id = $2`,
+      [storeId, sessionId],
+    );
+    return result.rows[0] ?? null;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function issueGiftCard(storeId: string, amount: number) {
+  const db = createE2eDb();
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const code = Array.from({ length: 4 }, () =>
+    Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join(
+      "",
+    ),
+  ).join("-");
+  try {
+    const result = await db.$client.query<{ id: string }>(
+      `insert into skateshop.gift_cards
+         (store_id, code, currency, initial_amount, balance, locale, activated_at)
+       select $1, $2, currency, $3, $3, 'en', now() from skateshop.stores where id = $1
+       returning id`,
+      [storeId, code, amount],
+    );
+    const [card] = result.rows;
+    if (!card) throw new Error("Could not issue a gift card.");
+    await db.$client.query(
+      `insert into skateshop.gift_card_transactions (gift_card_id, store_id, kind, amount)
+       values ($1, $2, 'issued', $3)`,
+      [card.id, storeId, amount],
+    );
+    return code;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getOrderTaxRecord(storeId: string, sessionId: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      status: string;
+      subtotal: number;
+      shippingTotal: number;
+      taxTotal: number;
+      giftCardTotal: number;
+      total: number;
+      paymentIntentId: string | null;
+      taxTransactionId: string | null;
+      taxReversedAmount: number;
+      shippingAddress: { postalCode: string } | null;
+    }>(
+      `select status, subtotal, shipping_total as "shippingTotal", tax_total as "taxTotal",
+         gift_card_total as "giftCardTotal", total,
+         stripe_payment_intent_id as "paymentIntentId",
+         stripe_tax_transaction_id as "taxTransactionId",
+         tax_reversed_amount as "taxReversedAmount",
+         shipping_address as "shippingAddress"
+       from skateshop.orders
+       where store_id = $1 and stripe_checkout_session_id = $2`,
       [storeId, sessionId],
     );
     return result.rows[0] ?? null;
