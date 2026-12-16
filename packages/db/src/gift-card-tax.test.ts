@@ -4,12 +4,10 @@ import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, describe, test } from "node:test";
 
 import {
-  findOrderTax,
   markOrderPaid,
   type OrderTaxCalculation,
   reserveOrder,
-  setOrderTaxReversed,
-  setOrderTaxTransaction,
+  syncOrderTaxRecord,
 } from "./checkout.ts";
 import { activateGiftCard, addGiftCard } from "./gift-cards.ts";
 import { giftCards, orders, stores, variants } from "./schema/index.ts";
@@ -154,33 +152,59 @@ describe("taxing an order before its gift card", () => {
     assert.deepEqual(order.shippingAddress, address);
   });
 
-  test("records the Stripe Tax transaction once and each reversal only from the amount it started at", async () => {
+  test("saves what a tax sync returns while the order is locked, and only for its own store", async () => {
     const card = await issueCard(1501);
     const { sessionId, orderId } = await checkout({ id: card, amount: 1501 });
-    const scope = { stripeAccountId: "acct_kickflip" };
 
-    assert.equal(
-      (await findOrderTax(db, scope, { sessionId }))?.calculationId,
-      "taxcalc_1",
+    let seen: string[] = [];
+    await syncOrderTaxRecord(
+      db,
+      { stripeAccountId: "acct_other" },
+      { orderId },
+      async (order) => {
+        seen.push(order.id);
+        return null;
+      },
     );
-    assert.equal(
-      (await findOrderTax(db, { storeId: kickflip }, { orderId }))?.id,
-      orderId,
-    );
-    assert.equal(
-      await findOrderTax(db, { stripeAccountId: "acct_other" }, { orderId }),
-      undefined,
-    );
+    assert.deepEqual(seen, []);
 
-    await setOrderTaxTransaction(db, orderId, "tax_1");
-    await setOrderTaxTransaction(db, orderId, "tax_2");
-    assert.equal((await orderOf(orderId)).stripeTaxTransactionId, "tax_1");
-
-    assert.ok(await setOrderTaxReversed(db, orderId, { from: 0, to: 300 }));
-    assert.equal(
-      await setOrderTaxReversed(db, orderId, { from: 0, to: 700 }),
-      false,
+    await syncOrderTaxRecord(
+      db,
+      { stripeAccountId: "acct_kickflip" },
+      { sessionId },
+      async (order) => {
+        seen.push(order.calculationId ?? "");
+        return { transactionId: "tax_1", reversedAmount: 0 };
+      },
     );
-    assert.equal((await orderOf(orderId)).taxReversedAmount, 300);
+    assert.deepEqual(seen, ["taxcalc_1"]);
+
+    seen = [];
+    const first = syncOrderTaxRecord(
+      db,
+      { storeId: kickflip },
+      { orderId },
+      async (order) => {
+        seen.push(`start ${order.reversedAmount}`);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        seen.push("end");
+        return { transactionId: "tax_1", reversedAmount: 300 };
+      },
+    );
+    const second = syncOrderTaxRecord(
+      db,
+      { storeId: kickflip },
+      { orderId },
+      async (order) => {
+        seen.push(`start ${order.reversedAmount}`);
+        return null;
+      },
+    );
+    await Promise.all([first, second]);
+    assert.deepEqual(seen, ["start 0", "end", "start 300"]);
+
+    const order = await orderOf(orderId);
+    assert.equal(order.stripeTaxTransactionId, "tax_1");
+    assert.equal(order.taxReversedAmount, 300);
   });
 });

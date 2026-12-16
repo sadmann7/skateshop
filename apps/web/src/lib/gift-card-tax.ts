@@ -101,7 +101,7 @@ export function isTaxLocationError(error: unknown) {
   );
 }
 
-/** The part of an order's recorded tax still to reverse: all of it once the order is refunded or canceled, otherwise as much as was refunded. */
+/** The part of an order's recorded sale still to reverse: all of it once the order is refunded or canceled, otherwise the gross of what a partial refund paid back, since the gift card keeps its share. */
 export function getTaxReversal(order: {
   status: string;
   total: number;
@@ -114,7 +114,12 @@ export function getTaxReversal(order: {
   const target =
     order.status === "refunded" || order.status === "canceled"
       ? saleTotal
-      : Math.min(order.refundedAmount, saleTotal);
+      : order.total > 0
+        ? Math.min(
+            Math.round((order.refundedAmount * saleTotal) / order.total),
+            saleTotal,
+          )
+        : 0;
   if (target <= order.reversedAmount) return null;
   return {
     target,

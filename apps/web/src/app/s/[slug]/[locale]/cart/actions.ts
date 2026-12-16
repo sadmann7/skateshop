@@ -417,6 +417,7 @@ export async function checkoutCart(
   if (giftCard && store.isTaxEnabled) {
     if (!shippingAddress || (storeRates.length > 0 && !shippingRate)) {
       await writeCart(store.id, cart);
+      refresh();
       return { error: "addressRequired" };
     }
   }

@@ -936,64 +936,68 @@ export type OrderTaxLookup =
   | { paymentIntentId: string }
   | { orderId: string };
 
-/** Finds the Stripe Tax record of an order taxed before its gift card, with what it has paid, refunded and reversed. */
-export async function findOrderTax(
+export interface OrderTaxState {
+  id: string;
+  stripeAccountId: string;
+  status: (typeof orders.$inferSelect)["status"];
+  paidAt: Date | null;
+  total: number;
+  discountTotal: number;
+  giftCardTotal: number;
+  refundedAmount: number;
+  calculationId: string | null;
+  transactionId: string | null;
+  reversedAmount: number;
+}
+
+/** Locks an order taxed before its gift card while `sync` records or reverses its Stripe Tax transaction, then saves what `sync` returns. */
+export async function syncOrderTaxRecord(
   db: Database,
   scope: { stripeAccountId: string } | { storeId: string },
   lookup: OrderTaxLookup,
+  sync: (
+    order: OrderTaxState,
+  ) => Promise<{ transactionId: string; reversedAmount: number } | null>,
 ) {
-  const [order] = await db
-    .select({
-      id: orders.id,
-      stripeAccountId: orders.stripeAccountId,
-      status: orders.status,
-      paidAt: orders.paidAt,
-      total: orders.total,
-      discountTotal: orders.discountTotal,
-      giftCardTotal: orders.giftCardTotal,
-      refundedAmount: orders.refundedAmount,
-      calculationId: orders.stripeTaxCalculationId,
-      transactionId: orders.stripeTaxTransactionId,
-      reversedAmount: orders.taxReversedAmount,
-    })
-    .from(orders)
-    .where(
-      and(
-        "storeId" in scope
-          ? eq(orders.storeId, scope.storeId)
-          : eq(orders.stripeAccountId, scope.stripeAccountId),
-        "sessionId" in lookup
-          ? eq(orders.stripeCheckoutSessionId, lookup.sessionId)
-          : "paymentIntentId" in lookup
-            ? eq(orders.stripePaymentIntentId, lookup.paymentIntentId)
-            : eq(orders.id, lookup.orderId),
-      ),
-    );
-  return order;
-}
-
-export async function setOrderTaxTransaction(
-  db: Database,
-  orderId: string,
-  transactionId: string,
-) {
-  await db
-    .update(orders)
-    .set({ stripeTaxTransactionId: transactionId })
-    .where(and(eq(orders.id, orderId), isNull(orders.stripeTaxTransactionId)));
-}
-
-export async function setOrderTaxReversed(
-  db: Database,
-  orderId: string,
-  reversal: { from: number; to: number },
-) {
-  const rows = await db
-    .update(orders)
-    .set({ taxReversedAmount: reversal.to })
-    .where(
-      and(eq(orders.id, orderId), eq(orders.taxReversedAmount, reversal.from)),
-    )
-    .returning({ id: orders.id });
-  return rows.length > 0;
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .select({
+        id: orders.id,
+        stripeAccountId: orders.stripeAccountId,
+        status: orders.status,
+        paidAt: orders.paidAt,
+        total: orders.total,
+        discountTotal: orders.discountTotal,
+        giftCardTotal: orders.giftCardTotal,
+        refundedAmount: orders.refundedAmount,
+        calculationId: orders.stripeTaxCalculationId,
+        transactionId: orders.stripeTaxTransactionId,
+        reversedAmount: orders.taxReversedAmount,
+      })
+      .from(orders)
+      .where(
+        and(
+          "storeId" in scope
+            ? eq(orders.storeId, scope.storeId)
+            : eq(orders.stripeAccountId, scope.stripeAccountId),
+          "sessionId" in lookup
+            ? eq(orders.stripeCheckoutSessionId, lookup.sessionId)
+            : "paymentIntentId" in lookup
+              ? eq(orders.stripePaymentIntentId, lookup.paymentIntentId)
+              : eq(orders.id, lookup.orderId),
+          isNotNull(orders.stripeTaxCalculationId),
+        ),
+      )
+      .for("update");
+    if (!order) return;
+    const saved = await sync(order);
+    if (!saved) return;
+    await tx
+      .update(orders)
+      .set({
+        stripeTaxTransactionId: saved.transactionId,
+        taxReversedAmount: saved.reversedAmount,
+      })
+      .where(eq(orders.id, order.id));
+  });
 }

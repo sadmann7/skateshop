@@ -1,8 +1,6 @@
 import {
-  findOrderTax,
   type OrderTaxLookup,
-  setOrderTaxReversed,
-  setOrderTaxTransaction,
+  syncOrderTaxRecord,
 } from "@skateshop/db/checkout";
 
 import { getDb } from "@/lib/db";
@@ -14,41 +12,43 @@ export async function syncOrderTax(
   scope: { stripeAccountId: string } | { storeId: string },
   lookup: OrderTaxLookup,
 ) {
-  const db = await getDb();
-  const order = await findOrderTax(db, scope, lookup);
-  if (!order?.calculationId || !order.paidAt) return;
+  await syncOrderTaxRecord(await getDb(), scope, lookup, async (order) => {
+    if (!order.calculationId || !order.paidAt) return null;
+    const stripe = getStripe();
+    const stripeAccount = order.stripeAccountId;
 
-  const stripe = getStripe();
-  const { stripeAccountId: stripeAccount } = order;
-  let transactionId = order.transactionId;
-  if (!transactionId) {
-    const transaction = await stripe.tax.transactions.createFromCalculation(
-      {
-        calculation: order.calculationId,
-        reference: order.id,
-        metadata: { orderId: order.id },
-      },
-      { stripeAccount, idempotencyKey: `tax-transaction-${order.id}` },
-    );
-    transactionId = transaction.id;
-    await setOrderTaxTransaction(db, order.id, transactionId);
-  }
+    let { transactionId } = order;
+    if (!transactionId) {
+      const transaction = await stripe.tax.transactions.createFromCalculation(
+        {
+          calculation: order.calculationId,
+          reference: order.id,
+          metadata: { orderId: order.id },
+        },
+        { stripeAccount, idempotencyKey: `tax-transaction-${order.id}` },
+      );
+      transactionId = transaction.id;
+    }
 
-  const reversal = getTaxReversal(order);
-  if (!reversal) return;
-  const reference = `${order.id}-reversal-${reversal.target}`;
-  await stripe.tax.transactions.createReversal(
-    {
-      mode: reversal.mode,
-      original_transaction: transactionId,
-      reference,
-      ...(reversal.mode === "partial" ? { flat_amount: -reversal.amount } : {}),
-      metadata: { orderId: order.id },
-    },
-    { stripeAccount, idempotencyKey: `tax-${reference}` },
-  );
-  await setOrderTaxReversed(db, order.id, {
-    from: order.reversedAmount,
-    to: reversal.target,
+    const reversal = getTaxReversal(order);
+    if (reversal) {
+      const reference = `${order.id}-reversal-${order.reversedAmount}-${reversal.target}`;
+      await stripe.tax.transactions.createReversal(
+        {
+          mode: reversal.mode,
+          original_transaction: transactionId,
+          reference,
+          ...(reversal.mode === "partial"
+            ? { flat_amount: -reversal.amount }
+            : {}),
+          metadata: { orderId: order.id },
+        },
+        { stripeAccount, idempotencyKey: `tax-${reference}` },
+      );
+    }
+    return {
+      transactionId,
+      reversedAmount: reversal?.target ?? order.reversedAmount,
+    };
   });
 }

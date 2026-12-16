@@ -164,22 +164,22 @@ describe("getTaxReversal", () => {
     assert.equal(getTaxReversal(paid), null);
   });
 
-  test("reverses what a partial refund took back, then the rest once refunded in full", () => {
+  test("reverses the gross of what a partial refund paid back, then the rest once refunded in full", () => {
     const partial = { ...paid, status: "paid", refundedAmount: 400 };
     assert.deepEqual(getTaxReversal(partial), {
-      target: 400,
-      amount: 400,
+      target: 893,
+      amount: 893,
       mode: "partial",
     });
-    assert.equal(getTaxReversal({ ...partial, reversedAmount: 400 }), null);
+    assert.equal(getTaxReversal({ ...partial, reversedAmount: 893 }), null);
     assert.deepEqual(
       getTaxReversal({
         ...partial,
         status: "refunded",
         refundedAmount: 1219,
-        reversedAmount: 400,
+        reversedAmount: 893,
       }),
-      { target: 2720, amount: 2320, mode: "partial" },
+      { target: 2720, amount: 1827, mode: "partial" },
     );
   });
 

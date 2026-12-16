@@ -81,7 +81,9 @@ async function settleUnsentRefunds(
   }
   for (const id of missing) await markOrderRefundFailed(db, storeId, id);
   if (charge && found.length > 0) {
-    await syncChargeRefund(unsent.stripeAccountId, charge.id);
+    await syncChargeRefund(unsent.stripeAccountId, charge.id, {
+      isTaxRetried: false,
+    });
   }
 }
 
@@ -161,6 +163,8 @@ export async function refundOrder(
     }
   }
 
-  await syncChargeRefund(order.stripeAccountId, charge.id);
+  await syncChargeRefund(order.stripeAccountId, charge.id, {
+    isTaxRetried: false,
+  });
   return "refunded";
 }
