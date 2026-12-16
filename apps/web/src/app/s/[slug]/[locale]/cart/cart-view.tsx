@@ -109,7 +109,8 @@ interface CartViewProps {
     | "total"
     | "discountApplied"
     | "giftCard"
-    | "giftCardNote",
+    | "giftCardNote"
+    | "giftCardNoteSpent",
     string
   >;
   errors: Record<CheckoutState["error"] | "discountBusy" | "network", string>;
@@ -312,14 +313,16 @@ export function CartView({
   const discountNote =
     codeProblem ??
     (giftCard && "balance" in giftCard && giftCardAmount !== null
-      ? labels.giftCardNote.replace(
-          "{amount}",
-          formatPrice(
-            giftCard.balance - giftCardAmount,
-            currency,
-            displayLocale,
-          ),
-        )
+      ? giftCard.balance > giftCardAmount
+        ? labels.giftCardNote.replace(
+            "{amount}",
+            formatPrice(
+              giftCard.balance - giftCardAmount,
+              currency,
+              displayLocale,
+            ),
+          )
+        : labels.giftCardNoteSpent
       : appliedCode && discountAmount === null
         ? errors.discountMinimum
         : null);

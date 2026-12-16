@@ -187,6 +187,7 @@
     "discountOrGiftCardCode": "Código de descuento o de tarjeta regalo",
     "giftCard": "Tarjeta regalo",
     "giftCardNote": "La tarjeta paga los artículos, no el envío. Después de este pedido le quedan {amount}.",
+    "giftCardNoteSpent": "La tarjeta paga los artículos, no el envío. Este pedido usa todo su saldo.",
     "giftCardEmpty": "Esta tarjeta regalo no tiene saldo.",
     "giftCardDisabled": "Esta tarjeta regalo no se puede usar. Contacta con la tienda.",
     "giftCardChanged": "El saldo de tu tarjeta regalo cambió. Revisa el total y vuelve a intentarlo.",

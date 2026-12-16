@@ -187,6 +187,7 @@
     "discountOrGiftCardCode": "Rabatt- oder Gutscheincode",
     "giftCard": "Geschenkkarte",
     "giftCardNote": "Die Karte bezahlt die Artikel, nicht den Versand. Nach dieser Bestellung bleiben {amount} darauf.",
+    "giftCardNoteSpent": "Die Karte bezahlt die Artikel, nicht den Versand. Diese Bestellung verbraucht das ganze Guthaben.",
     "giftCardEmpty": "Auf dieser Geschenkkarte ist kein Guthaben mehr.",
     "giftCardDisabled": "Diese Geschenkkarte kann nicht verwendet werden. Wende dich an den Shop.",
     "giftCardChanged": "Das Guthaben deiner Geschenkkarte hat sich geändert. Prüfe die Summe und versuche es noch einmal.",
