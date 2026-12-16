@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import type { Storefront } from "@/lib/storefront";
 
 import { StoreHeader } from "@/components/store-header";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { hasStoreAccent } from "@/lib/store-branding";
 import {
@@ -142,7 +142,9 @@ async function GiftCardPurchase({
         value: amount,
         label: formatPrice(amount, store.currency, storefront.locale),
         buyLabel: t("giftCards.buy", {
-          amount: formatPrice(amount, store.currency, storefront.locale),
+          amount: isolate(
+            formatPrice(amount, store.currency, storefront.locale),
+          ),
         }),
       }))}
       isCanceled={query.checkout === "canceled"}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getStoreCustomerId } from "@skateshop/db/customers";
+import { listOrderGiftCards, maskGiftCardCode } from "@skateshop/db/gift-cards";
 import { ownerEmailKinds } from "@skateshop/db/order-emails";
 import {
   listOrderTimeline,
@@ -184,13 +185,16 @@ async function OrderDetail({
   if (!isOrderId(orderId)) notFound();
 
   const db = await getDb();
-  const [order, refunds, timeline, customerId] = await Promise.all([
-    getStoreOrder(db, store.id, orderId),
-    listOrderRefunds(db, store.id, orderId),
-    listOrderTimeline(db, store.id, orderId),
-    getStoreCustomerId(db, store.id, orderId),
-  ]);
+  const [order, refunds, timeline, customerId, boughtGiftCards] =
+    await Promise.all([
+      getStoreOrder(db, store.id, orderId),
+      listOrderRefunds(db, store.id, orderId),
+      listOrderTimeline(db, store.id, orderId),
+      getStoreCustomerId(db, store.id, orderId),
+      listOrderGiftCards(db, store.id, orderId),
+    ]);
   if (!order) notFound();
+  const hasShippableItems = boughtGiftCards.length === 0;
 
   const now = new Date();
   const stripeUrl = getStripeOrderDashboardUrl(order);
@@ -438,7 +442,7 @@ async function OrderDetail({
                   (order.total === 0 && !order.stripePaymentIntentId))
               }
             />
-            {canShip ? (
+            {canShip && hasShippableItems ? (
               <Button
                 size="sm"
                 variant="outline"
@@ -487,7 +491,7 @@ async function OrderDetail({
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-0">
         <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
-          {canShip ? (
+          {canShip && hasShippableItems ? (
             <ShipOrderForm
               slug={store.slug}
               orderId={order.id}
@@ -733,41 +737,66 @@ async function OrderDetail({
                 ) : null}
               </dd>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <dt className="text-xs leading-4 text-muted-foreground">
-                Ship to
-              </dt>
-              <dd>
-                {order.shippingAddress ? (
-                  <address className="text-foreground not-italic">
-                    {order.shippingAddress.line1}
-                    {order.shippingAddress.line2 ? (
-                      <>
-                        <br />
-                        {order.shippingAddress.line2}
-                      </>
-                    ) : null}
-                    <br />
-                    {formatCityLine(order.shippingAddress)}
-                    {shippingCountry ? (
-                      <>
-                        <br />
-                        {shippingCountry}
-                      </>
-                    ) : null}
-                  </address>
-                ) : null}
-                {order.shippingAddress ? (
-                  <p className="pt-1 text-xs leading-4 text-muted-foreground">
-                    Collected by Stripe Checkout
-                  </p>
-                ) : (
+            {boughtGiftCards.map((card) => (
+              <div key={card.id} className="flex flex-col gap-1.5">
+                <dt className="text-xs leading-4 text-muted-foreground">
+                  Gift card
+                </dt>
+                <dd className="flex flex-col gap-0.5">
+                  <Link
+                    href={`/dashboard/${store.slug}/gift-cards/${card.id}`}
+                    className="w-max rounded-sm font-mono font-medium text-foreground underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    {maskGiftCardCode(card.code)}
+                  </Link>
                   <span className="text-muted-foreground">
-                    No shipping address recorded.
+                    For{" "}
+                    {card.recipientName ? (
+                      <bdi>{card.recipientName}</bdi>
+                    ) : null}
+                    {card.recipientName && card.recipientEmail ? " · " : null}
+                    <span className="break-all">{card.recipientEmail}</span>
                   </span>
-                )}
-              </dd>
-            </div>
+                </dd>
+              </div>
+            ))}
+            {hasShippableItems ? (
+              <div className="flex flex-col gap-1.5">
+                <dt className="text-xs leading-4 text-muted-foreground">
+                  Ship to
+                </dt>
+                <dd>
+                  {order.shippingAddress ? (
+                    <address className="text-foreground not-italic">
+                      {order.shippingAddress.line1}
+                      {order.shippingAddress.line2 ? (
+                        <>
+                          <br />
+                          {order.shippingAddress.line2}
+                        </>
+                      ) : null}
+                      <br />
+                      {formatCityLine(order.shippingAddress)}
+                      {shippingCountry ? (
+                        <>
+                          <br />
+                          {shippingCountry}
+                        </>
+                      ) : null}
+                    </address>
+                  ) : null}
+                  {order.shippingAddress ? (
+                    <p className="pt-1 text-xs leading-4 text-muted-foreground">
+                      Collected by Stripe Checkout
+                    </p>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      No shipping address recorded.
+                    </span>
+                  )}
+                </dd>
+              </div>
+            ) : null}
             {order.shippingRateName ? (
               <div className="flex flex-col gap-1.5">
                 <dt className="text-xs leading-4 text-muted-foreground">
