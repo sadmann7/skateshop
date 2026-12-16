@@ -20,10 +20,7 @@ export default function NotificationSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/notifications">) {
   return (
     <>
-      <PageHeader
-        title="Notifications"
-        description="Emails your store sends to buyers and to you, besides order updates."
-      />
+      <PageHeader description="Emails your store sends to buyers and to you, besides order updates." />
       <Suspense
         fallback={<SettingsSectionSkeleton bodyHeight="h-44 sm:h-28" />}
       >

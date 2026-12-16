@@ -13,8 +13,12 @@ const pages = [
   { segment: "developers", label: "Developers" },
 ];
 
-function scrollIntoNav(link: HTMLAnchorElement | null) {
-  link?.scrollIntoView({ block: "nearest", inline: "nearest" });
+function centerInNav(link: HTMLAnchorElement | null) {
+  link?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+function scrollIntoNav(link: HTMLAnchorElement) {
+  link.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 export function SettingsNav() {
@@ -25,9 +29,9 @@ export function SettingsNav() {
   return (
     <nav
       aria-label="Settings"
-      className="-mx-4 min-w-0 border-b border-border lg:sticky lg:top-7 lg:mx-0 lg:self-start lg:border-b-0"
+      className="-mx-4 min-w-0 border-b border-border md:mx-0"
     >
-      <ul className="-mb-px flex scroll-px-4 scrollbar-none gap-1 overflow-x-auto px-4 lg:mb-0 lg:scroll-px-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
+      <ul className="-mb-px flex scroll-px-4 scrollbar-none gap-1 overflow-x-auto px-4 md:scroll-px-0 md:gap-6 md:px-0">
         {pages.map((page) => {
           const href = `${base}/${page.segment}`;
           const isCurrent =
@@ -35,15 +39,15 @@ export function SettingsNav() {
           return (
             <li key={page.segment} className="shrink-0">
               <Link
-                ref={isCurrent ? scrollIntoNav : undefined}
+                ref={isCurrent ? centerInNav : undefined}
                 href={href}
                 aria-current={isCurrent ? "page" : undefined}
                 onFocus={(event) => scrollIntoNav(event.currentTarget)}
                 className={cn(
-                  "flex h-10 items-center border-b-2 px-2.5 text-sm leading-4.5 whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset lg:h-8 lg:rounded-lg lg:border-b-0 lg:px-2",
+                  "flex h-10 items-center border-b-2 px-2.5 text-sm leading-4.5 font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset md:px-0",
                   isCurrent
-                    ? "border-foreground font-medium text-foreground lg:bg-muted"
-                    : "border-transparent text-muted-foreground hover:text-foreground lg:hover:bg-muted/60",
+                    ? "border-foreground text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
                 {page.label}

@@ -6,7 +6,6 @@ import { getDomains } from "@/lib/domains";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { checkStoreDomain } from "@/lib/store-domain";
 
-import { PageHeader } from "../../page-header";
 import { DomainSettings } from "../domain-settings";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 
@@ -18,17 +17,9 @@ export default function DomainSettingsPage({
   params,
 }: PageProps<"/dashboard/[slug]/settings/domain">) {
   return (
-    <>
-      <PageHeader
-        title="Domain"
-        description="Serve the store from a domain you own."
-      />
-      <Suspense
-        fallback={<SettingsSectionSkeleton bodyHeight="h-40 sm:h-28" />}
-      >
-        <Domain params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-40 sm:h-28" />}>
+      <Domain params={params} />
+    </Suspense>
   );
 }
 

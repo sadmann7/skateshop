@@ -38,6 +38,7 @@ export default function ApiKeysPage({ params }: ApiKeysPageProps) {
         fallback={
           <>
             <PageHeader
+              level={2}
               title="API keys"
               description={description}
               actions={<Skeleton className="h-8 w-22 rounded-md" />}
@@ -123,6 +124,7 @@ async function ApiKeys({ params }: Pick<ApiKeysPageProps, "params">) {
   return (
     <>
       <PageHeader
+        level={2}
         title="API keys"
         description={description}
         actions={keys.length > 0 ? <NewApiKeyButton slug={slug} /> : null}

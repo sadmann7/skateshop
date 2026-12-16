@@ -36,7 +36,6 @@ export default function GeneralSettingsPage({
   return (
     <>
       <PageHeader
-        title="General"
         description={
           <>
             Changes show on{" "}

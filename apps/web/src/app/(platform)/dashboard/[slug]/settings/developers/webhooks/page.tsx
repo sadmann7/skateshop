@@ -25,6 +25,7 @@ export default function WebhooksPage({ params }: WebhooksPageProps) {
         fallback={
           <>
             <PageHeader
+              level={2}
               title="Webhooks"
               description={description}
               actions={<Skeleton className="h-8 w-32 rounded-md" />}
@@ -47,6 +48,7 @@ async function Webhooks({ params }: Pick<WebhooksPageProps, "params">) {
   return (
     <>
       <PageHeader
+        level={2}
         title="Webhooks"
         description={description}
         actions={
