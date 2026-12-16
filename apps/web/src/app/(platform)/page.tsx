@@ -185,7 +185,7 @@ export default function Page() {
               data-block=""
               data-ui=""
               data-visual=""
-              className={cn("app-frame", frameClassName)}
+              className={cn("app-frame frame", frameClassName)}
             >
               <OrderDemo />
             </div>
@@ -206,7 +206,7 @@ export default function Page() {
               data-block=""
               data-ui=""
               data-visual=""
-              className={cn("app-frame", frameClassName)}
+              className={cn("app-frame frame", frameClassName)}
             >
               <PaymentsPanel />
             </div>
