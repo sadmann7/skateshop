@@ -164,6 +164,7 @@ export function StoreWindow({
           ref={cartButtonRef}
           type="button"
           aria-expanded={isCartOpen}
+          aria-controls="landing-cart"
           onClick={() => setIsCartOpen((open) => !open)}
           className="relative inline-flex size-10 items-center justify-center rounded-(--s-radius-button) transition-colors hover:bg-(--s-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
         >
@@ -174,7 +175,7 @@ export function StoreWindow({
           {itemCount > 0 ? (
             <span
               aria-hidden="true"
-              className="absolute end-0.5 top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-(--s-action) px-1 text-[11px] font-medium text-(--s-action-foreground) tabular-nums"
+              className="absolute inset-e-0.5 top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-(--s-action) px-1 text-[11px] font-medium text-(--s-action-foreground) tabular-nums"
             >
               {itemCount}
             </span>
@@ -252,14 +253,14 @@ export function StoreWindow({
           )}
         />
         <section
-          role="dialog"
+          id="landing-cart"
           aria-labelledby="landing-cart-title"
           inert={!isCartOpen}
           onKeyDown={(event) => {
             if (event.key === "Escape") closeCart();
           }}
           className={cn(
-            "absolute inset-y-0 end-0 z-30 flex w-[min(100%,21rem)] flex-col border-s border-(--s-line) bg-(--s-background) shadow-(--s-menu-shadow) transition-[translate,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+            "absolute inset-y-0 inset-e-0 z-30 flex w-[min(100%,21rem)] flex-col border-s border-(--s-line) bg-(--s-background) shadow-(--s-menu-shadow) transition-[translate,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             isCartOpen
               ? "translate-x-0"
               : "invisible translate-x-full rtl:-translate-x-full",
