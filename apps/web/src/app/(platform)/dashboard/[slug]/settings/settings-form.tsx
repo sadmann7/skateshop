@@ -249,19 +249,25 @@ export function SettingsForm({
     if (invalid) document.getElementById(fieldIds[invalid])?.focus();
   }, [actionState, firstLanguageSwitchId]);
 
-  useShortcut("mod+s", () => formRef.current?.requestSubmit(), {
-    when: () => {
-      const focused = document.activeElement;
-      const focusedForm = focused?.closest("form");
-      return (
-        !isPending &&
-        !isArchiving &&
-        !focused?.closest('[role="dialog"], [role="alertdialog"]') &&
-        (!focusedForm || focusedForm === formRef.current)
-      );
+  useShortcut(
+    "mod+s",
+    () => {
+      if (isDirty) formRef.current?.requestSubmit();
     },
-    description: "Save settings",
-  });
+    {
+      when: () => {
+        const focused = document.activeElement;
+        const focusedForm = focused?.closest("form");
+        return (
+          !isPending &&
+          !isArchiving &&
+          !focused?.closest('[role="dialog"], [role="alertdialog"]') &&
+          (!focusedForm || focusedForm === formRef.current)
+        );
+      },
+      description: "Save settings",
+    },
+  );
 
   useLeaveGuard(isDirty);
 
