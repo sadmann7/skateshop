@@ -27,7 +27,7 @@ export function SettingsNav() {
       aria-label="Settings"
       className="-mx-4 min-w-0 border-b border-border lg:sticky lg:top-7 lg:mx-0 lg:self-start lg:border-b-0"
     >
-      <ul className="-mb-px flex scrollbar-none scroll-px-4 gap-1 overflow-x-auto px-4 lg:mb-0 lg:scroll-px-0 lg:px-0 lg:flex-col lg:gap-0.5 lg:overflow-visible">
+      <ul className="-mb-px flex scroll-px-4 scrollbar-none gap-1 overflow-x-auto px-4 lg:mb-0 lg:scroll-px-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
         {pages.map((page) => {
           const href = `${base}/${page.segment}`;
           const isCurrent =
