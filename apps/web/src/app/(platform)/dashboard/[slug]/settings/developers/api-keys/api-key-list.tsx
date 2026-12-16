@@ -35,7 +35,7 @@ import {
   useTransition,
 } from "react";
 
-import { CopyButton } from "../copy-button";
+import { CopyButton } from "../../copy-button";
 import {
   createApiKeyAction,
   type CreateApiKeyState,

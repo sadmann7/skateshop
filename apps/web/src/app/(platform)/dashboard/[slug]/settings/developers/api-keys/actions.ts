@@ -71,6 +71,6 @@ export async function revokeApiKeyAction(slug: string, keyId: string) {
     return { error: "This key doesn't exist." };
   }
   await revokeApiKey(await getDb(), store.id, keyId);
-  revalidatePath(`/dashboard/${slug}/settings/api-keys`);
+  revalidatePath(`/dashboard/${slug}/settings/developers/api-keys`);
   return {};
 }

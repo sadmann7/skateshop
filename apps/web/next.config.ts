@@ -43,6 +43,20 @@ const nextConfig: NextConfig = {
       ...previousSeedImageUrls.map((url) => new URL(url)),
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/dashboard/:slug/settings",
+        destination: "/dashboard/:slug/settings/general",
+        permanent: false,
+      },
+      {
+        source: "/dashboard/:slug/settings/:page(api-keys|webhooks)/:path*",
+        destination: "/dashboard/:slug/settings/developers/:page/:path*",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

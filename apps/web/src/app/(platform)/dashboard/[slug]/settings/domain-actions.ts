@@ -39,7 +39,7 @@ async function requireStore(slug: string) {
 
 function expireStore(slug: string, storeId: string) {
   updateTag(cacheTags.store(storeId));
-  revalidatePath(`/dashboard/${slug}/settings`);
+  revalidatePath(`/dashboard/${slug}/settings`, "layout");
 }
 
 const providerErrors = {

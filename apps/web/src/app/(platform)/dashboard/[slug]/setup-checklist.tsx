@@ -98,7 +98,7 @@ export function SetupChecklist({
       description: getPoliciesCopy(policies),
       action: {
         label: "Review policies",
-        href: `/dashboard/${store.slug}/settings#policies`,
+        href: `/dashboard/${store.slug}/settings/checkout#policies`,
       },
     },
   ];

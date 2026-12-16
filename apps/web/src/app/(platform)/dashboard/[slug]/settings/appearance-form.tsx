@@ -7,7 +7,6 @@ import {
   FileInputTrigger,
   type FileRejection,
 } from "@skateshop/ui/components/file-input";
-import { ArrowUpRightIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -42,7 +41,6 @@ export interface StoreAppearanceData {
 interface StoreAppearanceFormProps {
   store: StoreAppearanceData;
   displayHost: string;
-  storeUrl: string;
 }
 
 const logoRejectionMessages: Record<string, string> = {
@@ -74,7 +72,6 @@ function describeRejected(
 export function StoreAppearanceForm({
   store,
   displayHost,
-  storeUrl,
 }: StoreAppearanceFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -278,30 +275,21 @@ export function StoreAppearanceForm({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl bg-card px-5 py-4">
-        <div className="min-w-0 text-[13px]">
-          {error ? (
-            <p role="alert" className="text-destructive">
-              {error}
-            </p>
-          ) : status ? (
-            <p role="status" className="text-success">
-              {status}
-            </p>
-          ) : null}
-        </div>
-        <div className="ms-auto flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 rounded-lg px-3 text-[13px]"
-            render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
-          >
-            View store
-            <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-          </Button>
-        </div>
-      </div>
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-b-xl bg-card px-5 py-4 text-[13px] text-destructive"
+        >
+          {error}
+        </p>
+      ) : status ? (
+        <p
+          role="status"
+          className="rounded-b-xl bg-card px-5 py-4 text-[13px] text-success"
+        >
+          {status}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -1,22 +1,21 @@
 import type { Metadata } from "next";
 
 import { listApiKeys } from "@skateshop/db/api-keys";
-import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getSiteUrl } from "@/lib/site";
 
-import { PageHeader } from "../../page-header";
-import { Skeleton } from "../../skeleton";
-import { BackToSettings } from "../back-to-settings";
-import { CopyButton } from "../copy-button";
+import { PageHeader } from "../../../page-header";
+import { Skeleton } from "../../../skeleton";
+import { CopyButton } from "../../copy-button";
 import { ApiKeyList, NewApiKeyButton } from "./api-key-list";
 
 export const metadata: Metadata = { title: "API keys" };
 
-type ApiKeysPageProps = PageProps<"/dashboard/[slug]/settings/api-keys">;
+type ApiKeysPageProps =
+  PageProps<"/dashboard/[slug]/settings/developers/api-keys">;
 
 const description =
   "Keys let other tools, such as shipping or accounting apps, read and update this store.";
@@ -34,8 +33,7 @@ export default function ApiKeysPage({ params }: ApiKeysPageProps) {
   const baseUrl = new URL("/api/v1", getSiteUrl()).toString();
 
   return (
-    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
-      <BackToSettings />
+    <div className="flex flex-col gap-6 md:gap-8">
       <Suspense
         fallback={
           <>
@@ -113,7 +111,7 @@ export default function ApiKeysPage({ params }: ApiKeysPageProps) {
           </table>
         </div>
       </section>
-    </Main>
+    </div>
   );
 }
 

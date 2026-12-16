@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+
+import { Suspense } from "react";
+
+import { getStripeDashboardUrl } from "@/lib/payments";
+import { loadReceiptBrandingStatus } from "@/lib/stripe-branding";
+
+import { PageHeader } from "../../page-header";
+import { StoreAppearanceForm } from "../appearance-form";
+import { ReceiptBranding } from "../receipt-branding";
+import { SettingsSectionSkeleton } from "../settings-skeleton";
+import { getStoreHost } from "../store-host";
+
+export const metadata: Metadata = { title: "Branding settings" };
+
+type BrandingParams =
+  PageProps<"/dashboard/[slug]/settings/branding">["params"];
+
+export default function BrandingSettingsPage({
+  params,
+}: PageProps<"/dashboard/[slug]/settings/branding">) {
+  return (
+    <>
+      <PageHeader
+        title="Branding"
+        description="How the store, its checkout and its receipts look."
+      />
+      <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-72" />}>
+        <Appearance params={params} />
+      </Suspense>
+      <Suspense
+        fallback={<SettingsSectionSkeleton bodyHeight="h-18 sm:h-6.5" />}
+      >
+        <Receipts params={params} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Appearance({ params }: { params: BrandingParams }) {
+  const { slug } = await params;
+  const { store, storeHost } = await getStoreHost(slug);
+  return (
+    <StoreAppearanceForm
+      store={{
+        slug: store.slug,
+        name: store.name,
+        logo: store.logo,
+        accentColor: store.accentColor,
+      }}
+      displayHost={storeHost}
+    />
+  );
+}
+
+async function Receipts({ params }: { params: BrandingParams }) {
+  const { slug } = await params;
+  const { store } = await getStoreHost(slug);
+  return (
+    <ReceiptBranding
+      slug={store.slug}
+      branding={await loadReceiptBrandingStatus(store)}
+      stripeDashboardUrl={
+        store.stripeAccountId
+          ? getStripeDashboardUrl(store.stripeAccountId)
+          : null
+      }
+    />
+  );
+}
