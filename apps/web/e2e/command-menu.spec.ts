@@ -116,8 +116,17 @@ test("the command menu opens from the keyboard and jumps to pages, products, ord
   await expect(commandMenu(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Search" })).toBeFocused();
 
-  await page.goto(getPlatformUrl(`/dashboard/${store}/settings`));
-  await page.getByRole("switch", { name: "English" }).click();
+  await page.goto(getPlatformUrl(`/dashboard/${store}/settings/general`));
+  const english = page.getByRole("switch", { name: "English" });
+  await expect(async () => {
+    if (await english.isChecked()) await english.click();
+    await expect(english).not.toBeChecked({ timeout: 1000 });
+  }).toPass();
+  await expect(
+    page
+      .getByRole("region", { name: "Save changes" })
+      .getByText("Unsaved changes"),
+  ).toBeVisible();
   let leavePrompt = "";
   page.once("dialog", async (dialog) => {
     leavePrompt = dialog.message();
@@ -125,7 +134,9 @@ test("the command menu opens from the keyboard and jumps to pages, products, ord
   });
   await page.keyboard.press("p");
   await expect.poll(() => leavePrompt).toMatch(/^Leave this page\?/);
-  await expect(page).toHaveURL(getPlatformUrl(`/dashboard/${store}/settings`));
+  await expect(page).toHaveURL(
+    getPlatformUrl(`/dashboard/${store}/settings/general`),
+  );
 
   await page.goto(getPlatformUrl(`/dashboard/${store}/products/${productId}`));
   await page.getByLabel("Name", { exact: true }).fill("Unsaved name");

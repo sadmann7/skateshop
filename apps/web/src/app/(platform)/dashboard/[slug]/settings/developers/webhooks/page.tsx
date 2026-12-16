@@ -1,28 +1,26 @@
 import type { Metadata } from "next";
 
 import { listWebhookEndpoints } from "@skateshop/db/webhooks";
-import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 
-import { PageHeader } from "../../page-header";
-import { Skeleton } from "../../skeleton";
-import { BackToSettings } from "../back-to-settings";
+import { PageHeader } from "../../../page-header";
+import { Skeleton } from "../../../skeleton";
 import { EndpointList, NewEndpointButton } from "./endpoint-list";
 
 export const metadata: Metadata = { title: "Webhooks" };
 
-type WebhooksPageProps = PageProps<"/dashboard/[slug]/settings/webhooks">;
+type WebhooksPageProps =
+  PageProps<"/dashboard/[slug]/settings/developers/webhooks">;
 
 const description =
   "Tell other tools the moment something happens in this store, such as a paid order.";
 
 export default function WebhooksPage({ params }: WebhooksPageProps) {
   return (
-    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
-      <BackToSettings />
+    <div className="flex flex-col gap-6 md:gap-8">
       <Suspense
         fallback={
           <>
@@ -37,7 +35,7 @@ export default function WebhooksPage({ params }: WebhooksPageProps) {
       >
         <Webhooks params={params} />
       </Suspense>
-    </Main>
+    </div>
   );
 }
 

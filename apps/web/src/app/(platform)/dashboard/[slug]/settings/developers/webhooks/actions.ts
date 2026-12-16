@@ -76,7 +76,7 @@ function readEndpointForm(formData: FormData) {
 const endpointId = z.uuid();
 
 function webhooksPath(slug: string) {
-  return `/dashboard/${slug}/settings/webhooks`;
+  return `/dashboard/${slug}/settings/developers/webhooks`;
 }
 
 export async function createEndpointAction(
