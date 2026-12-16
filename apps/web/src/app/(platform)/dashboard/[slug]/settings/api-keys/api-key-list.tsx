@@ -25,6 +25,7 @@ import { Field, FieldError, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
 import { cn } from "@skateshop/ui/lib/utils";
 import { KeyRoundIcon, PlusIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import {
   useActionState,
   useId,
@@ -94,6 +95,7 @@ function describeScopes(scopes: ApiKeyScope[]) {
 }
 
 export function NewApiKeyButton({ slug }: { slug: string }) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
 
@@ -102,7 +104,10 @@ export function NewApiKeyButton({ slug }: { slug: string }) {
       open={isOpen}
       onOpenChange={(open) => {
         setIsOpen(open);
-        if (!open) setFormKey((key) => key + 1);
+        if (open) return;
+        setFormKey((key) => key + 1);
+        // The list refreshes only once the key is put away, so the dialog showing it stays mounted.
+        router.refresh();
       }}
     >
       <DialogTrigger render={<Button size="sm" />}>

@@ -60,7 +60,6 @@ export async function createApiKeyAction(
       },
     };
   }
-  revalidatePath(`/dashboard/${slug}/settings/api-keys`);
   return {
     created: { id: result.id, name: parsed.data.name, key: result.key },
   };
