@@ -27,7 +27,7 @@ import {
   ProductPriceDisplay,
   ProductSelectionProvider,
 } from "./[product]/product-selection";
-import { cardActionClassName, CardActionIcon } from "./quick-add-button";
+import { cardActionClassName, CardActionIcon } from "./card-action";
 
 export interface QuickViewData {
   href: string;

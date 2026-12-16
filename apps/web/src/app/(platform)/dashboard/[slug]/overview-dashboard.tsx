@@ -19,6 +19,11 @@ import {
 } from "@/lib/sales-range";
 
 import { OrderStatusDot } from "./orders/order-status-pill";
+import {
+  OverviewStat,
+  overviewStatCellClassNames,
+  overviewStatsGridClassName,
+} from "./overview-stat";
 import { PageHeader } from "./page-header";
 import { SalesRangeLegend, SalesRangePicker } from "./sales-range-picker";
 import { Skeleton } from "./skeleton";
@@ -37,21 +42,12 @@ interface OverviewDashboardProps {
 
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
-const amountClassName =
-  "font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5";
-const positiveClassName = "text-emerald-800 dark:text-emerald-300";
-
 const overviewLayout = {
   main: "group/overview mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8",
   rangeBar: "flex flex-wrap items-center justify-between gap-3",
   metricsStack: "flex flex-col gap-6 md:gap-8",
-  statsGrid: "grid grid-cols-2 border-y border-border lg:grid-cols-4",
-  statCells: [
-    "flex flex-col gap-1.5 py-5 pe-4 sm:pe-6",
-    "flex flex-col gap-1.5 border-s border-border py-5 ps-4 sm:px-6",
-    "flex flex-col gap-1.5 border-t border-border py-5 pe-4 sm:pe-6 lg:border-s lg:border-t-0 lg:px-6",
-    "flex flex-col gap-1.5 border-s border-t border-border py-5 ps-4 sm:px-6 lg:border-t-0 lg:pe-0",
-  ] as const,
+  statsGrid: overviewStatsGridClassName,
+  statCells: overviewStatCellClassNames,
   chartsGrid: "grid gap-8 lg:grid-cols-3 lg:gap-10",
   bottomSplit: "flex flex-col gap-8 lg:flex-row lg:gap-10",
   recentSection: "flex min-w-0 flex-1 flex-col",
@@ -190,33 +186,20 @@ export function OverviewDashboard({
         )}
       >
         <dl className={overviewLayout.statsGrid}>
-          <div className={overviewLayout.statCells[0]}>
-            <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-              Net sales
-            </dt>
-            <dd className={amountClassName}>
-              {formatPrice(overview.sales, store.currency, "en")}
-            </dd>
-            <dd
-              className={cn(
-                "text-xs leading-4",
-                salesDelta.isPositive
-                  ? positiveClassName
-                  : "text-muted-foreground",
-              )}
-            >
-              {salesDelta.text}
-            </dd>
-            <dd className="pt-1">
+          <OverviewStat
+            className={overviewLayout.statCells[0]}
+            label="Net sales"
+            amount={formatPrice(overview.sales, store.currency, "en")}
+            note={salesDelta.text}
+            isPositive={salesDelta.isPositive}
+            trend={
               <Sparkline values={overview.series.map((point) => point.sales)} />
-            </dd>
-          </div>
-
-          <div className={overviewLayout.statCells[1]}>
-            <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-              Orders
-            </dt>
-            <dd className={amountClassName}>
+            }
+          />
+          <OverviewStat
+            className={overviewLayout.statCells[1]}
+            label="Orders"
+            amount={
               <Link
                 href={getOrdersHref(
                   store.slug,
@@ -228,55 +211,39 @@ export function OverviewDashboard({
               >
                 {overview.orders}
               </Link>
-            </dd>
-            <dd
-              className={cn(
-                "text-xs leading-4",
-                ordersChange && ordersChange.pct > 0
-                  ? positiveClassName
-                  : "text-muted-foreground",
-              )}
-            >
-              {ordersChange
+            }
+            note={
+              ordersChange
                 ? `${ordersChange.text} from the ${period} before`
                 : overview.pendingOrders > 0
                   ? `${overview.pendingOrders} waiting on payment`
-                  : "No pending checkouts"}
-            </dd>
-            <dd className="pt-1">
+                  : "No pending checkouts"
+            }
+            isPositive={Boolean(ordersChange && ordersChange.pct > 0)}
+            trend={
               <Sparkline
                 values={overview.series.map((point) => point.orders)}
               />
-            </dd>
-          </div>
-
-          <div className={overviewLayout.statCells[2]}>
-            <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
-              Average order
-            </dt>
-            <dd className={amountClassName}>
-              {formatPrice(currentAverage, store.currency, "en")}
-            </dd>
-            <dd
-              className={cn(
-                "text-xs leading-4",
-                averageChange && averageChange.pct > 0
-                  ? positiveClassName
-                  : "text-muted-foreground",
-              )}
-            >
-              {averageChange && overview.orders > 0
+            }
+          />
+          <OverviewStat
+            className={overviewLayout.statCells[2]}
+            label="Average order"
+            amount={formatPrice(currentAverage, store.currency, "en")}
+            note={
+              averageChange && overview.orders > 0
                 ? `${averageChange.text} from the ${period} before`
-                : averageOrderNote}
-            </dd>
-            <dd className="pt-1">
+                : averageOrderNote
+            }
+            isPositive={Boolean(averageChange && averageChange.pct > 0)}
+            trend={
               <Sparkline
                 values={overview.series.map((point) =>
                   averageOrder(point.sales, point.orders),
                 )}
               />
-            </dd>
-          </div>
+            }
+          />
 
           <div className={overviewLayout.statCells[3]}>
             <dt className="text-[0.8125rem] leading-4 text-muted-foreground">

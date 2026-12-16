@@ -32,6 +32,7 @@ import { getTaxBehavior } from "@/lib/tax";
 import { Skeleton } from "../../skeleton";
 import { OrderDate } from "../order-date";
 import { OrderStatusPill } from "../order-status-pill";
+import { markOrderShippedAction } from "../shipping-actions";
 import { OrderActions } from "./order-actions";
 import { OrderNoteForm } from "./order-note-form";
 import { OrderTimeline, type OrderTimelineItem } from "./order-timeline";
@@ -494,8 +495,7 @@ async function OrderDetail({
         <div className="flex min-w-0 flex-col gap-8 lg:pe-10">
           {canShip && hasShippableItems ? (
             <ShipOrderForm
-              slug={store.slug}
-              orderId={order.id}
+              action={markOrderShippedAction.bind(null, store.slug, order.id)}
               isShipped={order.status === "fulfilled"}
               trackingNumber={order.trackingNumber}
             />

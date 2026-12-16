@@ -4,6 +4,8 @@ import { formatPrice } from "@/lib/format";
 import { getStripe } from "@/lib/stripe";
 import { type StoreBalance, summarizeBalance } from "@/lib/stripe-balance";
 
+import { overviewStatAmountClassName } from "./overview-stat";
+
 const payoutDateFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -37,8 +39,6 @@ async function getStoreBalance(
   }
 }
 
-const amountClassName =
-  "font-mono text-xl leading-7 font-medium tracking-[-0.03em] wrap-anywhere text-foreground tabular-nums sm:text-[1.75rem] sm:leading-8.5";
 const noteClassName = "text-xs leading-4 text-muted-foreground";
 
 export async function StripeBalanceStat({ store }: { store: OwnerStore }) {
@@ -55,7 +55,7 @@ export async function StripeBalanceStat({ store }: { store: OwnerStore }) {
 
   return (
     <>
-      <dd className={amountClassName}>
+      <dd className={overviewStatAmountClassName}>
         {balance ? formatPrice(balance.amount, store.currency, "en") : "—"}
       </dd>
       <dd className={noteClassName}>{note}</dd>
@@ -66,7 +66,7 @@ export async function StripeBalanceStat({ store }: { store: OwnerStore }) {
 export function StripeBalanceStatFallback() {
   return (
     <>
-      <dd className={amountClassName}>
+      <dd className={overviewStatAmountClassName}>
         <span className="sr-only">Loading</span>
         <span aria-hidden="true" className="flex h-7 items-center sm:h-8.5">
           <span className="h-5.5 w-28 rounded-md bg-muted motion-safe:animate-pulse sm:h-7" />

@@ -6,26 +6,24 @@ import { Input } from "@skateshop/ui/components/input";
 import { TruckIcon } from "lucide-react";
 import { useActionState, useId, useState } from "react";
 
-import {
-  markOrderShippedAction,
-  type MarkShippedState,
-} from "../shipping-actions";
+import type { MarkShippedState } from "../shipping-actions";
 
 interface ShipOrderFormProps {
-  slug: string;
-  orderId: string;
+  action: (
+    state: MarkShippedState,
+    formData: FormData,
+  ) => Promise<MarkShippedState>;
   isShipped: boolean;
   trackingNumber: string | null;
 }
 
 export function ShipOrderForm({
-  slug,
-  orderId,
+  action,
   isShipped,
   trackingNumber,
 }: ShipOrderFormProps) {
   const [state, formAction, isPending] = useActionState(
-    markOrderShippedAction.bind(null, slug, orderId),
+    action,
     {} satisfies MarkShippedState,
   );
   const [tracking, setTracking] = useState(trackingNumber ?? "");
