@@ -82,9 +82,10 @@ test("a buyer buys a gift card and the recipient spends it over two orders", asy
 }) => {
   const recipient = `friend-${Date.now()}@example.com`;
   await page.goto(getStoreSubdomainUrl("kickflip", "/gift-cards"));
-  const amount = main(page).getByText("$25.00", { exact: true });
-  await expect(amount).toBeVisible({ timeout: 90_000 });
-  await amount.click();
+  // A cold dev server reloads the first page it compiles a few times.
+  await main(page)
+    .getByText("$25.00", { exact: true })
+    .click({ timeout: 90_000 });
   await page.getByLabel("Recipient's email").fill(recipient);
   await page.getByLabel("Recipient's name").fill("Riley");
   await page.getByLabel("Your name").fill("Sam");
@@ -148,6 +149,7 @@ test("a buyer buys a gift card and the recipient spends it over two orders", asy
   await page.getByRole("button", { name: "Check out" }).click();
   await completeStripeCheckout(page, recipient);
   await page.waitForURL(/\/checkout\?session_id=cs_/, { timeout: 45_000 });
+  await expect(main(page).getByText("−$15.01")).toBeVisible();
   const secondOrder = await getOrderGiftCardTotals(storeId, getSessionId(page));
   expect(secondOrder).toMatchObject({
     status: "paid",
@@ -169,7 +171,7 @@ test("a buyer buys a gift card and the recipient spends it over two orders", asy
 
   await addToCart(page, "grip-tape");
   await applyCode(page, code);
-  await expect(
-    main(page).getByText("This gift card has no balance left."),
-  ).toBeVisible();
+  await expect(main(page).getByRole("alert")).toHaveText(
+    "This gift card has no balance left.",
+  );
 });
