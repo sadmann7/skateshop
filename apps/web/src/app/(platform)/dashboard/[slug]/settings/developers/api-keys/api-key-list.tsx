@@ -309,9 +309,9 @@ export function ApiKeyList({
 
   return (
     <section aria-labelledby="api-keys-heading">
-      <h2 id="api-keys-heading" className="sr-only">
+      <h3 id="api-keys-heading" className="sr-only">
         API keys
-      </h2>
+      </h3>
       <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
         {keys.map((key) => {
           const isRevoked = key.revokedAt !== null;

@@ -152,12 +152,12 @@ export function EndpointDetail({
         </Link>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1
+            <h2
               dir="ltr"
               className="self-start font-mono text-lg leading-7 font-semibold tracking-tight break-all text-foreground"
             >
               {endpoint.url}
-            </h1>
+            </h2>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-4.5 text-muted-foreground">
               <EndpointStatus disabledReason={endpoint.disabledReason} />
               {endpoint.description ? (
@@ -257,12 +257,12 @@ export function EndpointDetail({
           className="overflow-hidden rounded-xl border border-border bg-card"
         >
           <div className="border-b border-border px-5 py-4">
-            <h2
+            <h3
               id="webhook-secret-heading"
               className="text-sm leading-4.5 font-medium text-foreground"
             >
               Signing secret
-            </h2>
+            </h3>
             <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
               Check each request&apos;s webhook-signature header with it. Any
               Standard Webhooks library does this for you.
@@ -310,12 +310,12 @@ export function EndpointDetail({
           className="overflow-hidden rounded-xl border border-border bg-card"
         >
           <div className="border-b border-border px-5 py-4">
-            <h2
+            <h3
               id="webhook-events-heading"
               className="text-sm leading-4.5 font-medium text-foreground"
             >
               Events
-            </h2>
+            </h3>
             <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
               Failed deliveries are retried up to {maxAttempts - 1} more times,
               waiting longer each time.
@@ -336,12 +336,12 @@ export function EndpointDetail({
       </div>
 
       <section aria-labelledby="webhook-deliveries-heading">
-        <h2
+        <h3
           id="webhook-deliveries-heading"
           className="mb-3 text-sm leading-4.5 font-medium text-foreground"
         >
           Deliveries
-        </h2>
+        </h3>
         {deliveries.length === 0 ? (
           <p className="rounded-xl border border-dashed px-5 py-8 text-center text-sm text-muted-foreground">
             Nothing sent yet. Send a test event to check the receiver.
@@ -437,9 +437,9 @@ export function EndpointDetail({
                     </dl>
                     <div className="grid gap-4 lg:grid-cols-2">
                       <div className="flex min-w-0 flex-col gap-1.5">
-                        <h3 className="text-xs leading-4 text-muted-foreground">
+                        <h4 className="text-xs leading-4 text-muted-foreground">
                           Request body
-                        </h3>
+                        </h4>
                         <pre
                           dir="ltr"
                           className="max-h-72 overflow-auto rounded-lg border border-border bg-card p-3 font-mono text-xs leading-4.5 text-foreground"
@@ -448,9 +448,9 @@ export function EndpointDetail({
                         </pre>
                       </div>
                       <div className="flex min-w-0 flex-col gap-1.5">
-                        <h3 className="text-xs leading-4 text-muted-foreground">
+                        <h4 className="text-xs leading-4 text-muted-foreground">
                           Response
-                        </h3>
+                        </h4>
                         <pre
                           dir="ltr"
                           className="max-h-72 overflow-auto rounded-lg border border-border bg-card p-3 font-mono text-xs leading-4.5 whitespace-pre-wrap text-foreground"

@@ -17,12 +17,7 @@ export default function DeveloperSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/developers">) {
   return (
     <>
-      <PageHeader
-        level={2}
-        isTitleHidden
-        title="Developers"
-        description="Connect email, shipping, accounting and other tools to this store."
-      />
+      <PageHeader description="Connect email, shipping, accounting and other tools to this store." />
       <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-28" />}>
         <DeveloperLinks params={params} />
       </Suspense>

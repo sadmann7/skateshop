@@ -29,12 +29,7 @@ export default function CheckoutSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/checkout">) {
   return (
     <>
-      <PageHeader
-        level={2}
-        isTitleHidden
-        title="Checkout"
-        description="Tax, how much one order can hold, and the policies buyers agree to."
-      />
+      <PageHeader description="Tax, how much one order can hold, and the policies buyers agree to." />
       <Suspense
         fallback={
           <div className="flex flex-col gap-5">

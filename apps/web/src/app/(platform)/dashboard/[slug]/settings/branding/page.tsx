@@ -21,12 +21,7 @@ export default function BrandingSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/branding">) {
   return (
     <>
-      <PageHeader
-        level={2}
-        isTitleHidden
-        title="Branding"
-        description="How the store, its checkout and its receipts look."
-      />
+      <PageHeader description="How the store, its checkout and its receipts look." />
       <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-72" />}>
         <Appearance params={params} />
       </Suspense>

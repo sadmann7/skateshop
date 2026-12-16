@@ -19,12 +19,7 @@ export default function DomainSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/domain">) {
   return (
     <>
-      <PageHeader
-        level={2}
-        isTitleHidden
-        title="Domain"
-        description="Serve the store from a domain you own."
-      />
+      <PageHeader description="Serve the store from a domain you own." />
       <Suspense
         fallback={<SettingsSectionSkeleton bodyHeight="h-40 sm:h-28" />}
       >

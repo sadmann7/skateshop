@@ -193,23 +193,35 @@ function AddDomainForm({
 }
 
 function DomainNextSteps({ canUseApex }: { canUseApex: boolean }) {
-  const steps = [
-    {
-      title: "Add a routing record",
-      description: canUseApex
-        ? "A CNAME for a subdomain or an A record for an apex domain, where your domain's DNS is managed."
-        : "A CNAME record, where your domain's DNS is managed.",
-    },
-    {
-      title: "Prove it's yours, if asked",
-      description: "A TXT record, only when the domain service needs one.",
-    },
-    {
-      title: "Watch each record go live",
-      description:
-        "Each record's status moves from Not found yet to Found on its own, then HTTPS turns on. Most changes take minutes, some up to a day.",
-    },
-  ];
+  const steps = canUseApex
+    ? [
+        {
+          title: "Add a routing record",
+          description:
+            "A CNAME for a subdomain, or A records for an apex domain, where your domain's DNS is managed.",
+        },
+        {
+          title: "Prove it's yours, if asked",
+          description:
+            "A TXT record, only when the domain service asks for one.",
+        },
+      ]
+    : [
+        {
+          title: "Add a routing record",
+          description: "A CNAME record, where your domain's DNS is managed.",
+        },
+        {
+          title: "Prove it's yours",
+          description:
+            "Two TXT records: one shows the domain is yours, the other lets its HTTPS certificate be issued.",
+        },
+      ];
+  steps.push({
+    title: "Watch each record go live",
+    description:
+      "Each record's status moves from Not found yet to Found on its own, and HTTPS turns on once they're all found. Most changes take minutes, some up to a day.",
+  });
   return (
     <div className="border-t border-border px-5 py-4">
       <h3 className="text-xs leading-4 font-medium text-muted-foreground">
