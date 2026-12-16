@@ -12,6 +12,7 @@ import {
 } from "@/lib/api-request";
 import { getDb } from "@/lib/db";
 import { deliverOrderEmails } from "@/lib/order-email-delivery";
+import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 const fulfillment = z.object({
   tracking_number: z.string().trim().max(100).nullable().optional(),
@@ -54,6 +55,7 @@ export async function POST(
       "Only a paid or shipped order can be marked shipped.",
     );
   }
+  scheduleWebhookDelivery();
   after(() =>
     deliverOrderEmails({ storeId, orderId }).catch((error: unknown) => {
       console.error("Could not send the shipped email", error);

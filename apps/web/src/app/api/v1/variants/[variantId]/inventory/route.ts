@@ -11,6 +11,7 @@ import {
 import { cacheTags, expireTag } from "@/lib/cache-tags";
 import { maxInventory } from "@/lib/catalog-limits";
 import { getDb } from "@/lib/db";
+import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 const adjustment = z.object({
   change: z
@@ -46,6 +47,7 @@ export async function POST(
   if (result.error) return apiError("insufficient_stock");
 
   expireTag(cacheTags.store(storeId));
+  scheduleWebhookDelivery();
   return apiJson({
     object: "variant",
     id: variantId,
