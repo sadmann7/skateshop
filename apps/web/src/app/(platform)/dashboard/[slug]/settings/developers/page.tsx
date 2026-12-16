@@ -18,6 +18,8 @@ export default function DeveloperSettingsPage({
   return (
     <>
       <PageHeader
+        level={2}
+        isTitleHidden
         title="Developers"
         description="Connect email, shipping, accounting and other tools to this store."
       />

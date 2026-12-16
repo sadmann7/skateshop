@@ -20,6 +20,8 @@ export default function DomainSettingsPage({
   return (
     <>
       <PageHeader
+        level={2}
+        isTitleHidden
         title="Domain"
         description="Serve the store from a domain you own."
       />

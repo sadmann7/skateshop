@@ -21,6 +21,8 @@ export default function NotificationSettingsPage({
   return (
     <>
       <PageHeader
+        level={2}
+        isTitleHidden
         title="Notifications"
         description="Emails your store sends to buyers and to you, besides order updates."
       />

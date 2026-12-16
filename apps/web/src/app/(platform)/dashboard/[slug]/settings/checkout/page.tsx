@@ -30,6 +30,8 @@ export default function CheckoutSettingsPage({
   return (
     <>
       <PageHeader
+        level={2}
+        isTitleHidden
         title="Checkout"
         description="Tax, how much one order can hold, and the policies buyers agree to."
       />

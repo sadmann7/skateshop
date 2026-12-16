@@ -55,7 +55,7 @@ test("the settings nav marks the current page and old links land on it", async (
     "aria-current",
     "page",
   );
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("General");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
 
   await nav.getByRole("link", { name: "Developers" }).click();
   await expect(page).toHaveURL(getPlatformUrl(`${base}/developers`));
@@ -93,4 +93,21 @@ test("moving to another settings page with unsaved changes warns first", async (
   await nav.getByRole("link", { name: "Checkout" }).click();
   await expect(page).toHaveURL(getPlatformUrl(`${base}/checkout`));
   await expect(page.getByRole("region", { name: "Save changes" })).toBeHidden();
+});
+
+test("the domain page shows what comes after adding a domain", async ({
+  page,
+}) => {
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`${base}/domain`));
+  await expect(page.getByRole("button", { name: "Add domain" })).toBeVisible();
+  const steps = page
+    .getByRole("heading", { name: "What happens next" })
+    .locator("xpath=following-sibling::ol[1]")
+    .getByRole("listitem");
+  await expect(steps).toHaveText([
+    /Add a routing record/,
+    /Prove it's yours, if asked/,
+    /Watch each record go live/,
+  ]);
 });

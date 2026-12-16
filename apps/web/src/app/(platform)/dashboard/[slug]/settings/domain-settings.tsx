@@ -101,12 +101,15 @@ export function DomainSettings({
           Custom domains aren't set up on this deployment yet.
         </p>
       ) : status.kind === "none" ? (
-        <AddDomainForm
-          storeSlug={storeSlug}
-          canUseApex={canUseApex}
-          hasFocus={hasChanged}
-          onStatusChange={onStatusChange}
-        />
+        <>
+          <AddDomainForm
+            storeSlug={storeSlug}
+            canUseApex={canUseApex}
+            hasFocus={hasChanged}
+            onStatusChange={onStatusChange}
+          />
+          <DomainNextSteps canUseApex={canUseApex} />
+        </>
       ) : (
         <DomainDetails
           storeSlug={storeSlug}
@@ -186,6 +189,53 @@ function AddDomainForm({
         <FieldError id="domain-hostname-error">{state.error}</FieldError>
       </Field>
     </form>
+  );
+}
+
+function DomainNextSteps({ canUseApex }: { canUseApex: boolean }) {
+  const steps = [
+    {
+      title: "Add a routing record",
+      description: canUseApex
+        ? "A CNAME for a subdomain or an A record for an apex domain, where your domain's DNS is managed."
+        : "A CNAME record, where your domain's DNS is managed.",
+    },
+    {
+      title: "Prove it's yours, if asked",
+      description: "A TXT record, only when the domain service needs one.",
+    },
+    {
+      title: "Watch each record go live",
+      description:
+        "Each record's status moves from Not found yet to Found on its own, then HTTPS turns on. Most changes take minutes, some up to a day.",
+    },
+  ];
+  return (
+    <div className="border-t border-border px-5 py-4">
+      <h3 className="text-xs leading-4 font-medium text-muted-foreground">
+        What happens next
+      </h3>
+      <ol className="mt-3 flex flex-col gap-3">
+        {steps.map((step, index) => (
+          <li key={step.title} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border text-[0.6875rem] leading-none font-medium text-muted-foreground tabular-nums"
+            >
+              {index + 1}
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="text-[0.8125rem] leading-5 text-foreground">
+                {step.title}
+              </p>
+              <p className="text-[0.8125rem] leading-5 text-muted-foreground">
+                {step.description}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

@@ -22,6 +22,8 @@ export default function BrandingSettingsPage({
   return (
     <>
       <PageHeader
+        level={2}
+        isTitleHidden
         title="Branding"
         description="How the store, its checkout and its receipts look."
       />

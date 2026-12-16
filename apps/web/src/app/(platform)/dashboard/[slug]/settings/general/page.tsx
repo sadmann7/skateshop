@@ -36,6 +36,8 @@ export default function GeneralSettingsPage({
   return (
     <>
       <PageHeader
+        level={2}
+        isTitleHidden
         title="General"
         description={
           <>
