@@ -6,6 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./analytics": "./src/analytics.ts",
+    "./api": "./src/api.ts",
+    "./api-keys": "./src/api-keys.ts",
     "./catalog": "./src/catalog.ts",
     "./checkout": "./src/checkout.ts",
     "./collections": "./src/collections.ts",
