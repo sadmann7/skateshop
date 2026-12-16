@@ -29,11 +29,14 @@ export function SaveBar({
 }: SaveBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const lastFieldIdRef = useRef<string | null>(null);
+  const hadActionsRef = useRef(false);
   const saveHint = useShortcutHint("mod+s");
   const [dismissedSavedAt, setDismissedSavedAt] = useState(savedAt);
+  const [wasDirty, setWasDirty] = useState(isDirty);
 
-  if (isDirty && savedAt !== dismissedSavedAt) {
-    setDismissedSavedAt(savedAt);
+  if (isDirty !== wasDirty) {
+    setWasDirty(isDirty);
+    if (isDirty) setDismissedSavedAt(savedAt);
   }
 
   const isShowingSaved =
@@ -41,7 +44,8 @@ export function SaveBar({
     !isPending &&
     savedAt !== undefined &&
     savedAt !== dismissedSavedAt;
-  const isVisible = isDirty || isPending || isShowingSaved || Boolean(error);
+  const hasActions = isDirty || isPending || Boolean(error);
+  const isVisible = hasActions || isShowingSaved;
 
   useEffect(() => {
     if (!isShowingSaved) return;
@@ -68,13 +72,21 @@ export function SaveBar({
   }, [formId]);
 
   useEffect(() => {
-    if (isVisible) return;
-    if (!barRef.current?.contains(document.activeElement)) return;
+    if (hasActions) {
+      hadActionsRef.current = true;
+      return;
+    }
+    if (!hadActionsRef.current) return;
+    hadActionsRef.current = false;
+    const focused = document.activeElement;
+    if (focused !== document.body && !barRef.current?.contains(focused)) {
+      return;
+    }
     const field = lastFieldIdRef.current
       ? document.getElementById(lastFieldIdRef.current)
       : null;
     (field ?? document.getElementById(formId))?.focus({ preventScroll: true });
-  }, [isVisible, formId]);
+  }, [hasActions, formId]);
 
   return (
     <div
@@ -107,7 +119,11 @@ export function SaveBar({
           "Unsaved changes"
         ) : null}
       </p>
-      <div className="ms-auto flex items-center gap-2">
+      <div
+        inert={!hasActions}
+        className="ms-auto flex items-center gap-2 transition-opacity duration-150 data-hidden:opacity-0 motion-reduce:transition-none"
+        data-hidden={!hasActions || undefined}
+      >
         <Button
           type="button"
           variant="outline"
