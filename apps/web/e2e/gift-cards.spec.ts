@@ -89,7 +89,7 @@ test("a buyer buys a gift card and the recipient spends it over two orders", asy
   await page.getByLabel("Recipient's email").fill(recipient);
   await page.getByLabel("Recipient's name").fill("Riley");
   await page.getByLabel("Your name").fill("Sam");
-  await page.getByRole("button", { name: "Buy for $25.00" }).click();
+  await page.getByRole("button", { name: /Buy for\W*\$25\.00/ }).click();
   await payWithoutShipping(page, `sam-${Date.now()}@example.com`);
   await page.waitForURL(/\/checkout\?session_id=cs_/, { timeout: 45_000 });
   await expect(
@@ -125,7 +125,7 @@ test("a buyer buys a gift card and the recipient spends it over two orders", asy
   await expect(main(page).getByText("-$9.99")).toBeVisible();
   await expect(
     main(page)
-      .getByText(/\$15\.01 stays on it/)
+      .getByText(/\$15\.01\W* stays on it/)
       .first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "Check out" }).click();
