@@ -119,7 +119,8 @@
     },
     "storeCanceled": {
       "title": "Este pedido fue cancelado",
-      "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
+      "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto.",
+      "bodyGiftCard": "La tienda canceló tu pedido y devolvió {amount} a tu tarjeta regalo."
     },
     "shipping": "Envío",
     "shipped": {
@@ -316,7 +317,8 @@
       },
       "canceled": {
         "title": "Este pedido se canceló",
-        "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
+        "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto.",
+        "bodyGiftCard": "La tienda canceló tu pedido y devolvió {amount} a tu tarjeta regalo."
       },
       "refunded": {
         "title": "Este pedido se reembolsó",

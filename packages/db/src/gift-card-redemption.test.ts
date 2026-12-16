@@ -19,6 +19,7 @@ import {
   getGiftCard,
   setGiftCardDisabled,
 } from "./gift-cards.ts";
+import { listOrderRefunds } from "./refunds.ts";
 import {
   giftCards,
   giftCardTransactions,
@@ -178,11 +179,34 @@ describe("redeeming a gift card", () => {
       .set({ stripePaymentIntentId: null })
       .where(eq(orders.id, orderId));
 
-    assert.equal(await cancelUnchargedOrder(db, rayo, orderId), "missing");
-    assert.equal(await cancelUnchargedOrder(db, kickflip, orderId), "canceled");
+    const request = {
+      id: randomUUID(),
+      reason: "Out of stock",
+      createdBy: null,
+    };
     assert.equal(
-      await cancelUnchargedOrder(db, kickflip, orderId),
+      await cancelUnchargedOrder(db, rayo, orderId, request),
+      "missing",
+    );
+    assert.equal(
+      await cancelUnchargedOrder(db, kickflip, orderId, request),
+      "canceled",
+    );
+    assert.equal(
+      await cancelUnchargedOrder(db, kickflip, orderId, request),
+      "canceled",
+    );
+    assert.equal(
+      await cancelUnchargedOrder(db, kickflip, orderId, {
+        ...request,
+        id: randomUUID(),
+      }),
       "not-refundable",
+    );
+    const refunds = await listOrderRefunds(db, kickflip, orderId);
+    assert.deepEqual(
+      refunds.map((refund) => [refund.amount, refund.cancel, refund.reason]),
+      [[0, true, "Out of stock"]],
     );
     assert.equal(await balanceOf(card), 5000);
     assert.equal(await ledgerOf(card), 5000);
@@ -202,7 +226,14 @@ describe("redeeming a gift card", () => {
       amount: 5000,
     });
     assert.ok(await pay(sessionId, 3000, 5000));
-    assert.equal(await cancelUnchargedOrder(db, kickflip, orderId), "charged");
+    assert.equal(
+      await cancelUnchargedOrder(db, kickflip, orderId, {
+        id: randomUUID(),
+        reason: null,
+        createdBy: null,
+      }),
+      "charged",
+    );
     assert.equal(await balanceOf(card), 0);
   });
 

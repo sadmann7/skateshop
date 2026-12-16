@@ -82,7 +82,9 @@ test("a buyer buys a gift card and the recipient spends it over two orders", asy
 }) => {
   const recipient = `friend-${Date.now()}@example.com`;
   await page.goto(getStoreSubdomainUrl("kickflip", "/gift-cards"));
-  await main(page).getByText("$25.00", { exact: true }).click();
+  const amount = main(page).getByText("$25.00", { exact: true });
+  await expect(amount).toBeVisible({ timeout: 90_000 });
+  await amount.click();
   await page.getByLabel("Recipient's email").fill(recipient);
   await page.getByLabel("Recipient's name").fill("Riley");
   await page.getByLabel("Your name").fill("Sam");

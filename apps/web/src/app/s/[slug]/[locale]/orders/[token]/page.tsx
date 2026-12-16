@@ -203,7 +203,13 @@ async function OrderStatus({
             {t(`orderStatus.status.${status}.title`)}
           </h1>
           <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
-            {t(`orderStatus.status.${status}.body`)}
+            {status === "canceled" &&
+            order.total === 0 &&
+            order.giftCardTotal > 0
+              ? t("orderStatus.status.canceled.bodyGiftCard", {
+                  amount: price(order.giftCardTotal),
+                })
+              : t(`orderStatus.status.${status}.body`)}
           </p>
         </div>
       </div>

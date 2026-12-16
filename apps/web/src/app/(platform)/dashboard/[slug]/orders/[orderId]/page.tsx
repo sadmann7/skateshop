@@ -329,7 +329,9 @@ async function OrderDetail({
       refund.status === "pending"
         ? `started a ${amount} refund`
         : refund.cancel
-          ? `canceled the order · ${amount} refunded`
+          ? refund.amount > 0
+            ? `canceled the order · ${amount} refunded`
+            : "canceled the order"
           : `refunded ${amount}`,
       count > 0 && !refund.cancel
         ? count === 1
