@@ -13,8 +13,12 @@ const pages = [
   { segment: "developers", label: "Developers" },
 ];
 
-function scrollIntoNav(link: HTMLAnchorElement | null) {
-  link?.scrollIntoView({ block: "nearest", inline: "nearest" });
+function centerInNav(link: HTMLAnchorElement | null) {
+  link?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+function scrollIntoNav(link: HTMLAnchorElement) {
+  link.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 export function SettingsNav() {
@@ -35,14 +39,14 @@ export function SettingsNav() {
           return (
             <li key={page.segment} className="shrink-0">
               <Link
-                ref={isCurrent ? scrollIntoNav : undefined}
+                ref={isCurrent ? centerInNav : undefined}
                 href={href}
                 aria-current={isCurrent ? "page" : undefined}
                 onFocus={(event) => scrollIntoNav(event.currentTarget)}
                 className={cn(
-                  "flex h-10 items-center border-b-2 px-2.5 text-sm leading-4.5 whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset md:px-0",
+                  "flex h-10 items-center border-b-2 px-2.5 text-sm leading-4.5 font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset md:px-0",
                   isCurrent
-                    ? "border-foreground font-medium text-foreground"
+                    ? "border-foreground text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
