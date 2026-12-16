@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { describeLowStockAlert, maxLowStockLevel } from "@/lib/low-stock";
 
-import { useSettingsSection } from "./settings-form";
+import { useSettingsSection } from "./settings-save-form";
 
 interface EmailAlertsProps {
   initialValues: {

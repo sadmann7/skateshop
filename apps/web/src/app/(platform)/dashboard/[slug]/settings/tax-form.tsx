@@ -17,7 +17,7 @@ import { useState } from "react";
 
 import { type StripeTaxStatus, taxCodes } from "@/lib/tax";
 
-import { useSettingsSection } from "./settings-form";
+import { useSettingsSection } from "./settings-save-form";
 
 interface TaxFormProps {
   slug: string;

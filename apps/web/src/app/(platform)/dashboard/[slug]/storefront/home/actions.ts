@@ -118,7 +118,7 @@ export async function publishHomeSectionsAction(
 
   scheduleFileDeletes(saved.removedImageKeys);
   revalidatePath(`/dashboard/${slug}/storefront/home`);
-  revalidatePath(`/dashboard/${slug}/settings`);
+  revalidatePath(`/dashboard/${slug}/settings`, "layout");
   updateTag(cacheTags.store(store.id));
   return { sections: saved.sections };
 }

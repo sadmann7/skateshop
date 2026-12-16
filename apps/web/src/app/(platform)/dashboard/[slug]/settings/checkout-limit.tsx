@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { maxLineQuantity } from "@/lib/cart-limits";
 
-import { useSettingsSection } from "./settings-form";
+import { useSettingsSection } from "./settings-save-form";
 
 interface CheckoutLimitProps {
   initialLimit: number;
@@ -15,7 +15,7 @@ export function CheckoutLimit({ initialLimit }: CheckoutLimitProps) {
   const [limit, setLimit] = useState(String(initialLimit));
   const { state } = useSettingsSection(
     "Checkout",
-    limit.trim() !== String(initialLimit),
+    limit.trim() === "" || Number(limit) !== initialLimit,
   );
   const error = state.errors?.checkout;
 

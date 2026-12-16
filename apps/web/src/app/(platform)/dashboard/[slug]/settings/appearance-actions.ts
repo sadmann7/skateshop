@@ -10,7 +10,7 @@ import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 
 function revalidateStore(slug: string, storeId: string) {
-  revalidatePath(`/dashboard/${slug}/settings`);
+  revalidatePath(`/dashboard/${slug}/settings`, "layout");
   updateTag(cacheTags.store(storeId));
 }
 

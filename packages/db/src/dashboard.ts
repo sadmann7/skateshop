@@ -540,6 +540,40 @@ export async function updateStoreSettings(
   });
 }
 
+export interface StorePreferencesInput {
+  tax?: { isTaxEnabled: boolean; taxCode: string };
+  emailAlerts?: StoreEmailAlerts;
+  lineQuantityLimit?: number;
+}
+
+/** Updates a store's tax, email alerts and limit per item, leaving its details and languages as they are. */
+export async function updateStorePreferences(
+  db: Database,
+  storeId: string,
+  ownerId: string,
+  input: StorePreferencesInput,
+): Promise<UpdateStoreSettingsResult> {
+  const [updated] = await db
+    .update(stores)
+    .set({
+      ...input.tax,
+      ...input.emailAlerts,
+      ...(input.lineQuantityLimit === undefined
+        ? {}
+        : { lineQuantityLimit: input.lineQuantityLimit }),
+    })
+    .where(
+      and(
+        eq(stores.id, storeId),
+        eq(stores.ownerId, ownerId),
+        isNull(stores.archivedAt),
+      ),
+    )
+    .returning(ownerStoreColumns);
+
+  return updated ? { store: updated } : { error: "not-found" };
+}
+
 /** Archives a store so it goes offline and frees an owner slot while keeping its products and orders. */
 export async function archiveStore(
   db: Database,

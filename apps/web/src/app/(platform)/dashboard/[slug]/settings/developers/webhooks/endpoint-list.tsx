@@ -72,14 +72,14 @@ export function EndpointList({
 
   return (
     <section aria-labelledby="webhook-endpoints-heading">
-      <h2 id="webhook-endpoints-heading" className="sr-only">
+      <h3 id="webhook-endpoints-heading" className="sr-only">
         Endpoints
-      </h2>
+      </h3>
       <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
         {endpoints.map((endpoint) => (
           <li key={endpoint.id}>
             <Link
-              href={`/dashboard/${slug}/settings/webhooks/${endpoint.id}`}
+              href={`/dashboard/${slug}/settings/developers/webhooks/${endpoint.id}`}
               className="flex items-center gap-4 px-4 py-3 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">

@@ -18,6 +18,7 @@ import {
   removeStoreLogo,
   setCanAcceptPayments,
   setStoreLogo,
+  updateStorePreferences,
   updateStoreSettings,
   updateStoreStyle,
 } from "./dashboard.ts";
@@ -603,6 +604,46 @@ describe("getStoreSidebarCounts", () => {
     assert.equal(rayoCounts.productCount, 2);
     assert.equal(rayoCounts.activeProductCount, 2);
     assert.equal(rayoCounts.paidOrderCount, 0);
+  });
+});
+
+describe("updateStorePreferences", () => {
+  test("changes only the preferences it is given", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+
+    const emails = await updateStorePreferences(db, rayo.id, "user_test", {
+      emailAlerts: { hasAbandonedCartReminders: true, lowStockThreshold: 3 },
+    });
+    assert.equal(emails.store?.hasAbandonedCartReminders, true);
+    assert.equal(emails.store?.lowStockThreshold, 3);
+    assert.equal(emails.store?.lineQuantityLimit, rayo.lineQuantityLimit);
+    assert.equal(emails.store?.name, rayo.name);
+
+    const limit = await updateStorePreferences(db, rayo.id, "user_test", {
+      lineQuantityLimit: 4,
+    });
+    assert.equal(limit.store?.lineQuantityLimit, 4);
+    assert.equal(limit.store?.lowStockThreshold, 3);
+
+    await updateStorePreferences(db, rayo.id, "user_test", {
+      emailAlerts: {
+        hasAbandonedCartReminders: rayo.hasAbandonedCartReminders,
+        lowStockThreshold: rayo.lowStockThreshold,
+      },
+      lineQuantityLimit: rayo.lineQuantityLimit,
+    });
+  });
+
+  test("refuses another owner's store", async () => {
+    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    assert.ok(rayo);
+    const result = await updateStorePreferences(db, rayo.id, "user_other", {
+      lineQuantityLimit: 2,
+    });
+    assert.equal(result.error, "not-found");
+    const unchanged = await getOwnerStore(db, "user_test", "rayo");
+    assert.equal(unchanged?.lineQuantityLimit, rayo.lineQuantityLimit);
   });
 });
 

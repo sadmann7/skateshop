@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import {
   archiveStore,
   getOwnerStore,
+  updateStorePreferences,
   updateStoreSettings,
 } from "@skateshop/db/dashboard";
 import { getStoreDomain } from "@skateshop/db/domains";
@@ -65,32 +66,12 @@ export async function updateStoreSettingsAction(
     };
   }
 
-  const { settings, errors = {} } = parseStoreSettings(formData, {
+  const { settings, errors } = parseStoreSettings(formData, {
     isCountryLocked,
   });
-  const tax = parseTaxSettings(formData);
-  const emailAlerts = parseEmailAlerts(formData);
-  const lineQuantityLimit = parseLineQuantityLimit(formData);
-  const allErrors: NonNullable<StoreSettingsState["errors"]> = {
-    ...errors,
-    ...(tax.error ? { tax: tax.error } : {}),
-    ...(emailAlerts.error ? { emails: emailAlerts.error } : {}),
-    ...(lineQuantityLimit.error ? { checkout: lineQuantityLimit.error } : {}),
-  };
-  if (tax.value?.isTaxEnabled && !store.isTaxEnabled) {
-    const taxError = await checkTaxReady(store.stripeAccountId);
-    if (taxError) allErrors.tax = taxError;
-  }
-  if (!settings || Object.keys(allErrors).length > 0) {
-    return { errors: allErrors };
-  }
+  if (!settings) return { errors };
 
-  const result = await updateStoreSettings(db, store.id, userId, {
-    ...settings,
-    tax: tax.value,
-    emailAlerts: emailAlerts.value,
-    lineQuantityLimit: lineQuantityLimit.value,
-  });
+  const result = await updateStoreSettings(db, store.id, userId, settings);
   if (result.error === "region-locked") {
     return {
       errors: {
@@ -109,6 +90,57 @@ export async function updateStoreSettingsAction(
 
   revalidatePath(`/dashboard/${slug}`, "layout");
   revalidatePath("/dashboard");
+  updateTag(cacheTags.store(store.id));
+  return { savedAt: Date.now() };
+}
+
+export async function updateStorePreferencesAction(
+  slug: string,
+  _state: StoreSettingsState,
+  formData: FormData,
+): Promise<StoreSettingsState> {
+  const { userId, redirectToSignIn } = await auth();
+  if (!userId) return redirectToSignIn();
+
+  const db = await getDb();
+  const store = await getOwnerStore(db, userId, slug);
+  if (!store) notFound();
+
+  const tax = parseTaxSettings(formData);
+  const emailAlerts = parseEmailAlerts(formData);
+  const lineQuantityLimit = parseLineQuantityLimit(formData);
+  const errors: NonNullable<StoreSettingsState["errors"]> = {
+    ...(tax.error ? { tax: tax.error } : {}),
+    ...(emailAlerts.error ? { emails: emailAlerts.error } : {}),
+    ...(lineQuantityLimit.error ? { checkout: lineQuantityLimit.error } : {}),
+  };
+  if (tax.value?.isTaxEnabled && !store.isTaxEnabled) {
+    const taxError = await checkTaxReady(store.stripeAccountId);
+    if (taxError) errors.tax = taxError;
+  }
+  if (Object.keys(errors).length > 0) return { errors };
+  if (
+    !tax.value &&
+    !emailAlerts.value &&
+    lineQuantityLimit.value === undefined
+  ) {
+    return { savedAt: Date.now() };
+  }
+
+  const result = await updateStorePreferences(db, store.id, userId, {
+    tax: tax.value,
+    emailAlerts: emailAlerts.value,
+    lineQuantityLimit: lineQuantityLimit.value,
+  });
+  if (result.error) {
+    return {
+      errors: {
+        form: "This store changed or was archived. Reload the page and try again.",
+      },
+    };
+  }
+
+  revalidatePath(`/dashboard/${slug}`, "layout");
   updateTag(cacheTags.store(store.id));
   return { savedAt: Date.now() };
 }
