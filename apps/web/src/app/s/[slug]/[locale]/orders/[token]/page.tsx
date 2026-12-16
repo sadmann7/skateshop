@@ -207,7 +207,7 @@ async function OrderStatus({
             order.total === 0 &&
             order.giftCardTotal > 0
               ? t("orderStatus.status.canceled.bodyGiftCard", {
-                  amount: price(order.giftCardTotal),
+                  amount: isolate(price(order.giftCardTotal)),
                 })
               : t(`orderStatus.status.${status}.body`)}
           </p>
