@@ -5,6 +5,7 @@ import { getTextLanguage } from "@/lib/locales";
 import {
   getStoreNavigationData,
   getStorePolicyPages,
+  giftCardsPath,
   pagePath,
   type Storefront,
 } from "@/lib/storefront";
@@ -27,10 +28,21 @@ export async function StoreFooter({ storefront }: { storefront: Storefront }) {
   const policyLinks = policyPages
     .map((page) => ({ ...page, href: pagePath(page.slug) }))
     .filter((page) => !footerHrefs.has(page.href));
+  const hasGiftCardLink = store.hasGiftCards && !footerHrefs.has(giftCardsPath);
   const policyNav =
-    policyLinks.length > 0 ? (
+    policyLinks.length > 0 || hasGiftCardLink ? (
       <nav aria-label={t("store.policies")}>
         <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs/4">
+          {hasGiftCardLink ? (
+            <li>
+              <Link
+                href={storefront.href(giftCardsPath)}
+                className={policyLinkClass}
+              >
+                {t("store.giftCards")}
+              </Link>
+            </li>
+          ) : null}
           {policyLinks.map((page) => (
             <li key={page.kind}>
               <Link

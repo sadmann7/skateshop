@@ -89,7 +89,8 @@
     "reviewCount": "{count, plural, one {# Bewertung} other {# Bewertungen}}",
     "reviewsHeading": "Bewertungen",
     "reviewRating": "{rating} von 5",
-    "reviewVerified": "Verifizierter Kauf"
+    "reviewVerified": "Verifizierter Kauf",
+    "giftCards": "Geschenkkarten"
   },
   "checkout": {
     "soldOut": "Das ist gerade ausverkauft.",
@@ -256,7 +257,19 @@
       "left": "Noch {count}",
       "action": "Bestand öffnen"
     },
-    "abandonedFooter": "Du bekommst diese E-Mail, weil du {store} gebeten hast, dir deinen Warenkorb zu schicken. Es ist die einzige Erinnerung für diesen Warenkorb."
+    "abandonedFooter": "Du bekommst diese E-Mail, weil du {store} gebeten hast, dir deinen Warenkorb zu schicken. Es ist die einzige Erinnerung für diesen Warenkorb.",
+    "giftCard": {
+      "subject": "{sender} hat dir eine Geschenkkarte über {amount} für {store} geschickt",
+      "subjectAnonymous": "Du hast eine Geschenkkarte über {amount} für {store}",
+      "heading": "Du hast eine Geschenkkarte",
+      "intro": "{sender} hat dir eine Geschenkkarte über {amount} für {store} geschickt.",
+      "introAnonymous": "Jemand hat dir eine Geschenkkarte über {amount} für {store} geschickt.",
+      "introMessage": "{sender} hat dir eine Geschenkkarte über {amount} für {store} geschickt, mit einer Nachricht: „{message}“",
+      "introAnonymousMessage": "Jemand hat dir eine Geschenkkarte über {amount} für {store} geschickt, mit einer Nachricht: „{message}“",
+      "codeLabel": "Dein Code",
+      "action": "Bei {store} einkaufen",
+      "footer": "Gib den Code im Warenkorb bei {store} ein. Was du nicht ausgibst, bleibt für das nächste Mal auf der Karte."
+    }
   },
   "packingSlip": {
     "title": "Lieferschein",
@@ -486,6 +499,34 @@
       "body2": "Versandkosten und Lieferoptionen siehst du an der Kasse, bevor du bezahlst.",
       "heading3": "Probleme mit einer Lieferung",
       "body3": "Wenn deine Bestellung beschädigt oder gar nicht ankommt, {contact}"
+    }
+  },
+  "giftCards": {
+    "title": "Geschenkkarten",
+    "heading": "Verschenke eine Geschenkkarte von {store}",
+    "intro": "Wähle einen Betrag, und wir schicken den Code per E-Mail an die Person deiner Wahl. Sie kann ihn über beliebig viele Bestellungen einlösen.",
+    "amount": "Betrag",
+    "recipientEmail": "E-Mail der beschenkten Person",
+    "recipientName": "Name der beschenkten Person",
+    "senderName": "Dein Name",
+    "message": "Nachricht",
+    "optional": "Optional",
+    "messageHint": "Bis zu 500 Zeichen.",
+    "buy": "Für {amount} kaufen",
+    "secure": "Du bezahlst sicher über Stripe. Der Code wird verschickt, sobald die Zahlung durch ist.",
+    "itemName": "Geschenkkarte",
+    "itemDescription": "Für {recipient}",
+    "canceled": "Die Zahlung wurde abgebrochen, es wurde nichts berechnet.",
+    "unavailable": "Dieser Shop verkauft gerade keine Geschenkkarten.",
+    "errors": {
+      "amount": "Wähle einen der Beträge.",
+      "recipientEmail": "Gib die E-Mail der beschenkten Person ein, z. B. name@beispiel.de.",
+      "nameTooLong": "Namen dürfen höchstens 80 Zeichen lang sein.",
+      "messageTooLong": "Die Nachricht darf höchstens 500 Zeichen lang sein.",
+      "unavailable": "Dieser Shop kann gerade keine Geschenkkarten verkaufen.",
+      "demo": "Das ist ein Demo-Shop, er nimmt keine echten Zahlungen an.",
+      "busy": "Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.",
+      "failed": "Die Zahlung konnte nicht starten. Versuche es gleich noch einmal."
     }
   }
 }
