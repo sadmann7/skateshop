@@ -249,6 +249,7 @@ export function CartView({
   }
 
   function removeCode() {
+    setSettledState(state);
     startRemovingCode(async () => {
       const result = await reachServer(
         () => removeDiscountCode(slug, locale),
@@ -360,6 +361,8 @@ export function CartView({
   }
 
   const checkoutDisabled = isCheckingOut || isOverStock;
+  const isAddressError =
+    state?.error === "addressRequired" || state?.error === "addressInvalid";
   const isEmailError =
     state?.error === "emailRequired" || state?.error === "emailInvalid";
   if (isSheet && isEmailError && !showsContactFields) {
@@ -860,10 +863,11 @@ export function CartView({
               <CartAddressFields
                 step={addressStep}
                 isSheet={isSheet}
-                isInvalid={
+                error={
                   state?.error === "addressRequired" && state !== settledState
+                    ? state
+                    : null
                 }
-                onEdit={() => setSettledState(state)}
               />
             ) : null}
             <Button
@@ -903,7 +907,9 @@ export function CartView({
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors.network}
           </p>
-        ) : state && !isEmailError ? (
+        ) : state &&
+          !isEmailError &&
+          !(isAddressError && state === settledState) ? (
           <p role="alert" className="text-sm/5 text-(--s-error)">
             {errors[state.error]}
           </p>

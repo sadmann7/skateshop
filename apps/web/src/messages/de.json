@@ -202,12 +202,14 @@
     "addressLine1": "Adresse",
     "addressLine2": "Wohnung, Etage usw. (optional)",
     "addressCity": "Stadt",
-    "addressState": "Bundesland oder Region",
+    "addressState": "Bundesland oder Region (optional)",
     "addressPostalCode": "Postleitzahl",
     "addressRate": "Lieferung",
     "shippingRate": "{name} · {price}",
     "addressRequired": "Gib deine Lieferadresse ein, um zur Kasse zu gehen.",
-    "addressInvalid": "Für diese Adresse konnten wir keine Steuer berechnen. Prüfe sie und versuche es noch einmal."
+    "addressInvalid": "Für diese Adresse konnten wir keine Steuer berechnen. Prüfe sie und versuche es noch einmal.",
+    "totalBeforeTax": "Summe vor Steuern",
+    "giftCardNoteTax": "Die Karte zahlt Artikel und ihre Steuer, aber nicht den Versand. Stripe zeigt, was nach der Steuer darauf bleibt."
   },
   "cartReminders": {
     "title": "Warenkorb-Erinnerungen abbestellen",

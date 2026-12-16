@@ -206,12 +206,14 @@
     "addressLine1": "العنوان",
     "addressLine2": "الشقة أو الجناح وغير ذلك (اختياري)",
     "addressCity": "المدينة",
-    "addressState": "الولاية أو المنطقة",
+    "addressState": "الولاية أو المنطقة (اختياري)",
     "addressPostalCode": "الرمز البريدي",
     "addressRate": "التوصيل",
     "shippingRate": "{name} · {price}",
     "addressRequired": "أدخل عنوان الشحن لإتمام الشراء.",
-    "addressInvalid": "تعذّر حساب الضريبة لهذا العنوان. تحقّق منه وحاول مرة أخرى."
+    "addressInvalid": "تعذّر حساب الضريبة لهذا العنوان. تحقّق منه وحاول مرة أخرى.",
+    "totalBeforeTax": "الإجمالي قبل الضريبة",
+    "giftCardNoteTax": "تدفع البطاقة ثمن المنتجات وضريبتها، لكن ليس الشحن. يعرض Stripe ما يتبقى عليها بعد الضريبة."
   },
   "cartReminders": {
     "title": "إيقاف تذكيرات السلة",

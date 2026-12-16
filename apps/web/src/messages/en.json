@@ -202,12 +202,14 @@
     "addressLine1": "Address",
     "addressLine2": "Apartment, suite, etc. (optional)",
     "addressCity": "City",
-    "addressState": "State or region",
+    "addressState": "State or region (optional)",
     "addressPostalCode": "ZIP or postal code",
     "addressRate": "Delivery",
     "shippingRate": "{name} · {price}",
     "addressRequired": "Enter your shipping address to check out.",
-    "addressInvalid": "We couldn't work out tax for this address. Check it and try again."
+    "addressInvalid": "We couldn't work out tax for this address. Check it and try again.",
+    "totalBeforeTax": "Total before tax",
+    "giftCardNoteTax": "The card pays for items and their tax, not shipping. Stripe shows what's left on it after tax."
   },
   "cartReminders": {
     "title": "Stop cart reminders",

@@ -39,16 +39,15 @@ type FieldName = (typeof fields)[number]["name"];
 interface CartAddressFieldsProps {
   step: CartAddressStep;
   isSheet: boolean;
-  isInvalid: boolean;
-  onEdit: () => void;
+  error: object | null;
 }
 
 export function CartAddressFields({
   step,
   isSheet,
-  isInvalid,
-  onEdit,
+  error,
 }: CartAddressFieldsProps) {
+  const isInvalid = error !== null;
   const id = React.useId();
   const [values, setValues] = React.useState<Record<FieldName, string>>({
     name: "",
@@ -61,11 +60,11 @@ export function CartAddressFields({
   const [rateId, setRateId] = React.useState(step.rates[0]?.id ?? "");
   const groupRef = React.useRef<HTMLFieldSetElement>(null);
   React.useEffect(() => {
-    if (!isInvalid) return;
+    if (!error) return;
     groupRef.current
       ?.querySelector<HTMLInputElement>('[aria-invalid="true"]')
       ?.focus();
-  }, [isInvalid]);
+  }, [error]);
 
   const labelClassName = cn(
     "text-[13px]/5 font-medium text-(--s-foreground)",
@@ -76,9 +75,14 @@ export function CartAddressFields({
     <fieldset
       ref={groupRef}
       aria-describedby={`${id}-note`}
-      className="flex min-w-0 flex-col gap-3"
+      className="flex min-w-0 flex-col gap-3 border-t border-(--s-line) pt-3"
     >
-      <legend className={cn(labelClassName, "mb-1 p-0")}>
+      <legend
+        className={cn(
+          "float-left mb-1 w-full p-0 text-sm/5 font-semibold text-(--s-foreground)",
+          !isSheet && "lg:text-[15px]/6",
+        )}
+      >
         {step.labels.heading}
       </legend>
       <p id={`${id}-note`} className="-mt-1 text-xs/4 text-(--s-soft)">
@@ -104,7 +108,6 @@ export function CartAddressFields({
               onChange={(event) => {
                 const { value } = event.target;
                 setValues((current) => ({ ...current, [field.name]: value }));
-                onEdit();
               }}
               className={cn(
                 "h-11 w-full rounded-(--s-radius-button) border-0 bg-(--s-background) px-3 text-base/6 text-(--s-foreground) transition-shadow outline-none placeholder:text-(--s-soft) focus-visible:ring-2 focus-visible:ring-(--s-ring) rtl:text-right",

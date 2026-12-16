@@ -204,13 +204,19 @@ export async function getCartViewData(
       ),
       applyCode: t("cart.applyCode"),
       discount: t("cart.discount"),
-      total: t("cart.total"),
+      total: t(isTaxedBeforeGiftCard ? "cart.totalBeforeTax" : "cart.total"),
       discountApplied: t("cart.discountApplied", {
         code: discountCode?.code ?? "",
       }),
       giftCard: t("cart.giftCard"),
-      giftCardNote: t("cart.giftCardNote", { amount: "{amount}" }),
-      giftCardNoteSpent: t("cart.giftCardNoteSpent"),
+      giftCardNote: isTaxedBeforeGiftCard
+        ? t("cart.giftCardNoteTax")
+        : t("cart.giftCardNote", { amount: "{amount}" }),
+      giftCardNoteSpent: t(
+        isTaxedBeforeGiftCard
+          ? "cart.giftCardNoteTax"
+          : "cart.giftCardNoteSpent",
+      ),
     },
     errors: {
       soldOut: t("cart.changed"),
