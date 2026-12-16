@@ -337,6 +337,13 @@
       "when": 1797447651211,
       "tag": "0047_order_tax_records",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797449138961,
+      "tag": "0048_gift_card_history_order",
+      "breakpoints": true
     }
   ]
 }

@@ -76,7 +76,10 @@ export const giftCardTransactions = skateshop.table(
     kind: giftCardTransactionKind().notNull(),
     amount: integer().notNull(),
     orderId: uuid(),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Entries written in one transaction share now(), so the history order needs the clock.
+    createdAt: timestamp({ withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
   },
   (table) => [
     index().on(table.giftCardId, table.createdAt),
