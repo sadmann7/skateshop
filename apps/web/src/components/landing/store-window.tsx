@@ -107,10 +107,11 @@ export function StoreWindow({
   );
 
   function setQuantity(variantId: string, quantity: number) {
-    flushSync(() =>
-      setQuantities((current) => ({ ...current, [variantId]: quantity })),
-    );
-    if (quantity === 0) titleRef.current?.focus({ preventScroll: true });
+    const update = () =>
+      setQuantities((current) => ({ ...current, [variantId]: quantity }));
+    if (quantity > 0) return update();
+    flushSync(update);
+    titleRef.current?.focus({ preventScroll: true });
   }
 
   function add(variantId: string, stock: number) {
