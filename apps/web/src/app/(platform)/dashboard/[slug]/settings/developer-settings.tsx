@@ -8,6 +8,11 @@ export function DeveloperSettings({ slug }: { slug: string }) {
       label: "API keys",
       description: "Let other tools read and update products and orders.",
     },
+    {
+      href: `/dashboard/${slug}/settings/webhooks`,
+      label: "Webhooks",
+      description: "Send orders, products and stock changes to other tools.",
+    },
   ];
 
   return (

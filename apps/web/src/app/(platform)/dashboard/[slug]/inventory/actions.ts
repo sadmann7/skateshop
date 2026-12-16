@@ -13,6 +13,7 @@ import { cacheTags } from "@/lib/cache-tags";
 import { maxInventory, maxPrice, maxSkuLength } from "@/lib/catalog-limits";
 import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 const stock = z.number().int().min(0).max(maxInventory);
 
@@ -72,6 +73,7 @@ export async function saveInventoryAction(
     results: await saveInventory(tx, store.id, parsed.data.variants),
   }));
   if ([...results, ...statusResults].some((result) => !result.error)) {
+    scheduleWebhookDelivery();
     revalidatePath(`/dashboard/${slug}`, "layout");
     updateTag(cacheTags.store(store.id));
   }

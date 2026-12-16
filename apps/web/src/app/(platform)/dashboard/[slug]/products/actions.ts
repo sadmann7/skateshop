@@ -23,6 +23,7 @@ import {
 } from "@/lib/product-form";
 import { isProductId } from "@/lib/product-id";
 import { maxImageAltLength } from "@/lib/product-images";
+import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 export interface ProductFormState {
   errors?: ProductFormErrors;
@@ -89,6 +90,7 @@ export async function saveProductAction(
   }
   if (result.error) return { errors: saveErrors[result.error] };
 
+  scheduleWebhookDelivery();
   revalidatePath(`/dashboard/${slug}`, "layout");
   updateTag(cacheTags.store(store.id));
   if (!productId) return { createdId: result.productId };
@@ -108,6 +110,7 @@ export async function setProductArchivedAction(
   if (!isProductId(productId)) return;
 
   await setProductArchived(await getDb(), store.id, productId, isArchived);
+  scheduleWebhookDelivery();
   revalidatePath(`/dashboard/${slug}`, "layout");
   updateTag(cacheTags.store(store.id));
 }

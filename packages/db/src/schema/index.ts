@@ -15,3 +15,4 @@ export * from "./sections.ts";
 export * from "./shipping.ts";
 export * from "./stores.ts";
 export * from "./users.ts";
+export * from "./webhooks.ts";
