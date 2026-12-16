@@ -138,8 +138,8 @@ function NewApiKeyForm({ slug }: { slug: string }) {
             Copy your key
           </DialogTitle>
           <DialogDescription className="text-sm leading-5 text-muted-foreground">
-            This is the only time {state.created.name} is shown. Store it in the
-            tool that uses it; if you lose it, revoke it and make a new one.
+            This is the only time this key is shown. Store it in the tool that
+            uses it; if you lose it, revoke it and make a new one.
           </DialogDescription>
         </div>
         <div className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2">
