@@ -29,6 +29,7 @@ import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
 import { StoreAppearanceForm } from "./appearance-form";
 import { CheckoutLimit } from "./checkout-limit";
+import { DeveloperSettings } from "./developer-settings";
 import { DomainSettings } from "./domain-settings";
 import { EmailAlerts } from "./email-alerts";
 import { PolicySettings } from "./policy-settings";
@@ -280,6 +281,7 @@ async function StoreSettings({ params }: { params: SettingsParams }) {
         />
       }
       policies={<PolicySettings slug={store.slug} policies={policies} />}
+      developers={<DeveloperSettings slug={store.slug} />}
       receipts={
         <Suspense
           fallback={<SettingsSectionSkeleton bodyHeight="h-18 sm:h-6.5" />}
