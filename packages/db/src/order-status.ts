@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
@@ -53,6 +53,7 @@ export async function getOrderByStatusToken(
           eq(orderRefunds.storeId, storeId),
           eq(orderRefunds.status, "succeeded"),
           isNotNull(orderRefunds.appliedAt),
+          gt(orderRefunds.amount, 0),
         ),
       )
       .orderBy(asc(orderRefunds.appliedAt)),
