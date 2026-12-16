@@ -38,6 +38,7 @@ export function SettingsNav() {
                 ref={isCurrent ? scrollIntoNav : undefined}
                 href={href}
                 aria-current={isCurrent ? "page" : undefined}
+                onFocus={(event) => scrollIntoNav(event.currentTarget)}
                 className={cn(
                   "flex h-10 items-center border-b-2 px-2.5 text-sm leading-4.5 whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset lg:h-8 lg:rounded-lg lg:border-b-0 lg:px-2",
                   isCurrent
