@@ -16,6 +16,7 @@
     "./discounts": "./src/discounts.ts",
     "./domains": "./src/domains.ts",
     "./exports": "./src/exports.ts",
+    "./gift-cards": "./src/gift-cards.ts",
     "./inventory": "./src/inventory.ts",
     "./navigation": "./src/navigation.ts",
     "./order-emails": "./src/order-emails.ts",

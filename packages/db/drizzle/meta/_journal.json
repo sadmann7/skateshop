@@ -323,6 +323,13 @@
       "when": 1797419217951,
       "tag": "0045_webhooks",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797432354193,
+      "tag": "0046_gift_cards",
+      "breakpoints": true
     }
   ]
 }

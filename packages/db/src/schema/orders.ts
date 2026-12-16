@@ -63,6 +63,7 @@ export const orders = skateshop.table(
     discountCode: text(),
     discountTotal: integer().notNull().default(0),
     taxTotal: integer().notNull().default(0),
+    giftCardTotal: integer().notNull().default(0),
     trackingNumber: text(),
     refundedAmount: integer().notNull().default(0),
     paidAt: timestamp({ withTimezone: true }),
@@ -91,6 +92,7 @@ export const orders = skateshop.table(
     ),
     check("orders_discount_non_negative", sql`${table.discountTotal} >= 0`),
     check("orders_tax_non_negative", sql`${table.taxTotal} >= 0`),
+    check("orders_gift_card_non_negative", sql`${table.giftCardTotal} >= 0`),
     check(
       "orders_cart_reminder_consent_email",
       sql`${table.cartReminderConsentAt} is null or ${table.cartEmail} is not null`,
@@ -191,6 +193,7 @@ export const orderEmailKind = skateshop.enum("order_email_kind", [
   "order_refunded",
   "abandoned_cart",
   "low_stock",
+  "gift_card",
 ]);
 
 export const orderEmails = skateshop.table(

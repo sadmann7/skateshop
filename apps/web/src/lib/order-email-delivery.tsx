@@ -53,6 +53,7 @@ async function renderEmail(
     rootDomain: getRootDomain(),
   };
   const { kind } = email;
+  if (kind === "gift_card") return null;
   if (kind === "abandoned_cart") {
     if (
       await hasOptedOutOfCartReminders(
