@@ -117,7 +117,7 @@ export default function Page() {
       >
         <section aria-labelledby="hero-heading" data-enter="" className="hero">
           <div className="wrap">
-            <div className="hero-text grid flex-1 grid-rows-[auto_minmax(15rem,1fr)] gap-x-6 gap-y-8 lg:grid-cols-12 lg:grid-rows-1">
+            <div className="hero-text grid flex-1 grid-rows-[auto_minmax(15rem,1fr)] gap-x-6 gap-y-6 sm:gap-y-8 lg:grid-cols-12 lg:grid-rows-1">
               <div className="hero__text flex flex-col lg:col-span-5">
                 <h1
                   id="hero-heading"
@@ -125,12 +125,12 @@ export default function Page() {
                 >
                   The open source store builder for small shops
                 </h1>
-                <p className="hero__lead mt-6 max-w-[42ch] text-[1.0625rem]/[1.5] text-pretty text-soft-foreground sm:text-xl/normal">
+                <p className="hero__lead mt-4 max-w-[42ch] text-[1.0625rem]/[1.5] text-pretty text-soft-foreground sm:mt-6 sm:text-xl/normal">
                   Open a store on its own address, list what you sell and take
                   payment through your own Stripe account. The skate gear is
                   only the demo.
                 </p>
-                <div className="btn-row mt-8 flex flex-col gap-3 sm:flex-row">
+                <div className="btn-row mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row">
                   <OpenStoreButton />
                   <StoreLink
                     slug={demoStoreSlug}

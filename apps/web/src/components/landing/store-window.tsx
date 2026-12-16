@@ -143,7 +143,7 @@ export function StoreWindow({
       <div
         aria-hidden="true"
         dir="ltr"
-        className="landing-mono flex h-10 shrink-0 items-center gap-2 border-b border-(--s-line) bg-(--s-subtle) px-4 text-[13px] text-(--s-soft)"
+        className="landing-mono flex h-10 shrink-0 items-center gap-2 border-b border-(--s-line) bg-(--s-subtle) px-4 text-[13px] text-(--s-soft) max-sm:hidden"
       >
         <LockIcon className="size-3 shrink-0" />
         <span className="truncate">kickflip.{domain}</span>
@@ -184,9 +184,9 @@ export function StoreWindow({
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           inert={isCartOpen}
-          className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-6 md:px-5"
+          className="flex flex-1 flex-col gap-5 px-4 py-4 sm:pt-5 sm:pb-6 md:px-5"
         >
-          <div className="flex min-h-32 flex-1 flex-col justify-end gap-1.5 rounded-(--s-radius-tile) bg-(--store-accent) p-5 text-(--store-accent-foreground) shadow-(--s-accent-edge) max-sm:hidden">
+          <div className="flex min-h-32 flex-1 flex-col justify-end gap-1.5 rounded-(--s-radius-tile) bg-(--store-accent) p-5 text-(--store-accent-foreground) shadow-(--s-accent-edge) max-lg:hidden">
             <p className="text-2xl/7 font-(--s-heading-weight) tracking-(--s-heading-tracking) text-balance sm:text-[28px]/8">
               {headline}
             </p>
