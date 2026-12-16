@@ -107,7 +107,8 @@
     "paid": {
       "title": "Danke für deine Bestellung",
       "body": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt.",
-      "bodyWithEmail": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt. Der Shop schreibt dir an <ltr>{email}</ltr>, wenn es Neuigkeiten gibt."
+      "bodyWithEmail": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt. Der Shop schreibt dir an <ltr>{email}</ltr>, wenn es Neuigkeiten gibt.",
+      "bodyGiftCard": "Deine Geschenkkarte hat diese Bestellung bezahlt, und sie ist bestätigt."
     },
     "pending": {
       "title": "Deine Zahlung wird bearbeitet",

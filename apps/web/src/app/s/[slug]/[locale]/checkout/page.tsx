@@ -164,23 +164,25 @@ async function CheckoutSummary({
             {t(`checkout.${status}.title`)}
           </h1>
           <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
-            {status === "paid" && order.email
-              ? t.rich("checkout.paid.bodyWithEmail", {
-                  email: order.email,
-                  ltr: renderLtrValue,
-                })
-              : status === "shipped" && order.trackingNumber
-                ? t.rich("checkout.shipped.bodyWithTracking", {
-                    tracking: order.trackingNumber,
+            {status === "paid" && order.total === 0 && order.giftCardTotal > 0
+              ? t("checkout.paid.bodyGiftCard")
+              : status === "paid" && order.email
+                ? t.rich("checkout.paid.bodyWithEmail", {
+                    email: order.email,
                     ltr: renderLtrValue,
                   })
-                : status === "storeCanceled" &&
-                    order.total === 0 &&
-                    order.giftCardTotal > 0
-                  ? t("checkout.storeCanceled.bodyGiftCard", {
-                      amount: price(order.giftCardTotal),
+                : status === "shipped" && order.trackingNumber
+                  ? t.rich("checkout.shipped.bodyWithTracking", {
+                      tracking: order.trackingNumber,
+                      ltr: renderLtrValue,
                     })
-                  : t(`checkout.${status}.body`)}
+                  : status === "storeCanceled" &&
+                      order.total === 0 &&
+                      order.giftCardTotal > 0
+                    ? t("checkout.storeCanceled.bodyGiftCard", {
+                        amount: isolate(price(order.giftCardTotal)),
+                      })
+                    : t(`checkout.${status}.body`)}
           </p>
         </div>
 

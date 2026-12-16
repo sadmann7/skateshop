@@ -107,7 +107,8 @@
     "paid": {
       "title": "Thanks for your order",
       "body": "Your payment went through and your order is confirmed.",
-      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use <ltr>{email}</ltr> for updates about it."
+      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use <ltr>{email}</ltr> for updates about it.",
+      "bodyGiftCard": "Your gift card paid for this order, and it's confirmed."
     },
     "pending": {
       "title": "Your payment is processing",

@@ -34,7 +34,7 @@ import {
   type GiftCardError,
 } from "@/lib/cart-discount";
 import { maxCartEmailLength } from "@/lib/cart-limits";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, isolate } from "@/lib/format";
 import { withNetworkFallback } from "@/lib/store-action";
 
 import {
@@ -316,10 +316,12 @@ export function CartView({
       ? giftCard.balance > giftCardAmount
         ? labels.giftCardNote.replace(
             "{amount}",
-            formatPrice(
-              giftCard.balance - giftCardAmount,
-              currency,
-              displayLocale,
+            isolate(
+              formatPrice(
+                giftCard.balance - giftCardAmount,
+                currency,
+                displayLocale,
+              ),
             ),
           )
         : labels.giftCardNoteSpent

@@ -100,7 +100,15 @@ function useRefundAction(
   return { requestId, state, formAction, isPending };
 }
 
-function ReasonField({ id, isDisabled }: { id: string; isDisabled: boolean }) {
+function ReasonField({
+  id,
+  isDisabled,
+  isCharged = true,
+}: {
+  id: string;
+  isDisabled: boolean;
+  isCharged?: boolean;
+}) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>
@@ -117,7 +125,9 @@ function ReasonField({ id, isDisabled }: { id: string; isDisabled: boolean }) {
         aria-describedby={`${id}-hint`}
       />
       <FieldDescription id={`${id}-hint`}>
-        Only you see this. It&apos;s saved with the refund in Stripe.
+        {isCharged
+          ? "Only you see this. It's saved with the refund in Stripe."
+          : "Only you see this. It's saved on the order."}
       </FieldDescription>
     </Field>
   );
@@ -404,7 +414,11 @@ function CancelOrderDialog({
               , and the items go back in stock. This can't be undone.
             </AlertDialogDescription>
           </div>
-          <ReasonField id={`${id}-reason`} isDisabled={isPending} />
+          <ReasonField
+            id={`${id}-reason`}
+            isDisabled={isPending}
+            isCharged={refundableAmount > 0}
+          />
           {state.error ? (
             <p role="alert" className="text-sm text-destructive">
               {state.error}
@@ -430,7 +444,11 @@ function CancelOrderDialog({
               aria-disabled={isPending || undefined}
               className="aria-disabled:opacity-60"
             >
-              {isPending ? "Canceling…" : "Cancel and refund"}
+              {isPending
+                ? "Canceling…"
+                : refundableAmount > 0
+                  ? "Cancel and refund"
+                  : "Cancel order"}
             </Button>
           </div>
         </form>
