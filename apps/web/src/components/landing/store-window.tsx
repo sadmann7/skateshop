@@ -125,11 +125,14 @@ export function StoreWindow({
   return (
     <div
       data-surface="store"
+      data-ui=""
+      data-visual=""
       {...surface}
       style={
         {
           ...themeStyle,
           "--s-font-sans": "var(--font-sans)",
+          "--s-ring": "var(--landing-ring)",
         } as React.CSSProperties
       }
       className={cn(
@@ -183,7 +186,7 @@ export function StoreWindow({
           inert={isCartOpen}
           className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-6 md:px-5"
         >
-          <div className="flex min-h-32 flex-1 flex-col justify-end gap-1.5 rounded-(--s-radius-tile) bg-(--store-accent) p-5 text-(--store-accent-foreground) shadow-(--s-accent-edge)">
+          <div className="flex min-h-32 flex-1 flex-col justify-end gap-1.5 rounded-(--s-radius-tile) bg-(--store-accent) p-5 text-(--store-accent-foreground) shadow-(--s-accent-edge) max-sm:hidden">
             <p className="text-2xl/7 font-(--s-heading-weight) tracking-(--s-heading-tracking) text-balance sm:text-[28px]/8">
               {headline}
             </p>

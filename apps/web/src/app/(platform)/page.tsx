@@ -165,7 +165,7 @@ export default function Page() {
               <StoreWindow
                 domain={domain}
                 {...getStoreWindowProps()}
-                className="hero__media rounded-xl shadow-edge lg:col-span-6 lg:col-start-7"
+                className="hero__media app-frame rounded-xl shadow-edge lg:col-span-6 lg:col-start-7"
               />
             </div>
           </div>
@@ -181,7 +181,12 @@ export default function Page() {
               shipped with a tracking number, and the buyer gets an email with
               it.
             </SectionHead>
-            <div data-block="" className={frameClassName}>
+            <div
+              data-block=""
+              data-ui=""
+              data-visual=""
+              className={cn("app-frame", frameClassName)}
+            >
               <OrderDemo />
             </div>
           </div>
@@ -197,7 +202,12 @@ export default function Page() {
               Stripe&apos;s standard pricing applies, and skateshop adds nothing
               on top.
             </SectionHead>
-            <div data-block="" className={frameClassName}>
+            <div
+              data-block=""
+              data-ui=""
+              data-visual=""
+              className={cn("app-frame", frameClassName)}
+            >
               <PaymentsPanel />
             </div>
           </div>

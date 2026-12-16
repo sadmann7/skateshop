@@ -36,7 +36,16 @@ function useNearScreen<T extends Element>() {
       { rootMargin: "400px 0px" },
     );
     observer.observe(element);
-    return () => observer.disconnect();
+    // Safari has no requestIdleCallback.
+    const hasIdle = "requestIdleCallback" in window;
+    const idle = hasIdle
+      ? requestIdleCallback(() => setIsNear(true), { timeout: 4000 })
+      : window.setTimeout(() => setIsNear(true), 2000);
+    return () => {
+      observer.disconnect();
+      if (hasIdle) cancelIdleCallback(idle);
+      else clearTimeout(idle);
+    };
   }, []);
 
   return [ref, isNear] as const;

@@ -1,3 +1,5 @@
+import { cn } from "@skateshop/ui/lib/utils";
+
 import {
   OverviewStat,
   overviewStatCellClassNames,
@@ -54,7 +56,7 @@ export function PaymentsPanel() {
           }
         />
         <OverviewStat
-          className={overviewStatCellClassNames[1]}
+          className={cn(overviewStatCellClassNames[1], "max-sm:hidden")}
           label="Orders"
           amount={orders}
           note={
@@ -68,7 +70,7 @@ export function PaymentsPanel() {
           }
         />
         <OverviewStat
-          className={overviewStatCellClassNames[2]}
+          className={cn(overviewStatCellClassNames[2], "max-sm:hidden")}
           label="Average order"
           amount={price(average)}
           note={
@@ -86,7 +88,7 @@ export function PaymentsPanel() {
           }
         />
         <OverviewStat
-          className={overviewStatCellClassNames[3]}
+          className={cn(overviewStatCellClassNames[3], "max-sm:border-t-0")}
           label="Stripe balance"
           amount={price(balance)}
           note="Next payout Dec 17"

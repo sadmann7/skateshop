@@ -139,6 +139,7 @@ export function OrderDemo({ className }: { className?: string }) {
         <ShipOrderForm
           key={resetCount}
           action={markShipped}
+          headingLevel="h3"
           isShipped={shipment !== null}
           trackingNumber={shipment?.trackingNumber ?? "1Z999AA10123456784"}
         />

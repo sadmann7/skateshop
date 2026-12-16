@@ -15,12 +15,14 @@ interface ShipOrderFormProps {
   ) => Promise<MarkShippedState>;
   isShipped: boolean;
   trackingNumber: string | null;
+  headingLevel?: "h2" | "h3";
 }
 
 export function ShipOrderForm({
   action,
   isShipped,
   trackingNumber,
+  headingLevel: Heading = "h2",
 }: ShipOrderFormProps) {
   const [state, formAction, isPending] = useActionState(
     action,
@@ -47,12 +49,12 @@ export function ShipOrderForm({
           <TruckIcon className="size-4" />
         </span>
         <div className="flex flex-col gap-0.5">
-          <h2
+          <Heading
             id={`${id}-title`}
             className="text-sm leading-4.5 font-medium text-foreground"
           >
             {isShipped ? "Shipped" : "Ready to ship"}
-          </h2>
+          </Heading>
           <p
             id={`${id}-description`}
             className="text-[0.8125rem] leading-4.5 text-muted-foreground"
