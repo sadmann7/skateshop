@@ -43,7 +43,9 @@ test("an owner turns on tax and the buyer pays it in Stripe Checkout", async ({
   });
   await tax.getByRole("switch", { name: "Charge tax at checkout" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Settings saved.")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Save changes" }).getByRole("status"),
+  ).toHaveText("Saved");
 
   await page.goto(getStoreSubdomainUrl("kickflip", "/classic-deck"));
   await page.getByRole("radio", { name: '8.25"' }).check();

@@ -27,12 +27,12 @@ import {
 } from "@skateshop/ui/components/select";
 import { Switch } from "@skateshop/ui/components/switch";
 import { Textarea } from "@skateshop/ui/components/textarea";
-import { useShortcut, useShortcutHint } from "@skateshop/ui/hooks/use-shortcut";
+import { useShortcut } from "@skateshop/ui/hooks/use-shortcut";
 import { cn } from "@skateshop/ui/lib/utils";
-import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 import {
   createContext,
+  Fragment,
   type ReactNode,
   use,
   useActionState,
@@ -44,6 +44,7 @@ import {
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 
+import { SaveBar } from "../save-bar";
 import {
   archiveStoreAction,
   type ArchiveStoreState,
@@ -94,15 +95,9 @@ interface SettingsFormProps {
   };
 }
 
-type SettingsSection = "General" | "Languages" | "Checkout" | "Tax" | "Emails";
+type SettingsSection = "Checkout" | "Tax" | "Emails";
 
-const sectionOrder: SettingsSection[] = [
-  "General",
-  "Languages",
-  "Checkout",
-  "Tax",
-  "Emails",
-];
+const formId = "store-settings-form";
 
 interface SettingsSaveContextValue {
   state: StoreSettingsState;
@@ -125,10 +120,6 @@ export function useSettingsSection(section: SettingsSection, isDirty: boolean) {
     return () => setSectionDirty(section, false);
   }, [section, isDirty, setSectionDirty]);
   return context;
-}
-
-function formatList(items: string[]) {
-  return new Intl.ListFormat("en", { type: "conjunction" }).format(items);
 }
 
 const initialSettingsState: StoreSettingsState = {};
@@ -165,7 +156,7 @@ export function SettingsForm({
   checkout,
   initialValues,
 }: SettingsFormProps) {
-  const [state, formAction, isPending] = useActionState(
+  const [actionState, formAction, isPending] = useActionState(
     updateStoreSettingsAction.bind(null, storeSlug),
     initialSettingsState,
   );
@@ -174,8 +165,13 @@ export function SettingsForm({
     initialArchiveState,
   );
 
+  const [discardedState, setDiscardedState] =
+    useState<StoreSettingsState | null>(null);
+  const state =
+    actionState === discardedState ? initialSettingsState : actionState;
+  const [resetKey, setResetKey] = useState(0);
+
   const formRef = useRef<HTMLFormElement>(null);
-  const saveHint = useShortcutHint("mod+s");
   const [dirtySections, setDirtySections] = useState<
     Partial<Record<SettingsSection, boolean>>
   >({});
@@ -209,14 +205,11 @@ export function SettingsForm({
   const isLanguagesDirty =
     defaultLocale !== initialValues.defaultLocale ||
     !sameLocales(chosenLocales, initialValues.locales);
-  const unsavedSections = sectionOrder.filter((section) =>
-    section === "General"
-      ? isGeneralDirty
-      : section === "Languages"
-        ? isLanguagesDirty
-        : dirtySections[section],
-  );
-  const isDirty = unsavedSections.length > 0;
+  const isDirty =
+    isGeneralDirty ||
+    isLanguagesDirty ||
+    Object.values(dirtySections).some(Boolean);
+  const hasFieldErrors = Object.keys(errors).some((field) => field !== "form");
 
   const missingForEnabled = missingTranslations.filter((entry) =>
     chosenLocales.includes(entry.locale),
@@ -251,10 +244,10 @@ export function SettingsForm({
       checkout: "settings-line-quantity-limit",
     };
     const invalid = (Object.keys(fieldIds) as (keyof typeof fieldIds)[]).find(
-      (field) => state.errors?.[field],
+      (field) => actionState.errors?.[field],
     );
     if (invalid) document.getElementById(fieldIds[invalid])?.focus();
-  }, [state, firstLanguageSwitchId]);
+  }, [actionState, firstLanguageSwitchId]);
 
   useShortcut("mod+s", () => formRef.current?.requestSubmit(), {
     when: () => {
@@ -272,6 +265,16 @@ export function SettingsForm({
 
   useLeaveGuard(isDirty);
 
+  function discardChanges() {
+    setName(initialValues.name);
+    setDescription(initialValues.description);
+    setCountry(initialValues.country);
+    setChosenLocales(initialValues.locales);
+    setDefaultLocale(initialValues.defaultLocale);
+    setDiscardedState(actionState);
+    setResetKey((key) => key + 1);
+  }
+
   function toggleLocale(locale: string) {
     if (locale === defaultLocale) return;
     setChosenLocales(
@@ -286,9 +289,11 @@ export function SettingsForm({
       <div className="flex min-w-0 flex-col gap-5 lg:pe-10">
         <form
           ref={formRef}
+          id={formId}
           action={formAction}
           noValidate
-          className="flex flex-col gap-5"
+          tabIndex={-1}
+          className="flex flex-col gap-5 outline-none"
         >
           <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="border-b border-border px-5 py-4">
@@ -561,58 +566,12 @@ export function SettingsForm({
           </section>
 
           <SettingsSaveContext value={{ state, isPending, setSectionDirty }}>
-            {checkout}
-            {tax}
-            {emails}
+            <Fragment key={resetKey}>
+              {checkout}
+              {tax}
+              {emails}
+            </Fragment>
           </SettingsSaveContext>
-
-          <div
-            className={cn(
-              "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3",
-              isDirty && "sticky bottom-3 z-10 shadow-edge-popover",
-            )}
-          >
-            <p
-              role="status"
-              aria-live="polite"
-              className={cn(
-                "text-[0.8125rem] leading-4.5",
-                errors.form ? "text-destructive" : "text-muted-foreground",
-              )}
-            >
-              {errors.form
-                ? errors.form
-                : isDirty
-                  ? `Unsaved changes in ${formatList(unsavedSections)}.`
-                  : state.savedAt
-                    ? "Settings saved."
-                    : "All changes saved."}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
-              >
-                View store
-                <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={isPending}
-                aria-keyshortcuts={saveHint.ariaKeyshortcuts}
-              >
-                {isPending ? "Saving…" : "Save"}
-                <kbd
-                  aria-hidden="true"
-                  className="hidden font-sans text-xs text-primary-foreground/60 md:inline"
-                >
-                  {saveHint.text}
-                </kbd>
-              </Button>
-            </div>
-          </div>
         </form>
 
         {appearance}
@@ -751,6 +710,19 @@ export function SettingsForm({
           </div>
         </dl>
       </aside>
+
+      <SaveBar
+        formId={formId}
+        isDirty={isDirty}
+        isPending={isPending}
+        savedAt={state.savedAt}
+        error={
+          errors.form ??
+          (hasFieldErrors ? "Fix the highlighted settings to save." : undefined)
+        }
+        className="lg:col-start-1 lg:me-10 lg:mt-5"
+        onDiscard={discardChanges}
+      />
     </div>
   );
 }
