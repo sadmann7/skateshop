@@ -89,13 +89,13 @@ async function openCart(page: Page) {
   await page.getByRole("button", { name: "Add to cart" }).click();
   await page.getByRole("link", { name: "View cart" }).click();
   await expect(
-    page.getByRole("textbox", { name: "Discount code" }),
+    page.getByRole("textbox", { name: "Discount or gift card code" }),
   ).toBeVisible();
 }
 
 async function applyCode(page: Page, code: string) {
   await page
-    .getByRole("textbox", { name: "Discount code" })
+    .getByRole("textbox", { name: "Discount or gift card code" })
     .fill(code.toLowerCase());
   await page.getByRole("button", { name: "Apply" }).click();
 }
