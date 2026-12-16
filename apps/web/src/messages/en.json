@@ -119,7 +119,8 @@
     },
     "storeCanceled": {
       "title": "This order was canceled",
-      "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement."
+      "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement.",
+      "bodyGiftCard": "The store canceled your order and put {amount} back on your gift card."
     },
     "shipping": "Shipping",
     "shipped": {
@@ -316,7 +317,8 @@
       },
       "canceled": {
         "title": "This order was canceled",
-        "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement."
+        "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement.",
+        "bodyGiftCard": "The store canceled your order and put {amount} back on your gift card."
       },
       "refunded": {
         "title": "This order was refunded",

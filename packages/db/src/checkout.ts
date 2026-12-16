@@ -34,6 +34,7 @@ import {
   giftCards,
   orderEvents,
   orderItems,
+  orderRefunds,
   orders,
   productImages,
   products,
@@ -759,6 +760,7 @@ export async function cancelUnchargedOrder(
   db: Database,
   storeId: string,
   orderId: string,
+  request: { id: string; reason: string | null; createdBy: string | null },
 ) {
   return db.transaction(async (tx) => {
     const [order] = await tx
@@ -777,6 +779,16 @@ export async function cancelUnchargedOrder(
     if (order.stripePaymentIntentId || order.total > 0) {
       return "charged" as const;
     }
+    const [existing] = await tx
+      .select({ id: orderRefunds.id })
+      .from(orderRefunds)
+      .where(
+        and(
+          eq(orderRefunds.id, request.id),
+          eq(orderRefunds.orderId, order.id),
+        ),
+      );
+    if (existing) return "canceled" as const;
     if (order.status !== "paid") return "not-refundable" as const;
     if (order.shippedAt) return "shipped" as const;
 
@@ -799,6 +811,25 @@ export async function cancelUnchargedOrder(
       .update(orderItems)
       .set({ refundedQuantity: sql`${orderItems.quantity}` })
       .where(eq(orderItems.orderId, order.id));
+    await tx.insert(orderRefunds).values({
+      id: request.id,
+      orderId: order.id,
+      storeId: order.storeId,
+      source: "dashboard",
+      status: "succeeded",
+      amount: 0,
+      reason: request.reason,
+      items: items
+        .filter((item) => item.quantity > item.refundedQuantity)
+        .map((item) => ({
+          orderItemId: item.id,
+          quantity: item.quantity - item.refundedQuantity,
+        })),
+      restock: true,
+      cancel: true,
+      createdBy: request.createdBy,
+      appliedAt: new Date(),
+    });
     await returnOrderGiftCards(tx, order, "restored");
     await tx
       .update(orders)

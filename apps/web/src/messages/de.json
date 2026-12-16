@@ -119,7 +119,8 @@
     },
     "storeCanceled": {
       "title": "Diese Bestellung wurde storniert",
-      "body": "Der Shop hat deine Bestellung storniert und dir die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deinem Kontoauszug erscheint."
+      "body": "Der Shop hat deine Bestellung storniert und dir die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deinem Kontoauszug erscheint.",
+      "bodyGiftCard": "Der Shop hat deine Bestellung storniert und {amount} wieder auf deine Geschenkkarte gebucht."
     },
     "shipping": "Versand",
     "shipped": {
@@ -316,7 +317,8 @@
       },
       "canceled": {
         "title": "Diese Bestellung wurde storniert",
-        "body": "Der Shop hat deine Bestellung storniert und die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deiner Abrechnung erscheint."
+        "body": "Der Shop hat deine Bestellung storniert und die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deiner Abrechnung erscheint.",
+        "bodyGiftCard": "Der Shop hat deine Bestellung storniert und {amount} wieder auf deine Geschenkkarte gebucht."
       },
       "refunded": {
         "title": "Diese Bestellung wurde erstattet",

@@ -174,7 +174,13 @@ async function CheckoutSummary({
                     tracking: order.trackingNumber,
                     ltr: renderLtrValue,
                   })
-                : t(`checkout.${status}.body`)}
+                : status === "storeCanceled" &&
+                    order.total === 0 &&
+                    order.giftCardTotal > 0
+                  ? t("checkout.storeCanceled.bodyGiftCard", {
+                      amount: price(order.giftCardTotal),
+                    })
+                  : t(`checkout.${status}.body`)}
           </p>
         </div>
 

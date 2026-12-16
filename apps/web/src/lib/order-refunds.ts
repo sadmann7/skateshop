@@ -92,7 +92,7 @@ export async function refundOrder(
 ): Promise<RefundOrderResult> {
   const db = await getDb();
   if (request.cancel) {
-    const uncharged = await cancelUnchargedOrder(db, storeId, orderId);
+    const uncharged = await cancelUnchargedOrder(db, storeId, orderId, request);
     if (uncharged === "canceled") return "refunded";
     if (uncharged !== "charged") return uncharged;
   }
