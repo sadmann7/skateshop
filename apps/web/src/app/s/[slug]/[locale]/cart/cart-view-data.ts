@@ -63,7 +63,11 @@ export async function getCartViewData(
     ? await getLiveCartDiscountCode(store.id, cart.discountCodeId)
     : undefined;
   const giftCard = cart.giftCardId
-    ? await getLiveCartGiftCard(store.id, cart.giftCardId)
+    ? await getLiveCartGiftCard(
+        store.id,
+        cart.giftCardId,
+        cart.checkout?.orderId ?? null,
+      )
     : undefined;
   const giftCardError = giftCard
     ? getGiftCardError(giftCard, store.currency)

@@ -61,7 +61,29 @@ async function settleCheckoutSession(
       canRemind: canRemind && hasCheckoutSessionRunOut(session),
     });
   }
+  if (outcome !== "pending") {
+    await deleteGiftCardCoupon(stripeAccountId, session);
+  }
   return outcome;
+}
+
+// A gift card checkout uses a one-off coupon of its own, which a promotion code's discount never is.
+async function deleteGiftCardCoupon(
+  stripeAccountId: string,
+  session: Stripe.Checkout.Session,
+) {
+  const coupon = session.discounts?.find(
+    (discount) => discount.coupon && !discount.promotion_code,
+  )?.coupon;
+  const couponId = typeof coupon === "string" ? coupon : coupon?.id;
+  if (!couponId) return;
+  await getStripe()
+    .coupons.del(couponId, {}, { stripeAccount: stripeAccountId })
+    .catch((error: unknown) => {
+      if (!isGoneStripeError(error)) {
+        console.error("Could not delete a gift card coupon", error);
+      }
+    });
 }
 
 export async function cancelCheckoutSession(

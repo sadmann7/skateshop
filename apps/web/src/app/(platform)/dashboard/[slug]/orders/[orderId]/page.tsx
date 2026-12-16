@@ -432,7 +432,8 @@ async function OrderDetail({
               canCancel={
                 order.status === "paid" &&
                 order.shippedAt === null &&
-                refundableAmount > 0
+                (refundableAmount > 0 ||
+                  (order.total === 0 && !order.stripePaymentIntentId))
               }
             />
             {canShip ? (

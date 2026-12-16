@@ -448,6 +448,8 @@ export async function voidRefundedGiftCards(
   }
 }
 
+const redemptionKinds = ["redeemed", "released", "restored"] as const;
+
 function selectCartGiftCard(db: Database, where: SQL | undefined) {
   return db
     .select({
@@ -466,12 +468,13 @@ export async function findCartGiftCard(
   db: Database,
   storeId: string,
   code: string,
+  pendingOrderId?: string | null,
 ) {
   const [card] = await selectCartGiftCard(
     db,
     and(eq(giftCards.storeId, storeId), eq(giftCards.code, code)),
   );
-  return card;
+  return card && addPendingHold(db, storeId, card, pendingOrderId);
 }
 
 /** Loads a gift card a buyer already applied to their cart, so the cart can show its live balance. */
@@ -479,19 +482,53 @@ export async function getCartGiftCard(
   db: Database,
   storeId: string,
   giftCardId: string,
+  pendingOrderId?: string | null,
 ) {
   const [card] = await selectCartGiftCard(
     db,
     and(eq(giftCards.storeId, storeId), eq(giftCards.id, giftCardId)),
   );
-  return card;
+  return card && addPendingHold(db, storeId, card, pendingOrderId);
+}
+
+// The buyer's own unfinished checkout holds part of the card until it's released, so the cart counts that part as still on the card.
+async function addPendingHold<Card extends { id: string; balance: number }>(
+  db: Database,
+  storeId: string,
+  card: Card,
+  pendingOrderId: string | null | undefined,
+) {
+  if (!pendingOrderId) return card;
+  const [held] = await db
+    .select({
+      amount:
+        sql<number>`coalesce(-sum(${giftCardTransactions.amount}), 0)`.mapWith(
+          Number,
+        ),
+    })
+    .from(giftCardTransactions)
+    .innerJoin(
+      orders,
+      and(
+        eq(orders.id, giftCardTransactions.orderId),
+        eq(orders.storeId, giftCardTransactions.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(giftCardTransactions.giftCardId, card.id),
+        eq(giftCardTransactions.storeId, storeId),
+        eq(giftCardTransactions.orderId, pendingOrderId),
+        eq(orders.status, "pending"),
+        inArray(giftCardTransactions.kind, [...redemptionKinds]),
+      ),
+    );
+  return { ...card, balance: card.balance + Math.max(held?.amount ?? 0, 0) };
 }
 
 export type CartGiftCard = NonNullable<
   Awaited<ReturnType<typeof findCartGiftCard>>
 >;
-
-const redemptionKinds = ["redeemed", "released", "restored"] as const;
 
 /** Takes an amount off a gift card for a checkout, or returns false without changing anything when the card is disabled, in another currency or has less left. */
 export async function holdGiftCard(
@@ -571,6 +608,28 @@ async function giveBack(
     amount,
     orderId: order.id,
   });
+
+  // A refund of the card's own purchase may have found less on the card than it took back.
+  const [purchase] = await tx
+    .select({
+      id: orders.id,
+      storeId: orders.storeId,
+      refundedAmount: orders.refundedAmount,
+    })
+    .from(giftCards)
+    .innerJoin(
+      orders,
+      and(
+        eq(orders.id, giftCards.orderId),
+        eq(orders.storeId, giftCards.storeId),
+      ),
+    )
+    .where(
+      and(eq(giftCards.id, giftCardId), eq(giftCards.storeId, order.storeId)),
+    );
+  if (purchase && purchase.refundedAmount > 0) {
+    await voidRefundedGiftCards(tx, purchase, purchase.refundedAmount);
+  }
 }
 
 /** Gives back what an order still holds on gift cards, once: `released` for a checkout that was never paid, `restored` for a paid order refunded in full. */

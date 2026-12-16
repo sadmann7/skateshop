@@ -736,6 +736,64 @@ export async function syncOrderRefund(
   });
 }
 
+/** Cancels a paid order nothing was charged for, such as one a gift card paid in full, putting its stock and its gift card amount back. */
+export async function cancelUnchargedOrder(
+  db: Database,
+  storeId: string,
+  orderId: string,
+) {
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .select({
+        id: orders.id,
+        storeId: orders.storeId,
+        status: orders.status,
+        total: orders.total,
+        shippedAt: orders.shippedAt,
+        stripePaymentIntentId: orders.stripePaymentIntentId,
+      })
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.storeId, storeId)))
+      .for("update");
+    if (!order) return "missing" as const;
+    if (order.stripePaymentIntentId || order.total > 0) {
+      return "charged" as const;
+    }
+    if (order.status !== "paid") return "not-refundable" as const;
+    if (order.shippedAt) return "shipped" as const;
+
+    const items = await tx
+      .select({
+        id: orderItems.id,
+        quantity: orderItems.quantity,
+        refundedQuantity: orderItems.refundedQuantity,
+      })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id));
+    await restockOrderItems(
+      tx,
+      order,
+      new Map(
+        items.map((item) => [item.id, item.quantity - item.refundedQuantity]),
+      ),
+    );
+    await tx
+      .update(orderItems)
+      .set({ refundedQuantity: sql`${orderItems.quantity}` })
+      .where(eq(orderItems.orderId, order.id));
+    await returnOrderGiftCards(tx, order, "restored");
+    await tx
+      .update(orders)
+      .set({
+        status: "canceled",
+        refundedAt: new Date(),
+        canceledAt: new Date(),
+      })
+      .where(eq(orders.id, order.id));
+    return "canceled" as const;
+  });
+}
+
 /** Lists the stock a store's still-pending order holds, by variant. */
 export async function listPendingHold(
   db: Database,
