@@ -2,6 +2,7 @@ import type { ClaimedOrderEmail } from "@skateshop/db/order-emails";
 
 import { createTranslator } from "use-intl/core";
 
+import { formatPrice } from "./format.ts";
 import { getDirection } from "./locales.ts";
 import {
   type EmailMessages,
@@ -168,6 +169,58 @@ export function getLowStockEmailContent(
       ).toString(),
     },
     footer: t("newOrder.footer", { store: storeName }),
+    unsubscribe: null,
+  };
+}
+
+export function getGiftCardEmailContent(
+  email: ClaimedOrderEmail,
+  options: StoreAlertOptions,
+): StoreAlertEmailContent | null {
+  const card = email.giftCard;
+  if (!card) return null;
+  const { locale, direction, t, isolate, brand } = getTools(email, options);
+  const { store } = email;
+  const storeName = isolate(store.name);
+  const amount = isolate(formatPrice(card.amount, card.currency, locale));
+  const sender = card.senderName ? isolate(card.senderName) : null;
+  const message = card.message ? isolate(card.message) : null;
+  const values = { store: storeName, amount, sender: sender ?? "" };
+  const intro = sender
+    ? message
+      ? t("giftCard.introMessage", { ...values, message })
+      : t("giftCard.intro", values)
+    : message
+      ? t("giftCard.introAnonymousMessage", { ...values, message })
+      : t("giftCard.introAnonymous", values);
+  const localePrefix = locale === store.defaultLocale ? "" : `/${locale}`;
+
+  return {
+    locale,
+    direction,
+    subject: sender
+      ? t("giftCard.subject", values)
+      : t("giftCard.subjectAnonymous", values),
+    preview: getPreview(intro),
+    brand,
+    heading: t("giftCard.heading"),
+    intro,
+    items: [
+      {
+        name: isolate(card.code),
+        variant: t("giftCard.codeLabel"),
+        detail: amount,
+        imageUrl: null,
+      },
+    ],
+    action: {
+      label: t("giftCard.action", { store: storeName }),
+      href: new URL(
+        localePrefix || "/",
+        getStoreUrl(store, options.rootDomain, options.rootDomain),
+      ).toString(),
+    },
+    footer: t("giftCard.footer", { store: storeName }),
     unsubscribe: null,
   };
 }

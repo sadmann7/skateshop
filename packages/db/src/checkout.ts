@@ -14,6 +14,7 @@ import {
 
 import type { Database } from "./index.ts";
 
+import { activateOrderGiftCards, voidRefundedGiftCards } from "./gift-cards.ts";
 import { queueOrderEmails, queueRefundEmail } from "./order-emails.ts";
 import {
   applyStripeRefunds,
@@ -67,6 +68,8 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       isDemo: stores.isDemo,
       isTaxEnabled: stores.isTaxEnabled,
       taxCode: stores.taxCode,
+      hasGiftCards: stores.hasGiftCards,
+      giftCardAmounts: stores.giftCardAmounts,
     })
     .from(stores)
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
@@ -360,6 +363,7 @@ export async function markOrderPaid(
       kind: "paid",
       actor: "stripe",
     });
+    await activateOrderGiftCards(tx, order);
     await queueOrderEmails(tx, order, [
       { kind: "new_order", key: "new_order" },
       { kind: "order_confirmation", key: "order_confirmation" },
@@ -633,6 +637,7 @@ export async function syncOrderRefund(
           )
         : 0;
 
+    await voidRefundedGiftCards(tx, order, refundedAmount);
     if (refundedAmount > order.refundedAmount) {
       await queueRefundEmail(tx, order, {
         amount: refundedAmount - order.refundedAmount,

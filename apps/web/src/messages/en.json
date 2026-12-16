@@ -89,7 +89,8 @@
     "reviewCount": "{count, plural, one {# review} other {# reviews}}",
     "reviewsHeading": "Reviews",
     "reviewRating": "{rating} out of 5",
-    "reviewVerified": "Verified buyer"
+    "reviewVerified": "Verified buyer",
+    "giftCards": "Gift cards"
   },
   "checkout": {
     "soldOut": "This just sold out.",
@@ -256,7 +257,19 @@
       "left": "{count} left",
       "action": "Open inventory"
     },
-    "abandonedFooter": "You're getting this because you asked {store} to email your cart. It's the only reminder for this cart."
+    "abandonedFooter": "You're getting this because you asked {store} to email your cart. It's the only reminder for this cart.",
+    "giftCard": {
+      "subject": "{sender} sent you a {amount} gift card for {store}",
+      "subjectAnonymous": "You've got a {amount} gift card for {store}",
+      "heading": "You've got a gift card",
+      "intro": "{sender} sent you a {amount} gift card for {store}.",
+      "introAnonymous": "Someone sent you a {amount} gift card for {store}.",
+      "introMessage": "{sender} sent you a {amount} gift card for {store}, with a note: “{message}”",
+      "introAnonymousMessage": "Someone sent you a {amount} gift card for {store}, with a note: “{message}”",
+      "codeLabel": "Your code",
+      "action": "Shop {store}",
+      "footer": "Enter the code in your cart at {store}. Whatever you don't spend stays on the card for next time."
+    }
   },
   "packingSlip": {
     "title": "Packing slip",
@@ -486,6 +499,34 @@
       "body2": "Shipping rates and delivery options are shown at checkout before you pay.",
       "heading3": "Problems with a delivery",
       "body3": "If your order arrives damaged or doesn’t arrive, {contact}"
+    }
+  },
+  "giftCards": {
+    "title": "Gift cards",
+    "heading": "Give a {store} gift card",
+    "intro": "Pick an amount and we'll email the code to the person you choose. They can spend it over as many orders as they like.",
+    "amount": "Amount",
+    "recipientEmail": "Recipient's email",
+    "recipientName": "Recipient's name",
+    "senderName": "Your name",
+    "message": "Message",
+    "optional": "Optional",
+    "messageHint": "Up to 500 characters.",
+    "buy": "Buy for {amount}",
+    "secure": "You'll pay securely with Stripe. The code is emailed once payment goes through.",
+    "itemName": "Gift card",
+    "itemDescription": "For {recipient}",
+    "canceled": "Checkout was canceled, and nothing was charged.",
+    "unavailable": "This store isn't selling gift cards right now.",
+    "errors": {
+      "amount": "Pick one of the amounts.",
+      "recipientEmail": "Enter the recipient's email, like name@example.com.",
+      "nameTooLong": "Keep names to 80 characters.",
+      "messageTooLong": "Keep the message to 500 characters.",
+      "unavailable": "This store can't sell gift cards right now.",
+      "demo": "This is a demo store, so it can't take real payments.",
+      "busy": "Too many tries. Wait a few minutes and try again.",
+      "failed": "Checkout couldn't start. Try again in a moment."
     }
   }
 }

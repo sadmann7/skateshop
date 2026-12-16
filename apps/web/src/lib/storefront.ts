@@ -334,6 +334,7 @@ export function pagePath(slug: string) {
 export const searchPath = "/search";
 
 export const blogPath = "/blog";
+export const giftCardsPath = "/gift-cards";
 
 export const blogFeedPath = `${blogPath}/rss.xml`;
 
