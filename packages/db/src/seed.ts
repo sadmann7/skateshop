@@ -10,6 +10,8 @@ import {
   collections,
   collectionTranslations,
   discountCodes,
+  giftCards,
+  giftCardTransactions,
   orderItems,
   orders,
   productCollections,
@@ -37,6 +39,7 @@ import {
   provisionDemoDiscounts,
   type ProvisionedDiscount,
 } from "./seed-discounts.ts";
+import { buildDemoGiftCards } from "./seed-gift-cards.ts";
 import { buildDemoOrders, seedId } from "./seed-orders.ts";
 import {
   accountIncludes,
@@ -517,9 +520,23 @@ export async function seed(
           summary.discountCodes.push(discount.code);
         }
 
+        const demoCards = buildDemoGiftCards(
+          {
+            id: storeId,
+            slug: storeValues.slug,
+            currency: storeValues.currency ?? "usd",
+            defaultLocale: summary.defaultLocale,
+          },
+          demoOrders.orders,
+          now,
+        );
         if (demoOrders.orders.length > 0) {
           await tx.insert(orders).values(demoOrders.orders);
           await tx.insert(orderItems).values(demoOrders.items);
+        }
+        if (demoCards.cards.length > 0) {
+          await tx.insert(giftCards).values(demoCards.cards);
+          await tx.insert(giftCardTransactions).values(demoCards.transactions);
         }
         for (const order of demoOrders.orders) {
           const status = order.status ?? "pending";

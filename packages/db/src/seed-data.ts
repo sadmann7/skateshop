@@ -148,6 +148,8 @@ export const demoStores: SeedStore[] = [
     country: "us",
     currency: "usd",
     accentColor: "#FFC800",
+    hasGiftCards: true,
+    giftCardAmounts: [2500, 5000, 10_000],
     coverHeadline: {
       en: "Decks pressed for street.",
       es: "Tablas prensadas para la calle.",

@@ -97,6 +97,11 @@ export const stores = skateshop.table(
     hasAbandonedCartReminders: boolean().notNull().default(false),
     lowStockThreshold: integer(),
     lineQuantityLimit: integer().notNull().default(10),
+    hasGiftCards: boolean().notNull().default(false),
+    giftCardAmounts: integer()
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
     archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
@@ -124,6 +129,10 @@ export const stores = skateshop.table(
     check(
       "stores_line_quantity_limit_range",
       sql`${table.lineQuantityLimit} between 1 and 99`,
+    ),
+    check(
+      "stores_gift_card_amounts_range",
+      sql`cardinality(${table.giftCardAmounts}) <= 6 and 0 < all(${table.giftCardAmounts})`,
     ),
     check(
       "stores_accent_color_format",

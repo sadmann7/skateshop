@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { createServerEnv } from "@skateshop/env/server";
-import { and, asc, count, eq, isNull, lte } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNull, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import assert from "node:assert/strict";
@@ -16,6 +16,8 @@ import * as schema from "./schema/index.ts";
 import {
   collections,
   discountCodes,
+  giftCards,
+  giftCardTransactions,
   orderItems,
   orders,
   productCollections,
@@ -212,6 +214,43 @@ describe("seed", () => {
       }
       assert.equal(row.status === "canceled", row.paidAt === null);
       assert.equal(row.status === "refunded", row.refundedAt !== null);
+    }
+  });
+
+  test("gives kickflip gift cards whose history adds up to their balance", async () => {
+    await seed(db, "user_owner", { now });
+    const cards = await db
+      .select({
+        id: giftCards.id,
+        balance: giftCards.balance,
+        initialAmount: giftCards.initialAmount,
+        disabledAt: giftCards.disabledAt,
+      })
+      .from(giftCards);
+    assert.equal(cards.length, 4);
+    assert.deepEqual(
+      cards.map((card) => card.balance).sort((a, b) => a - b),
+      [0, 3500, 5000, 5000],
+    );
+    const history = await db.select().from(giftCardTransactions);
+    for (const card of cards) {
+      const sum = history
+        .filter((entry) => entry.giftCardId === card.id)
+        .reduce((total, entry) => total + entry.amount, 0);
+      assert.equal(sum, card.balance);
+    }
+
+    const paidWithCards = await db
+      .select()
+      .from(orders)
+      .where(gt(orders.giftCardTotal, 0));
+    assert.equal(paidWithCards.length, 3);
+    for (const order of paidWithCards) {
+      assert.equal(order.discountTotal, 0);
+      assert.equal(
+        order.total,
+        order.subtotal + order.shippingTotal - order.giftCardTotal,
+      );
     }
   });
 

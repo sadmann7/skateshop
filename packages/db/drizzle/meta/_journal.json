@@ -309,6 +309,13 @@
       "when": 1797356283378,
       "tag": "0043_product_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797418134220,
+      "tag": "0044_gift_cards",
+      "breakpoints": true
     }
   ]
 }

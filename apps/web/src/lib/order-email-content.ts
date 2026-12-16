@@ -107,7 +107,7 @@ export function getOrderEmailLocale(locale: string, fallback: Locale = "en") {
 
 export type OrderEmailKind = Exclude<
   ClaimedOrderEmail["kind"],
-  "abandoned_cart" | "low_stock"
+  "abandoned_cart" | "low_stock" | "gift_card"
 >;
 
 export function getOrderEmailContent(

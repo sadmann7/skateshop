@@ -45,6 +45,7 @@ const orderEmailSubjects = {
   order_refunded: "Refund",
   abandoned_cart: "Cart reminder",
   low_stock: "Low stock",
+  gift_card: "Gift card",
 } as const;
 
 export async function generateMetadata({
