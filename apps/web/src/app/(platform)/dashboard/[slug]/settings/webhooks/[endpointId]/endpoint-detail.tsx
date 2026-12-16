@@ -475,7 +475,10 @@ export function EndpointDetail({
             <EndpointForm
               slug={slug}
               endpoint={endpoint}
-              onSaved={() => setIsEditing(false)}
+              onSaved={() => {
+                setIsEditing(false);
+                setResult({ message: "Endpoint saved." });
+              }}
             />
           ) : null}
         </DialogContent>
