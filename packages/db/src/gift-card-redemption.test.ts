@@ -5,6 +5,7 @@ import { after, before, beforeEach, describe, test } from "node:test";
 
 import {
   cancelOrder,
+  cancelUnchargedOrder,
   getCheckoutStore,
   getOrderBySession,
   markOrderPaid,
@@ -14,6 +15,7 @@ import {
 import {
   activateGiftCard,
   addGiftCard,
+  getCartGiftCard,
   getGiftCard,
   setGiftCardDisabled,
 } from "./gift-cards.ts";
@@ -103,8 +105,9 @@ async function checkout(
 ) {
   sessionSequence += 1;
   const sessionId = `cs_redeem_${sessionSequence}`;
+  const orderId = randomUUID();
   const isReserved = await reserveOrder(db, {
-    id: randomUUID(),
+    id: orderId,
     storeId,
     stripeAccountId: "acct_kickflip",
     stripeCheckoutSessionId: sessionId,
@@ -121,7 +124,7 @@ async function checkout(
     ],
     giftCard,
   });
-  return { isReserved, sessionId };
+  return { isReserved, sessionId, orderId };
 }
 
 function pay(sessionId: string, total: number, discount: number) {
@@ -159,6 +162,69 @@ function refund(sessionId: string, charged: number, amountRefunded: number) {
 }
 
 describe("redeeming a gift card", () => {
+  test("cancels an order the card paid in full and puts the card's part back once", async () => {
+    const card = await issueCard(5000);
+    const { orderId, sessionId } = await checkout(3000, {
+      id: card,
+      amount: 3000,
+    });
+    const [before] = await db
+      .select({ inventory: variants.inventory })
+      .from(variants)
+      .where(eq(variants.id, variantId));
+    assert.ok(await pay(sessionId, 0, 3000));
+    await db
+      .update(orders)
+      .set({ stripePaymentIntentId: null })
+      .where(eq(orders.id, orderId));
+
+    assert.equal(await cancelUnchargedOrder(db, rayo, orderId), "missing");
+    assert.equal(await cancelUnchargedOrder(db, kickflip, orderId), "canceled");
+    assert.equal(
+      await cancelUnchargedOrder(db, kickflip, orderId),
+      "not-refundable",
+    );
+    assert.equal(await balanceOf(card), 5000);
+    assert.equal(await ledgerOf(card), 5000);
+    const [after] = await db
+      .select({ inventory: variants.inventory })
+      .from(variants)
+      .where(eq(variants.id, variantId));
+    assert.equal(after?.inventory, (before?.inventory ?? 0) + 1);
+    const order = await getOrderBySession(db, kickflip, sessionId);
+    assert.equal(order?.status, "canceled");
+  });
+
+  test("leaves an order with a charge to the Stripe refund", async () => {
+    const card = await issueCard(5000);
+    const { orderId, sessionId } = await checkout(8000, {
+      id: card,
+      amount: 5000,
+    });
+    assert.ok(await pay(sessionId, 3000, 5000));
+    assert.equal(await cancelUnchargedOrder(db, kickflip, orderId), "charged");
+    assert.equal(await balanceOf(card), 0);
+  });
+
+  test("counts the buyer's own unfinished checkout as still on the card", async () => {
+    const card = await issueCard(5000);
+    const { orderId, sessionId } = await checkout(3000, {
+      id: card,
+      amount: 3000,
+    });
+
+    assert.equal((await getCartGiftCard(db, kickflip, card))?.balance, 2000);
+    assert.equal(
+      (await getCartGiftCard(db, kickflip, card, orderId))?.balance,
+      5000,
+    );
+    assert.ok(await pay(sessionId, 0, 3000));
+    assert.equal(
+      (await getCartGiftCard(db, kickflip, card, orderId))?.balance,
+      2000,
+    );
+  });
+
   test("spends part of a card on one order and the rest on the next", async () => {
     const card = await issueCard(5000);
 

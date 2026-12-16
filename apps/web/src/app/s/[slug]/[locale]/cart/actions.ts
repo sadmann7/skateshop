@@ -206,7 +206,7 @@ export async function applyDiscountCode(
   const value = getField(formData, "discountCode");
   const giftCardCode = normalizeGiftCardCode(value);
   const giftCard = giftCardCode
-    ? await findCartGiftCard(db, store.id, giftCardCode)
+    ? await findCartGiftCard(db, store.id, giftCardCode, cart.checkout?.orderId)
     : undefined;
   if (giftCard) {
     const error = getGiftCardError(giftCard, store.currency);

@@ -354,6 +354,7 @@ function CancelOrderDialog({
   orderNumber,
   currency,
   refundableAmount,
+  totals,
 }: OrderActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const id = useId();
@@ -389,9 +390,18 @@ function CancelOrderDialog({
           <div className="flex flex-col gap-1.5">
             <AlertDialogTitle>Cancel order {orderNumber}?</AlertDialogTitle>
             <AlertDialogDescription>
-              The buyer gets {formatPrice(refundableAmount, currency, "en")}{" "}
-              back and an email about it, and the items go back in stock. This
-              can't be undone.
+              {refundableAmount > 0 ? (
+                <>
+                  The buyer gets {formatPrice(refundableAmount, currency, "en")}{" "}
+                  back and an email about it
+                </>
+              ) : (
+                "Nothing was charged, so the buyer gets no refund email"
+              )}
+              {totals.giftCardTotal > 0
+                ? `, ${formatPrice(totals.giftCardTotal, currency, "en")} goes back on their gift card`
+                : ""}
+              , and the items go back in stock. This can't be undone.
             </AlertDialogDescription>
           </div>
           <ReasonField id={`${id}-reason`} isDisabled={isPending} />

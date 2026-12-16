@@ -298,9 +298,9 @@ export const getLiveCartDiscountCode = cache(
 );
 
 export const getLiveCartGiftCard = cache(
-  async (storeId: string, id: string) => {
+  async (storeId: string, id: string, pendingOrderId: string | null) => {
     await connection();
-    return getCartGiftCard(await getDb(), storeId, id);
+    return getCartGiftCard(await getDb(), storeId, id, pendingOrderId);
   },
 );
 

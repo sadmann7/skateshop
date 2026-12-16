@@ -220,8 +220,6 @@ export async function listStoreOrders(
   };
 }
 
-/** Loads one order of a store with its line items, variant SKUs and lead product thumbnails. */
-/** The last four characters of the gift card that paid toward an order, for receipts. */
 export function orderGiftCardLast4() {
   // Fully qualified, since a select from orders alone leaves its own columns unqualified.
   return sql<string | null>`(${sql.raw(
@@ -229,6 +227,7 @@ export function orderGiftCardLast4() {
   )})`;
 }
 
+/** Loads one order of a store with its line items, variant SKUs and lead product thumbnails. */
 export async function getStoreOrder(
   db: Database,
   storeId: string,
