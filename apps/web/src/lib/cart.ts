@@ -22,6 +22,7 @@ export interface Cart {
   email: string | null;
   wantsReminder: boolean;
   discountCodeId: string | null;
+  giftCardId: string | null;
 }
 
 export const emptyCart: Cart = {
@@ -30,6 +31,7 @@ export const emptyCart: Cart = {
   email: null,
   wantsReminder: false,
   discountCodeId: null,
+  giftCardId: null,
 };
 
 const uuidPattern =
@@ -42,6 +44,7 @@ const cookieSchema = z.object({
   e: z.string().max(maxCartEmailLength).optional(),
   r: z.literal(1).optional(),
   d: z.string().regex(uuidPattern).optional(),
+  g: z.string().regex(uuidPattern).optional(),
 });
 
 const emailSchema = z.email().max(maxCartEmailLength);
@@ -89,6 +92,7 @@ export function parseCart(value: string | undefined): Cart {
     e: email,
     r: wantsReminder,
     d: discountCodeId,
+    g: giftCardId,
   } = parsed.data;
   return {
     lines,
@@ -99,6 +103,7 @@ export function parseCart(value: string | undefined): Cart {
     email: email ?? null,
     wantsReminder: wantsReminder === 1,
     discountCodeId: discountCodeId?.toLowerCase() ?? null,
+    giftCardId: giftCardId?.toLowerCase() ?? null,
   };
 }
 
@@ -111,6 +116,7 @@ export function serializeCart(cart: Cart) {
     ...(cart.email ? { e: cart.email } : {}),
     ...(cart.wantsReminder ? { r: 1 } : {}),
     ...(cart.discountCodeId ? { d: cart.discountCodeId } : {}),
+    ...(cart.giftCardId ? { g: cart.giftCardId } : {}),
   });
 }
 

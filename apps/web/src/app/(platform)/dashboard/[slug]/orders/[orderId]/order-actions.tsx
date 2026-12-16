@@ -62,6 +62,7 @@ interface OrderActionsProps {
   totals: {
     subtotal: number;
     discountTotal: number;
+    giftCardTotal: number;
     shippingTotal: number;
     taxTotal: number;
     total: number;
@@ -99,7 +100,15 @@ function useRefundAction(
   return { requestId, state, formAction, isPending };
 }
 
-function ReasonField({ id, isDisabled }: { id: string; isDisabled: boolean }) {
+function ReasonField({
+  id,
+  isDisabled,
+  isCharged = true,
+}: {
+  id: string;
+  isDisabled: boolean;
+  isCharged?: boolean;
+}) {
   return (
     <Field>
       <FieldLabel htmlFor={id}>
@@ -116,7 +125,9 @@ function ReasonField({ id, isDisabled }: { id: string; isDisabled: boolean }) {
         aria-describedby={`${id}-hint`}
       />
       <FieldDescription id={`${id}-hint`}>
-        Only you see this. It&apos;s saved with the refund in Stripe.
+        {isCharged
+          ? "Only you see this. It's saved with the refund in Stripe."
+          : "Only you see this. It's saved on the order."}
       </FieldDescription>
     </Field>
   );
@@ -353,6 +364,7 @@ function CancelOrderDialog({
   orderNumber,
   currency,
   refundableAmount,
+  totals,
 }: OrderActionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const id = useId();
@@ -388,12 +400,25 @@ function CancelOrderDialog({
           <div className="flex flex-col gap-1.5">
             <AlertDialogTitle>Cancel order {orderNumber}?</AlertDialogTitle>
             <AlertDialogDescription>
-              The buyer gets {formatPrice(refundableAmount, currency, "en")}{" "}
-              back and an email about it, and the items go back in stock. This
-              can't be undone.
+              {refundableAmount > 0 ? (
+                <>
+                  The buyer gets {formatPrice(refundableAmount, currency, "en")}{" "}
+                  back and an email about it
+                </>
+              ) : (
+                "Nothing was charged, so the buyer gets no refund email"
+              )}
+              {totals.giftCardTotal > 0
+                ? `, ${formatPrice(totals.giftCardTotal, currency, "en")} goes back on their gift card`
+                : ""}
+              , and the items go back in stock. This can't be undone.
             </AlertDialogDescription>
           </div>
-          <ReasonField id={`${id}-reason`} isDisabled={isPending} />
+          <ReasonField
+            id={`${id}-reason`}
+            isDisabled={isPending}
+            isCharged={refundableAmount > 0}
+          />
           {state.error ? (
             <p role="alert" className="text-sm text-destructive">
               {state.error}
@@ -419,7 +444,11 @@ function CancelOrderDialog({
               aria-disabled={isPending || undefined}
               className="aria-disabled:opacity-60"
             >
-              {isPending ? "Canceling…" : "Cancel and refund"}
+              {isPending
+                ? "Canceling…"
+                : refundableAmount > 0
+                  ? "Cancel and refund"
+                  : "Cancel order"}
             </Button>
           </div>
         </form>

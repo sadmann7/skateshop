@@ -164,17 +164,25 @@ async function CheckoutSummary({
             {t(`checkout.${status}.title`)}
           </h1>
           <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
-            {status === "paid" && order.email
-              ? t.rich("checkout.paid.bodyWithEmail", {
-                  email: order.email,
-                  ltr: renderLtrValue,
-                })
-              : status === "shipped" && order.trackingNumber
-                ? t.rich("checkout.shipped.bodyWithTracking", {
-                    tracking: order.trackingNumber,
+            {status === "paid" && order.total === 0 && order.giftCardTotal > 0
+              ? t("checkout.paid.bodyGiftCard")
+              : status === "paid" && order.email
+                ? t.rich("checkout.paid.bodyWithEmail", {
+                    email: order.email,
                     ltr: renderLtrValue,
                   })
-                : t(`checkout.${status}.body`)}
+                : status === "shipped" && order.trackingNumber
+                  ? t.rich("checkout.shipped.bodyWithTracking", {
+                      tracking: order.trackingNumber,
+                      ltr: renderLtrValue,
+                    })
+                  : status === "storeCanceled" &&
+                      order.total === 0 &&
+                      order.giftCardTotal > 0
+                    ? t("checkout.storeCanceled.bodyGiftCard", {
+                        amount: isolate(price(order.giftCardTotal)),
+                      })
+                    : t(`checkout.${status}.body`)}
           </p>
         </div>
 
@@ -217,6 +225,22 @@ async function CheckoutSummary({
                 </span>
                 <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
                   <bdi dir="ltr">−{price(order.discountTotal)}</bdi>
+                </span>
+              </div>
+            ) : null}
+            {order.giftCardTotal > 0 ? (
+              <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
+                <span className="min-w-0 text-(--s-soft)">
+                  {t("checkout.giftCard")}
+                  {order.giftCardLast4 ? (
+                    <>
+                      {" · "}
+                      <bdi dir="ltr">•••• {order.giftCardLast4}</bdi>
+                    </>
+                  ) : null}
+                </span>
+                <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                  <bdi dir="ltr">−{price(order.giftCardTotal)}</bdi>
                 </span>
               </div>
             ) : null}

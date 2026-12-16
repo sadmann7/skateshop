@@ -100,13 +100,15 @@
     "summary": "Order summary",
     "total": "Total",
     "discount": "Discount",
+    "giftCard": "Gift card",
     "tax": "Tax",
     "taxIncluded": "Tax included",
     "backToStore": "Back to the store",
     "paid": {
       "title": "Thanks for your order",
       "body": "Your payment went through and your order is confirmed.",
-      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use <ltr>{email}</ltr> for updates about it."
+      "bodyWithEmail": "Your payment went through and your order is confirmed. The store will use <ltr>{email}</ltr> for updates about it.",
+      "bodyGiftCard": "Your gift card paid for this order, and it's confirmed."
     },
     "pending": {
       "title": "Your payment is processing",
@@ -118,7 +120,8 @@
     },
     "storeCanceled": {
       "title": "This order was canceled",
-      "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement."
+      "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement.",
+      "bodyGiftCard": "The store canceled your order and put {amount} back on your gift card."
     },
     "shipping": "Shipping",
     "shipped": {
@@ -183,6 +186,14 @@
     "discountExpired": "This code has expired.",
     "discountUsedUp": "This code has reached its limit.",
     "discountMinimum": "This code needs a subtotal of {amount} or more.",
+    "discountOrGiftCardCode": "Discount or gift card code",
+    "giftCard": "Gift card",
+    "giftCardNote": "The card pays for items, not shipping. {amount} stays on it after this order.",
+    "giftCardNoteSpent": "The card pays for items, not shipping. This order uses all of it.",
+    "giftCardEmpty": "This gift card has no balance left.",
+    "giftCardDisabled": "This gift card can't be used. Contact the store for help.",
+    "giftCardChanged": "Your gift card balance changed. Check the total and try again.",
+    "giftCardCoupon": "Gift card {code}",
     "discountBusy": "Too many codes were tried from here. Try again in a few minutes.",
     "network": "Couldn't reach the store. Check your connection and try again."
   },
@@ -209,6 +220,7 @@
     "subtotal": "Subtotal",
     "shipping": "Shipping",
     "discount": "Discount",
+    "giftCardPayment": "Gift card",
     "tax": "Tax",
     "taxIncluded": "Tax included",
     "total": "Total",
@@ -306,7 +318,8 @@
       },
       "canceled": {
         "title": "This order was canceled",
-        "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement."
+        "body": "The store canceled your order and refunded your payment. It can take a few days to show on your statement.",
+        "bodyGiftCard": "The store canceled your order and put {amount} back on your gift card."
       },
       "refunded": {
         "title": "This order was refunded",
@@ -328,6 +341,7 @@
     "quantity": "Qty {count}",
     "subtotal": "Subtotal",
     "discount": "Discount",
+    "giftCard": "Gift card",
     "shipping": "Shipping",
     "tax": "Tax",
     "taxIncluded": "Tax included",

@@ -100,13 +100,15 @@
     "summary": "Resumen del pedido",
     "total": "Total",
     "discount": "Descuento",
+    "giftCard": "Tarjeta de regalo",
     "tax": "Impuestos",
     "taxIncluded": "Impuestos incluidos",
     "backToStore": "Volver a la tienda",
     "paid": {
       "title": "Gracias por tu pedido",
       "body": "El pago se completó y tu pedido está confirmado.",
-      "bodyWithEmail": "El pago se completó y tu pedido está confirmado. La tienda usará <ltr>{email}</ltr> para informarte sobre él."
+      "bodyWithEmail": "El pago se completó y tu pedido está confirmado. La tienda usará <ltr>{email}</ltr> para informarte sobre él.",
+      "bodyGiftCard": "Tu tarjeta de regalo pagó este pedido, y está confirmado."
     },
     "pending": {
       "title": "Tu pago se está procesando",
@@ -118,7 +120,8 @@
     },
     "storeCanceled": {
       "title": "Este pedido fue cancelado",
-      "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
+      "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto.",
+      "bodyGiftCard": "La tienda canceló tu pedido y devolvió {amount} a tu tarjeta de regalo."
     },
     "shipping": "Envío",
     "shipped": {
@@ -183,6 +186,14 @@
     "discountExpired": "Este código ha caducado.",
     "discountUsedUp": "Este código ya alcanzó su límite.",
     "discountMinimum": "Este código necesita un subtotal de {amount} o más.",
+    "discountOrGiftCardCode": "Código de descuento o de tarjeta de regalo",
+    "giftCard": "Tarjeta de regalo",
+    "giftCardNote": "La tarjeta paga los artículos, no el envío. Después de este pedido le quedan {amount}.",
+    "giftCardNoteSpent": "La tarjeta paga los artículos, no el envío. Este pedido usa todo su saldo.",
+    "giftCardEmpty": "Esta tarjeta de regalo no tiene saldo.",
+    "giftCardDisabled": "Esta tarjeta de regalo no se puede usar. Contacta con la tienda.",
+    "giftCardChanged": "El saldo de tu tarjeta de regalo cambió. Revisa el total y vuelve a intentarlo.",
+    "giftCardCoupon": "Tarjeta de regalo {code}",
     "discountBusy": "Se probaron demasiados códigos desde aquí. Inténtalo de nuevo en unos minutos.",
     "network": "No se pudo conectar con la tienda. Revisa tu conexión e inténtalo de nuevo."
   },
@@ -209,6 +220,7 @@
     "subtotal": "Subtotal",
     "shipping": "Envío",
     "discount": "Descuento",
+    "giftCardPayment": "Tarjeta de regalo",
     "tax": "Impuestos",
     "taxIncluded": "Impuestos incluidos",
     "total": "Total",
@@ -306,7 +318,8 @@
       },
       "canceled": {
         "title": "Este pedido se canceló",
-        "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto."
+        "body": "La tienda canceló tu pedido y te devolvió el pago. Puede tardar unos días en aparecer en tu extracto.",
+        "bodyGiftCard": "La tienda canceló tu pedido y devolvió {amount} a tu tarjeta de regalo."
       },
       "refunded": {
         "title": "Este pedido se reembolsó",
@@ -328,6 +341,7 @@
     "quantity": "Cant. {count}",
     "subtotal": "Subtotal",
     "discount": "Descuento",
+    "giftCard": "Tarjeta de regalo",
     "shipping": "Envío",
     "tax": "Impuestos",
     "taxIncluded": "Impuestos incluidos",

@@ -655,16 +655,21 @@ export async function fillStripeCheckout(page: Page, email: string) {
   await zip.waitFor({ state: "visible", timeout: 5_000 });
   await zip.fill("94107");
 
-  await frame
-    .getByRole("textbox", { name: "Card number" })
-    .fill("4242424242424242");
+  const cardNumber = frame.getByRole("textbox", { name: "Card number" });
+  const completeOrder = frame.getByRole("button", { name: "Complete order" });
+  await Promise.race([
+    cardNumber.waitFor({ state: "visible", timeout: 15_000 }),
+    completeOrder.waitFor({ state: "visible", timeout: 15_000 }),
+  ]);
+  if (await completeOrder.isVisible()) return;
+  await cardNumber.fill("4242424242424242");
   await frame.getByRole("textbox", { name: /Expiration/i }).fill("1234");
   await frame.getByRole("textbox", { name: /Security code/i }).fill("424");
 }
 
 export async function payStripeCheckout(page: Page) {
   const frame = await findStripePaymentFrame(page);
-  await frame.getByRole("button", { name: "Pay", exact: true }).click();
+  await frame.getByRole("button", { name: /^(Pay|Complete order)$/ }).click();
 }
 
 export async function completeStripeCheckout(page: Page, email: string) {
@@ -870,6 +875,76 @@ export async function setStoreTax(storeId: string, isTaxEnabled: boolean) {
       "update skateshop.stores set is_tax_enabled = $2 where id = $1",
       [storeId, isTaxEnabled],
     );
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getGiftCardEmail(storeId: string, sessionId: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      emailId: string;
+      sentAt: Date | null;
+      recipientEmail: string;
+    }>(
+      `select e.id as "emailId", e.sent_at as "sentAt", c.recipient_email as "recipientEmail"
+       from skateshop.orders o
+       join skateshop.gift_cards c on c.order_id = o.id and c.store_id = o.store_id
+       join skateshop.order_emails e on e.order_id = o.id and e.store_id = o.store_id and e.kind = 'gift_card'
+       where o.store_id = $1 and o.stripe_checkout_session_id = $2`,
+      [storeId, sessionId],
+    );
+    return result.rows[0] ?? null;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getGiftCardByCode(storeId: string, code: string) {
+  const db = createE2eDb();
+  try {
+    const card = await db.$client.query<{
+      id: string;
+      balance: number;
+      initialAmount: number;
+    }>(
+      `select id, balance, initial_amount as "initialAmount"
+       from skateshop.gift_cards where store_id = $1 and code = $2`,
+      [storeId, code],
+    );
+    const [row] = card.rows;
+    if (!row) return null;
+    const ledger = await db.$client.query<{ kind: string; amount: number }>(
+      `select kind, amount from skateshop.gift_card_transactions
+       where gift_card_id = $1 order by created_at, id`,
+      [row.id],
+    );
+    return { ...row, ledger: ledger.rows };
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getOrderGiftCardTotals(
+  storeId: string,
+  sessionId: string,
+) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      status: string;
+      subtotal: number;
+      shippingTotal: number;
+      discountTotal: number;
+      giftCardTotal: number;
+      total: number;
+    }>(
+      `select status, subtotal, shipping_total as "shippingTotal", discount_total as "discountTotal", gift_card_total as "giftCardTotal", total
+       from skateshop.orders where store_id = $1 and stripe_checkout_session_id = $2`,
+      [storeId, sessionId],
+    );
+    return result.rows[0] ?? null;
   } finally {
     await db.$client.end();
   }

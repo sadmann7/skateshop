@@ -79,6 +79,7 @@ async function loadOrderBatch(db: Database, storeId: string, ids: string[]) {
         subtotal: orders.subtotal,
         discountCode: orders.discountCode,
         discountTotal: orders.discountTotal,
+        giftCardTotal: orders.giftCardTotal,
         shippingTotal: orders.shippingTotal,
         shippingRateName: orders.shippingRateName,
         taxTotal: orders.taxTotal,

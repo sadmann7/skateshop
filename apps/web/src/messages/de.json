@@ -100,13 +100,15 @@
     "summary": "Bestellübersicht",
     "total": "Gesamt",
     "discount": "Rabatt",
+    "giftCard": "Geschenkkarte",
     "tax": "Steuern",
     "taxIncluded": "Enthaltene Steuern",
     "backToStore": "Zurück zum Shop",
     "paid": {
       "title": "Danke für deine Bestellung",
       "body": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt.",
-      "bodyWithEmail": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt. Der Shop schreibt dir an <ltr>{email}</ltr>, wenn es Neuigkeiten gibt."
+      "bodyWithEmail": "Deine Zahlung ist eingegangen und deine Bestellung ist bestätigt. Der Shop schreibt dir an <ltr>{email}</ltr>, wenn es Neuigkeiten gibt.",
+      "bodyGiftCard": "Deine Geschenkkarte hat diese Bestellung bezahlt, und sie ist bestätigt."
     },
     "pending": {
       "title": "Deine Zahlung wird bearbeitet",
@@ -118,7 +120,8 @@
     },
     "storeCanceled": {
       "title": "Diese Bestellung wurde storniert",
-      "body": "Der Shop hat deine Bestellung storniert und dir die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deinem Kontoauszug erscheint."
+      "body": "Der Shop hat deine Bestellung storniert und dir die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deinem Kontoauszug erscheint.",
+      "bodyGiftCard": "Der Shop hat deine Bestellung storniert und {amount} wieder auf deine Geschenkkarte gebucht."
     },
     "shipping": "Versand",
     "shipped": {
@@ -183,6 +186,14 @@
     "discountExpired": "Dieser Code ist abgelaufen.",
     "discountUsedUp": "Dieser Code ist schon aufgebraucht.",
     "discountMinimum": "Dieser Code gilt ab einer Zwischensumme von {amount}.",
+    "discountOrGiftCardCode": "Rabatt- oder Gutscheincode",
+    "giftCard": "Geschenkkarte",
+    "giftCardNote": "Die Karte bezahlt die Artikel, nicht den Versand. Nach dieser Bestellung bleiben {amount} darauf.",
+    "giftCardNoteSpent": "Die Karte bezahlt die Artikel, nicht den Versand. Diese Bestellung verbraucht das ganze Guthaben.",
+    "giftCardEmpty": "Auf dieser Geschenkkarte ist kein Guthaben mehr.",
+    "giftCardDisabled": "Diese Geschenkkarte kann nicht verwendet werden. Wende dich an den Shop.",
+    "giftCardChanged": "Das Guthaben deiner Geschenkkarte hat sich geändert. Prüfe die Summe und versuche es noch einmal.",
+    "giftCardCoupon": "Geschenkkarte {code}",
     "discountBusy": "Von hier wurden zu viele Codes probiert. Versuch es in ein paar Minuten noch einmal.",
     "network": "Der Shop ist gerade nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal."
   },
@@ -209,6 +220,7 @@
     "subtotal": "Zwischensumme",
     "shipping": "Versand",
     "discount": "Rabatt",
+    "giftCardPayment": "Geschenkkarte",
     "tax": "Steuern",
     "taxIncluded": "Enthaltene Steuern",
     "total": "Gesamt",
@@ -306,7 +318,8 @@
       },
       "canceled": {
         "title": "Diese Bestellung wurde storniert",
-        "body": "Der Shop hat deine Bestellung storniert und die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deiner Abrechnung erscheint."
+        "body": "Der Shop hat deine Bestellung storniert und die Zahlung erstattet. Es kann ein paar Tage dauern, bis sie auf deiner Abrechnung erscheint.",
+        "bodyGiftCard": "Der Shop hat deine Bestellung storniert und {amount} wieder auf deine Geschenkkarte gebucht."
       },
       "refunded": {
         "title": "Diese Bestellung wurde erstattet",
@@ -328,6 +341,7 @@
     "quantity": "Menge {count}",
     "subtotal": "Zwischensumme",
     "discount": "Rabatt",
+    "giftCard": "Geschenkkarte",
     "shipping": "Versand",
     "tax": "Steuern",
     "taxIncluded": "inkl. Steuern",

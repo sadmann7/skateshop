@@ -333,7 +333,9 @@ async function OrderDetail({
       refund.status === "pending"
         ? `started a ${amount} refund`
         : refund.cancel
-          ? `canceled the order · ${amount} refunded`
+          ? refund.amount > 0
+            ? `canceled the order · ${amount} refunded`
+            : "canceled the order"
           : `refunded ${amount}`,
       count > 0 && !refund.cancel
         ? count === 1
@@ -415,6 +417,7 @@ async function OrderDetail({
               totals={{
                 subtotal: order.subtotal,
                 discountTotal: order.discountTotal,
+                giftCardTotal: order.giftCardTotal,
                 shippingTotal: order.shippingTotal,
                 taxTotal: order.taxTotal,
                 total: order.total,
@@ -435,7 +438,8 @@ async function OrderDetail({
               canCancel={
                 order.status === "paid" &&
                 order.shippedAt === null &&
-                refundableAmount > 0
+                (refundableAmount > 0 ||
+                  (order.total === 0 && !order.stripePaymentIntentId))
               }
             />
             {canShip && hasShippableItems ? (
@@ -579,6 +583,25 @@ async function OrderDetail({
                   </dt>
                   <dd className="font-mono text-foreground tabular-nums">
                     −{money(order.discountTotal)}
+                  </dd>
+                </div>
+              ) : null}
+              {order.giftCardTotal > 0 ? (
+                <div className="flex h-7.5 items-center justify-between gap-4">
+                  <dt className="min-w-0 truncate text-muted-foreground">
+                    Gift card
+                    {order.giftCardLast4 ? (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <span className="font-mono">
+                          •••• {order.giftCardLast4}
+                        </span>
+                      </>
+                    ) : null}
+                  </dt>
+                  <dd className="font-mono text-foreground tabular-nums">
+                    −{money(order.giftCardTotal)}
                   </dd>
                 </div>
               ) : null}

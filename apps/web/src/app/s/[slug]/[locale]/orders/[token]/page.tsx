@@ -203,7 +203,13 @@ async function OrderStatus({
             {t(`orderStatus.status.${status}.title`)}
           </h1>
           <p className="text-[15px]/5.5 text-pretty text-(--s-body) lg:text-base/6 rtl:lg:leading-7">
-            {t(`orderStatus.status.${status}.body`)}
+            {status === "canceled" &&
+            order.total === 0 &&
+            order.giftCardTotal > 0
+              ? t("orderStatus.status.canceled.bodyGiftCard", {
+                  amount: isolate(price(order.giftCardTotal)),
+                })
+              : t(`orderStatus.status.${status}.body`)}
           </p>
         </div>
       </div>
@@ -315,6 +321,7 @@ async function OrderStatus({
           ))}
         </ul>
         {order.discountTotal > 0 ||
+        order.giftCardTotal > 0 ||
         order.shippingTotal > 0 ||
         order.taxTotal > 0 ? (
           <SummaryLine label={t("orderStatus.subtotal")}>
@@ -336,6 +343,23 @@ async function OrderStatus({
             }
           >
             −{price(order.discountTotal)}
+          </SummaryLine>
+        ) : null}
+        {order.giftCardTotal > 0 ? (
+          <SummaryLine
+            label={
+              <>
+                {t("orderStatus.giftCard")}
+                {order.giftCardLast4 ? (
+                  <>
+                    {" · "}
+                    <bdi dir="ltr">•••• {order.giftCardLast4}</bdi>
+                  </>
+                ) : null}
+              </>
+            }
+          >
+            −{price(order.giftCardTotal)}
           </SummaryLine>
         ) : null}
         {order.shippingTotal > 0 || order.shippingRateName ? (

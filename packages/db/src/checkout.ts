@@ -6,6 +6,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   or,
   sql,
@@ -14,8 +15,15 @@ import {
 
 import type { Database } from "./index.ts";
 
-import { activateOrderGiftCards, voidRefundedGiftCards } from "./gift-cards.ts";
+import {
+  activateOrderGiftCards,
+  holdGiftCard,
+  returnOrderGiftCards,
+  settleOrderGiftCards,
+  voidRefundedGiftCards,
+} from "./gift-cards.ts";
 import { queueOrderEmails, queueRefundEmail } from "./order-emails.ts";
+import { orderGiftCardLast4 } from "./orders.ts";
 import {
   applyStripeRefunds,
   restockOrderItems,
@@ -23,8 +31,10 @@ import {
 } from "./refunds.ts";
 import {
   discountCodes,
+  giftCards,
   orderEvents,
   orderItems,
+  orderRefunds,
   orders,
   productImages,
   products,
@@ -71,6 +81,19 @@ export async function getCheckoutStore(db: Database, storeId: string) {
       taxCode: stores.taxCode,
       hasGiftCards: stores.hasGiftCards,
       giftCardAmounts: stores.giftCardAmounts,
+      hasGiftCardCodes: sql<boolean>`${stores.hasGiftCards} or ${exists(
+        db
+          .select({ id: giftCards.id })
+          .from(giftCards)
+          .where(
+            and(
+              eq(giftCards.storeId, stores.id),
+              isNotNull(giftCards.activatedAt),
+              isNull(giftCards.disabledAt),
+              gt(giftCards.balance, 0),
+            ),
+          ),
+      )}`.mapWith(Boolean),
     })
     .from(stores)
     .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)));
@@ -189,7 +212,7 @@ export interface CheckoutItem {
   quantity: number;
 }
 
-/** Holds stock for each item and records a pending order, or returns false and holds nothing when an item is short, over the store's limit per item, or the store is archived. */
+/** Holds stock for each item and any gift card amount, and records a pending order, or returns false and holds nothing when an item is short, over the store's limit per item, the gift card no longer has the amount, or the store is archived. */
 export async function reserveOrder(
   db: Database,
   order: {
@@ -202,8 +225,10 @@ export async function reserveOrder(
     items: CheckoutItem[];
     cartEmail?: string | null;
     cartReminderConsentAt?: Date | null;
+    giftCard?: { id: string; amount: number } | null;
   },
 ) {
+  const giftCardTotal = order.giftCard?.amount ?? 0;
   const subtotal = order.items.reduce(
     (sum, item) => sum + item.unitPrice * item.quantity,
     0,
@@ -252,7 +277,8 @@ export async function reserveOrder(
         locale: order.locale,
         currency: order.currency,
         subtotal,
-        total: subtotal,
+        total: Math.max(subtotal - giftCardTotal, 0),
+        giftCardTotal,
         cartEmail: order.cartEmail ?? null,
         cartReminderConsentAt: order.cartEmail
           ? (order.cartReminderConsentAt ?? null)
@@ -265,6 +291,19 @@ export async function reserveOrder(
           storeId: order.storeId,
         })),
       );
+      if (
+        order.giftCard &&
+        (giftCardTotal > subtotal ||
+          !(await holdGiftCard(tx, {
+            giftCardId: order.giftCard.id,
+            storeId: order.storeId,
+            orderId: order.id,
+            currency: order.currency,
+            amount: giftCardTotal,
+          })))
+      ) {
+        tx.rollback();
+      }
       await tx.insert(orderEvents).values({
         orderId: order.id,
         storeId: order.storeId,
@@ -357,6 +396,13 @@ export async function markOrderPaid(
       )
       .returning({ id: orders.id, storeId: orders.storeId });
     if (!order) return false;
+
+    const discountAmount = payment.discount?.amount ?? 0;
+    const giftCardTotal = await settleOrderGiftCards(tx, order, discountAmount);
+    await tx
+      .update(orders)
+      .set({ giftCardTotal, discountTotal: discountAmount - giftCardTotal })
+      .where(eq(orders.id, order.id));
 
     await tx.insert(orderEvents).values({
       orderId: order.id,
@@ -485,6 +531,7 @@ export async function cancelOrder(
       actor: "stripe",
     });
     await restockOrder(tx, order);
+    await returnOrderGiftCards(tx, order, "released");
     const abandonedBy =
       canRemind && order.cartReminderConsentAt ? order.cartEmail : null;
     if (
@@ -693,6 +740,7 @@ export async function syncOrderRefund(
       .set({ refundedQuantity: sql`${orderItems.quantity}` })
       .where(eq(orderItems.orderId, order.id));
 
+    await returnOrderGiftCards(tx, order, "restored");
     const status = isCancel ? "canceled" : "refunded";
     await tx
       .update(orders)
@@ -704,6 +752,94 @@ export async function syncOrderRefund(
       })
       .where(eq(orders.id, order.id));
     return status;
+  });
+}
+
+/** Cancels a paid order nothing was charged for, such as one a gift card paid in full, putting its stock and its gift card amount back. */
+export async function cancelUnchargedOrder(
+  db: Database,
+  storeId: string,
+  orderId: string,
+  request: { id: string; reason: string | null; createdBy: string | null },
+) {
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .select({
+        id: orders.id,
+        storeId: orders.storeId,
+        status: orders.status,
+        total: orders.total,
+        shippedAt: orders.shippedAt,
+        stripePaymentIntentId: orders.stripePaymentIntentId,
+      })
+      .from(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.storeId, storeId)))
+      .for("update");
+    if (!order) return "missing" as const;
+    if (order.stripePaymentIntentId || order.total > 0) {
+      return "charged" as const;
+    }
+    const [existing] = await tx
+      .select({ id: orderRefunds.id })
+      .from(orderRefunds)
+      .where(
+        and(
+          eq(orderRefunds.id, request.id),
+          eq(orderRefunds.orderId, order.id),
+        ),
+      );
+    if (existing) return "canceled" as const;
+    if (order.status !== "paid") return "not-refundable" as const;
+    if (order.shippedAt) return "shipped" as const;
+
+    const items = await tx
+      .select({
+        id: orderItems.id,
+        quantity: orderItems.quantity,
+        refundedQuantity: orderItems.refundedQuantity,
+      })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id));
+    await restockOrderItems(
+      tx,
+      order,
+      new Map(
+        items.map((item) => [item.id, item.quantity - item.refundedQuantity]),
+      ),
+    );
+    await tx
+      .update(orderItems)
+      .set({ refundedQuantity: sql`${orderItems.quantity}` })
+      .where(eq(orderItems.orderId, order.id));
+    await tx.insert(orderRefunds).values({
+      id: request.id,
+      orderId: order.id,
+      storeId: order.storeId,
+      source: "dashboard",
+      status: "succeeded",
+      amount: 0,
+      reason: request.reason,
+      items: items
+        .filter((item) => item.quantity > item.refundedQuantity)
+        .map((item) => ({
+          orderItemId: item.id,
+          quantity: item.quantity - item.refundedQuantity,
+        })),
+      restock: true,
+      cancel: true,
+      createdBy: request.createdBy,
+      appliedAt: new Date(),
+    });
+    await returnOrderGiftCards(tx, order, "restored");
+    await tx
+      .update(orders)
+      .set({
+        status: "canceled",
+        refundedAt: new Date(),
+        canceledAt: new Date(),
+      })
+      .where(eq(orders.id, order.id));
+    return "canceled" as const;
   });
 }
 
@@ -736,27 +872,31 @@ export async function getOrderBySession(
   storeId: string,
   sessionId: string,
 ) {
-  const order = await db.query.orders.findFirst({
-    columns: {
-      id: true,
-      status: true,
-      stripeAccountId: true,
-      email: true,
-      currency: true,
-      total: true,
-      shippingTotal: true,
-      shippingRateName: true,
-      discountCode: true,
-      discountTotal: true,
-      taxTotal: true,
-      trackingNumber: true,
-      paidAt: true,
-    },
-    where: and(
-      eq(orders.storeId, storeId),
-      eq(orders.stripeCheckoutSessionId, sessionId),
-    ),
-  });
+  const [order] = await db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      stripeAccountId: orders.stripeAccountId,
+      email: orders.email,
+      currency: orders.currency,
+      total: orders.total,
+      shippingTotal: orders.shippingTotal,
+      shippingRateName: orders.shippingRateName,
+      discountCode: orders.discountCode,
+      discountTotal: orders.discountTotal,
+      taxTotal: orders.taxTotal,
+      giftCardTotal: orders.giftCardTotal,
+      giftCardLast4: orderGiftCardLast4(),
+      trackingNumber: orders.trackingNumber,
+      paidAt: orders.paidAt,
+    })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.storeId, storeId),
+        eq(orders.stripeCheckoutSessionId, sessionId),
+      ),
+    );
   if (!order) return undefined;
 
   const items = await db

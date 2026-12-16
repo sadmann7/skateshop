@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 
+import { cancelUnchargedOrder } from "@skateshop/db/checkout";
 import {
   createOrderRefund,
   listUnsentOrderRefunds,
@@ -89,10 +90,16 @@ export async function refundOrder(
   orderId: string,
   request: OrderRefundRequest,
 ): Promise<RefundOrderResult> {
+  const db = await getDb();
+  if (request.cancel) {
+    const uncharged = await cancelUnchargedOrder(db, storeId, orderId, request);
+    if (uncharged === "canceled") return "refunded";
+    if (uncharged !== "charged") return uncharged;
+  }
+
   const stripe = getStripe();
   await settleUnsentRefunds(stripe, storeId, orderId);
 
-  const db = await getDb();
   const result = await createOrderRefund(db, storeId, orderId, request);
   if (result.status !== "created" && result.status !== "existing") {
     return result.status;

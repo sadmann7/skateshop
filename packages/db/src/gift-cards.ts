@@ -3,9 +3,11 @@ import {
   asc,
   desc,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
+  type SQL,
   sql,
   TransactionRollbackError,
 } from "drizzle-orm";
@@ -462,4 +464,227 @@ export async function voidRefundedGiftCards(
     });
     left -= amount;
   }
+}
+
+const redemptionKinds = ["redeemed", "released", "restored"] as const;
+
+function selectCartGiftCard(db: Database, where: SQL | undefined) {
+  return db
+    .select({
+      id: giftCards.id,
+      code: giftCards.code,
+      currency: giftCards.currency,
+      balance: giftCards.balance,
+      disabledAt: giftCards.disabledAt,
+    })
+    .from(giftCards)
+    .where(and(where, isNotNull(giftCards.activatedAt)));
+}
+
+/** Finds a store's usable or used-up gift card by the code a buyer typed. */
+export async function findCartGiftCard(
+  db: Database,
+  storeId: string,
+  code: string,
+  pendingOrderId?: string | null,
+) {
+  const [card] = await selectCartGiftCard(
+    db,
+    and(eq(giftCards.storeId, storeId), eq(giftCards.code, code)),
+  );
+  return card && addPendingHold(db, storeId, card, pendingOrderId);
+}
+
+/** Loads a gift card a buyer already applied to their cart, so the cart can show its live balance. */
+export async function getCartGiftCard(
+  db: Database,
+  storeId: string,
+  giftCardId: string,
+  pendingOrderId?: string | null,
+) {
+  const [card] = await selectCartGiftCard(
+    db,
+    and(eq(giftCards.storeId, storeId), eq(giftCards.id, giftCardId)),
+  );
+  return card && addPendingHold(db, storeId, card, pendingOrderId);
+}
+
+// The buyer's own unfinished checkout holds part of the card until it's released, so the cart counts that part as still on the card.
+async function addPendingHold<Card extends { id: string; balance: number }>(
+  db: Database,
+  storeId: string,
+  card: Card,
+  pendingOrderId: string | null | undefined,
+) {
+  if (!pendingOrderId) return card;
+  const [held] = await db
+    .select({
+      amount:
+        sql<number>`coalesce(-sum(${giftCardTransactions.amount}), 0)`.mapWith(
+          Number,
+        ),
+    })
+    .from(giftCardTransactions)
+    .innerJoin(
+      orders,
+      and(
+        eq(orders.id, giftCardTransactions.orderId),
+        eq(orders.storeId, giftCardTransactions.storeId),
+      ),
+    )
+    .where(
+      and(
+        eq(giftCardTransactions.giftCardId, card.id),
+        eq(giftCardTransactions.storeId, storeId),
+        eq(giftCardTransactions.orderId, pendingOrderId),
+        eq(orders.status, "pending"),
+        inArray(giftCardTransactions.kind, [...redemptionKinds]),
+      ),
+    );
+  return { ...card, balance: card.balance + Math.max(held?.amount ?? 0, 0) };
+}
+
+export type CartGiftCard = NonNullable<
+  Awaited<ReturnType<typeof findCartGiftCard>>
+>;
+
+/** Takes an amount off a gift card for a checkout, or returns false without changing anything when the card is disabled, in another currency or has less left. */
+export async function holdGiftCard(
+  tx: Transaction,
+  hold: {
+    giftCardId: string;
+    storeId: string;
+    orderId: string;
+    currency: string;
+    amount: number;
+  },
+) {
+  if (hold.amount <= 0) return false;
+  const [card] = await tx
+    .update(giftCards)
+    .set({ balance: sql`${giftCards.balance} - ${hold.amount}` })
+    .where(
+      and(
+        eq(giftCards.id, hold.giftCardId),
+        eq(giftCards.storeId, hold.storeId),
+        eq(giftCards.currency, hold.currency),
+        isNotNull(giftCards.activatedAt),
+        isNull(giftCards.disabledAt),
+        gte(giftCards.balance, hold.amount),
+      ),
+    )
+    .returning({ id: giftCards.id });
+  if (!card) return false;
+  await tx.insert(giftCardTransactions).values({
+    giftCardId: card.id,
+    storeId: hold.storeId,
+    kind: "redeemed",
+    amount: -hold.amount,
+    orderId: hold.orderId,
+  });
+  return true;
+}
+
+async function listOrderRedemptions(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+) {
+  return tx
+    .select({
+      giftCardId: giftCardTransactions.giftCardId,
+      spent: sql<number>`-sum(${giftCardTransactions.amount})`.mapWith(Number),
+    })
+    .from(giftCardTransactions)
+    .where(
+      and(
+        eq(giftCardTransactions.orderId, order.id),
+        eq(giftCardTransactions.storeId, order.storeId),
+        inArray(giftCardTransactions.kind, [...redemptionKinds]),
+      ),
+    )
+    .groupBy(giftCardTransactions.giftCardId)
+    .orderBy(asc(giftCardTransactions.giftCardId));
+}
+
+async function giveBack(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+  giftCardId: string,
+  amount: number,
+  kind: "released" | "restored",
+) {
+  await tx
+    .update(giftCards)
+    .set({ balance: sql`${giftCards.balance} + ${amount}` })
+    .where(
+      and(eq(giftCards.id, giftCardId), eq(giftCards.storeId, order.storeId)),
+    );
+  await tx.insert(giftCardTransactions).values({
+    giftCardId,
+    storeId: order.storeId,
+    kind,
+    amount,
+    orderId: order.id,
+  });
+
+  // A refund of the card's own purchase may have found less on the card than it took back.
+  const [purchase] = await tx
+    .select({
+      id: orders.id,
+      storeId: orders.storeId,
+      refundedAmount: orders.refundedAmount,
+    })
+    .from(giftCards)
+    .innerJoin(
+      orders,
+      and(
+        eq(orders.id, giftCards.orderId),
+        eq(orders.storeId, giftCards.storeId),
+      ),
+    )
+    .where(
+      and(eq(giftCards.id, giftCardId), eq(giftCards.storeId, order.storeId)),
+    );
+  if (purchase && purchase.refundedAmount > 0) {
+    await voidRefundedGiftCards(tx, purchase, purchase.refundedAmount);
+  }
+}
+
+/** Gives back what an order still holds on gift cards, once: `released` for a checkout that was never paid, `restored` for a paid order refunded in full. */
+export async function returnOrderGiftCards(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+  kind: "released" | "restored",
+) {
+  for (const redemption of await listOrderRedemptions(tx, order)) {
+    if (redemption.spent > 0) {
+      await giveBack(tx, order, redemption.giftCardId, redemption.spent, kind);
+    }
+  }
+}
+
+/** Matches what an order holds on gift cards to the discount Stripe actually gave at payment, giving back anything held beyond it, and returns what the cards paid. */
+export async function settleOrderGiftCards(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+  discountAmount: number,
+) {
+  let left = discountAmount;
+  let paid = 0;
+  for (const redemption of await listOrderRedemptions(tx, order)) {
+    if (redemption.spent <= 0) continue;
+    const used = Math.min(redemption.spent, Math.max(left, 0));
+    if (used < redemption.spent) {
+      await giveBack(
+        tx,
+        order,
+        redemption.giftCardId,
+        redemption.spent - used,
+        "released",
+      );
+    }
+    left -= used;
+    paid += used;
+  }
+  return paid;
 }

@@ -1,11 +1,12 @@
 import type { ComponentProps } from "react";
 
+import { maskGiftCardCode } from "@skateshop/db/gift-cards";
 import { listShippingRates } from "@skateshop/db/shipping";
 
 import type { Storefront } from "@/lib/storefront";
 
 import { getCartCount, loadCart } from "@/lib/cart-cookie";
-import { getDiscountCodeError } from "@/lib/cart-discount";
+import { getDiscountCodeError, getGiftCardError } from "@/lib/cart-discount";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
@@ -17,9 +18,10 @@ import {
 import { hasStoreAccent } from "@/lib/store-branding";
 import {
   getLiveCanAcceptPayments,
+  getLiveCartCodes,
   getLiveCartDiscountCode,
+  getLiveCartGiftCard,
   getLiveHasCartReminders,
-  getLiveHasDiscountCodes,
   productPath,
 } from "@/lib/storefront";
 
@@ -45,19 +47,31 @@ export async function getCartViewData(
     shippingRates,
     canAcceptPayments,
     hasReminders,
-    hasDiscountCodes,
+    cartCodes,
   ] = await Promise.all([
     loadCart(storefront),
     isEmpty ? [] : listShippingRates(db, store.id),
     isEmpty ? false : getLiveCanAcceptPayments(store.id),
     isEmpty ? false : getLiveHasCartReminders(store.id),
-    isEmpty ? false : getLiveHasDiscountCodes(store.id),
+    isEmpty
+      ? { hasDiscountCodes: false, hasGiftCardCodes: false }
+      : getLiveCartCodes(store.id),
   ]);
   const shippingNote = getShippingNote(shippingRates);
   const shippingCountries = getShippingCountries(store.country, shippingRates);
   const discountCode = cart.discountCodeId
     ? await getLiveCartDiscountCode(store.id, cart.discountCodeId)
     : undefined;
+  const giftCard = cart.giftCardId
+    ? await getLiveCartGiftCard(
+        store.id,
+        cart.giftCardId,
+        cart.checkout?.orderId ?? null,
+      )
+    : undefined;
+  const giftCardError = giftCard
+    ? getGiftCardError(giftCard, store.currency)
+    : null;
   const discountCodeError = discountCode
     ? getDiscountCodeError(discountCode, new Date())
     : null;
@@ -75,7 +89,11 @@ export async function getCartViewData(
     hasReminders,
     lineQuantityLimit: store.lineQuantityLimit,
     contact: { email: cart.email ?? "", wantsReminder: cart.wantsReminder },
-    hasDiscountCodes: hasDiscountCodes || Boolean(discountCode),
+    hasDiscountCodes:
+      cartCodes.hasDiscountCodes ||
+      cartCodes.hasGiftCardCodes ||
+      Boolean(discountCode) ||
+      Boolean(giftCard),
     discount: !discountCode
       ? null
       : discountCodeError
@@ -95,6 +113,20 @@ export async function getCartViewData(
               minimumAmount: discountCode.minimumAmount,
             },
           },
+    giftCard:
+      !giftCard || giftCardError === "unknown"
+        ? null
+        : giftCardError
+          ? {
+              id: giftCard.id,
+              code: maskGiftCardCode(giftCard.code),
+              error: giftCardError,
+            }
+          : {
+              id: giftCard.id,
+              code: maskGiftCardCode(giftCard.code),
+              balance: giftCard.balance,
+            },
     lines: lines.map(({ variant, quantity }) => ({
       variantId: variant.id,
       productName: variant.productName,
@@ -137,13 +169,20 @@ export async function getCartViewData(
       email: t("cart.email"),
       emailHint: t("cart.emailHint"),
       reminder: t("cart.reminder"),
-      discountCode: t("cart.discountCode"),
+      discountCode: t(
+        cartCodes.hasGiftCardCodes || giftCard
+          ? "cart.discountOrGiftCardCode"
+          : "cart.discountCode",
+      ),
       applyCode: t("cart.applyCode"),
       discount: t("cart.discount"),
       total: t("cart.total"),
       discountApplied: t("cart.discountApplied", {
         code: discountCode?.code ?? "",
       }),
+      giftCard: t("cart.giftCard"),
+      giftCardNote: t("cart.giftCardNote", { amount: "{amount}" }),
+      giftCardNoteSpent: t("cart.giftCardNoteSpent"),
     },
     errors: {
       soldOut: t("cart.changed"),
@@ -163,6 +202,9 @@ export async function getCartViewData(
       discountMinimum: t("cart.discountMinimum", {
         amount: price(discountCode?.minimumAmount ?? 0),
       }),
+      giftCardEmpty: t("cart.giftCardEmpty"),
+      giftCardDisabled: t("cart.giftCardDisabled"),
+      giftCardChanged: t("cart.giftCardChanged"),
       discountBusy: t("cart.discountBusy"),
       network: t("cart.network"),
     },

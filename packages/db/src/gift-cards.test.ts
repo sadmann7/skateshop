@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import { cancelOrder, markOrderPaid, syncOrderRefund } from "./checkout.ts";
+import {
+  cancelOrder,
+  markOrderPaid,
+  reserveOrder,
+  syncOrderRefund,
+} from "./checkout.ts";
 import {
   activateGiftCard,
   addGiftCard,
@@ -19,7 +24,7 @@ import {
   updateGiftCardSettings,
 } from "./gift-cards.ts";
 import { claimOrderEmail, listUnsentOrderEmails } from "./order-emails.ts";
-import { giftCards, orders, stores } from "./schema/index.ts";
+import { giftCards, orders, stores, variants } from "./schema/index.ts";
 import { getStoreBySlug } from "./storefront.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -359,5 +364,56 @@ describe("refunding a gift card purchase", () => {
 
     assert.equal(await refund(order, 5000), "refunded");
     assert.equal((await cardOf(order.id)).balance, 0);
+  });
+
+  test("takes back what a later release returns to a card whose purchase was refunded", async () => {
+    const order = await paidCard();
+    const card = await cardOf(order.id);
+    const [variant] = await db
+      .select({ id: variants.id })
+      .from(variants)
+      .where(eq(variants.storeId, kickflip))
+      .limit(1);
+    assert.ok(variant);
+    await db
+      .update(variants)
+      .set({ inventory: 100 })
+      .where(eq(variants.id, variant.id));
+    assert.ok(
+      await reserveOrder(db, {
+        id: randomUUID(),
+        storeId: kickflip,
+        stripeAccountId: "acct_kickflip",
+        stripeCheckoutSessionId: "cs_spend_refunded_card",
+        locale: "en",
+        currency: "usd",
+        items: [
+          {
+            variantId: variant.id,
+            productName: "Classic Deck",
+            variantName: "8.0",
+            unitPrice: 6000,
+            quantity: 1,
+          },
+        ],
+        giftCard: { id: card.id, amount: 5000 },
+      }),
+    );
+
+    assert.equal(await refund(order, 5000), "refunded");
+    assert.equal((await cardOf(order.id)).balance, 0);
+    await cancelOrder(db, "acct_kickflip", "cs_spend_refunded_card");
+
+    assert.equal((await cardOf(order.id)).balance, 0);
+    const detail = await getGiftCard(db, kickflip, card.id);
+    assert.deepEqual(
+      detail?.history.map((entry) => [entry.kind, entry.amount]),
+      [
+        ["issued", 5000],
+        ["redeemed", -5000],
+        ["released", 5000],
+        ["voided", -5000],
+      ],
+    );
   });
 });

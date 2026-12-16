@@ -1,5 +1,6 @@
 import { getCheckoutStore } from "@skateshop/db/checkout";
 import { getCartDiscountCode } from "@skateshop/db/discounts";
+import { getCartGiftCard } from "@skateshop/db/gift-cards";
 import { storePolicyKinds } from "@skateshop/db/policies";
 import {
   getNextPostPublishAt,
@@ -280,16 +281,26 @@ export const getLiveHasCartReminders = cache(async (storeId: string) => {
   return getStoreHasCartReminders(await getDb(), storeId);
 });
 
-export const getLiveHasDiscountCodes = cache(async (storeId: string) => {
+export const getLiveCartCodes = cache(async (storeId: string) => {
   await connection();
   const store = await getCheckoutStore(await getDb(), storeId);
-  return store?.hasDiscountCodes ?? false;
+  return {
+    hasDiscountCodes: store?.hasDiscountCodes ?? false,
+    hasGiftCardCodes: store?.hasGiftCardCodes ?? false,
+  };
 });
 
 export const getLiveCartDiscountCode = cache(
   async (storeId: string, id: string) => {
     await connection();
     return getCartDiscountCode(await getDb(), storeId, id);
+  },
+);
+
+export const getLiveCartGiftCard = cache(
+  async (storeId: string, id: string, pendingOrderId: string | null) => {
+    await connection();
+    return getCartGiftCard(await getDb(), storeId, id, pendingOrderId);
   },
 );
 
