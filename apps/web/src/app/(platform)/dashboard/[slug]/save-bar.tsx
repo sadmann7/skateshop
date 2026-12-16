@@ -46,6 +46,13 @@ export function SaveBar({
     savedAt !== dismissedSavedAt;
   const hasActions = isDirty || isPending || Boolean(error);
   const isVisible = hasActions || isShowingSaved;
+  const status =
+    error ??
+    (isDirty || isPending
+      ? "Unsaved changes"
+      : savedAt !== undefined
+        ? "Saved"
+        : "");
 
   useEffect(() => {
     if (!isShowingSaved) return;
@@ -101,24 +108,20 @@ export function SaveBar({
         className,
       )}
     >
-      <p
-        role="status"
-        className={cn(
-          "flex items-center gap-1.5 text-[0.8125rem] leading-4.5 font-medium",
-          error ? "text-destructive" : "text-foreground",
-        )}
-      >
-        {error ? (
-          error
-        ) : isShowingSaved ? (
-          <>
-            <CheckIcon aria-hidden="true" className="size-3.5 text-success" />
-            Saved
-          </>
-        ) : isVisible ? (
-          "Unsaved changes"
+      <div className="flex items-center gap-1.5">
+        {isShowingSaved && !error ? (
+          <CheckIcon aria-hidden="true" className="size-3.5 text-success" />
         ) : null}
-      </p>
+        <p
+          role="status"
+          className={cn(
+            "text-[0.8125rem] leading-4.5 font-medium",
+            error ? "text-destructive" : "text-foreground",
+          )}
+        >
+          {status}
+        </p>
+      </div>
       <div
         inert={!hasActions}
         className="ms-auto flex items-center gap-2 transition-opacity duration-150 data-hidden:opacity-0 motion-reduce:transition-none"
