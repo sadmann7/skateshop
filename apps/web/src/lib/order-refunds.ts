@@ -96,13 +96,13 @@ export async function refundOrder(
   const db = await getDb();
   if (request.cancel) {
     const uncharged = await cancelUnchargedOrder(db, storeId, orderId, request);
-    if (uncharged === "canceled") {
-      await syncOrderTax({ storeId }, { orderId }).catch((error: unknown) => {
-        console.error("Could not reverse a canceled order's tax", error);
-      });
-      return "refunded";
+    if (uncharged !== "charged") {
+      // No refund webhook follows a cancel without a charge, so its tax reversal is retried by canceling again.
+      if (uncharged === "canceled" || uncharged === "not-refundable") {
+        await syncOrderTax({ storeId }, { orderId });
+      }
+      return uncharged === "canceled" ? "refunded" : uncharged;
     }
-    if (uncharged !== "charged") return uncharged;
   }
 
   const stripe = getStripe();
