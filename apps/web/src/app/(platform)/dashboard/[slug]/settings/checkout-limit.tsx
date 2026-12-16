@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { maxLineQuantity } from "@/lib/cart-limits";
 
-import { useSettingsSection } from "./settings-form";
+import { useSettingsSection } from "./settings-save-form";
 
 interface CheckoutLimitProps {
   initialLimit: number;

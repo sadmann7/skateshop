@@ -116,7 +116,7 @@ test("the command menu opens from the keyboard and jumps to pages, products, ord
   await expect(commandMenu(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Search" })).toBeFocused();
 
-  await page.goto(getPlatformUrl(`/dashboard/${store}/settings`));
+  await page.goto(getPlatformUrl(`/dashboard/${store}/settings/general`));
   await page.getByRole("switch", { name: "English" }).click();
   let leavePrompt = "";
   page.once("dialog", async (dialog) => {
@@ -125,7 +125,9 @@ test("the command menu opens from the keyboard and jumps to pages, products, ord
   });
   await page.keyboard.press("p");
   await expect.poll(() => leavePrompt).toMatch(/^Leave this page\?/);
-  await expect(page).toHaveURL(getPlatformUrl(`/dashboard/${store}/settings`));
+  await expect(page).toHaveURL(
+    getPlatformUrl(`/dashboard/${store}/settings/general`),
+  );
 
   await page.goto(getPlatformUrl(`/dashboard/${store}/products/${productId}`));
   await page.getByLabel("Name", { exact: true }).fill("Unsaved name");

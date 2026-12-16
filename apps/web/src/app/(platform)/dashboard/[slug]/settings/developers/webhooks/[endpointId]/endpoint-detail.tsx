@@ -36,7 +36,7 @@ import {
 import Link from "next/link";
 import { useState, useSyncExternalStore, useTransition } from "react";
 
-import { CopyButton } from "../../copy-button";
+import { CopyButton } from "../../../copy-button";
 import {
   deleteEndpointAction,
   resendDeliveryAction,
@@ -141,7 +141,7 @@ export function EndpointDetail({
     <>
       <div className="flex flex-col gap-1">
         <Link
-          href={`/dashboard/${slug}/settings/webhooks`}
+          href={`/dashboard/${slug}/settings/developers/webhooks`}
           className="inline-flex items-center gap-0.5 self-start rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <ChevronLeftIcon

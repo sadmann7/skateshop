@@ -1,0 +1,96 @@
+import { expect, test } from "@playwright/test";
+
+import {
+  createStoreWithProduct,
+  getOwnerId,
+  getPlatformUrl,
+  removeStore,
+  signInAsOwner,
+} from "./helpers";
+
+const slug = "settings-pages-e2e";
+const base = `/dashboard/${slug}/settings`;
+
+test.beforeAll(async () => {
+  await createStoreWithProduct(slug, await getOwnerId(), ["en", "es"]);
+});
+
+test.afterAll(async () => {
+  await removeStore(slug);
+});
+
+test("old settings URLs redirect to the pages that replaced them", async ({
+  request,
+}) => {
+  for (const [from, to, status] of [
+    [base, `${base}/general`, 307],
+    [`${base}/api-keys`, `${base}/developers/api-keys`, 308],
+    [`${base}/webhooks`, `${base}/developers/webhooks`, 308],
+    [
+      `${base}/webhooks/00000000-0000-4000-8000-000000000000`,
+      `${base}/developers/webhooks/00000000-0000-4000-8000-000000000000`,
+      308,
+    ],
+  ] as const) {
+    const response = await request.get(getPlatformUrl(from), {
+      maxRedirects: 0,
+    });
+    expect(response.status(), from).toBe(status);
+    expect(
+      new URL(response.headers().location!, getPlatformUrl()).pathname,
+      from,
+    ).toBe(to);
+  }
+});
+
+test("the settings nav marks the current page and old links land on it", async ({
+  page,
+}) => {
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(base));
+  await expect(page).toHaveURL(getPlatformUrl(`${base}/general`));
+
+  const nav = page.getByRole("navigation", { name: "Settings" });
+  await expect(nav.getByRole("link", { name: "General" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("General");
+
+  await nav.getByRole("link", { name: "Developers" }).click();
+  await expect(page).toHaveURL(getPlatformUrl(`${base}/developers`));
+  await page.getByRole("link", { name: "API keys" }).click();
+  await expect(page).toHaveURL(getPlatformUrl(`${base}/developers/api-keys`));
+  await expect(nav.getByRole("link", { name: "Developers" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+
+  await page.goto(getPlatformUrl(`${base}#policies`));
+  await expect(page).toHaveURL(getPlatformUrl(`${base}/checkout#policies`));
+  await expect(page.getByRole("heading", { name: "Policies" })).toBeVisible();
+});
+
+test("moving to another settings page with unsaved changes warns first", async ({
+  page,
+}) => {
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`${base}/notifications`));
+  const nav = page.getByRole("navigation", { name: "Settings" });
+
+  await page.getByRole("switch", { name: "Abandoned cart reminders" }).click();
+  let message = "";
+  page.once("dialog", async (dialog) => {
+    message = dialog.message();
+    await dialog.dismiss();
+  });
+  await nav.getByRole("link", { name: "Checkout" }).click();
+  await expect.poll(() => message).toMatch(/^Leave this page\?/);
+  await expect(page).toHaveURL(getPlatformUrl(`${base}/notifications`));
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await nav.getByRole("link", { name: "Checkout" }).click();
+  await expect(page).toHaveURL(getPlatformUrl(`${base}/checkout`));
+  await expect(page.getByRole("region", { name: "Save changes" })).toBeHidden();
+});

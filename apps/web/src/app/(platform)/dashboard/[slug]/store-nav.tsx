@@ -136,7 +136,7 @@ export function getStoreNavItems(
       hasSetupBadge: !canAcceptPayments,
     },
     {
-      href: `/dashboard/${slug}/settings`,
+      href: `/dashboard/${slug}/settings/general`,
       label: "Settings",
       icon: SettingsIcon,
       isExact: false,

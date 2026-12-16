@@ -22,7 +22,7 @@ export async function copyReceiptBrandingAction(
     return { error: "Couldn't reach Stripe. Try again in a moment." };
   }
   if (branding.status !== "ready" || !store.stripeAccountId) {
-    revalidatePath(`/dashboard/${slug}/settings`);
+    revalidatePath(`/dashboard/${slug}/settings`, "layout");
     return { error: "Nothing to copy. Reload the page to see why." };
   }
 
@@ -33,6 +33,6 @@ export async function copyReceiptBrandingAction(
     return { error: "Stripe didn't take the branding. Try again in a moment." };
   }
 
-  revalidatePath(`/dashboard/${slug}/settings`);
+  revalidatePath(`/dashboard/${slug}/settings`, "layout");
   return { savedAt: Date.now() };
 }

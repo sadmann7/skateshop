@@ -5,7 +5,6 @@ import {
   listWebhookDeliveries,
   maxDeliveryAttempts,
 } from "@skateshop/db/webhooks";
-import { Main } from "@skateshop/ui/components/main";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import * as z from "zod";
@@ -14,17 +13,17 @@ import { getDb } from "@/lib/db";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
-import { Skeleton } from "../../../skeleton";
+import { Skeleton } from "../../../../skeleton";
 import { EndpointDetail } from "./endpoint-detail";
 
 export const metadata: Metadata = { title: "Webhook endpoint" };
 
 type EndpointPageProps =
-  PageProps<"/dashboard/[slug]/settings/webhooks/[endpointId]">;
+  PageProps<"/dashboard/[slug]/settings/developers/webhooks/[endpointId]">;
 
 export default function EndpointPage({ params }: EndpointPageProps) {
   return (
-    <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
+    <div className="flex flex-col gap-6 md:gap-8">
       <Suspense
         fallback={
           <div aria-busy="true" className="flex flex-col gap-6">
@@ -37,7 +36,7 @@ export default function EndpointPage({ params }: EndpointPageProps) {
       >
         <Endpoint params={params} />
       </Suspense>
-    </Main>
+    </div>
   );
 }
 

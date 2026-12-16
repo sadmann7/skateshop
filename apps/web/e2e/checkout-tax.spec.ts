@@ -34,7 +34,7 @@ test("an owner turns on tax and the buyer pays it in Stripe Checkout", async ({
   page,
 }) => {
   await signInAsOwner(page, ownerId);
-  await page.goto(getPlatformUrl("/dashboard/kickflip/settings"));
+  await page.goto(getPlatformUrl("/dashboard/kickflip/settings/checkout"));
   const tax = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Tax", exact: true }),
   });
