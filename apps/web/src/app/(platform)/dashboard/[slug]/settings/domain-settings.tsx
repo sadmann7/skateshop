@@ -214,7 +214,7 @@ function DomainNextSteps({ canUseApex }: { canUseApex: boolean }) {
         {
           title: "Prove it's yours",
           description:
-            "Two TXT records: one shows the domain is yours, the other lets its HTTPS certificate be issued.",
+            "TXT records: one shows the domain is yours, the others let its HTTPS certificate be issued.",
         },
       ];
   steps.push({
