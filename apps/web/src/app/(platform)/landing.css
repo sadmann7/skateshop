@@ -19,10 +19,6 @@ html:has([data-landing]:not([hidden])) {
   --ring: #a3472b;
   --coping: #a3472b;
   --edge: 0 0 0 1px rgb(43 36 30 / 10%), 0 2px 2px rgb(43 36 30 / 4%);
-  --landing-band: #2b241e;
-  --landing-band-foreground: #f6f1e7;
-  --landing-band-muted: #a29c94;
-  --landing-band-border: rgb(246 241 231 / 12%);
   --landing-app: oklch(0.985 0 0);
   --landing-nav: 4.5rem;
   --landing-gutter: 1.5rem;
@@ -52,7 +48,6 @@ html.dark:has([data-landing]:not([hidden])) {
   --ring: #e08a66;
   --coping: #e08a66;
   --edge: inset 0 0 0 1px rgb(246 241 231 / 10%);
-  --landing-band: #2b241e;
   --landing-app: oklch(0.145 0 0);
 }
 
@@ -110,16 +105,6 @@ html.dark:has([data-landing]:not([hidden])) {
     flex-direction: column;
   }
 
-  .landing-band {
-    --foreground: var(--landing-band-foreground);
-    --soft-foreground: #d9d2c5;
-    --muted-foreground: var(--landing-band-muted);
-    --border: var(--landing-band-border);
-    --ring: #e08a66;
-    background: var(--landing-band);
-    color: var(--landing-band-foreground);
-  }
-
   .landing-link {
     background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0
       1px;
@@ -155,37 +140,6 @@ html.dark:has([data-landing]:not([hidden])) {
     .hero[data-enter] .hero__media {
       animation: landing-settle 720ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     }
-  }
-
-  .mo-lc {
-    --mo-cut: 100%;
-    --mo-below: 0px;
-    position: relative;
-    overflow: clip;
-  }
-
-  .mo-lc__stage {
-    position: absolute;
-    inset: clamp(8px, 1.2vw, 18px);
-    z-index: 20;
-    overflow: clip;
-    border-radius: var(--radius-xl);
-    pointer-events: none;
-  }
-
-  .mo-lc__cover {
-    position: absolute;
-    inset: 0;
-    background: var(--background);
-    clip-path: inset(0 0 var(--mo-below) 0);
-  }
-
-  .mo-lc__line {
-    position: absolute;
-    inset-inline: 0;
-    top: var(--mo-cut);
-    height: 1px;
-    background: var(--coping);
   }
 }
 

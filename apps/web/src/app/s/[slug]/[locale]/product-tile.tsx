@@ -17,6 +17,7 @@ interface ProductTileProps {
   price: ReactNode;
   rating?: ReactNode;
   action?: ReactNode;
+  className?: string;
 }
 
 export function ProductTile({
@@ -31,9 +32,10 @@ export function ProductTile({
   price,
   rating,
   action,
+  className,
 }: ProductTileProps) {
   return (
-    <li className="group relative">
+    <li className={cn("group relative", className)}>
       <Link
         href={href}
         prefetch={isPrefetched}

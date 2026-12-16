@@ -262,7 +262,7 @@
   --s-footer-name-font: var(--s-font-ui);
 }
 
-[data-surface="store"].dark {
+[data-surface="store"]:is(.dark, .dark *) {
   --s-background: var(--s-dark-background);
   --s-subtle: var(--s-dark-subtle);
   --s-tile: var(--s-dark-tile);
@@ -297,7 +297,7 @@
   --s-logo-edge: inset 0 0 0 1px oklch(1 0 0 / 14%);
 }
 
-[data-surface="store"].dark[data-accent="tint"] {
+[data-surface="store"]:is(.dark, .dark *)[data-accent="tint"] {
   --s-cover-bg: color-mix(
     in srgb,
     var(--store-accent) 14%,
@@ -472,7 +472,7 @@
   --s-accent-edge: var(--store-accent-edge-light, none);
 }
 
-[data-surface="store"].dark {
+[data-surface="store"]:is(.dark, .dark *) {
   --s-accent-edge: var(--store-accent-edge-dark, none);
 }
 

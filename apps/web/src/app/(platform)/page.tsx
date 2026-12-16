@@ -1,40 +1,23 @@
+import "../s/[slug]/[locale]/storefront.css";
 import "./landing.css";
 import type { Viewport } from "next";
 
 import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
-import { ArrowRightIcon, LockIcon } from "lucide-react";
 
-import { Capture } from "@/components/landing/capture";
-import dashboardDark from "@/components/landing/captures/dashboard-dark.webp";
-import dashboardLight from "@/components/landing/captures/dashboard-light.webp";
-import heroStoreDark from "@/components/landing/captures/hero-store-dark.webp";
-import heroStoreLight from "@/components/landing/captures/hero-store-light.webp";
-import langArDark from "@/components/landing/captures/lang-ar-dark.webp";
-import langArEnDark from "@/components/landing/captures/lang-ar-en-dark.webp";
-import langArEnLight from "@/components/landing/captures/lang-ar-en-light.webp";
-import langArLight from "@/components/landing/captures/lang-ar-light.webp";
-import langEnDark from "@/components/landing/captures/lang-en-dark.webp";
-import langEnLight from "@/components/landing/captures/lang-en-light.webp";
-import langEsDark from "@/components/landing/captures/lang-es-dark.webp";
-import langEsLight from "@/components/landing/captures/lang-es-light.webp";
-import orderDark from "@/components/landing/captures/order-dark.webp";
-import orderLight from "@/components/landing/captures/order-light.webp";
-import paymentsDark from "@/components/landing/captures/payments-dark.webp";
-import paymentsLight from "@/components/landing/captures/payments-light.webp";
-import productDark from "@/components/landing/captures/product-dark.webp";
-import productLight from "@/components/landing/captures/product-light.webp";
-import shippingDark from "@/components/landing/captures/shipping-dark.webp";
-import shippingLight from "@/components/landing/captures/shipping-light.webp";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHeader } from "@/components/landing/landing-header";
-import { focusClassName, githubUrl } from "@/components/landing/landing-links";
-import { LineCarriesColour } from "@/components/landing/line-carries-colour";
+import { focusClassName } from "@/components/landing/landing-links";
 import { OpenStoreButton } from "@/components/landing/open-store-button";
+import { OrderDemo } from "@/components/landing/order-demo";
+import { PaymentsPanel } from "@/components/landing/payments-panel";
 import { StoreLink } from "@/components/landing/store-link";
-import { StyleVideo } from "@/components/landing/style-video";
+import { StoreWindow } from "@/components/landing/store-window";
+import { getTranslator } from "@/lib/i18n";
 import { fontLanding, fontLandingMono } from "@/lib/landing-fonts";
 import { demoStoreSlug } from "@/lib/site";
+import { getStoreThemeStyle } from "@/lib/store-branding";
+import { getStoreStyleAttributes, resolveStoreStyle } from "@/lib/store-styles";
 import { getRootDomain } from "@/lib/tenancy";
 
 export const viewport: Viewport = {
@@ -54,60 +37,47 @@ const leadClassName = "text-lg/7 text-pretty text-soft-foreground";
 const frameClassName =
   "relative overflow-hidden rounded-xl bg-(--landing-app) shadow-edge";
 
-const cardClassName =
-  "flex flex-col overflow-hidden rounded-xl bg-card shadow-edge";
-
-const productRows = [
-  {
-    term: "Variants",
-    detail: "Every size or color has its own price, stock count and SKU.",
-  },
-  {
-    term: "Languages",
-    detail:
-      "Write the name and description once per language. Empty fields show the default language.",
-  },
-  {
-    term: "Import",
-    detail:
-      "Add or update products from a CSV file. Shopify's product export works as it is.",
-  },
-];
-
-const stack = [
-  { name: "Next.js", detail: "Stores, dashboard and this page in one app" },
-  { name: "Postgres and Drizzle", detail: "Every row scoped to its store" },
-  { name: "Stripe Connect", detail: "One Stripe account per store" },
-  { name: "Clerk", detail: "Sign-in for sellers; buyers check out as guests" },
-  { name: "Uploadthing", detail: "Product and store images" },
-];
-
-const languages = [
-  {
-    light: langEnLight,
-    dark: langEnDark,
-    alt: "Kickflip Supply's storefront in English.",
-  },
-  {
-    light: langEsLight,
-    dark: langEsDark,
-    alt: "The same storefront in Spanish, with translated products and collections.",
-  },
-  {
-    light: langArLight,
-    dark: langArDark,
-    alt: "Rayo Skate's storefront in Arabic, laid out right to left.",
-  },
-  {
-    light: langArEnLight,
-    dark: langArEnDark,
-    alt: "The same Rayo Skate storefront in English, laid out left to right.",
-  },
-];
-
 function getDisplayDomain() {
   const rootDomain = getRootDomain();
   return rootDomain === "localhost" ? "skateshop.dev" : rootDomain;
+}
+
+function getStoreWindowProps() {
+  const t = getTranslator("en");
+  return {
+    storeName: "Kickflip Supply",
+    headline: "Decks pressed for street.",
+    tagline:
+      "Decks, wheels and hardware for street skating. Ships from Columbus, Ohio.",
+    themeStyle: getStoreThemeStyle("#FFC800"),
+    surface: getStoreStyleAttributes(
+      resolveStoreStyle({
+        style: "plain",
+        colorMode: "system",
+        accentStrength: null,
+        headingFont: null,
+        bodyFont: null,
+      }),
+      true,
+    ),
+    labels: {
+      title: t("cart.title"),
+      cart: t("cart.title"),
+      close: t("cart.closeSheet"),
+      empty: t("cart.empty"),
+      add: t("cart.add"),
+      added: t("cart.addedShort"),
+      lowStock: t("store.lowStock", { count: "{count}" }),
+      quantity: t("cart.quantity"),
+      orderLimit: t("cart.orderLimit", { count: 10 }),
+      decrease: t("cart.decrease"),
+      increase: t("cart.increase"),
+      remove: t("cart.remove"),
+      subtotal: t("cart.subtotal"),
+      checkout: t("cart.checkout"),
+      secure: t("cart.secure"),
+    },
+  };
 }
 
 function SectionHead({
@@ -156,10 +126,9 @@ export default function Page() {
                   The open source store builder for small shops
                 </h1>
                 <p className="hero__lead mt-6 max-w-[42ch] text-[1.0625rem]/[1.5] text-pretty text-soft-foreground sm:text-xl/normal">
-                  For any small shop; the skate gear is only the demo. Pick an
-                  address, add products and take payment through your own Stripe
-                  account. Storefronts come in English, Spanish, German and
-                  Arabic.
+                  Open a store on its own address, list what you sell and take
+                  payment through your own Stripe account. The skate gear is
+                  only the demo.
                 </p>
                 <div className="btn-row mt-8 flex flex-col gap-3 sm:flex-row">
                   <OpenStoreButton />
@@ -193,306 +162,43 @@ export default function Page() {
                   </div>
                 </dl>
               </div>
-              <figure
-                className={cn(
-                  "hero__media flex flex-col lg:col-span-6 lg:col-start-7",
-                  frameClassName,
-                )}
-              >
-                <div
-                  aria-hidden="true"
-                  dir="ltr"
-                  className="landing-mono flex h-10 shrink-0 items-center gap-2 border-b bg-card px-4 text-[13px] text-muted-foreground"
-                >
-                  <LockIcon className="size-3 shrink-0" />
-                  <span className="truncate">kickflip.{domain}</span>
-                </div>
-                <div className="relative flex-1">
-                  <Capture
-                    light={heroStoreLight}
-                    dark={heroStoreDark}
-                    alt="Kickflip Supply, a demo store on its own subdomain: a yellow cover that reads Decks pressed for street, collection filters and a grid of skateboard products."
-                    sizes="(min-width: 1280px) 628px, (min-width: 1024px) 46vw, 100vw"
-                    isEager
-                    className="absolute inset-0 size-full object-cover object-top"
-                  />
-                </div>
-              </figure>
+              <StoreWindow
+                domain={domain}
+                {...getStoreWindowProps()}
+                className="hero__media rounded-xl shadow-edge lg:col-span-6 lg:col-start-7"
+              />
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="dashboard-heading" id="dashboard">
-          <div className="wrap">
-            <SectionHead
-              id="dashboard-heading"
-              title="One dashboard for every store"
-            >
-              Sales and orders over the last 7 days or up to 12 months, your
-              Stripe balance, and sold-out sizes listed beside the latest
-              orders. A switcher moves between your stores.
-            </SectionHead>
-            <figure
-              className={cn(frameClassName, "min-h-80 flex-1 lg:min-h-96")}
-            >
-              <Capture
-                light={dashboardLight}
-                dark={dashboardDark}
-                alt="The Kickflip Supply dashboard: net sales, orders, average order and Stripe balance for the last 30 days, a sales chart, recent orders and the sizes that need restocking."
-                sizes="(min-width: 1280px) 1280px, (min-width: 1024px) 100vw, 200vw"
-                className="absolute inset-0 size-full object-cover object-top-left"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-(--landing-app) to-transparent"
-              />
-            </figure>
-          </div>
-        </section>
-
-        <section aria-labelledby="products-heading" id="products">
-          <div className="wrap">
-            <div className="grid flex-1 gap-x-6 gap-y-8 max-lg:grid-rows-[auto_1fr] sm:gap-y-10 lg:grid-cols-12">
-              <div className="flex flex-col lg:col-span-5">
-                <h2 id="products-heading" className={headingClassName}>
-                  Products with sizes, prices and stock
-                </h2>
-                <p className={cn(leadClassName, "mt-5 max-w-[42ch]")}>
-                  A product takes up to 10 images and up to 100 variants.
-                </p>
-                <dl className="mt-6 flex flex-col sm:mt-10 lg:mt-auto">
-                  {productRows.map((row) => (
-                    <div
-                      key={row.term}
-                      className="grid gap-x-6 gap-y-0.5 border-t py-3 last:border-b sm:grid-cols-[7rem_1fr] sm:py-4 lg:max-xl:grid-cols-1"
-                    >
-                      <dt className="font-medium">{row.term}</dt>
-                      <dd className="text-soft-foreground">{row.detail}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-              <figure
-                className={cn(
-                  frameClassName,
-                  "max-lg:min-h-40 lg:col-span-6 lg:col-start-7 lg:self-start lg:p-6",
-                )}
-              >
-                <Capture
-                  light={productLight}
-                  dark={productDark}
-                  alt="The product editor for Classic Deck: four images, and three size variants, each with its own SKU, price and stock."
-                  sizes="(min-width: 1280px) 580px, (min-width: 1024px) 44vw, (min-width: 640px) 90vw, 544px"
-                  className="h-auto max-lg:absolute max-lg:inset-s-4 max-lg:top-4 max-lg:w-136 max-lg:max-w-none sm:max-lg:inset-s-6 sm:max-lg:top-6 sm:max-lg:w-[calc(100%-3rem)]"
-                />
-              </figure>
-            </div>
-          </div>
-        </section>
-
-        <LineCarriesColour
-          aria-labelledby="style-heading"
-          id="style"
-          className="landing-band"
-        >
-          <div className="wrap relative z-1">
-            <SectionHead
-              id="style-heading"
-              title="A style editor with a live preview"
-            >
-              Pick one of four styles, an accent color and the fonts. The
-              preview shows your own store on desktop or phone, in light or
-              dark, and buyers see the change once you publish.
-            </SectionHead>
-            <figure
-              data-block=""
-              className="relative min-h-52 flex-1 overflow-hidden rounded-xl bg-black shadow-[0_0_0_1px_var(--landing-band-border)] sm:min-h-80"
-            >
-              <StyleVideo className="absolute inset-0" />
-            </figure>
-          </div>
-        </LineCarriesColour>
-
-        <section
-          aria-labelledby="orders-heading"
-          id="orders"
-          className="max-sm:[--h:2]"
-        >
+        <section aria-labelledby="orders-heading" id="orders">
           <div className="wrap">
             <SectionHead
               id="orders-heading"
-              title="Payments, shipping and orders"
+              title="Orders arrive paid and ready to ship"
             >
-              Each store sells through its own Stripe account. Stripe&apos;s
-              standard pricing applies, and skateshop adds nothing on top.
+              Stripe confirms the payment before an order reaches you. Mark it
+              shipped with a tracking number, and the buyer gets an email with
+              it.
             </SectionHead>
-            <div className="grid flex-1 gap-6 max-sm:grid-rows-[1fr_2fr] sm:max-lg:grid-rows-2 lg:grid-cols-12">
-              <article className={cn(cardClassName, "lg:col-span-6")}>
-                <div className="flex flex-col gap-2 p-6 xl:p-8">
-                  <h3 className="text-xl/7 font-medium tracking-[-0.01em]">
-                    Ship orders with a tracking number
-                  </h3>
-                  <p className="max-w-[52ch] text-soft-foreground">
-                    Mark an order shipped and the buyer&apos;s order page shows
-                    the tracking number. Refunds and packing slips start from
-                    the same page.
-                  </p>
-                </div>
-                <div
-                  className={cn(
-                    frameClassName,
-                    "ms-6 min-h-36 flex-1 rounded-none rounded-ss-lg xl:ms-8",
-                  )}
-                >
-                  <Capture
-                    light={orderLight}
-                    dark={orderDark}
-                    alt="An order in the dashboard marked shipped, with its tracking number, the item, shipping and total, and an activity log from checkout to shipping."
-                    sizes="(min-width: 1280px) 596px, (min-width: 1024px) 46vw, 560px"
-                    className="absolute inset-s-0 top-0 h-auto w-140 max-w-none sm:w-full"
-                  />
-                </div>
-              </article>
-              <div className="grid gap-6 max-sm:grid-rows-[1fr_auto] sm:max-lg:grid-cols-2 lg:col-span-6 lg:grid-rows-2">
-                <article className={cardClassName}>
-                  <div className="flex flex-col gap-2 p-6 xl:p-8">
-                    <h3 className="text-xl/7 font-medium tracking-[-0.01em]">
-                      Get paid by Stripe
-                    </h3>
-                    <p className="text-soft-foreground">
-                      Connect Stripe inside the dashboard. Payouts go to your
-                      bank, and skateshop never holds the money.
-                    </p>
-                  </div>
-                  <div
-                    className={cn(
-                      frameClassName,
-                      "ms-6 min-h-20 flex-1 rounded-none rounded-ss-lg xl:ms-8",
-                    )}
-                  >
-                    <Capture
-                      light={paymentsLight}
-                      dark={paymentsDark}
-                      alt="The payments page: card payments are on, with the available and pending Stripe balance."
-                      sizes="(min-width: 1280px) 596px, (min-width: 1024px) 46vw, 90vw"
-                      className="absolute inset-s-0 top-0 h-auto w-full"
-                    />
-                  </div>
-                </article>
-                <article className={cardClassName}>
-                  <div className="flex flex-col gap-2 p-6 xl:p-8">
-                    <h3 className="text-xl/7 font-medium tracking-[-0.01em]">
-                      Set delivery rates and local pickup
-                    </h3>
-                    <p className="text-soft-foreground">
-                      Buyers pick a rate at checkout and pay it with their
-                      order. Without a rate, shipping is free.
-                    </p>
-                  </div>
-                  <div
-                    className={cn(
-                      frameClassName,
-                      "ms-6 min-h-20 flex-1 rounded-none rounded-ss-lg max-sm:h-32 max-sm:flex-none xl:ms-8",
-                    )}
-                  >
-                    <Capture
-                      light={shippingLight}
-                      dark={shippingDark}
-                      alt="Three shipping rates: standard at $5.99, express at $18.99 and free local pickup."
-                      sizes="(min-width: 1280px) 596px, (min-width: 1024px) 46vw, 90vw"
-                      className="absolute inset-s-0 top-0 h-auto w-full"
-                    />
-                  </div>
-                </article>
-              </div>
+            <div data-block="" className={frameClassName}>
+              <OrderDemo />
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="languages-heading" id="languages">
+        <section aria-labelledby="payments-heading" id="payments">
           <div className="wrap">
             <SectionHead
-              id="languages-heading"
-              title="Storefronts in four languages"
+              id="payments-heading"
+              title="Payouts to your own Stripe account"
             >
-              English, Spanish, German and Arabic. Buyers switch from the
-              store&apos;s menu, and Arabic lays the whole page out right to
-              left.
+              Connect Stripe inside the dashboard, and payouts go to your bank.
+              Stripe&apos;s standard pricing applies, and skateshop adds nothing
+              on top.
             </SectionHead>
-            <div className="grid grid-cols-2 gap-3 max-lg:flex-1 max-lg:grid-rows-2 sm:gap-6 lg:grid-cols-4">
-              {languages.map((language) => (
-                <figure
-                  key={language.alt}
-                  className={cn(
-                    frameClassName,
-                    "max-lg:min-h-48 lg:aspect-39/64",
-                  )}
-                >
-                  <Capture
-                    light={language.light}
-                    dark={language.dark}
-                    alt={language.alt}
-                    sizes="(min-width: 1280px) 302px, (min-width: 1024px) 22vw, 50vw"
-                    className="absolute inset-0 size-full object-cover object-top"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-12 bg-linear-to-t from-(--landing-app) to-transparent lg:hidden"
-                  />
-                </figure>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section aria-labelledby="source-heading" id="source">
-          <div className="wrap">
-            <div className="grid flex-1 gap-x-6 gap-y-6 sm:gap-y-8 lg:grid-cols-12">
-              <div className="flex flex-col items-start lg:col-span-5">
-                <h2 id="source-heading" className={headingClassName}>
-                  Open source under the MIT license
-                </h2>
-                <p className={cn(leadClassName, "mt-5 max-w-[42ch]")}>
-                  Read the code, or run it yourself. It doubles as a reference
-                  for learning commerce.
-                </p>
-                <pre className="landing-mono mt-5 w-full overflow-hidden rounded-lg bg-card px-4 py-3 text-[13px]/5 shadow-edge sm:mt-10 lg:mt-auto">
-                  <code className="flex flex-col wrap-anywhere whitespace-normal">
-                    <span>git clone \</span>
-                    <span className="ps-[2ch]">
-                      {githubUrl.slice(0, githubUrl.lastIndexOf("/") + 1)}
-                      <wbr />
-                      {githubUrl.slice(githubUrl.lastIndexOf("/") + 1)}
-                    </span>
-                  </code>
-                </pre>
-                <a
-                  href={githubUrl}
-                  className={cn(
-                    "group/link mt-2 inline-flex min-h-11 items-center gap-2 rounded-sm font-medium sm:mt-5",
-                    focusClassName,
-                  )}
-                >
-                  <span className="landing-link">Read the code on GitHub</span>
-                  <ArrowRightIcon
-                    aria-hidden="true"
-                    className="size-4 transition-transform duration-200 ease-out group-hover/link:translate-x-0.75 motion-reduce:transition-none"
-                  />
-                </a>
-              </div>
-              <dl className="flex flex-col lg:col-span-6 lg:col-start-7">
-                {stack.map((item) => (
-                  <div
-                    key={item.name}
-                    className="flex flex-1 flex-col justify-center gap-0.5 border-t py-3 last:border-b sm:gap-1 sm:py-4 lg:py-5"
-                  >
-                    <dt className="text-xl/7 font-medium tracking-[-0.01em]">
-                      {item.name}
-                    </dt>
-                    <dd className="text-soft-foreground">{item.detail}</dd>
-                  </div>
-                ))}
-              </dl>
+            <div data-block="" className={frameClassName}>
+              <PaymentsPanel />
             </div>
           </div>
         </section>
