@@ -592,3 +592,68 @@ describe("getCheckoutPolicyText", () => {
     assert.equal(getCheckoutPolicyText([]), null);
   });
 });
+
+describe("getCheckoutSessionParams with tax worked out before checkout", () => {
+  const base = {
+    orderId: "order_1",
+    currency: "usd",
+    country: "us",
+    locale: "en" as const,
+    items: [
+      {
+        variantId: "variant_1",
+        productName: "Grip Tape",
+        variantName: "Black",
+        unitPrice: 999,
+        quantity: 2,
+      },
+    ],
+    shippingRates: [
+      { name: "Standard", amount: 500, kind: "delivery" as const },
+    ],
+    couponId: "coupon_1",
+    tax: { taxCode: "txcd_99999999" },
+    successUrl: "https://kickflip.skateshop.dev/checkout",
+    cancelUrl: "https://kickflip.skateshop.dev/cart",
+    now,
+  };
+
+  test("adds the tax as its own line and leaves Stripe Tax and the address step off", () => {
+    const session = getCheckoutSessionParams({
+      ...base,
+      taxCalculation: { id: "taxcalc_1", addedAmount: 222, label: "Tax" },
+    });
+    assert.equal(session.automatic_tax, undefined);
+    assert.equal(session.shipping_address_collection, undefined);
+    assert.equal(session.metadata?.taxCalculationId, "taxcalc_1");
+    assert.deepEqual(session.discounts, [{ coupon: "coupon_1" }]);
+    const lines = session.line_items ?? [];
+    assert.equal(lines.length, 2);
+    assert.equal(lines[0]?.price_data?.tax_behavior, undefined);
+    assert.deepEqual(lines[1], {
+      quantity: 1,
+      price_data: {
+        currency: "usd",
+        unit_amount: 222,
+        product_data: { name: "Tax" },
+      },
+    });
+  });
+
+  test("adds no tax line when the tax is included in the prices", () => {
+    const session = getCheckoutSessionParams({
+      ...base,
+      taxCalculation: { id: "taxcalc_1", addedAmount: 0, label: "Tax" },
+    });
+    assert.equal(session.line_items?.length, 1);
+  });
+
+  test("keeps Stripe Tax and the address step for every other order", () => {
+    const session = getCheckoutSessionParams(base);
+    assert.deepEqual(session.automatic_tax, { enabled: true });
+    assert.deepEqual(session.shipping_address_collection, {
+      allowed_countries: ["US"],
+    });
+    assert.equal(session.metadata?.taxCalculationId, undefined);
+  });
+});
