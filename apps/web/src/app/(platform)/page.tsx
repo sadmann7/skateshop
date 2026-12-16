@@ -13,6 +13,7 @@ import { OrderDemo } from "@/components/landing/order-demo";
 import { PaymentsPanel } from "@/components/landing/payments-panel";
 import { StoreLink } from "@/components/landing/store-link";
 import { StoreWindow } from "@/components/landing/store-window";
+import { maxLineQuantity } from "@/lib/cart-limits";
 import { getTranslator } from "@/lib/i18n";
 import { fontLanding, fontLandingMono } from "@/lib/landing-fonts";
 import { demoStoreSlug } from "@/lib/site";
@@ -69,7 +70,7 @@ function getStoreWindowProps() {
       added: t("cart.addedShort"),
       lowStock: t("store.lowStock", { count: "{count}" }),
       quantity: t("cart.quantity"),
-      orderLimit: t("cart.orderLimit", { count: 10 }),
+      orderLimit: t("cart.orderLimit", { count: maxLineQuantity }),
       decrease: t("cart.decrease"),
       increase: t("cart.increase"),
       remove: t("cart.remove"),

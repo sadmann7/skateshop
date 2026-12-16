@@ -16,6 +16,7 @@ import {
   ProductTileBadge,
   ProductTilePrice,
 } from "@/app/s/[slug]/[locale]/product-tile";
+import { maxLineQuantity } from "@/lib/cart-limits";
 import { formatPrice } from "@/lib/format";
 
 import { demoCurrency, demoProducts, getDemoProductHref } from "./demo-data";
@@ -296,7 +297,7 @@ export function StoreWindow({
                     key={line.variantId}
                     line={line}
                     isSheet
-                    lineQuantityLimit={10}
+                    lineQuantityLimit={maxLineQuantity}
                     labels={labels}
                     price={price}
                     onQuantityChange={(quantity) =>

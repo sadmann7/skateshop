@@ -2,6 +2,7 @@
 
 import { cn } from "@skateshop/ui/lib/utils";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import {
   OrderTimeline,
@@ -58,6 +59,7 @@ interface Shipment {
 export function OrderDemo({ className }: { className?: string }) {
   const [shipment, setShipment] = React.useState<Shipment | null>(null);
   const [resetCount, setResetCount] = React.useState(0);
+  const formRef = React.useRef<HTMLDivElement>(null);
 
   async function markShipped(_state: unknown, formData: FormData) {
     await new Promise((resolve) => setTimeout(resolve, shipDelayMs));
@@ -136,13 +138,15 @@ export function OrderDemo({ className }: { className?: string }) {
             </dd>
           </div>
         </dl>
-        <ShipOrderForm
-          key={resetCount}
-          action={markShipped}
-          headingLevel="h3"
-          isShipped={shipment !== null}
-          trackingNumber={shipment?.trackingNumber ?? "1Z999AA10123456784"}
-        />
+        <div ref={formRef} className="contents">
+          <ShipOrderForm
+            key={resetCount}
+            action={markShipped}
+            headingLevel="h3"
+            isShipped={shipment !== null}
+            trackingNumber={shipment?.trackingNumber ?? "1Z999AA10123456784"}
+          />
+        </div>
       </div>
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
@@ -151,8 +155,13 @@ export function OrderDemo({ className }: { className?: string }) {
             <button
               type="button"
               onClick={() => {
-                setShipment(null);
-                setResetCount((count) => count + 1);
+                flushSync(() => {
+                  setShipment(null);
+                  setResetCount((count) => count + 1);
+                });
+                formRef.current
+                  ?.querySelector<HTMLButtonElement>("button[type=submit]")
+                  ?.focus();
               }}
               className="rounded-sm text-[0.8125rem] leading-5 text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             >
