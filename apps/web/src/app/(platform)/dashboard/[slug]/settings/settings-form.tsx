@@ -723,8 +723,12 @@ export function SettingsForm({
         isPending={isPending}
         savedAt={state.savedAt}
         error={
-          errors.form ??
-          (hasFieldErrors ? "Fix the highlighted settings to save." : undefined)
+          !isDirty
+            ? undefined
+            : (errors.form ??
+              (hasFieldErrors
+                ? "Fix the highlighted settings to save."
+                : undefined))
         }
         className="lg:col-start-1 lg:me-10 lg:mt-5"
         onDiscard={discardChanges}
