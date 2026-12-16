@@ -20,6 +20,10 @@ const checkoutLocales: Partial<
   Record<Locale, Stripe.Checkout.SessionCreateParams.Locale>
 > = { de: "de", en: "en", es: "es" };
 
+export function getCheckoutLocale(locale: Locale) {
+  return checkoutLocales[locale] ?? "auto";
+}
+
 export const checkoutExpiresInSeconds = 31 * 60;
 
 export interface CheckoutBranding {
@@ -163,7 +167,7 @@ export function getCheckoutSessionParams(checkout: {
       ? { discounts: [{ promotion_code: checkout.promotionCode }] }
       : {}),
     ...(tax ? { automatic_tax: { enabled: true } } : {}),
-    locale: checkoutLocales[checkout.locale] ?? "auto",
+    locale: getCheckoutLocale(checkout.locale),
     ...(Object.keys(customText).length > 0 ? { custom_text: customText } : {}),
     ...(Object.keys(branding).length > 0
       ? { branding_settings: branding }

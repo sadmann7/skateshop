@@ -31,6 +31,7 @@ import { getOrderEmailContent } from "@/lib/order-email-content";
 import { getSiteUrl } from "@/lib/site";
 import {
   getAbandonedCartEmailContent,
+  getGiftCardEmailContent,
   getLowStockEmailContent,
 } from "@/lib/store-alert-email-content";
 import { getRootDomain } from "@/lib/tenancy";
@@ -53,7 +54,14 @@ async function renderEmail(
     rootDomain: getRootDomain(),
   };
   const { kind } = email;
-  if (kind === "gift_card") return null;
+  if (kind === "gift_card") {
+    const content = getGiftCardEmailContent(email, options);
+    if (!content) return null;
+    return {
+      subject: content.subject,
+      html: await render(<StoreAlertEmail content={content} />),
+    };
+  }
   if (kind === "abandoned_cart") {
     if (
       await hasOptedOutOfCartReminders(

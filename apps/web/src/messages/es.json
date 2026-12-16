@@ -89,7 +89,8 @@
     "reviewCount": "{count, plural, one {# reseña} other {# reseñas}}",
     "reviewsHeading": "Reseñas",
     "reviewRating": "{rating} de 5",
-    "reviewVerified": "Compra verificada"
+    "reviewVerified": "Compra verificada",
+    "giftCards": "Tarjetas de regalo"
   },
   "checkout": {
     "soldOut": "Se acaba de agotar.",
@@ -256,7 +257,19 @@
       "left": "Quedan {count}",
       "action": "Abrir inventario"
     },
-    "abandonedFooter": "Recibes esto porque pediste a {store} que te enviara tu carrito. Es el único recordatorio de este carrito."
+    "abandonedFooter": "Recibes esto porque pediste a {store} que te enviara tu carrito. Es el único recordatorio de este carrito.",
+    "giftCard": {
+      "subject": "{sender} te envió una tarjeta de regalo de {amount} para {store}",
+      "subjectAnonymous": "Tienes una tarjeta de regalo de {amount} para {store}",
+      "heading": "Tienes una tarjeta de regalo",
+      "intro": "{sender} te envió una tarjeta de regalo de {amount} para {store}.",
+      "introAnonymous": "Alguien te envió una tarjeta de regalo de {amount} para {store}.",
+      "introMessage": "{sender} te envió una tarjeta de regalo de {amount} para {store}, con una nota: “{message}”",
+      "introAnonymousMessage": "Alguien te envió una tarjeta de regalo de {amount} para {store}, con una nota: “{message}”",
+      "codeLabel": "Tu código",
+      "action": "Comprar en {store}",
+      "footer": "Escribe el código en tu carrito de {store}. Lo que no gastes se queda en la tarjeta para la próxima vez."
+    }
   },
   "packingSlip": {
     "title": "Albarán",
@@ -486,6 +499,34 @@
       "body2": "Las tarifas y las opciones de envío se muestran en el pago antes de pagar.",
       "heading3": "Problemas con una entrega",
       "body3": "Si tu pedido llega dañado o no llega, {contact}"
+    }
+  },
+  "giftCards": {
+    "title": "Tarjetas de regalo",
+    "heading": "Regala una tarjeta de {store}",
+    "intro": "Elige un importe y enviaremos el código por correo a quien tú elijas. Puede gastarlo en tantos pedidos como quiera.",
+    "amount": "Importe",
+    "recipientEmail": "Correo de quien la recibe",
+    "recipientName": "Nombre de quien la recibe",
+    "senderName": "Tu nombre",
+    "message": "Mensaje",
+    "optional": "Opcional",
+    "messageHint": "Hasta 500 caracteres.",
+    "buy": "Comprar por {amount}",
+    "secure": "Pagarás de forma segura con Stripe. El código se envía en cuanto se confirma el pago.",
+    "itemName": "Tarjeta de regalo",
+    "itemDescription": "Para {recipient}",
+    "canceled": "Se canceló el pago y no se cobró nada.",
+    "unavailable": "Esta tienda no vende tarjetas de regalo por ahora.",
+    "errors": {
+      "amount": "Elige uno de los importes.",
+      "recipientEmail": "Escribe el correo de quien la recibe, como nombre@ejemplo.com.",
+      "nameTooLong": "Los nombres pueden tener hasta 80 caracteres.",
+      "messageTooLong": "El mensaje puede tener hasta 500 caracteres.",
+      "unavailable": "Esta tienda no puede vender tarjetas de regalo ahora.",
+      "demo": "Es una tienda de demostración, así que no acepta pagos reales.",
+      "busy": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "failed": "No se pudo iniciar el pago. Vuelve a intentarlo en un momento."
     }
   }
 }

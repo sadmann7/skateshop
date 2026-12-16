@@ -3,6 +3,7 @@ import {
   asc,
   count,
   eq,
+  isNotNull,
   isNull,
   lt,
   notInArray,
@@ -15,6 +16,7 @@ import type { Database } from "./index.ts";
 import { storeVerifiedDomain } from "./domains.ts";
 import { getStoreOrder } from "./orders.ts";
 import {
+  giftCards,
   type OrderEmailKind,
   orderEmails,
   orders,
@@ -197,13 +199,20 @@ export async function claimOrderEmail(
       and(eq(orders.id, email.orderId), eq(orders.storeId, email.storeId)),
     );
 
-  const recipient = ownerEmailKinds.has(email.kind)
-    ? store?.ownerEmail
-      ? { email: store.ownerEmail, locale: store.defaultLocale }
-      : null
-    : order?.email
-      ? { email: order.email, locale: order.locale }
-      : null;
+  const giftCard =
+    email.kind === "gift_card" ? await getEmailGiftCard(db, email) : null;
+  let recipient: { email: string; locale: string } | null = null;
+  if (email.kind === "gift_card") {
+    if (giftCard?.recipientEmail) {
+      recipient = { email: giftCard.recipientEmail, locale: giftCard.locale };
+    }
+  } else if (ownerEmailKinds.has(email.kind)) {
+    if (store?.ownerEmail) {
+      recipient = { email: store.ownerEmail, locale: store.defaultLocale };
+    }
+  } else if (order?.email) {
+    recipient = { email: order.email, locale: order.locale };
+  }
 
   if (!store || !order || !link || !recipient) {
     await db
@@ -222,7 +231,41 @@ export async function claimOrderEmail(
     recipient,
     store: brand,
     order: { ...order, statusToken: link.statusToken },
+    giftCard,
   };
+}
+
+const giftCardKeyPrefix = "gift_card:";
+
+async function getEmailGiftCard(
+  db: Database,
+  email: { key: string; orderId: string; storeId: string },
+) {
+  const id = email.key.startsWith(giftCardKeyPrefix)
+    ? email.key.slice(giftCardKeyPrefix.length)
+    : null;
+  if (!id) return null;
+  const [card] = await db
+    .select({
+      code: giftCards.code,
+      amount: giftCards.initialAmount,
+      currency: giftCards.currency,
+      locale: giftCards.locale,
+      recipientEmail: giftCards.recipientEmail,
+      recipientName: giftCards.recipientName,
+      senderName: giftCards.senderName,
+      message: giftCards.message,
+    })
+    .from(giftCards)
+    .where(
+      and(
+        sql`${giftCards.id}::text = ${id}`,
+        eq(giftCards.orderId, email.orderId),
+        eq(giftCards.storeId, email.storeId),
+        isNotNull(giftCards.activatedAt),
+      ),
+    );
+  return card ?? null;
 }
 
 export type ClaimedOrderEmail = Exclude<

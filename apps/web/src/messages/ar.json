@@ -89,7 +89,8 @@
     "reviewCount": "{count, plural, zero {لا مراجعات} one {مراجعة واحدة} two {مراجعتان} few {# مراجعات} many {# مراجعة} other {# مراجعة}}",
     "reviewsHeading": "المراجعات",
     "reviewRating": "{rating} من 5",
-    "reviewVerified": "مشترٍ موثّق"
+    "reviewVerified": "مشترٍ موثّق",
+    "giftCards": "بطاقات الهدايا"
   },
   "checkout": {
     "soldOut": "نفدت الكمية للتو.",
@@ -260,7 +261,19 @@
       "left": "تبقّى {count}",
       "action": "فتح المخزون"
     },
-    "abandonedFooter": "تصلك هذه الرسالة لأنك طلبت من {store} إرسال سلتك إليك. هذا هو التذكير الوحيد لهذه السلة."
+    "abandonedFooter": "تصلك هذه الرسالة لأنك طلبت من {store} إرسال سلتك إليك. هذا هو التذكير الوحيد لهذه السلة.",
+    "giftCard": {
+      "subject": "أرسل لك {sender} بطاقة هدية بقيمة {amount} من {store}",
+      "subjectAnonymous": "لديك بطاقة هدية بقيمة {amount} من {store}",
+      "heading": "لديك بطاقة هدية",
+      "intro": "أرسل لك {sender} بطاقة هدية بقيمة {amount} من {store}.",
+      "introAnonymous": "أرسل لك أحدهم بطاقة هدية بقيمة {amount} من {store}.",
+      "introMessage": "أرسل لك {sender} بطاقة هدية بقيمة {amount} من {store} مع رسالة: «{message}»",
+      "introAnonymousMessage": "أرسل لك أحدهم بطاقة هدية بقيمة {amount} من {store} مع رسالة: «{message}»",
+      "codeLabel": "رمزك",
+      "action": "تسوّق من {store}",
+      "footer": "أدخل الرمز في سلة التسوق لدى {store}. يبقى ما لا تنفقه على البطاقة للمرة القادمة."
+    }
   },
   "packingSlip": {
     "title": "قائمة التعبئة",
@@ -490,6 +503,34 @@
       "body2": "تظهر أسعار الشحن وخيارات التوصيل عند الدفع قبل أن تدفع.",
       "heading3": "مشكلات التوصيل",
       "body3": "إذا وصل طلبك تالفًا أو لم يصل، {contact}"
+    }
+  },
+  "giftCards": {
+    "title": "بطاقات الهدايا",
+    "heading": "أهدِ بطاقة هدية من {store}",
+    "intro": "اختر مبلغًا وسنرسل الرمز بالبريد الإلكتروني إلى الشخص الذي تختاره. يمكنه إنفاقه على أي عدد من الطلبات.",
+    "amount": "المبلغ",
+    "recipientEmail": "البريد الإلكتروني للمستلم",
+    "recipientName": "اسم المستلم",
+    "senderName": "اسمك",
+    "message": "رسالة",
+    "optional": "اختياري",
+    "messageHint": "حتى 500 حرف.",
+    "buy": "اشترِ بمبلغ {amount}",
+    "secure": "ستدفع بأمان عبر Stripe. يُرسل الرمز بعد إتمام الدفع.",
+    "itemName": "بطاقة هدية",
+    "itemDescription": "إلى {recipient}",
+    "canceled": "أُلغي الدفع ولم يُخصم أي مبلغ.",
+    "unavailable": "هذا المتجر لا يبيع بطاقات الهدايا حاليًا.",
+    "errors": {
+      "amount": "اختر أحد المبالغ.",
+      "recipientEmail": "أدخل البريد الإلكتروني للمستلم، مثل name@example.com.",
+      "nameTooLong": "يجب ألا تتجاوز الأسماء 80 حرفًا.",
+      "messageTooLong": "يجب ألا تتجاوز الرسالة 500 حرف.",
+      "unavailable": "لا يستطيع هذا المتجر بيع بطاقات الهدايا حاليًا.",
+      "demo": "هذا متجر تجريبي، لذا لا يقبل مدفوعات حقيقية.",
+      "busy": "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.",
+      "failed": "تعذّر بدء الدفع. حاول مجددًا بعد قليل."
     }
   }
 }

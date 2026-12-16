@@ -53,6 +53,8 @@ const ownerStoreColumns = {
   hasAbandonedCartReminders: stores.hasAbandonedCartReminders,
   lowStockThreshold: stores.lowStockThreshold,
   lineQuantityLimit: stores.lineQuantityLimit,
+  hasGiftCards: stores.hasGiftCards,
+  giftCardAmounts: stores.giftCardAmounts,
   logo: stores.logo,
   logoKey: stores.logoKey,
   accentColor: stores.accentColor,

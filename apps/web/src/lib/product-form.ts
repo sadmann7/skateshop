@@ -17,6 +17,7 @@ const reservedProductSlugs = new Set<string>([
   "checkout",
   "cart",
   "collections",
+  "gift-cards",
   "pages",
   "search",
   ...locales,

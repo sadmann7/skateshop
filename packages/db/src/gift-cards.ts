@@ -1,11 +1,24 @@
-import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  sql,
+  TransactionRollbackError,
+} from "drizzle-orm";
 import { randomInt } from "node:crypto";
 
 import type { Database } from "./index.ts";
 
+import { queueOrderEmails } from "./order-emails.ts";
 import {
   giftCards,
   giftCardTransactions,
+  orderEvents,
+  orderItems,
   orders,
   stores,
 } from "./schema/index.ts";
@@ -261,4 +274,174 @@ export async function activateGiftCard(
     createdAt: now,
   });
   return true;
+}
+
+export interface GiftCardPurchase {
+  id: string;
+  storeId: string;
+  stripeAccountId: string;
+  stripeCheckoutSessionId: string;
+  locale: string;
+  currency: string;
+  amount: number;
+  itemName: string;
+  itemDescription: string;
+  recipientEmail: string;
+  recipientName: string | null;
+  senderName: string | null;
+  message: string | null;
+}
+
+/** Records a pending order for one gift card with the card it pays for, which stays unusable until the order is paid, or returns false when the store stopped selling cards or that amount. */
+export async function reserveGiftCardOrder(
+  db: Database,
+  purchase: GiftCardPurchase,
+) {
+  return db
+    .transaction(async (tx) => {
+      const [store] = await tx
+        .select({
+          hasGiftCards: stores.hasGiftCards,
+          amounts: stores.giftCardAmounts,
+          currency: stores.currency,
+        })
+        .from(stores)
+        .where(and(eq(stores.id, purchase.storeId), isNull(stores.archivedAt)))
+        .for("share");
+      if (
+        !store?.hasGiftCards ||
+        store.currency !== purchase.currency ||
+        !store.amounts.includes(purchase.amount)
+      ) {
+        return tx.rollback();
+      }
+
+      await tx.insert(orders).values({
+        id: purchase.id,
+        storeId: purchase.storeId,
+        stripeAccountId: purchase.stripeAccountId,
+        stripeCheckoutSessionId: purchase.stripeCheckoutSessionId,
+        locale: purchase.locale,
+        currency: purchase.currency,
+        subtotal: purchase.amount,
+        total: purchase.amount,
+      });
+      await tx.insert(orderItems).values({
+        orderId: purchase.id,
+        storeId: purchase.storeId,
+        variantId: null,
+        productName: purchase.itemName,
+        variantName: purchase.itemDescription,
+        unitPrice: purchase.amount,
+        quantity: 1,
+      });
+      await addGiftCard(tx, {
+        storeId: purchase.storeId,
+        currency: purchase.currency,
+        amount: purchase.amount,
+        locale: purchase.locale,
+        orderId: purchase.id,
+        recipientEmail: purchase.recipientEmail,
+        recipientName: purchase.recipientName,
+        senderName: purchase.senderName,
+        message: purchase.message,
+      });
+      await tx.insert(orderEvents).values({
+        orderId: purchase.id,
+        storeId: purchase.storeId,
+        kind: "placed",
+        actor: "buyer",
+      });
+      return true;
+    })
+    .catch((error: unknown) => {
+      if (error instanceof TransactionRollbackError) return false;
+      throw error;
+    });
+}
+
+/** Activates the gift cards a just-paid order bought and queues each one's email to its recipient. */
+export async function activateOrderGiftCards(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+) {
+  const cards = await tx
+    .select({ id: giftCards.id })
+    .from(giftCards)
+    .where(
+      and(
+        eq(giftCards.orderId, order.id),
+        eq(giftCards.storeId, order.storeId),
+        isNull(giftCards.activatedAt),
+      ),
+    );
+  for (const card of cards) {
+    if (await activateGiftCard(tx, { id: card.id, storeId: order.storeId })) {
+      await queueOrderEmails(tx, order, [
+        { kind: "gift_card", key: `gift_card:${card.id}` },
+      ]);
+    }
+  }
+}
+
+/** Takes what was refunded on an order that bought gift cards off those cards, as far as their balance allows, counting what earlier refunds already took. */
+export async function voidRefundedGiftCards(
+  tx: Transaction,
+  order: { id: string; storeId: string },
+  refundedAmount: number,
+) {
+  const cards = await tx
+    .select({
+      id: giftCards.id,
+      balance: giftCards.balance,
+      initialAmount: giftCards.initialAmount,
+    })
+    .from(giftCards)
+    .where(
+      and(
+        eq(giftCards.orderId, order.id),
+        eq(giftCards.storeId, order.storeId),
+        isNotNull(giftCards.activatedAt),
+      ),
+    )
+    .orderBy(asc(giftCards.id))
+    .for("update");
+  if (cards.length === 0) return;
+
+  const [voided] = await tx
+    .select({
+      amount:
+        sql<number>`coalesce(-sum(${giftCardTransactions.amount}), 0)`.mapWith(
+          Number,
+        ),
+    })
+    .from(giftCardTransactions)
+    .where(
+      and(
+        inArray(
+          giftCardTransactions.giftCardId,
+          cards.map((card) => card.id),
+        ),
+        eq(giftCardTransactions.storeId, order.storeId),
+        eq(giftCardTransactions.kind, "voided"),
+      ),
+    );
+  const bought = cards.reduce((sum, card) => sum + card.initialAmount, 0);
+  let left = Math.min(refundedAmount, bought) - (voided?.amount ?? 0);
+  for (const card of cards) {
+    const amount = Math.min(left, card.balance);
+    if (amount <= 0) continue;
+    await tx
+      .update(giftCards)
+      .set({ balance: sql`${giftCards.balance} - ${amount}` })
+      .where(eq(giftCards.id, card.id));
+    await tx.insert(giftCardTransactions).values({
+      giftCardId: card.id,
+      storeId: order.storeId,
+      kind: "voided",
+      amount: -amount,
+      orderId: order.id,
+    });
+    left -= amount;
+  }
 }
