@@ -220,6 +220,22 @@ async function CheckoutSummary({
                 </span>
               </div>
             ) : null}
+            {order.giftCardTotal > 0 ? (
+              <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
+                <span className="min-w-0 text-(--s-soft)">
+                  {t("checkout.giftCard")}
+                  {order.giftCardLast4 ? (
+                    <>
+                      {" · "}
+                      <bdi dir="ltr">•••• {order.giftCardLast4}</bdi>
+                    </>
+                  ) : null}
+                </span>
+                <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">
+                  <bdi dir="ltr">−{price(order.giftCardTotal)}</bdi>
+                </span>
+              </div>
+            ) : null}
             {order.shippingTotal > 0 || order.shippingRateName ? (
               <div className="flex items-baseline justify-between gap-3 border-t border-(--s-line) py-2.5 text-[13px]/5 lg:py-3 lg:text-sm/5">
                 <span className="min-w-0 text-(--s-soft)">

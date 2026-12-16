@@ -68,6 +68,7 @@ export async function createOrderRefund(
         discountTotal: orders.discountTotal,
         shippingTotal: orders.shippingTotal,
         taxTotal: orders.taxTotal,
+        giftCardTotal: orders.giftCardTotal,
         refundedAmount: orders.refundedAmount,
         shippedAt: orders.shippedAt,
         stripeAccountId: orders.stripeAccountId,

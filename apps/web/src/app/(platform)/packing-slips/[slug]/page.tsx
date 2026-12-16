@@ -144,6 +144,12 @@ function PackingSlip({
           value: `−${price(order.discountTotal)}`,
         }
       : null,
+    order.giftCardTotal > 0
+      ? {
+          label: t("orderEmails.giftCardPayment"),
+          value: `−${price(order.giftCardTotal)}`,
+        }
+      : null,
     order.taxTotal > 0
       ? {
           label:

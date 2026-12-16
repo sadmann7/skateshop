@@ -30,6 +30,8 @@ import {
   type CartDiscountTerms,
   type DiscountCodeError,
   getCartDiscount,
+  getGiftCardAmount,
+  type GiftCardError,
 } from "@/lib/cart-discount";
 import { maxCartEmailLength } from "@/lib/cart-limits";
 import { formatPrice } from "@/lib/format";
@@ -77,6 +79,10 @@ interface CartViewProps {
     | { id: string; code: string; terms: CartDiscountTerms }
     | { id: string; code: string; error: DiscountCodeError }
     | null;
+  giftCard:
+    | { id: string; code: string; balance: number }
+    | { id: string; code: string; error: GiftCardError }
+    | null;
   lines: CartViewLine[];
   labels: Record<
     | "title"
@@ -101,7 +107,9 @@ interface CartViewProps {
     | "applyCode"
     | "discount"
     | "total"
-    | "discountApplied",
+    | "discountApplied"
+    | "giftCard"
+    | "giftCardNote",
     string
   >;
   errors: Record<CheckoutState["error"] | "discountBusy" | "network", string>;
@@ -112,6 +120,8 @@ const discountCodeErrors = {
   expired: "discountExpired",
   usedUp: "discountUsedUp",
   minimum: "discountMinimum",
+  giftCardEmpty: "giftCardEmpty",
+  giftCardDisabled: "giftCardDisabled",
   busy: "discountBusy",
   network: "network",
 } as const satisfies Record<
@@ -151,6 +161,7 @@ export function CartView({
   contact,
   hasDiscountCodes,
   discount,
+  giftCard,
   lines: savedLines,
   labels,
   errors,
@@ -201,7 +212,7 @@ export function CartView({
   );
   const [isRemovingCode, startRemovingCode] = React.useTransition();
   const codeRef = React.useRef<HTMLInputElement>(null);
-  const appliedCode = discount?.code ?? null;
+  const appliedCode = discount?.code ?? giftCard?.code ?? null;
   const [codeDraft, setCodeDraft] = React.useState("");
   const [lastAppliedCode, setLastAppliedCode] = React.useState(appliedCode);
   if (appliedCode !== lastAppliedCode) {
@@ -280,18 +291,38 @@ export function CartView({
     discount && "terms" in discount
       ? getCartDiscount(discount.terms, lines)
       : null;
+  const giftCardAmount =
+    giftCard && "balance" in giftCard
+      ? getGiftCardAmount(giftCard.balance, lines)
+      : null;
   const discountAmount =
-    cartDiscount && "amount" in cartDiscount ? cartDiscount.amount : null;
+    cartDiscount && "amount" in cartDiscount
+      ? cartDiscount.amount
+      : giftCardAmount;
   const codeError =
     discountState && discountState !== settledCodeError
       ? errors[discountCodeErrors[discountState.error]]
       : null;
-  const discountNote =
+  const codeProblem =
     discount && "error" in discount
       ? errors[discountCodeErrors[discount.error]]
+      : giftCard && "error" in giftCard
+        ? errors[giftCard.error]
+        : null;
+  const discountNote =
+    codeProblem ??
+    (giftCard && "balance" in giftCard && giftCardAmount !== null
+      ? labels.giftCardNote.replace(
+          "{amount}",
+          formatPrice(
+            giftCard.balance - giftCardAmount,
+            currency,
+            displayLocale,
+          ),
+        )
       : appliedCode && discountAmount === null
         ? errors.discountMinimum
-        : null;
+        : null);
 
   const isSheet = variant === "sheet";
   const [showsContactFields, setShowsContactFields] = React.useState(false);
@@ -577,7 +608,7 @@ export function CartView({
             >
               <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-(--s-body)">
                 <span>
-                  {labels.discount}{" "}
+                  {giftCard ? labels.giftCard : labels.discount}{" "}
                   <bdi dir="ltr" className="font-medium text-(--s-foreground)">
                     {appliedCode}
                   </bdi>
@@ -611,9 +642,7 @@ export function CartView({
                 className={cn(
                   "text-[13px]/4.5",
                   !isSheet && "lg:text-sm/5",
-                  discount && "error" in discount
-                    ? "text-(--s-error)"
-                    : "text-(--s-soft)",
+                  codeProblem ? "text-(--s-error)" : "text-(--s-soft)",
                 )}
               >
                 {discountNote}
@@ -721,6 +750,11 @@ export function CartView({
               type="hidden"
               name="discountCodeId"
               value={discount && discountAmount !== null ? discount.id : ""}
+            />
+            <input
+              type="hidden"
+              name="giftCardId"
+              value={giftCard && giftCardAmount !== null ? giftCard.id : ""}
             />
             {isSheet && !showsContactFields ? (
               <>

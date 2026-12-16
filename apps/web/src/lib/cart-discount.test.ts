@@ -5,6 +5,8 @@ import {
   type CartDiscountTerms,
   getCartDiscount,
   getDiscountCodeError,
+  getGiftCardAmount,
+  getGiftCardError,
   parseDiscountCode,
 } from "./cart-discount.ts";
 
@@ -100,5 +102,33 @@ describe("getCartDiscount", () => {
     assert.deepEqual(getCartDiscount(terms({ minimumAmount: 9749 }), lines), {
       amount: 1950,
     });
+  });
+});
+
+describe("gift cards in the cart", () => {
+  const card = { currency: "usd", balance: 2500, disabledAt: null };
+
+  test("refuses a card in another currency, a disabled card and a spent card", () => {
+    assert.equal(getGiftCardError(card, "usd"), null);
+    assert.equal(getGiftCardError(card, "eur"), "unknown");
+    assert.equal(
+      getGiftCardError({ ...card, disabledAt: now }, "usd"),
+      "giftCardDisabled",
+    );
+    assert.equal(
+      getGiftCardError({ ...card, balance: 0 }, "usd"),
+      "giftCardEmpty",
+    );
+  });
+
+  test("pays for the items up to the balance", () => {
+    assert.equal(
+      getGiftCardAmount(2500, [{ unitPrice: 1000, quantity: 1 }]),
+      1000,
+    );
+    assert.equal(
+      getGiftCardAmount(2500, [{ unitPrice: 2000, quantity: 2 }]),
+      2500,
+    );
   });
 });

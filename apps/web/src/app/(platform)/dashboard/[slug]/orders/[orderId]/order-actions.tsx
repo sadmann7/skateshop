@@ -62,6 +62,7 @@ interface OrderActionsProps {
   totals: {
     subtotal: number;
     discountTotal: number;
+    giftCardTotal: number;
     shippingTotal: number;
     taxTotal: number;
     total: number;

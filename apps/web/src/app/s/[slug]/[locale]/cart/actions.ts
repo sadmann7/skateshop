@@ -5,6 +5,12 @@ import {
   findCartDiscountCode,
   getCartDiscountCode,
 } from "@skateshop/db/discounts";
+import {
+  findCartGiftCard,
+  getCartGiftCard,
+  maskGiftCardCode,
+  normalizeGiftCardCode,
+} from "@skateshop/db/gift-cards";
 import { consumeRateLimit } from "@skateshop/db/rate-limits";
 import { listShippingRates } from "@skateshop/db/shipping";
 import { optOutOfCartReminders } from "@skateshop/db/store-alerts";
@@ -33,6 +39,9 @@ import {
   type DiscountCodeError,
   getCartDiscount,
   getDiscountCodeError,
+  getGiftCardAmount,
+  getGiftCardError,
+  type GiftCardError,
   parseDiscountCode,
 } from "@/lib/cart-discount";
 import { maxCartEmailLength } from "@/lib/cart-limits";
@@ -76,11 +85,13 @@ export interface CheckoutState {
     | "discountUnknown"
     | "discountExpired"
     | "discountUsedUp"
-    | "discountMinimum";
+    | "discountMinimum"
+    | GiftCardError
+    | "giftCardChanged";
 }
 
 export type DiscountCodeState = {
-  error: DiscountCodeError | "busy" | "network";
+  error: DiscountCodeError | GiftCardError | "busy" | "network";
   at: number;
 } | null;
 
@@ -192,14 +203,34 @@ export async function applyDiscountCode(
   );
   if (!rateLimit.isAllowed) return { error: "busy", at: Date.now() };
 
-  const code = parseDiscountCode(getField(formData, "discountCode"));
+  const value = getField(formData, "discountCode");
+  const giftCardCode = normalizeGiftCardCode(value);
+  const giftCard = giftCardCode
+    ? await findCartGiftCard(db, store.id, giftCardCode)
+    : undefined;
+  if (giftCard) {
+    const error = getGiftCardError(giftCard, store.currency);
+    if (error) return { error, at: Date.now() };
+    await writeCart(store.id, {
+      ...cart,
+      discountCodeId: null,
+      giftCardId: giftCard.id,
+    });
+    return null;
+  }
+
+  const code = parseDiscountCode(value);
   const found = code
     ? await findCartDiscountCode(db, store.id, code)
     : undefined;
   const error = getDiscountCodeError(found, new Date());
   if (error || !found) return { error: error ?? "unknown", at: Date.now() };
 
-  await writeCart(store.id, { ...cart, discountCodeId: found.id });
+  await writeCart(store.id, {
+    ...cart,
+    discountCodeId: found.id,
+    giftCardId: null,
+  });
   return null;
 }
 
@@ -208,7 +239,11 @@ export async function removeDiscountCode(slug: string, localeSegment: string) {
   if (!resolved) return;
   const { store } = resolved.storefront;
   const cart = await readCart(store.id);
-  await writeCart(store.id, { ...cart, discountCodeId: null });
+  await writeCart(store.id, {
+    ...cart,
+    discountCodeId: null,
+    giftCardId: null,
+  });
 }
 
 export async function checkoutCart(
@@ -308,6 +343,33 @@ export async function checkoutCart(
     promotionCode = discountCode.stripePromotionCodeId;
   }
 
+  let giftCard: { id: string; amount: number; code: string } | null = null;
+  const giftCardId =
+    cart.giftCardId && getField(formData, "giftCardId") === cart.giftCardId
+      ? cart.giftCardId
+      : null;
+  if (giftCardId) {
+    const card = await getCartGiftCard(db, store.id, giftCardId);
+    const error = card ? getGiftCardError(card, store.currency) : "unknown";
+    if (error || !card) {
+      await writeCart(store.id, { ...cart, giftCardId: null });
+      return {
+        error: error === "unknown" || !error ? "discountUnknown" : error,
+      };
+    }
+    giftCard = {
+      id: card.id,
+      code: card.code,
+      amount: getGiftCardAmount(
+        card.balance,
+        lines.map((line) => ({
+          unitPrice: line.variant.price,
+          quantity: line.quantity,
+        })),
+      ),
+    };
+  }
+
   const rateLimit = await consumeRateLimit(
     db,
     `checkout:${store.id}:${getClientIp(await headers())}`,
@@ -333,6 +395,38 @@ export async function checkoutCart(
     loadCheckoutLogoFile(stripeAccount, storefront.store.logo),
     getStorePolicyPages(storefront.store, storefront.locale),
   ]);
+
+  let couponId: string | null = null;
+  if (giftCard) {
+    try {
+      const coupon = await stripe.coupons.create(
+        {
+          amount_off: giftCard.amount,
+          currency: store.currency,
+          duration: "once",
+          max_redemptions: 1,
+          name: getTranslator(storefront.locale)("cart.giftCardCoupon", {
+            code: maskGiftCardCode(giftCard.code),
+          }),
+          metadata: { giftCardId: giftCard.id, orderId },
+        },
+        { stripeAccount, idempotencyKey: `gift-card-coupon-${orderId}` },
+      );
+      couponId = coupon.id;
+    } catch (error) {
+      console.error("Could not create a Stripe coupon for a gift card", error);
+      await writeCart(store.id, cart);
+      return { error: "failed" };
+    }
+  }
+  const deleteCoupon = async () => {
+    if (!couponId) return;
+    await stripe.coupons
+      .del(couponId, {}, { stripeAccount })
+      .catch((error: unknown) => {
+        console.error("Could not delete a gift card coupon", error);
+      });
+  };
 
   let session;
   try {
@@ -360,6 +454,7 @@ export async function checkoutCart(
         items,
         shippingRates,
         promotionCode,
+        couponId,
         customerEmail: email,
         tax: store.isTaxEnabled
           ? { taxCode: store.taxCode ?? defaultTaxCode }
@@ -375,6 +470,7 @@ export async function checkoutCart(
     );
   } catch (error) {
     console.error("Could not create a Stripe Checkout Session", error);
+    await deleteCoupon();
     await writeCart(store.id, cart);
     return { error: "failed" };
   }
@@ -389,6 +485,7 @@ export async function checkoutCart(
     items,
     cartEmail: email,
     cartReminderConsentAt: hasReminderConsent ? new Date() : null,
+    giftCard: giftCard && { id: giftCard.id, amount: giftCard.amount },
   });
   if (!isReserved || !session.url) {
     await stripe.checkout.sessions
@@ -396,8 +493,16 @@ export async function checkoutCart(
       .catch((error: unknown) => {
         console.error("Could not expire a Stripe Checkout Session", error);
       });
-    if (!isReserved) refresh();
-    return { error: isReserved ? "failed" : "soldOut" };
+    await deleteCoupon();
+    if (isReserved) return { error: "failed" };
+    refresh();
+    if (giftCard) {
+      const card = await getCartGiftCard(db, store.id, giftCard.id);
+      if (!card || card.balance < giftCard.amount) {
+        return { error: "giftCardChanged" };
+      }
+    }
+    return { error: "soldOut" };
   }
 
   await writeCart(store.id, {
