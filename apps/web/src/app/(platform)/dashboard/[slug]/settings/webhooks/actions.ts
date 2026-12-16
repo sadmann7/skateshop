@@ -195,7 +195,10 @@ export async function resendDeliveryAction(
   if (!(await resendWebhookDelivery(await getDb(), store.id, deliveryId))) {
     return { error: "This delivery is being sent right now." };
   }
-  await deliverDueWebhooks({ deliveryIds: [deliveryId] });
+  const result = await deliverDueWebhooks({ deliveryIds: [deliveryId] });
   revalidatePath(`${webhooksPath(slug)}/${id}`);
-  return {};
+  if (result.attempted === 0) return { message: "Delivery sent again." };
+  return result.succeeded > 0
+    ? { message: "Delivered." }
+    : { error: "The delivery wasn't accepted. See the log for why." };
 }

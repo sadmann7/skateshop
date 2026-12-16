@@ -120,9 +120,16 @@ export function EndpointDetail({
   const [isEditing, setIsEditing] = useState(false);
   const [isSecretShown, setIsSecretShown] = useState(false);
   const [confirming, setConfirming] = useState<Confirming>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [result, setResult] = useState<WebhookActionResult>({});
   const [isPending, startTransition] = useTransition();
+  const [isSendingTest, setIsSendingTest] = useState(false);
   const isEnabled = endpoint.disabledReason === null;
+
+  function askToConfirm(kind: NonNullable<Confirming>) {
+    setConfirming(kind);
+    setIsConfirmOpen(true);
+  }
 
   function run(action: () => Promise<WebhookActionResult | undefined>) {
     startTransition(async () => {
@@ -143,7 +150,7 @@ export function EndpointDetail({
           />
           Webhooks
         </Link>
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h1
               dir="ltr"
@@ -164,10 +171,17 @@ export function EndpointDetail({
               type="button"
               size="sm"
               disabled={isPending}
-              onClick={() => run(() => sendTestEventAction(slug, endpoint.id))}
+              onClick={() => {
+                setIsSendingTest(true);
+                run(async () => {
+                  const next = await sendTestEventAction(slug, endpoint.id);
+                  setIsSendingTest(false);
+                  return next;
+                });
+              }}
             >
               <SendIcon aria-hidden="true" />
-              {isPending ? "Sending…" : "Send test event"}
+              {isSendingTest ? "Sending…" : "Send test event"}
             </Button>
             <Menu>
               <MenuTrigger
@@ -192,7 +206,7 @@ export function EndpointDetail({
                 <MenuSeparator />
                 <MenuItem
                   className="text-destructive"
-                  onSelect={() => setConfirming("delete")}
+                  onSelect={() => askToConfirm("delete")}
                 >
                   Delete
                 </MenuItem>
@@ -258,7 +272,7 @@ export function EndpointDetail({
             <div className="flex items-center gap-1 rounded-lg border border-border bg-muted px-3 py-1.5">
               <code
                 dir="ltr"
-                className="min-w-0 flex-1 truncate font-mono text-xs text-foreground"
+                className="min-w-0 flex-1 font-mono text-xs break-all text-foreground"
               >
                 {isSecretShown ? endpoint.secret : `whsec_${"•".repeat(24)}`}
               </code>
@@ -284,7 +298,7 @@ export function EndpointDetail({
               variant="outline"
               size="sm"
               className="self-start"
-              onClick={() => setConfirming("rotate")}
+              onClick={() => askToConfirm("rotate")}
             >
               Rotate secret
             </Button>
@@ -468,9 +482,9 @@ export function EndpointDetail({
       </Dialog>
 
       <AlertDialog
-        open={confirming !== null}
+        open={isConfirmOpen}
         onOpenChange={(open) => {
-          if (!open && !isPending) setConfirming(null);
+          if (!open && !isPending) setIsConfirmOpen(false);
         }}
         dismissible={!isPending}
       >
@@ -515,7 +529,7 @@ export function EndpointDetail({
                   setResult(
                     next.error ? next : { message: "Signing secret rotated." },
                   );
-                  setConfirming(null);
+                  setIsConfirmOpen(false);
                 })
               }
             >

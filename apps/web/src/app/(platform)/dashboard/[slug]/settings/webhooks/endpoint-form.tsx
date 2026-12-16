@@ -16,7 +16,7 @@ import {
   FieldLabel,
 } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
-import { useActionState, useId } from "react";
+import { startTransition, useActionState, useId } from "react";
 
 import { webhookEventGroups } from "@/lib/webhook-events";
 
@@ -55,7 +55,17 @@ export function EndpointForm({ slug, endpoint, onSaved }: EndpointFormProps) {
   const errors = state.errors ?? {};
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isPending) return;
+        const formData = new FormData(event.currentTarget);
+        // Calling the action outside the form's action prop keeps what the owner typed when it returns errors.
+        startTransition(() => formAction(formData));
+      }}
+      className="flex flex-col gap-5"
+      noValidate
+    >
       <div className="flex flex-col gap-1 text-start">
         <DialogTitle className="text-base leading-6 font-medium text-foreground">
           {endpoint ? "Edit endpoint" : "Add endpoint"}
