@@ -27,6 +27,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { KeyRoundIcon, PlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
+  startTransition,
   useActionState,
   useId,
   useState,
@@ -98,14 +99,17 @@ export function NewApiKeyButton({ slug }: { slug: string }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  const [hasNewKey, setHasNewKey] = useState(false);
 
   return (
     <Dialog
       open={isOpen}
+      dismissible={!hasNewKey}
       onOpenChange={(open) => {
         setIsOpen(open);
         if (open) return;
         setFormKey((key) => key + 1);
+        setHasNewKey(false);
         // The list refreshes only once the key is put away, so the dialog showing it stays mounted.
         router.refresh();
       }}
@@ -116,18 +120,32 @@ export function NewApiKeyButton({ slug }: { slug: string }) {
       </DialogTrigger>
       <DialogBackdrop />
       <DialogContent className={dialogClassName}>
-        <NewApiKeyForm key={formKey} slug={slug} />
+        <NewApiKeyForm
+          key={formKey}
+          slug={slug}
+          onCreated={() => setHasNewKey(true)}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
-function NewApiKeyForm({ slug }: { slug: string }) {
+function NewApiKeyForm({
+  slug,
+  onCreated,
+}: {
+  slug: string;
+  onCreated: () => void;
+}) {
   const id = useId();
   const [state, formAction, isPending] = useActionState<
     CreateApiKeyState,
     FormData
-  >(createApiKeyAction.bind(null, slug), {});
+  >(async (previous, formData) => {
+    const next = await createApiKeyAction(slug, previous, formData);
+    if (next.created) onCreated();
+    return next;
+  }, {});
   const errors = state.errors ?? {};
 
   if (state.created) {
@@ -161,7 +179,17 @@ function NewApiKeyForm({ slug }: { slug: string }) {
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-5" noValidate>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isPending) return;
+        const formData = new FormData(event.currentTarget);
+        // Calling the action outside the form's action prop keeps what the owner typed when it returns errors.
+        startTransition(() => formAction(formData));
+      }}
+      className="flex flex-col gap-5"
+      noValidate
+    >
       <div className="flex flex-col gap-1 text-start">
         <DialogTitle className="text-base leading-6 font-medium text-foreground">
           New API key
