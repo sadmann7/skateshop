@@ -4,6 +4,7 @@ import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import { LockIcon, ShoppingBagIcon, XIcon } from "lucide-react";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import {
   cardActionClassName,
@@ -106,7 +107,10 @@ export function StoreWindow({
   );
 
   function setQuantity(variantId: string, quantity: number) {
-    setQuantities((current) => ({ ...current, [variantId]: quantity }));
+    flushSync(() =>
+      setQuantities((current) => ({ ...current, [variantId]: quantity })),
+    );
+    if (quantity === 0) titleRef.current?.focus({ preventScroll: true });
   }
 
   function add(variantId: string, stock: number) {
@@ -263,7 +267,7 @@ export function StoreWindow({
           className={cn(
             "absolute inset-y-0 inset-e-0 z-30 flex w-[min(100%,21rem)] flex-col border-s border-(--s-line) bg-(--s-background) shadow-(--s-menu-shadow) transition-[translate,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
             isCartOpen
-              ? "translate-x-0"
+              ? "translate-x-0 transition-[translate]"
               : "invisible translate-x-full rtl:-translate-x-full",
           )}
         >
