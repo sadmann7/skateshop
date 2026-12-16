@@ -108,6 +108,8 @@ export async function getOrderByStatusToken(
     shippingRateName: order.shippingRateName,
     discountCode: order.discountCode,
     discountTotal: order.discountTotal,
+    giftCardTotal: order.giftCardTotal,
+    giftCardLast4: order.giftCardLast4,
     taxTotal: order.taxTotal,
     refundedAmount: order.refundedAmount,
     trackingNumber: order.trackingNumber,

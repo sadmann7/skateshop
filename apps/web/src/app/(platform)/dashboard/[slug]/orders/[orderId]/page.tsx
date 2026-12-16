@@ -415,6 +415,7 @@ async function OrderDetail({
               totals={{
                 subtotal: order.subtotal,
                 discountTotal: order.discountTotal,
+                giftCardTotal: order.giftCardTotal,
                 shippingTotal: order.shippingTotal,
                 taxTotal: order.taxTotal,
                 total: order.total,
@@ -579,6 +580,25 @@ async function OrderDetail({
                   </dt>
                   <dd className="font-mono text-foreground tabular-nums">
                     −{money(order.discountTotal)}
+                  </dd>
+                </div>
+              ) : null}
+              {order.giftCardTotal > 0 ? (
+                <div className="flex h-7.5 items-center justify-between gap-4">
+                  <dt className="min-w-0 truncate text-muted-foreground">
+                    Gift card
+                    {order.giftCardLast4 ? (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <span className="font-mono">
+                          •••• {order.giftCardLast4}
+                        </span>
+                      </>
+                    ) : null}
+                  </dt>
+                  <dd className="font-mono text-foreground tabular-nums">
+                    −{money(order.giftCardTotal)}
                   </dd>
                 </div>
               ) : null}

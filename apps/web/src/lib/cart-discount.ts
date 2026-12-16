@@ -64,3 +64,26 @@ export function getCartDiscount(
   );
   return { amount };
 }
+
+export type GiftCardError = "giftCardEmpty" | "giftCardDisabled";
+
+export function getGiftCardError(
+  card: { currency: string; balance: number; disabledAt: Date | null },
+  currency: string,
+): GiftCardError | "unknown" | null {
+  if (card.currency !== currency) return "unknown";
+  if (card.disabledAt) return "giftCardDisabled";
+  if (card.balance <= 0) return "giftCardEmpty";
+  return null;
+}
+
+export function getGiftCardAmount(
+  balance: number,
+  lines: { unitPrice: number; quantity: number }[],
+) {
+  const subtotal = lines.reduce(
+    (sum, line) => sum + line.unitPrice * line.quantity,
+    0,
+  );
+  return Math.max(Math.min(balance, subtotal), 0);
+}

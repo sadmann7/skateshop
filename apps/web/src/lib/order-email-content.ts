@@ -151,6 +151,7 @@ export function getOrderEmailContent(
   if (
     order.shippingTotal > 0 ||
     order.discountTotal > 0 ||
+    order.giftCardTotal > 0 ||
     order.taxTotal > 0
   ) {
     totals.push({ label: t("subtotal"), value: price(order.subtotal) });
@@ -161,6 +162,14 @@ export function getOrderEmailContent(
         ? `${t("discount")} · ${isolate(order.discountCode)}`
         : t("discount"),
       value: `−${price(order.discountTotal)}`,
+    });
+  }
+  if (order.giftCardTotal > 0) {
+    totals.push({
+      label: order.giftCardLast4
+        ? `${t("giftCardPayment")} · ${isolate(`•••• ${order.giftCardLast4}`)}`
+        : t("giftCardPayment"),
+      value: `−${price(order.giftCardTotal)}`,
     });
   }
   if (order.shippingTotal > 0) {

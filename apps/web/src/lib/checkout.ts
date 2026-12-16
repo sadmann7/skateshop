@@ -104,6 +104,7 @@ export function getCheckoutSessionParams(checkout: {
   items: CheckoutItem[];
   shippingRates: { name: string; amount: number; kind: ShippingRateKind }[];
   promotionCode?: string | null;
+  couponId?: string | null;
   customerEmail?: string | null;
   tax: { taxCode: string } | null;
   successUrl: string;
@@ -165,7 +166,9 @@ export function getCheckoutSessionParams(checkout: {
       : {}),
     ...(checkout.promotionCode
       ? { discounts: [{ promotion_code: checkout.promotionCode }] }
-      : {}),
+      : checkout.couponId
+        ? { discounts: [{ coupon: checkout.couponId }] }
+        : {}),
     ...(tax ? { automatic_tax: { enabled: true } } : {}),
     locale: getCheckoutLocale(checkout.locale),
     ...(Object.keys(customText).length > 0 ? { custom_text: customText } : {}),

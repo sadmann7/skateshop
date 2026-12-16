@@ -221,6 +221,14 @@ export async function listStoreOrders(
 }
 
 /** Loads one order of a store with its line items, variant SKUs and lead product thumbnails. */
+/** The last four characters of the gift card that paid toward an order, for receipts. */
+export function orderGiftCardLast4() {
+  // Fully qualified, since a select from orders alone leaves its own columns unqualified.
+  return sql<string | null>`(${sql.raw(
+    `select right(card.code, 4) from skateshop.gift_card_transactions entry inner join skateshop.gift_cards card on card.id = entry.gift_card_id and card.store_id = entry.store_id where entry.order_id = "skateshop"."orders"."id" and entry.store_id = "skateshop"."orders"."store_id" and entry.kind = 'redeemed' order by entry.created_at limit 1`,
+  )})`;
+}
+
 export async function getStoreOrder(
   db: Database,
   storeId: string,
@@ -245,6 +253,8 @@ export async function getStoreOrder(
       discountCode: orders.discountCode,
       discountTotal: orders.discountTotal,
       taxTotal: orders.taxTotal,
+      giftCardTotal: orders.giftCardTotal,
+      giftCardLast4: orderGiftCardLast4(),
       trackingNumber: orders.trackingNumber,
       refundedAmount: orders.refundedAmount,
       paidAt: orders.paidAt,
