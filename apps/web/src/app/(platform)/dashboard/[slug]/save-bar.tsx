@@ -85,7 +85,7 @@ export function SaveBar({
       inert={!isVisible}
       className={cn(
         "sticky bottom-[max(--spacing(4),env(safe-area-inset-bottom))] z-20 flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-border bg-card py-2.5 ps-5 pe-2.5 shadow-edge-popover",
-        "translate-y-[calc(100%+--spacing(6))] opacity-0 transition-[translate,opacity] duration-200 ease-out data-visible:translate-y-0 data-visible:opacity-100 motion-reduce:transition-none",
+        "invisible translate-y-[calc(100%+(--spacing(6)))] opacity-0 transition-[translate,opacity,visibility] duration-200 ease-out data-visible:visible data-visible:translate-y-0 data-visible:opacity-100 motion-reduce:transition-none",
         className,
       )}
     >
