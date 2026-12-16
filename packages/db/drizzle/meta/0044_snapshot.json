@@ -1,9 +1,143 @@
 {
-  "id": "a4262d0f-3e8f-4e04-9229-d13072a7552a",
+  "id": "1d7c719b-a096-4cb3-bf6d-41242d54e015",
   "prevId": "a930f417-74eb-4597-8541-c5b618816e53",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "skateshop.api_keys": {
+      "name": "api_keys",
+      "schema": "skateshop",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "store_id": {
+          "name": "store_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hint": {
+          "name": "hint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hash": {
+          "name": "hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scopes": {
+          "name": "scopes",
+          "type": "api_key_scope[]",
+          "typeSchema": "skateshop",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "api_keys_store_id_created_at_index": {
+          "name": "api_keys_store_id_created_at_index",
+          "columns": [
+            {
+              "expression": "store_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "api_keys_store_id_stores_id_fk": {
+          "name": "api_keys_store_id_stores_id_fk",
+          "tableFrom": "api_keys",
+          "tableTo": "stores",
+          "schemaTo": "skateshop",
+          "columnsFrom": ["store_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "api_keys_created_by_users_id_fk": {
+          "name": "api_keys_created_by_users_id_fk",
+          "tableFrom": "api_keys",
+          "tableTo": "users",
+          "schemaTo": "skateshop",
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "api_keys_hash_unique": {
+          "name": "api_keys_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": ["hash"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "api_keys_name_length": {
+          "name": "api_keys_name_length",
+          "value": "length(\"skateshop\".\"api_keys\".\"name\") between 1 and 60"
+        },
+        "api_keys_scopes_present": {
+          "name": "api_keys_scopes_present",
+          "value": "cardinality(\"skateshop\".\"api_keys\".\"scopes\") > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "skateshop.collection_translations": {
       "name": "collection_translations",
       "schema": "skateshop",
@@ -703,325 +837,6 @@
         "store_domains_hostname_format": {
           "name": "store_domains_hostname_format",
           "value": "length(\"skateshop\".\"store_domains\".\"hostname\") <= 253 and \"skateshop\".\"store_domains\".\"hostname\" ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "skateshop.gift_card_transactions": {
-      "name": "gift_card_transactions",
-      "schema": "skateshop",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "gift_card_id": {
-          "name": "gift_card_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "gift_card_transaction_kind",
-          "typeSchema": "skateshop",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "gift_card_transactions_gift_card_id_created_at_index": {
-          "name": "gift_card_transactions_gift_card_id_created_at_index",
-          "columns": [
-            {
-              "expression": "gift_card_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "gift_card_transactions_order_id_index": {
-          "name": "gift_card_transactions_order_id_index",
-          "columns": [
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "gift_card_transactions_gift_card_fk": {
-          "name": "gift_card_transactions_gift_card_fk",
-          "tableFrom": "gift_card_transactions",
-          "tableTo": "gift_cards",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["gift_card_id", "store_id"],
-          "columnsTo": ["id", "store_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "gift_card_transactions_order_fk": {
-          "name": "gift_card_transactions_order_fk",
-          "tableFrom": "gift_card_transactions",
-          "tableTo": "orders",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["order_id", "store_id"],
-          "columnsTo": ["id", "store_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "gift_card_transactions_amount_sign": {
-          "name": "gift_card_transactions_amount_sign",
-          "value": "(\"skateshop\".\"gift_card_transactions\".\"kind\" in ('issued', 'released', 'restored') and \"skateshop\".\"gift_card_transactions\".\"amount\" > 0) or (\"skateshop\".\"gift_card_transactions\".\"kind\" in ('redeemed', 'voided') and \"skateshop\".\"gift_card_transactions\".\"amount\" < 0)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "skateshop.gift_cards": {
-      "name": "gift_cards",
-      "schema": "skateshop",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "store_id": {
-          "name": "store_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "code": {
-          "name": "code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "initial_amount": {
-          "name": "initial_amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "balance": {
-          "name": "balance",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "order_id": {
-          "name": "order_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recipient_email": {
-          "name": "recipient_email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recipient_name": {
-          "name": "recipient_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sender_name": {
-          "name": "sender_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "locale": {
-          "name": "locale",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "activated_at": {
-          "name": "activated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "disabled_at": {
-          "name": "disabled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "gift_cards_store_id_created_at_index": {
-          "name": "gift_cards_store_id_created_at_index",
-          "columns": [
-            {
-              "expression": "store_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "gift_cards_order_id_index": {
-          "name": "gift_cards_order_id_index",
-          "columns": [
-            {
-              "expression": "order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "gift_cards_store_id_stores_id_fk": {
-          "name": "gift_cards_store_id_stores_id_fk",
-          "tableFrom": "gift_cards",
-          "tableTo": "stores",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["store_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "gift_cards_order_fk": {
-          "name": "gift_cards_order_fk",
-          "tableFrom": "gift_cards",
-          "tableTo": "orders",
-          "schemaTo": "skateshop",
-          "columnsFrom": ["order_id", "store_id"],
-          "columnsTo": ["id", "store_id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "gift_cards_storeId_code_unique": {
-          "name": "gift_cards_storeId_code_unique",
-          "nullsNotDistinct": false,
-          "columns": ["store_id", "code"]
-        },
-        "gift_cards_id_storeId_unique": {
-          "name": "gift_cards_id_storeId_unique",
-          "nullsNotDistinct": false,
-          "columns": ["id", "store_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "gift_cards_code_format": {
-          "name": "gift_cards_code_format",
-          "value": "\"skateshop\".\"gift_cards\".\"code\" ~ '^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$'"
-        },
-        "gift_cards_currency_format": {
-          "name": "gift_cards_currency_format",
-          "value": "\"skateshop\".\"gift_cards\".\"currency\" ~ '^[a-z]{3}$'"
-        },
-        "gift_cards_balance_range": {
-          "name": "gift_cards_balance_range",
-          "value": "\"skateshop\".\"gift_cards\".\"initial_amount\" > 0 and \"skateshop\".\"gift_cards\".\"balance\" between 0 and \"skateshop\".\"gift_cards\".\"initial_amount\""
-        },
-        "gift_cards_message_length": {
-          "name": "gift_cards_message_length",
-          "value": "\"skateshop\".\"gift_cards\".\"message\" is null or length(\"skateshop\".\"gift_cards\".\"message\") between 1 and 500"
         }
       },
       "isRLSEnabled": false
@@ -2199,13 +2014,6 @@
           "notNull": true,
           "default": 0
         },
-        "gift_card_total": {
-          "name": "gift_card_total",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
         "tracking_number": {
           "name": "tracking_number",
           "type": "text",
@@ -2359,10 +2167,6 @@
         "orders_tax_non_negative": {
           "name": "orders_tax_non_negative",
           "value": "\"skateshop\".\"orders\".\"tax_total\" >= 0"
-        },
-        "orders_gift_card_non_negative": {
-          "name": "orders_gift_card_non_negative",
-          "value": "\"skateshop\".\"orders\".\"gift_card_total\" >= 0"
         },
         "orders_cart_reminder_consent_email": {
           "name": "orders_cart_reminder_consent_email",
@@ -4416,20 +4220,6 @@
           "notNull": true,
           "default": 10
         },
-        "has_gift_cards": {
-          "name": "has_gift_cards",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "gift_card_amounts": {
-          "name": "gift_card_amounts",
-          "type": "integer[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::integer[]"
-        },
         "archived_at": {
           "name": "archived_at",
           "type": "timestamp with time zone",
@@ -4549,10 +4339,6 @@
           "name": "stores_line_quantity_limit_range",
           "value": "\"skateshop\".\"stores\".\"line_quantity_limit\" between 1 and 99"
         },
-        "stores_gift_card_amounts_range": {
-          "name": "stores_gift_card_amounts_range",
-          "value": "cardinality(\"skateshop\".\"stores\".\"gift_card_amounts\") <= 6 and 0 < all(\"skateshop\".\"stores\".\"gift_card_amounts\")"
-        },
         "stores_accent_color_format": {
           "name": "stores_accent_color_format",
           "value": "\"skateshop\".\"stores\".\"accent_color\" ~ '^#[0-9A-F]{6}$'"
@@ -4625,15 +4411,20 @@
     }
   },
   "enums": {
+    "skateshop.api_key_scope": {
+      "name": "api_key_scope",
+      "schema": "skateshop",
+      "values": [
+        "products:read",
+        "products:write",
+        "orders:read",
+        "orders:write"
+      ]
+    },
     "skateshop.discount_kind": {
       "name": "discount_kind",
       "schema": "skateshop",
       "values": ["percent", "amount"]
-    },
-    "skateshop.gift_card_transaction_kind": {
-      "name": "gift_card_transaction_kind",
-      "schema": "skateshop",
-      "values": ["issued", "redeemed", "released", "restored", "voided"]
     },
     "skateshop.store_link_placement": {
       "name": "store_link_placement",
@@ -4659,8 +4450,7 @@
         "order_shipped",
         "order_refunded",
         "abandoned_cart",
-        "low_stock",
-        "gift_card"
+        "low_stock"
       ]
     },
     "skateshop.order_event_actor": {

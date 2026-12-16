@@ -81,6 +81,7 @@ interface SettingsFormProps {
   receipts?: ReactNode;
   policies?: ReactNode;
   domains?: ReactNode;
+  developers?: ReactNode;
   tax?: ReactNode;
   emails?: ReactNode;
   checkout?: ReactNode;
@@ -158,6 +159,7 @@ export function SettingsForm({
   receipts,
   policies,
   domains,
+  developers,
   tax,
   emails,
   checkout,
@@ -620,6 +622,8 @@ export function SettingsForm({
         {policies}
 
         {domains}
+
+        {developers}
 
         <section className="overflow-hidden rounded-xl border border-border bg-card">
           <div className="border-b border-border px-5 py-4">

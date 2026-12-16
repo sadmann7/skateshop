@@ -7,6 +7,7 @@ import * as z from "zod";
 import { refundOrder, type RefundOrderResult } from "@/lib/order-refunds";
 import { requireOwnerStore } from "@/lib/owner-store";
 import { getRefundItems, maxRefundReasonLength } from "@/lib/refunds";
+import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 export interface RefundState {
   error?: string;
@@ -89,6 +90,7 @@ export async function refundOrderAction(
       canRetry: true,
     };
   }
+  scheduleWebhookDelivery();
   if (result !== "refunded") return { error: refundErrors[result] };
 
   revalidatePath(`/dashboard/${slug}/orders`, "layout");

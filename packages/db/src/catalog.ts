@@ -36,6 +36,7 @@ import {
   getTablePaging,
   type TablePageInput,
 } from "./table-query.ts";
+import { queueWebhookEvent } from "./webhooks.ts";
 
 export interface ProductVariantInput {
   id?: string;
@@ -668,6 +669,12 @@ export async function saveProduct(
         );
       }
 
+      await queueWebhookEvent(
+        tx,
+        storeId,
+        productId ? "product.updated" : "product.created",
+        { object: "product", id: savedId, status: input.status },
+      );
       return {
         productId: savedId,
         variants: savedVariants,
@@ -973,12 +980,19 @@ export async function setProductArchived(
   productId: string,
   isArchived: boolean,
 ) {
-  const [updated] = await db
-    .update(products)
-    .set({ status: isArchived ? "archived" : "draft" })
-    .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
-    .returning({ id: products.id });
-  return Boolean(updated);
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(products)
+      .set({ status: isArchived ? "archived" : "draft" })
+      .where(and(eq(products.id, productId), eq(products.storeId, storeId)))
+      .returning({ id: products.id, status: products.status });
+    if (!updated) return false;
+    await queueWebhookEvent(tx, storeId, "product.updated", {
+      object: "product",
+      ...updated,
+    });
+    return true;
+  });
 }
 
 export const maxProductImages = 10;

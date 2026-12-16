@@ -35,6 +35,7 @@ import {
 } from "./schema/index.ts";
 import { hasOptedOutOfCartReminders, unsoldStock } from "./store-alerts.ts";
 import { pickVariantName } from "./storefront.ts";
+import { queueWebhookEvent } from "./webhooks.ts";
 
 /** Loads what checkout needs from a store: its Stripe account, whether it can take payments, and whether it has codes buyers can enter. */
 export async function getCheckoutStore(db: Database, storeId: string) {
@@ -367,6 +368,11 @@ export async function markOrderPaid(
         ? [{ kind: "low_stock" as const, key: "low_stock" }]
         : []),
     ]);
+    await queueWebhookEvent(tx, order.storeId, "order.paid", {
+      object: "order",
+      id: order.id,
+      status: "paid",
+    });
     return true;
   });
 }
@@ -556,6 +562,12 @@ export async function markOrderShipped(
       await queueOrderEmails(tx, { id: orderId, storeId }, [
         { kind: "order_shipped", key: "order_shipped" },
       ]);
+      await queueWebhookEvent(tx, storeId, "order.shipped", {
+        object: "order",
+        id: orderId,
+        status: "fulfilled",
+        tracking_number: trackingNumber,
+      });
     }
     return true;
   });
@@ -637,6 +649,12 @@ export async function syncOrderRefund(
       await queueRefundEmail(tx, order, {
         amount: refundedAmount - order.refundedAmount,
         refundedTotal: refundedAmount,
+      });
+      await queueWebhookEvent(tx, order.storeId, "order.refunded", {
+        object: "order",
+        id: order.id,
+        amount: refundedAmount - order.refundedAmount,
+        refunded_amount: refundedAmount,
       });
     }
 

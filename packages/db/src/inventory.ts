@@ -10,6 +10,7 @@ import {
   productTranslations,
   variants,
 } from "./schema/index.ts";
+import { queueWebhookEvents } from "./webhooks.ts";
 
 /** Lists every variant of a store's products that aren't archived, with each product named in the given locale. */
 export async function listInventory(
@@ -127,6 +128,25 @@ export async function saveInventory(
     for (const change of byVariant) {
       saved.set(change, await saveInventoryChange(tx, storeId, change));
     }
+    await queueWebhookEvents(
+      tx,
+      storeId,
+      "inventory.updated",
+      byVariant.flatMap((change) => {
+        const result = saved.get(change);
+        if (!result || result.error || !change.inventory) return [];
+        const stockChange = change.inventory.value - change.inventory.loaded;
+        if (stockChange === 0) return [];
+        return [
+          {
+            object: "variant",
+            id: result.variantId,
+            inventory: result.inventory,
+            change: stockChange,
+          },
+        ];
+      }),
+    );
     return saved;
   });
   return changes.flatMap((change) => {
@@ -186,6 +206,12 @@ export async function saveProductStatuses(
       )
       .returning({ id: products.id });
     for (const product of updated) saved.set(product.id, status);
+    await queueWebhookEvents(
+      db,
+      storeId,
+      "product.updated",
+      updated.map((product) => ({ object: "product", id: product.id, status })),
+    );
   }
 
   return changes.map(({ productId }) => {
