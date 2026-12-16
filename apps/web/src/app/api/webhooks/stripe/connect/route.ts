@@ -12,6 +12,7 @@ import {
 } from "@/lib/checkout-sync";
 import { deliverOrderEmails } from "@/lib/order-email-delivery";
 import { getStripe } from "@/lib/stripe";
+import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 const syncedEvents = new Set<Stripe.Event.Type>([
   "checkout.session.completed",
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
 
   if (!event.account) return new Response(null, { status: 204 });
   expireTag(cacheTags.payments(event.account));
+  scheduleWebhookDelivery();
 
   if (
     event.type === "charge.refunded" ||

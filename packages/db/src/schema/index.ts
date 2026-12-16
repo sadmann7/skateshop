@@ -1,3 +1,4 @@
+export * from "./api-keys.ts";
 export * from "./collections.ts";
 export * from "./discounts.ts";
 export * from "./domains.ts";
@@ -15,3 +16,4 @@ export * from "./sections.ts";
 export * from "./shipping.ts";
 export * from "./stores.ts";
 export * from "./users.ts";
+export * from "./webhooks.ts";
