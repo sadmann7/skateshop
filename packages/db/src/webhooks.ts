@@ -471,7 +471,10 @@ export async function claimDueWebhookDeliveries(
         deliveryIds ? inArray(webhookDeliveries.id, deliveryIds) : undefined,
       ),
     )
-    .orderBy(asc(webhookDeliveries.nextAttemptAt))
+    .orderBy(
+      asc(webhookDeliveries.attempts),
+      asc(webhookDeliveries.nextAttemptAt),
+    )
     .limit(limit)
     .for("update", { skipLocked: true });
 

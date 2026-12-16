@@ -177,6 +177,7 @@ export async function sendTestEventAction(
 
   const result = await deliverDueWebhooks({ deliveryIds: [deliveryId] });
   revalidatePath(`${webhooksPath(slug)}/${id}`);
+  if (result.attempted === 0) return { message: "Test event sent." };
   return result.succeeded > 0
     ? { message: "Test event delivered." }
     : { error: "The test event wasn't accepted. See the log for why." };

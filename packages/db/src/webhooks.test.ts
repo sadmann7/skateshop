@@ -252,6 +252,27 @@ describe("delivery attempts", () => {
     assert.equal((await claimDueWebhookDeliveries(db)).length, 1);
   });
 
+  test("sends a new event ahead of overdue retries", async () => {
+    await addEndpoint();
+    await queueWebhookEvent(db, storeId, "order.paid", {
+      object: "order",
+      id: "retry",
+    });
+    const [retry] = await claimDueWebhookDeliveries(db);
+    assert.ok(retry);
+    await recordWebhookAttempt(db, retry.id, failure, 0);
+    await db
+      .update(webhookDeliveries)
+      .set({ nextAttemptAt: sql`now() - interval '1 hour'` });
+
+    await queueWebhookEvent(db, storeId, "order.paid", {
+      object: "order",
+      id: "new",
+    });
+    const [claimed] = await claimDueWebhookDeliveries(db, { limit: 1 });
+    assert.equal(JSON.parse(claimed?.body ?? "{}").data.object.id, "new");
+  });
+
   test("turns an endpoint off after deliveries keep failing, and a success resets the count", async () => {
     const endpointId = await addEndpoint();
     await db
