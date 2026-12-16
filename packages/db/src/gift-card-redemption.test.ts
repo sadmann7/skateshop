@@ -19,6 +19,7 @@ import {
   getGiftCard,
   setGiftCardDisabled,
 } from "./gift-cards.ts";
+import { getOrderByStatusToken } from "./order-status.ts";
 import { listOrderRefunds } from "./refunds.ts";
 import {
   giftCards,
@@ -217,6 +218,19 @@ describe("redeeming a gift card", () => {
     assert.equal(after?.inventory, (before?.inventory ?? 0) + 1);
     const order = await getOrderBySession(db, kickflip, sessionId);
     assert.equal(order?.status, "canceled");
+    const [token] = await db
+      .select({ statusToken: orders.statusToken })
+      .from(orders)
+      .where(eq(orders.id, orderId));
+    const status = await getOrderByStatusToken(
+      db,
+      kickflip,
+      token?.statusToken ?? "",
+    );
+    assert.deepEqual(
+      status?.history.map((entry) => entry.kind),
+      ["placed", "paid", "canceled"],
+    );
   });
 
   test("leaves an order with a charge to the Stripe refund", async () => {
