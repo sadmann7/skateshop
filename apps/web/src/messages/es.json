@@ -195,7 +195,19 @@
     "giftCardChanged": "El saldo de tu tarjeta de regalo cambió. Revisa el total y vuelve a intentarlo.",
     "giftCardCoupon": "Tarjeta de regalo {code}",
     "discountBusy": "Se probaron demasiados códigos desde aquí. Inténtalo de nuevo en unos minutos.",
-    "network": "No se pudo conectar con la tienda. Revisa tu conexión e inténtalo de nuevo."
+    "network": "No se pudo conectar con la tienda. Revisa tu conexión e inténtalo de nuevo.",
+    "addressHeading": "Dirección de envío",
+    "addressNote": "El impuesto se calcula con esta dirección antes de pagar. Tu tarjeta de regalo también paga el impuesto, pero no el envío.",
+    "addressName": "Nombre completo",
+    "addressLine1": "Dirección",
+    "addressLine2": "Apartamento, piso, etc. (opcional)",
+    "addressCity": "Ciudad",
+    "addressState": "Estado o región",
+    "addressPostalCode": "Código postal",
+    "addressRate": "Entrega",
+    "shippingRate": "{name} · {price}",
+    "addressRequired": "Escribe tu dirección de envío para pagar.",
+    "addressInvalid": "No pudimos calcular el impuesto para esta dirección. Revísala e inténtalo de nuevo."
   },
   "cartReminders": {
     "title": "Dejar de recibir recordatorios",

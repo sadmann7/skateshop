@@ -11,6 +11,7 @@ import {
 
 import { syncChargeRefund } from "@/lib/checkout-sync";
 import { getDb } from "@/lib/db";
+import { syncOrderTax } from "@/lib/order-tax";
 import {
   getStripeRefundAmount,
   isDeclinedStripeError,
@@ -93,7 +94,12 @@ export async function refundOrder(
   const db = await getDb();
   if (request.cancel) {
     const uncharged = await cancelUnchargedOrder(db, storeId, orderId, request);
-    if (uncharged === "canceled") return "refunded";
+    if (uncharged === "canceled") {
+      await syncOrderTax({ storeId }, { orderId }).catch((error: unknown) => {
+        console.error("Could not reverse a canceled order's tax", error);
+      });
+      return "refunded";
+    }
     if (uncharged !== "charged") return uncharged;
   }
 

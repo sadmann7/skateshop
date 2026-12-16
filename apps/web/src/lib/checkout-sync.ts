@@ -18,6 +18,7 @@ import {
 } from "@/lib/checkout";
 import { getDb } from "@/lib/db";
 import { deliverOrderEmails } from "@/lib/order-email-delivery";
+import { syncOrderTax } from "@/lib/order-tax";
 import { getStripe } from "@/lib/stripe";
 
 const sessionExpand = {
@@ -56,6 +57,7 @@ async function settleCheckoutSession(
       discount: getSessionDiscount(session),
       taxTotal: session.total_details?.amount_tax ?? 0,
     });
+    await syncOrderTax({ stripeAccountId }, { sessionId: session.id });
   } else if (outcome === "canceled") {
     await cancelOrder(await getDb(), stripeAccountId, session.id, {
       canRemind: canRemind && hasCheckoutSessionRunOut(session),
@@ -197,6 +199,9 @@ export async function syncChargeRefund(
     if (!session) return "missing";
     await syncCheckoutSession(stripeAccountId, session.id);
     result = await syncOrderRefund(await getDb(), stripeAccountId, refund);
+  }
+  if (result !== "missing" && result !== "ignored") {
+    await syncOrderTax({ stripeAccountId }, { paymentIntentId });
   }
 
   await deliverOrderEmails({ stripeAccountId, paymentIntentId });

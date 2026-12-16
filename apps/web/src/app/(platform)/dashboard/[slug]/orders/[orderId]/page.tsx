@@ -418,6 +418,7 @@ async function OrderDetail({
                 subtotal: order.subtotal,
                 discountTotal: order.discountTotal,
                 giftCardTotal: order.giftCardTotal,
+                isTaxedBeforeGiftCard: order.isTaxedBeforeGiftCard,
                 shippingTotal: order.shippingTotal,
                 taxTotal: order.taxTotal,
                 total: order.total,

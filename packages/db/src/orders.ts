@@ -254,6 +254,7 @@ export async function getStoreOrder(
       taxTotal: orders.taxTotal,
       giftCardTotal: orders.giftCardTotal,
       giftCardLast4: orderGiftCardLast4(),
+      isTaxedBeforeGiftCard: sql<boolean>`${orders.stripeTaxCalculationId} is not null`,
       trackingNumber: orders.trackingNumber,
       refundedAmount: orders.refundedAmount,
       paidAt: orders.paidAt,

@@ -213,6 +213,14 @@ export interface CheckoutItem {
 }
 
 /** Holds stock for each item and any gift card amount, and records a pending order, or returns false and holds nothing when an item is short, over the store's limit per item, the gift card no longer has the amount, or the store is archived. */
+/** Tax worked out before checkout on an order's full item prices, so a gift card pays toward it instead of lowering it. */
+export interface OrderTaxCalculation {
+  calculationId: string;
+  amount: number;
+  itemsAmount: number;
+  isAdded: boolean;
+}
+
 export async function reserveOrder(
   db: Database,
   order: {
@@ -226,6 +234,8 @@ export async function reserveOrder(
     cartEmail?: string | null;
     cartReminderConsentAt?: Date | null;
     giftCard?: { id: string; amount: number } | null;
+    shippingAddress?: ShippingAddress | null;
+    tax?: OrderTaxCalculation | null;
   },
 ) {
   const giftCardTotal = order.giftCard?.amount ?? 0;
@@ -233,6 +243,9 @@ export async function reserveOrder(
     (sum, item) => sum + item.unitPrice * item.quantity,
     0,
   );
+  const addedTax = order.tax?.isAdded ? order.tax.amount : 0;
+  const giftCardLimit =
+    subtotal + (order.tax?.isAdded ? order.tax.itemsAmount : 0);
 
   return db
     .transaction(async (tx) => {
@@ -277,8 +290,11 @@ export async function reserveOrder(
         locale: order.locale,
         currency: order.currency,
         subtotal,
-        total: Math.max(subtotal - giftCardTotal, 0),
+        total: Math.max(subtotal + addedTax - giftCardTotal, 0),
         giftCardTotal,
+        shippingAddress: order.shippingAddress ?? null,
+        taxTotal: order.tax?.amount ?? 0,
+        stripeTaxCalculationId: order.tax?.calculationId ?? null,
         cartEmail: order.cartEmail ?? null,
         cartReminderConsentAt: order.cartEmail
           ? (order.cartReminderConsentAt ?? null)
@@ -293,7 +309,7 @@ export async function reserveOrder(
       );
       if (
         order.giftCard &&
-        (giftCardTotal > subtotal ||
+        (giftCardTotal > giftCardLimit ||
           !(await holdGiftCard(tx, {
             giftCardId: order.giftCard.id,
             storeId: order.storeId,
@@ -355,12 +371,14 @@ export async function markOrderPaid(
         email: payment.email,
         total: payment.total,
         stripePaymentIntentId: payment.stripePaymentIntentId,
-        shippingAddress: payment.shippingAddress,
+        ...(payment.shippingAddress
+          ? { shippingAddress: payment.shippingAddress }
+          : {}),
         shippingTotal: payment.shippingTotal,
         shippingRateName: payment.shippingRateName,
         discountCode,
         discountTotal: payment.discount?.amount ?? 0,
-        taxTotal: payment.taxTotal,
+        taxTotal: sql`case when ${orders.stripeTaxCalculationId} is null then ${payment.taxTotal} else ${orders.taxTotal} end`,
         discountCodeId: discountCode
           ? sql`coalesce((${tx
               .select({ id: discountCodes.id })
@@ -911,4 +929,71 @@ export async function getOrderBySession(
     .orderBy(asc(orderItems.productName));
 
   return { ...order, items };
+}
+
+export type OrderTaxLookup =
+  | { sessionId: string }
+  | { paymentIntentId: string }
+  | { orderId: string };
+
+/** Finds the Stripe Tax record of an order taxed before its gift card, with what it has paid, refunded and reversed. */
+export async function findOrderTax(
+  db: Database,
+  scope: { stripeAccountId: string } | { storeId: string },
+  lookup: OrderTaxLookup,
+) {
+  const [order] = await db
+    .select({
+      id: orders.id,
+      stripeAccountId: orders.stripeAccountId,
+      status: orders.status,
+      paidAt: orders.paidAt,
+      total: orders.total,
+      discountTotal: orders.discountTotal,
+      giftCardTotal: orders.giftCardTotal,
+      refundedAmount: orders.refundedAmount,
+      calculationId: orders.stripeTaxCalculationId,
+      transactionId: orders.stripeTaxTransactionId,
+      reversedAmount: orders.taxReversedAmount,
+    })
+    .from(orders)
+    .where(
+      and(
+        "storeId" in scope
+          ? eq(orders.storeId, scope.storeId)
+          : eq(orders.stripeAccountId, scope.stripeAccountId),
+        "sessionId" in lookup
+          ? eq(orders.stripeCheckoutSessionId, lookup.sessionId)
+          : "paymentIntentId" in lookup
+            ? eq(orders.stripePaymentIntentId, lookup.paymentIntentId)
+            : eq(orders.id, lookup.orderId),
+      ),
+    );
+  return order;
+}
+
+export async function setOrderTaxTransaction(
+  db: Database,
+  orderId: string,
+  transactionId: string,
+) {
+  await db
+    .update(orders)
+    .set({ stripeTaxTransactionId: transactionId })
+    .where(and(eq(orders.id, orderId), isNull(orders.stripeTaxTransactionId)));
+}
+
+export async function setOrderTaxReversed(
+  db: Database,
+  orderId: string,
+  reversal: { from: number; to: number },
+) {
+  const rows = await db
+    .update(orders)
+    .set({ taxReversedAmount: reversal.to })
+    .where(
+      and(eq(orders.id, orderId), eq(orders.taxReversedAmount, reversal.from)),
+    )
+    .returning({ id: orders.id });
+  return rows.length > 0;
 }

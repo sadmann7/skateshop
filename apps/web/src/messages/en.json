@@ -195,7 +195,19 @@
     "giftCardChanged": "Your gift card balance changed. Check the total and try again.",
     "giftCardCoupon": "Gift card {code}",
     "discountBusy": "Too many codes were tried from here. Try again in a few minutes.",
-    "network": "Couldn't reach the store. Check your connection and try again."
+    "network": "Couldn't reach the store. Check your connection and try again.",
+    "addressHeading": "Shipping address",
+    "addressNote": "Tax is worked out from this address before you pay. Your gift card pays the tax too, but not shipping.",
+    "addressName": "Full name",
+    "addressLine1": "Address",
+    "addressLine2": "Apartment, suite, etc. (optional)",
+    "addressCity": "City",
+    "addressState": "State or region",
+    "addressPostalCode": "ZIP or postal code",
+    "addressRate": "Delivery",
+    "shippingRate": "{name} · {price}",
+    "addressRequired": "Enter your shipping address to check out.",
+    "addressInvalid": "We couldn't work out tax for this address. Check it and try again."
   },
   "cartReminders": {
     "title": "Stop cart reminders",

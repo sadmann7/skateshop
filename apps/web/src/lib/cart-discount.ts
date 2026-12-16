@@ -80,10 +80,11 @@ export function getGiftCardError(
 export function getGiftCardAmount(
   balance: number,
   lines: { unitPrice: number; quantity: number }[],
+  addedTax = 0,
 ) {
   const subtotal = lines.reduce(
     (sum, line) => sum + line.unitPrice * line.quantity,
     0,
   );
-  return Math.max(Math.min(balance, subtotal), 0);
+  return Math.max(Math.min(balance, subtotal + addedTax), 0);
 }

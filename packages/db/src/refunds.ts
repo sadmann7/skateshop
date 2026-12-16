@@ -69,6 +69,7 @@ export async function createOrderRefund(
         shippingTotal: orders.shippingTotal,
         taxTotal: orders.taxTotal,
         giftCardTotal: orders.giftCardTotal,
+        isTaxedBeforeGiftCard: sql<boolean>`${orders.stripeTaxCalculationId} is not null`,
         refundedAmount: orders.refundedAmount,
         shippedAt: orders.shippedAt,
         stripeAccountId: orders.stripeAccountId,

@@ -46,6 +46,7 @@ import {
   saveCartContact,
   updateCartLine,
 } from "./actions";
+import { CartAddressFields, type CartAddressStep } from "./cart-address-fields";
 import { cartLayout } from "./cart-layout";
 
 interface CartViewLine {
@@ -83,6 +84,7 @@ interface CartViewProps {
     | { id: string; code: string; balance: number }
     | { id: string; code: string; error: GiftCardError }
     | null;
+  addressStep: CartAddressStep | null;
   lines: CartViewLine[];
   labels: Record<
     | "title"
@@ -163,6 +165,7 @@ export function CartView({
   hasDiscountCodes,
   discount,
   giftCard,
+  addressStep,
   lines: savedLines,
   labels,
   errors,
@@ -853,6 +856,16 @@ export function CartView({
                 ) : null}
               </>
             )}
+            {addressStep && giftCard && giftCardAmount !== null ? (
+              <CartAddressFields
+                step={addressStep}
+                isSheet={isSheet}
+                isInvalid={
+                  state?.error === "addressRequired" && state !== settledState
+                }
+                onEdit={() => setSettledState(state)}
+              />
+            ) : null}
             <Button
               type="submit"
               disabled={checkoutDisabled}

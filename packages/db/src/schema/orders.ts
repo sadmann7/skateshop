@@ -64,6 +64,9 @@ export const orders = skateshop.table(
     discountTotal: integer().notNull().default(0),
     taxTotal: integer().notNull().default(0),
     giftCardTotal: integer().notNull().default(0),
+    stripeTaxCalculationId: text(),
+    stripeTaxTransactionId: text(),
+    taxReversedAmount: integer().notNull().default(0),
     trackingNumber: text(),
     refundedAmount: integer().notNull().default(0),
     paidAt: timestamp({ withTimezone: true }),
@@ -93,6 +96,10 @@ export const orders = skateshop.table(
     check("orders_discount_non_negative", sql`${table.discountTotal} >= 0`),
     check("orders_tax_non_negative", sql`${table.taxTotal} >= 0`),
     check("orders_gift_card_non_negative", sql`${table.giftCardTotal} >= 0`),
+    check(
+      "orders_tax_reversed_non_negative",
+      sql`${table.taxReversedAmount} >= 0`,
+    ),
     check(
       "orders_cart_reminder_consent_email",
       sql`${table.cartReminderConsentAt} is null or ${table.cartEmail} is not null`,
