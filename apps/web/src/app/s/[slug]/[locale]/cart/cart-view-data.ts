@@ -178,6 +178,7 @@ export async function getCartViewData(
       }),
       giftCard: t("cart.giftCard"),
       giftCardNote: t("cart.giftCardNote", { amount: "{amount}" }),
+      giftCardNoteSpent: t("cart.giftCardNoteSpent"),
     },
     errors: {
       soldOut: t("cart.changed"),

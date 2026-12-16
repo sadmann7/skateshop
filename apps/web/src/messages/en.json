@@ -187,6 +187,7 @@
     "discountOrGiftCardCode": "Discount or gift card code",
     "giftCard": "Gift card",
     "giftCardNote": "The card pays for items, not shipping. {amount} stays on it after this order.",
+    "giftCardNoteSpent": "The card pays for items, not shipping. This order uses all of it.",
     "giftCardEmpty": "This gift card has no balance left.",
     "giftCardDisabled": "This gift card can't be used. Contact the store for help.",
     "giftCardChanged": "Your gift card balance changed. Check the total and try again.",
