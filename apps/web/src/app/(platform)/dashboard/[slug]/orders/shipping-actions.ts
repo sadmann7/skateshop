@@ -9,6 +9,7 @@ import * as z from "zod";
 import { getDb } from "@/lib/db";
 import { deliverOrderEmails } from "@/lib/order-email-delivery";
 import { requireOwnerStore } from "@/lib/owner-store";
+import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 export interface MarkShippedState {
   error?: string;
@@ -64,6 +65,7 @@ async function shipOrders(
   }
 
   if (shippedIds.length > 0) {
+    scheduleWebhookDelivery();
     after(async () => {
       for (const orderId of shippedIds) {
         await deliverOrderEmails({ storeId: store.id, orderId }).catch(
