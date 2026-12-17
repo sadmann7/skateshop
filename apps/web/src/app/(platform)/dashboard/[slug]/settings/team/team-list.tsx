@@ -347,7 +347,7 @@ export function TeamList({
                   >
                     <SelectTrigger
                       size="sm"
-                      className="w-28"
+                      className="ms-auto w-28"
                       aria-label={`Role for ${name}`}
                       disabled={isSaving}
                     >
@@ -364,7 +364,7 @@ export function TeamList({
                     </SelectContent>
                   </Select>
                 ) : (
-                  <span className="w-28 text-sm leading-5 text-muted-foreground">
+                  <span className="ms-auto w-28 text-sm leading-5 text-muted-foreground">
                     {storeRoleLabels[person.role]}
                   </span>
                 )}
@@ -446,7 +446,7 @@ export function TeamList({
                       : `Invited${invite.invitedByName ? ` by ${invite.invitedByName}` : ""} · link works until ${invite.expires}`}
                   </span>
                 </div>
-                <span className="w-28 text-sm leading-5 text-muted-foreground">
+                <span className="ms-auto w-28 text-sm leading-5 text-muted-foreground">
                   {storeRoleLabels[invite.role]}
                 </span>
                 <div className="flex w-20 shrink-0 justify-end">
