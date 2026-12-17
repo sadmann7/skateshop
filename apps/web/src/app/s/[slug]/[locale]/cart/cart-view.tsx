@@ -168,7 +168,7 @@ export function CartView({
     applyQuantityChange,
   );
   const pageHeadingRef = React.useRef<HTMLHeadingElement>(null);
-  const { listRef, onLineRemove } = useLineRemovalFocus(
+  const { listRef, onLineRemove, onLineRemoveFailed } = useLineRemovalFocus(
     lines,
     sheetHeadingRef ?? pageHeadingRef,
   );
@@ -270,10 +270,13 @@ export function CartView({
     React.startTransition(async () => {
       setOptimisticLines({ variantId: line.variantId, quantity });
       addPendingCount(quantity - line.quantity);
-      await reachServer(
+      const result = await reachServer(
         () => updateCartLine(slug, locale, line.variantId, quantity),
         line.variantId,
       );
+      if (quantity === 0 && !result.isReached) {
+        onLineRemoveFailed(line.variantId);
+      }
     });
   }
 

@@ -160,6 +160,28 @@ test("a keyboard buyer keeps their place after removing items", async ({
   await expect(sheet.getByRole("heading", { name: "Your cart" })).toBeFocused();
 });
 
+test("a keyboard buyer keeps their place when removing the only item fails", async ({
+  page,
+}) => {
+  await addToCart(page, "grip-tape", "Standard");
+  await page.goto(`${store}/cart`);
+  const remove = page.getByRole("button", {
+    name: "Remove Grip Tape, Standard",
+    exact: true,
+  });
+  await expect(remove).toBeVisible();
+
+  await page.route(`**${store}/cart`, (route) =>
+    route.request().method() === "POST" ? route.abort() : route.fallback(),
+  );
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Couldn't reach the store." }),
+  ).toBeVisible();
+  await expect(remove).toBeFocused();
+});
+
 test("a buyer with an empty cart finds a way back to the products", async ({
   page,
 }) => {
