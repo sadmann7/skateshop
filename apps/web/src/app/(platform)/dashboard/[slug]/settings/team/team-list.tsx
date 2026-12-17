@@ -368,7 +368,7 @@ export function TeamList({
                     {storeRoleLabels[person.role]}
                   </span>
                 )}
-                <div className="flex w-20 shrink-0 justify-end">
+                <div className="ms-auto flex w-20 shrink-0 justify-end">
                   {canEdit ? (
                     <Menu>
                       <MenuTrigger
@@ -449,7 +449,7 @@ export function TeamList({
                 <span className="ms-auto w-28 text-sm leading-5 text-muted-foreground">
                   {storeRoleLabels[invite.role]}
                 </span>
-                <div className="flex w-20 shrink-0 justify-end">
+                <div className="ms-auto flex w-20 shrink-0 justify-end">
                   {canManage ? (
                     <Button
                       type="button"
