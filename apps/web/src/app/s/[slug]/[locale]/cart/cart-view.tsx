@@ -11,17 +11,9 @@ import {
   EmptyTitle,
 } from "@skateshop/ui/components/empty";
 import { Main } from "@skateshop/ui/components/main";
-import {
-  NumberInput,
-  NumberInputControl,
-  NumberInputDecrement,
-  NumberInputGroup,
-  NumberInputIncrement,
-} from "@skateshop/ui/components/number-input";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import { cn } from "@skateshop/ui/lib/utils";
-import { ImageIcon, ShoppingBagIcon } from "lucide-react";
-import Image from "next/image";
+import { ShoppingBagIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -48,18 +40,7 @@ import {
 } from "./actions";
 import { CartAddressFields, type CartAddressStep } from "./cart-address-fields";
 import { cartLayout } from "./cart-layout";
-
-interface CartViewLine {
-  variantId: string;
-  productName: string;
-  variantName: string;
-  href: string;
-  image: { url: string; alt: string | null } | null;
-  unitPrice: number;
-  available: number;
-  stockNote: string | null;
-  quantity: number;
-}
+import { CartLine, type CartViewLine } from "./cart-line";
 
 interface CartViewProps {
   variant: "page" | "sheet";
@@ -397,182 +378,23 @@ export function CartView({
               : cartLayout.pageList
           }
         >
-          {lines.map((line) => {
-            const isLineOverStock = line.quantity > line.available;
-            const lineNote = [
-              line.stockNote,
-              line.quantity >= lineQuantityLimit &&
-              line.available > lineQuantityLimit
-                ? labels.orderLimit
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <li
-                key={line.variantId}
-                className={
-                  isSheet ? "flex items-start gap-3 py-4" : cartLayout.pageLine
-                }
-              >
-                <Link
-                  href={line.href}
-                  onClick={onNavigate}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  className={
-                    isSheet
-                      ? "relative flex h-22 w-18 shrink-0 items-center justify-center overflow-hidden rounded-(--s-radius-button) bg-(--s-tile) shadow-(--s-tile-shadow-phone)"
-                      : cartLayout.pageThumb
-                  }
-                >
-                  {line.image ? (
-                    <Image
-                      src={line.image.url}
-                      alt=""
-                      fill
-                      sizes="96px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <ImageIcon className="size-6 text-(--s-soft)/40" />
-                  )}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-(--s-tile-ring-overlay)"
-                  />
-                </Link>
-
-                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-                  <div
-                    className={cn(
-                      "flex min-w-0 flex-1 flex-col gap-2.5",
-                      !isSheet && "lg:flex-row lg:items-start lg:gap-5",
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "flex min-w-0 flex-1 items-start justify-between gap-2",
-                        !isSheet && "lg:block",
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "flex min-w-0 flex-col gap-0.5",
-                          !isSheet && "lg:gap-1",
-                        )}
-                      >
-                        <Link
-                          href={line.href}
-                          onClick={onNavigate}
-                          className={cn(
-                            "rounded-(--s-radius-badge) text-sm/5 font-medium text-(--s-foreground) hover:underline focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none",
-                            !isSheet && "lg:text-base/6 lg:font-normal",
-                          )}
-                        >
-                          <bdi>{line.productName}</bdi>
-                        </Link>
-                        {isLineOverStock && line.stockNote ? (
-                          <>
-                            <span
-                              className={cn(
-                                "text-[13px]/4.5 text-(--s-soft)",
-                                !isSheet && "lg:text-sm/5",
-                              )}
-                            >
-                              <bdi dir="ltr">{line.variantName}</bdi>
-                            </span>
-                            <span
-                              className={cn(
-                                "text-[13px]/4.5 text-(--s-error)",
-                                !isSheet && "lg:text-sm/5",
-                              )}
-                            >
-                              {line.stockNote}
-                            </span>
-                          </>
-                        ) : (
-                          <span
-                            className={cn(
-                              "text-[13px]/4.5 text-(--s-soft)",
-                              !isSheet && "lg:text-sm/5",
-                            )}
-                          >
-                            <bdi dir="ltr">{line.variantName}</bdi>
-                            {lineNote ? ` · ${lineNote}` : null}
-                          </span>
-                        )}
-                      </div>
-
-                      <span
-                        className={cn(
-                          "shrink-0 text-sm/5 font-medium text-(--s-foreground) tabular-nums",
-                          !isSheet && "lg:hidden",
-                        )}
-                      >
-                        <bdi dir="ltr">
-                          {price(line.unitPrice * line.quantity)}
-                        </bdi>
-                      </span>
-                    </div>
-
-                    <div
-                      className={cn(
-                        "flex items-center justify-between gap-3",
-                        !isSheet && "lg:shrink-0 lg:items-center lg:gap-5",
-                      )}
-                    >
-                      <LineQuantity
-                        line={line}
-                        isOverStock={
-                          isLineOverStock || line.quantity > lineQuantityLimit
-                        }
-                        limit={lineQuantityLimit}
-                        labels={labels}
-                        isCompact={isSheet}
-                        onCommit={(quantity) => changeQuantity(line, quantity)}
-                      />
-                      <span
-                        className={cn(
-                          "hidden w-24 shrink-0 text-end text-base/9 text-(--s-foreground) tabular-nums rtl:w-27.5",
-                          !isSheet && "lg:inline-block",
-                        )}
-                      >
-                        <bdi dir="ltr">
-                          {price(line.unitPrice * line.quantity)}
-                        </bdi>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => changeQuantity(line, 0)}
-                        className={cn(
-                          "cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none",
-                          !isSheet && "lg:text-sm/9",
-                        )}
-                      >
-                        {labels.remove}
-                        <span className="sr-only">
-                          {" "}
-                          {line.productName}, {line.variantName}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                  {networkFailure?.variantId === line.variantId ? (
-                    <p
-                      role="alert"
-                      className={cn(
-                        "text-[13px]/4.5 text-(--s-error)",
-                        !isSheet && "lg:text-sm/5",
-                      )}
-                    >
-                      {errors.network}
-                    </p>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
+          {lines.map((line) => (
+            <CartLine
+              key={line.variantId}
+              line={line}
+              isSheet={isSheet}
+              lineQuantityLimit={lineQuantityLimit}
+              labels={labels}
+              price={price}
+              networkError={
+                networkFailure?.variantId === line.variantId
+                  ? errors.network
+                  : null
+              }
+              onNavigate={onNavigate}
+              onQuantityChange={(quantity) => changeQuantity(line, quantity)}
+            />
+          ))}
         </ul>
       </div>
 
@@ -917,93 +739,6 @@ export function CartView({
         {footer}
       </section>
     </Root>
-  );
-}
-
-interface LineQuantityProps {
-  line: CartViewLine;
-  isOverStock: boolean;
-  limit: number;
-  labels: CartViewProps["labels"];
-  isCompact: boolean;
-  onCommit: (quantity: number) => void;
-}
-
-function LineQuantity({
-  line,
-  isOverStock,
-  limit,
-  labels,
-  isCompact,
-  onCommit,
-}: LineQuantityProps) {
-  const [draft, setDraft] = React.useState<number | null>(null);
-  const committedEventRef = React.useRef<Event | null>(null);
-
-  return (
-    <NumberInput
-      value={draft ?? line.quantity}
-      min={1}
-      max={Math.max(Math.min(line.available, limit), 1)}
-      onValueChange={(value, details) => {
-        if (
-          value !== null &&
-          (details.reason === "increment-press" ||
-            details.reason === "decrement-press") &&
-          details.event?.type === "click"
-        ) {
-          // Controlled NumberInput skips onValueCommit on non-pointer step clicks.
-          committedEventRef.current = details.event;
-          setDraft(null);
-          if (value !== line.quantity) onCommit(value);
-          return;
-        }
-        setDraft(value);
-      }}
-      onValueCommit={(value, details) => {
-        setDraft(null);
-        if (details.event && details.event === committedEventRef.current) {
-          committedEventRef.current = null;
-          return;
-        }
-        if (value !== null && value !== line.quantity) onCommit(value);
-      }}
-    >
-      <NumberInputGroup
-        className={cn(
-          "h-8 rounded-(--s-radius-button) border-0 bg-(--s-background) focus-within:ring-2 focus-within:ring-(--s-ring) dark:bg-(--s-background)",
-          !isCompact && "lg:h-9",
-          isOverStock
-            ? "shadow-[inset_0_0_0_1px_var(--s-error)]"
-            : cn(
-                "shadow-[inset_0_0_0_1px_var(--s-control-line)]",
-                !isCompact && "lg:shadow-[inset_0_0_0_1px_var(--s-line)]",
-              ),
-        )}
-      >
-        <NumberInputDecrement
-          aria-label={labels.decrease}
-          className={cn(
-            "h-8 w-7.5 rounded-s-(--s-radius-button) text-(--s-body) hover:text-(--s-foreground) data-disabled:text-(--s-control-line) data-disabled:opacity-100 [&_svg]:size-3.5",
-            !isCompact && "lg:size-9",
-          )}
-        />
-        <NumberInputControl
-          aria-label={`${labels.quantity}, ${line.productName} ${line.variantName}`}
-          className={cn(
-            "w-6 text-[13px] font-medium text-(--s-foreground)",
-            !isCompact && "lg:w-7 lg:text-sm lg:font-normal",
-          )}
-        />
-        <NumberInputIncrement
-          aria-label={labels.increase}
-          className={cn(
-            "h-8 w-7.5 rounded-e-(--s-radius-button) text-(--s-body) hover:text-(--s-foreground) data-disabled:text-(--s-control-line) data-disabled:opacity-100 [&_svg]:size-3.5",
-            !isCompact && "lg:size-9",
-          )}
-        />
-      </NumberInputGroup>
-    </NumberInput>
   );
 }
 

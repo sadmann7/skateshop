@@ -1,12 +1,12 @@
 import { Show } from "@clerk/nextjs";
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
+import Script from "next/script";
 
 import { LogoMark } from "@/components/logo-mark";
 import { demoStoreSlug } from "@/lib/site";
 
 import { githubUrl, sectionLinks, textLinkClassName } from "./landing-links";
-import { LiquidType } from "./liquid-type";
 import { OpenStoreButton } from "./open-store-button";
 import { StoreLink } from "./store-link";
 
@@ -35,12 +35,18 @@ export function LandingFooter({ className }: { className?: string }) {
     <footer className={cn("closing landing", className)}>
       <div className="wrap justify-between gap-6 sm:gap-12">
         <div className="flex flex-col gap-8">
-          <LiquidType
+          <h2
             id="start-heading"
+            data-moment="liquid-type"
             className="max-w-[14ch] text-[clamp(2.75rem,6.6vw,6rem)]/[0.98] tracking-[-0.04em] text-balance"
           >
             A store on its own address
-          </LiquidType>
+          </h2>
+          <Script
+            type="module"
+            src="/assets/moments/moments.js"
+            strategy="lazyOnload"
+          />
           <p className="max-w-[42ch] text-lg/7 text-soft-foreground sm:text-xl/normal">
             Create the store first. Connect Stripe and add products once it
             exists.

@@ -48,6 +48,12 @@ export function LandingHeader({ className }: { className?: string }) {
               {link.label}
             </a>
           ))}
+          <StoreLink slug={demoStoreSlug} className={textLinkClassName}>
+            Demo store
+          </StoreLink>
+          <a href={githubUrl} className={textLinkClassName}>
+            GitHub
+          </a>
         </nav>
         <div className="nav__actions col-start-3 flex items-center gap-5">
           <Show when="signed-out">

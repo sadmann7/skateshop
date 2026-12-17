@@ -1,11 +1,8 @@
 export const githubUrl = "https://github.com/sadmann7/skateshop";
 
 export const sectionLinks = [
-  { href: "#dashboard", label: "Dashboard" },
-  { href: "#products", label: "Products" },
-  { href: "#style", label: "Style" },
   { href: "#orders", label: "Orders" },
-  { href: "#languages", label: "Languages" },
+  { href: "#payments", label: "Payments" },
 ];
 
 export const focusClassName =
