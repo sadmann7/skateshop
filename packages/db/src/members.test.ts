@@ -306,6 +306,63 @@ describe("store members", () => {
     assert.equal(await getMemberStore(db, "user_staff", "kickflip"), undefined);
   });
 
+  test("cancels the invites a member sent once they lose the team page", async () => {
+    await addUser("user_ex_admin", "ex-admin@example.com");
+    await addUser("user_alt_admin", "alt-admin@example.com");
+    async function inviteFrom(email: string) {
+      const result = await createStoreInvite(db, kickflipId, {
+        email,
+        role: "admin",
+        invitedBy: "user_ex_admin",
+      });
+      assert.ok("token" in result && result.token);
+      return result.token;
+    }
+
+    const altToken = await invite("ex-admin@example.com", "admin");
+    await acceptStoreInvite(db, altToken, {
+      userId: "user_ex_admin",
+      verifiedEmails: ["ex-admin@example.com"],
+    });
+    const demotedToken = await inviteFrom("alt-admin@example.com");
+    await changeStoreMemberRole(db, kickflipId, "user_ex_admin", "staff");
+    assert.equal((await getStoreInvite(db, demotedToken))?.status, "revoked");
+
+    await changeStoreMemberRole(db, kickflipId, "user_ex_admin", "admin");
+    const removedToken = await inviteFrom("alt-admin@example.com");
+    await removeStoreMember(db, kickflipId, "user_ex_admin");
+    assert.equal((await getStoreInvite(db, removedToken))?.status, "revoked");
+    assert.deepEqual(
+      await acceptStoreInvite(db, removedToken, {
+        userId: "user_alt_admin",
+        verifiedEmails: ["alt-admin@example.com"],
+      }),
+      { error: "used" },
+    );
+  });
+
+  test("keeps a member's role when they accept another invite", async () => {
+    await addUser("user_second_email", "first@example.com");
+    const staffToken = await invite("first@example.com", "staff");
+    await acceptStoreInvite(db, staffToken, {
+      userId: "user_second_email",
+      verifiedEmails: ["first@example.com"],
+    });
+    const adminToken = await invite("second@example.com", "admin");
+    assert.deepEqual(
+      await acceptStoreInvite(db, adminToken, {
+        userId: "user_second_email",
+        verifiedEmails: ["first@example.com", "second@example.com"],
+      }),
+      { slug: "kickflip" },
+    );
+    assert.equal(
+      (await getMemberStore(db, "user_second_email", "kickflip"))?.role,
+      "staff",
+    );
+    await removeStoreMember(db, kickflipId, "user_second_email");
+  });
+
   test("removes a deleted user from every store they belong to", async () => {
     await addUser("user_leaving", "leaving@example.com");
     const token = await invite("leaving@example.com", "staff");

@@ -7,7 +7,10 @@ import type { InvitableStoreRole } from "./store-roles.ts";
 
 import { countOwnerStores, maxStoresPerOwner } from "./dashboard.ts";
 import { storeInvites, storeMembers, stores, users } from "./schema/index.ts";
+import { canStoreRole } from "./store-roles.ts";
 import { ensureUser, userDisplayName } from "./users.ts";
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 /** How long an invite link works. */
 export const storeInviteLifetimeMs = 7 * 24 * 60 * 60 * 1000;
@@ -284,10 +287,7 @@ export async function acceptStoreInvite(
         role: invite.role,
         invitedBy: invite.invitedBy,
       })
-      .onConflictDoUpdate({
-        target: [storeMembers.storeId, storeMembers.userId],
-        set: { role: invite.role, updatedAt: now },
-      });
+      .onConflictDoNothing();
     await tx
       .update(storeInvites)
       .set({ acceptedAt: now, acceptedBy: input.userId })
@@ -317,6 +317,24 @@ export async function revokeStoreInvite(
   return Boolean(revoked);
 }
 
+async function revokeInvitesSentBy(
+  tx: Transaction,
+  storeId: string,
+  userId: string,
+) {
+  await tx
+    .update(storeInvites)
+    .set({ revokedAt: new Date() })
+    .where(
+      and(
+        eq(storeInvites.storeId, storeId),
+        eq(storeInvites.invitedBy, userId),
+        isNull(storeInvites.acceptedAt),
+        isNull(storeInvites.revokedAt),
+      ),
+    );
+}
+
 /** Gives a store's member another role, or returns false when they aren't a member. */
 export async function changeStoreMemberRole(
   db: Database,
@@ -324,14 +342,19 @@ export async function changeStoreMemberRole(
   userId: string,
   role: InvitableStoreRole,
 ) {
-  const [updated] = await db
-    .update(storeMembers)
-    .set({ role })
-    .where(
-      and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, userId)),
-    )
-    .returning({ userId: storeMembers.userId });
-  return Boolean(updated);
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(storeMembers)
+      .set({ role })
+      .where(
+        and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, userId)),
+      )
+      .returning({ userId: storeMembers.userId });
+    if (updated && !canStoreRole(role, "team")) {
+      await revokeInvitesSentBy(tx, storeId, userId);
+    }
+    return Boolean(updated);
+  });
 }
 
 /** Removes a member from a store, or returns false when they aren't one. */
@@ -340,13 +363,16 @@ export async function removeStoreMember(
   storeId: string,
   userId: string,
 ) {
-  const [removed] = await db
-    .delete(storeMembers)
-    .where(
-      and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, userId)),
-    )
-    .returning({ userId: storeMembers.userId });
-  return Boolean(removed);
+  return db.transaction(async (tx) => {
+    const [removed] = await tx
+      .delete(storeMembers)
+      .where(
+        and(eq(storeMembers.storeId, storeId), eq(storeMembers.userId, userId)),
+      )
+      .returning({ userId: storeMembers.userId });
+    if (removed) await revokeInvitesSentBy(tx, storeId, userId);
+    return Boolean(removed);
+  });
 }
 
 export type TransferStoreOwnershipResult =
