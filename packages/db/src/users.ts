@@ -2,7 +2,7 @@ import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { storeMembers, stores, users } from "./schema/index.ts";
+import { storeInvites, storeMembers, stores, users } from "./schema/index.ts";
 
 /** A joined user's name, or their email when they have none, or null once they're deleted. */
 export const userDisplayName = sql<
@@ -65,6 +65,16 @@ export async function upsertClerkUser(db: Database, user: ClerkUserJson) {
 export async function deleteClerkUser(db: Database, id: string) {
   await db.delete(storeMembers).where(eq(storeMembers.userId, id));
   await db
+    .update(storeInvites)
+    .set({ revokedAt: sql`now()` })
+    .where(
+      and(
+        eq(storeInvites.invitedBy, id),
+        isNull(storeInvites.acceptedAt),
+        isNull(storeInvites.revokedAt),
+      ),
+    );
+  await db
     .insert(users)
     .values({ id, deletedAt: sql`now()` })
     .onConflictDoUpdate({
@@ -106,6 +116,10 @@ export async function mergeClerkUsers(
           sql`${storeMembers.storeId} in (select ${stores.id} from ${stores} where ${stores.ownerId} = ${merge.user.id})`,
         ),
       );
+    await tx
+      .update(storeInvites)
+      .set({ invitedBy: merge.user.id })
+      .where(eq(storeInvites.invitedBy, merge.deleted_user.id));
     await deleteClerkUser(tx, merge.deleted_user.id);
   });
 }

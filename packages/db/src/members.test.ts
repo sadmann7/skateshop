@@ -341,6 +341,37 @@ describe("store members", () => {
     );
   });
 
+  test("ignores an invite whose sender can no longer manage the team", async () => {
+    await addUser("user_late_staff", "late-staff@example.com");
+    const staffToken = await invite("late-staff@example.com", "staff");
+    await acceptStoreInvite(db, staffToken, {
+      userId: "user_late_staff",
+      verifiedEmails: ["late-staff@example.com"],
+    });
+    const late = await createStoreInvite(db, kickflipId, {
+      email: "late-invite@example.com",
+      role: "admin",
+      invitedBy: "user_late_staff",
+    });
+    assert.ok("token" in late && late.token);
+
+    assert.equal((await getStoreInvite(db, late.token))?.status, "revoked");
+    const team = await listStoreTeam(db, kickflipId);
+    assert.ok(
+      !team.invites.some(
+        (pending) => pending.email === "late-invite@example.com",
+      ),
+    );
+    assert.deepEqual(
+      await acceptStoreInvite(db, late.token, {
+        userId: "user_late_invite",
+        verifiedEmails: ["late-invite@example.com"],
+      }),
+      { error: "used" },
+    );
+    await removeStoreMember(db, kickflipId, "user_late_staff");
+  });
+
   test("keeps a member's role when they accept another invite", async () => {
     await addUser("user_second_email", "first@example.com");
     const staffToken = await invite("first@example.com", "staff");
@@ -365,33 +396,56 @@ describe("store members", () => {
 
   test("removes a deleted user from every store they belong to", async () => {
     await addUser("user_leaving", "leaving@example.com");
-    const token = await invite("leaving@example.com", "staff");
+    const token = await invite("leaving@example.com", "admin");
     await acceptStoreInvite(db, token, {
       userId: "user_leaving",
       verifiedEmails: ["leaving@example.com"],
     });
+    const sent = await createStoreInvite(db, kickflipId, {
+      email: "sent-by-leaver@example.com",
+      role: "admin",
+      invitedBy: "user_leaving",
+    });
+    assert.ok("token" in sent && sent.token);
+
     await deleteClerkUser(db, "user_leaving");
     assert.equal(
       await getMemberStore(db, "user_leaving", "kickflip"),
       undefined,
     );
+    assert.equal((await getStoreInvite(db, sent.token))?.status, "revoked");
+    assert.deepEqual(
+      await acceptStoreInvite(db, sent.token, {
+        userId: "user_sent_by_leaver",
+        verifiedEmails: ["sent-by-leaver@example.com"],
+      }),
+      { error: "used" },
+    );
   });
 
   test("moves a merged user's memberships to the remaining user", async () => {
     await addUser("user_merged_away", "merged@example.com");
-    const token = await invite("merged@example.com", "staff");
+    const token = await invite("merged@example.com", "admin");
     await acceptStoreInvite(db, token, {
       userId: "user_merged_away",
       verifiedEmails: ["merged@example.com"],
     });
+    const sent = await createStoreInvite(db, kickflipId, {
+      email: "sent-before-merge@example.com",
+      role: "staff",
+      invitedBy: "user_merged_away",
+    });
+    assert.ok("token" in sent && sent.token);
+
     await mergeClerkUsers(db, {
       user: clerkUser("user_merged_into"),
       deleted_user: clerkUser("user_merged_away"),
     });
     assert.equal(
       (await getMemberStore(db, "user_merged_into", "kickflip"))?.role,
-      "staff",
+      "admin",
     );
+    assert.equal((await getStoreInvite(db, sent.token))?.status, "open");
     assert.equal(
       await getMemberStore(db, "user_merged_away", "kickflip"),
       undefined,

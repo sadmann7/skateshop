@@ -7,7 +7,7 @@ import type { InvitableStoreRole } from "./store-roles.ts";
 
 import { countOwnerStores, maxStoresPerOwner } from "./dashboard.ts";
 import { storeInvites, storeMembers, stores, users } from "./schema/index.ts";
-import { canStoreRole } from "./store-roles.ts";
+import { canStoreRole, invitableStoreRoles } from "./store-roles.ts";
 import { ensureUser, userDisplayName } from "./users.ts";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -26,6 +26,27 @@ export function hashInviteToken(token: string) {
 export function normalizeInviteEmail(email: string) {
   return email.trim().toLowerCase();
 }
+
+const teamManagerRoles = invitableStoreRoles.filter((role) =>
+  canStoreRole(role, "team"),
+);
+
+const isInviterTeamManager = sql<boolean>`(
+  exists (
+    select 1 from ${stores} invite_store
+    where invite_store.id = ${storeInvites.storeId}
+      and invite_store.owner_id = ${storeInvites.invitedBy}
+  )
+  or exists (
+    select 1 from ${storeMembers} invite_member
+    where invite_member.store_id = ${storeInvites.storeId}
+      and invite_member.user_id = ${storeInvites.invitedBy}
+      and invite_member.role in (${sql.join(
+        teamManagerRoles.map((role) => sql`${role}`),
+        sql`, `,
+      )})
+  )
+)`;
 
 /** Lists a store's owner, members and invites that are still open, for its team page. */
 export async function listStoreTeam(
@@ -78,6 +99,7 @@ export async function listStoreTeam(
           eq(storeInvites.storeId, storeId),
           isNull(storeInvites.acceptedAt),
           isNull(storeInvites.revokedAt),
+          isInviterTeamManager,
         ),
       )
       .orderBy(asc(storeInvites.createdAt)),
@@ -161,6 +183,7 @@ export async function createStoreInvite(
             isNull(storeInvites.acceptedAt),
             isNull(storeInvites.revokedAt),
             gt(storeInvites.expiresAt, now),
+            isInviterTeamManager,
           ),
         ),
     ]);
@@ -208,6 +231,7 @@ export async function getStoreInvite(
       storeName: stores.name,
       storeSlug: stores.slug,
       invitedByName: userDisplayName,
+      isInviterTeamManager,
     })
     .from(storeInvites)
     .innerJoin(
@@ -218,10 +242,10 @@ export async function getStoreInvite(
     .where(eq(storeInvites.tokenHash, hashInviteToken(token)));
   if (!invite) return null;
 
-  const status: StoreInviteStatus = invite.revokedAt
-    ? "revoked"
-    : invite.acceptedAt
-      ? "accepted"
+  const status: StoreInviteStatus = invite.acceptedAt
+    ? "accepted"
+    : invite.revokedAt || !invite.isInviterTeamManager
+      ? "revoked"
       : invite.expiresAt <= now
         ? "expired"
         : "open";
@@ -269,11 +293,18 @@ export async function acceptStoreInvite(
     if (!invite) return { error: "not-found" };
 
     const [store] = await tx
-      .select({ slug: stores.slug, ownerId: stores.ownerId })
+      .select({
+        slug: stores.slug,
+        ownerId: stores.ownerId,
+        isInviterTeamManager,
+      })
       .from(stores)
+      .innerJoin(storeInvites, eq(storeInvites.id, invite.id))
       .where(and(eq(stores.id, invite.storeId), isNull(stores.archivedAt)));
     if (!store) return { error: "not-found" };
-    if (invite.acceptedAt || invite.revokedAt) return { error: "used" };
+    if (invite.acceptedAt || invite.revokedAt || !store.isInviterTeamManager) {
+      return { error: "used" };
+    }
     if (invite.expiresAt <= now) return { error: "expired" };
     if (!emails.has(invite.email)) return { error: "email-mismatch" };
     if (store.ownerId === input.userId) return { error: "owner" };
