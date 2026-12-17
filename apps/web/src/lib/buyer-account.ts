@@ -4,7 +4,6 @@ export const accountPath = "/account";
 
 const returnPaths: Record<string, string> = { cart: "/cart" };
 
-/** Maps the `next` value of the sign-in form to a store path, so it can't send a buyer off the store. */
 export function getAccountReturnPath(next: string) {
   return returnPaths[next] ?? accountPath;
 }

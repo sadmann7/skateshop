@@ -27,7 +27,6 @@ function getShipping(
   };
 }
 
-/** Points the buyer's Stripe customer on the store's account at their email and the chosen address, so Checkout fills them in, and returns its ID. */
 export async function prepareBuyerCustomer(
   storeId: string,
   stripeAccount: string,

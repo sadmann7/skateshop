@@ -369,6 +369,7 @@ function OrderCard({
           accessibleLabel={`${t("account.buyAgain")}, ${orderLabel}`}
           errors={{
             soldOut: t("account.buyAgainSoldOut"),
+            full: t("cart.full"),
             unavailable: t("account.buyAgainUnavailable"),
           }}
         />

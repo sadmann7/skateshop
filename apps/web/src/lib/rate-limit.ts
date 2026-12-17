@@ -24,6 +24,16 @@ export const buyerSignInEmailLimit: RateLimit = {
   windowSeconds: 60 * 60,
 };
 
+export const platformSignInLimit: RateLimit = {
+  limit: 30,
+  windowSeconds: 15 * 60,
+};
+
+export const platformSignInEmailLimit: RateLimit = {
+  limit: 10,
+  windowSeconds: 60 * 60,
+};
+
 export const buyerCodeCheckLimit: RateLimit = {
   limit: 20,
   windowSeconds: 15 * 60,

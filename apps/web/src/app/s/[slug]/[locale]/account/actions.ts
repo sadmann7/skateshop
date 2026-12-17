@@ -32,6 +32,8 @@ import {
   buyerSignInEmailLimit,
   buyerSignInLimit,
   getClientIp,
+  platformSignInEmailLimit,
+  platformSignInLimit,
 } from "@/lib/rate-limit";
 
 export type SignInState =
@@ -77,15 +79,23 @@ async function sendCode(
 
   const db = await getDb();
   const ip = getClientIp(await headers());
-  const [byIp, byEmail] = await Promise.all([
+  const recipient = normalizeBuyerEmail(email);
+  // Store names are seller-controlled and every code email leaves from the platform's address, so each IP and inbox also has a cap across stores.
+  const limits = await Promise.all([
     consumeRateLimit(db, `buyer-sign-in:${store.id}:${ip}`, buyerSignInLimit),
     consumeRateLimit(
       db,
-      `buyer-sign-in-email:${store.id}:${normalizeBuyerEmail(email)}`,
+      `buyer-sign-in-email:${store.id}:${recipient}`,
       buyerSignInEmailLimit,
     ),
+    consumeRateLimit(db, `buyer-sign-in:${ip}`, platformSignInLimit),
+    consumeRateLimit(
+      db,
+      `buyer-sign-in-email:${recipient}`,
+      platformSignInEmailLimit,
+    ),
   ]);
-  if (!byIp.isAllowed || !byEmail.isAllowed) return failed("busy");
+  if (limits.some((limit) => !limit.isAllowed)) return failed("busy");
 
   const code = await createBuyerSignInCode(db, store.id, email);
   try {

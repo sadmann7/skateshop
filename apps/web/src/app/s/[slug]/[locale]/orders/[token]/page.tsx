@@ -414,6 +414,7 @@ async function OrderStatus({
             pendingLabel={t("account.buyingAgain")}
             errors={{
               soldOut: t("account.buyAgainSoldOut"),
+              full: t("cart.full"),
               unavailable: t("account.buyAgainUnavailable"),
             }}
           />

@@ -612,7 +612,10 @@ async function getBuyerCustomerId(
   }
 }
 
-export type BuyAgainState = { error: "soldOut" | "unavailable"; at: number };
+export type BuyAgainState = {
+  error: "soldOut" | "full" | "unavailable";
+  at: number;
+};
 
 const statusTokenPattern = /^[0-9a-f]{64}$/;
 
@@ -656,7 +659,16 @@ export async function buyAgain(
     );
     if (quantity > inCart) lines = setCartLine(lines, variant.id, quantity);
   }
-  if (lines === cart.lines) return { error: "soldOut", at };
+  if (lines === cart.lines) {
+    if (variants.length === 0) return { error: "unavailable", at };
+    const isFull = variants.some(
+      (variant) =>
+        variant.inventory > 0 &&
+        (lines.find((line) => line.variantId === variant.id)?.quantity ?? 0) <
+          Math.min(variant.inventory, store.lineQuantityLimit),
+    );
+    return { error: isFull ? "full" : "soldOut", at };
+  }
 
   await writeCart(store.id, { ...cart, lines });
   redirect(storefront.href("/cart"));

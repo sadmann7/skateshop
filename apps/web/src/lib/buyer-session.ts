@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { getDb } from "@/lib/db";
 
-// Host-only and named per store, like the cart cookie, so one session works on a store's subdomain, its own domain or the /s/<slug> path, and never reaches another store.
+// Host-only and named per store, like the cart cookie: it works on whichever host the buyer signed in on, and never reaches another store.
 export function getBuyerCookieName(storeId: string) {
   return `buyer_${storeId}`;
 }
