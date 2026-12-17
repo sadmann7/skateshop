@@ -81,13 +81,16 @@ async function sendCode(
   const ip = getClientIp(await headers());
   const recipient = normalizeBuyerEmail(email);
   // Store names are seller-controlled and every code email leaves from the platform's address, so each IP and inbox also has a cap across stores.
-  const limits = await Promise.all([
+  const storeLimits = await Promise.all([
     consumeRateLimit(db, `buyer-sign-in:${store.id}:${ip}`, buyerSignInLimit),
     consumeRateLimit(
       db,
       `buyer-sign-in-email:${store.id}:${recipient}`,
       buyerSignInEmailLimit,
     ),
+  ]);
+  if (storeLimits.some((limit) => !limit.isAllowed)) return failed("busy");
+  const platformLimits = await Promise.all([
     consumeRateLimit(db, `buyer-sign-in:${ip}`, platformSignInLimit),
     consumeRateLimit(
       db,
@@ -95,7 +98,7 @@ async function sendCode(
       platformSignInEmailLimit,
     ),
   ]);
-  if (limits.some((limit) => !limit.isAllowed)) return failed("busy");
+  if (platformLimits.some((limit) => !limit.isAllowed)) return failed("busy");
 
   const code = await createBuyerSignInCode(db, store.id, email);
   try {

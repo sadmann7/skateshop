@@ -661,13 +661,13 @@ export async function buyAgain(
   }
   if (lines === cart.lines) {
     if (variants.length === 0) return { error: "unavailable", at };
-    const isFull = variants.some(
-      (variant) =>
-        variant.inventory > 0 &&
-        (lines.find((line) => line.variantId === variant.id)?.quantity ?? 0) <
-          Math.min(variant.inventory, store.lineQuantityLimit),
+    const inStock = variants.filter((variant) => variant.inventory > 0);
+    if (inStock.length === 0) return { error: "soldOut", at };
+    const isInCart = inStock.every((variant) =>
+      lines.some((line) => line.variantId === variant.id),
     );
-    return { error: isFull ? "full" : "soldOut", at };
+    if (!isInCart) return { error: "full", at };
+    redirect(storefront.href("/cart"));
   }
 
   await writeCart(store.id, { ...cart, lines });
