@@ -11,9 +11,9 @@ import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { describeDateFilter } from "@/lib/sales-range";
 import { toSearchString } from "@/lib/search-params";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "Orders" };
 type OrdersPageProps = PageProps<"/dashboard/[slug]/orders">;
 
 const getOrders = cache(async (slug: string, search: string) => {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "orders");
   const query = ordersTableConfig.parse(new URLSearchParams(search));
   const [db, requestHeaders, cookieStore] = await Promise.all([
     getDb(),

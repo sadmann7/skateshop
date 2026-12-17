@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
 import { saveProduct } from "./catalog.ts";
-import { getOwnerStore } from "./dashboard.ts";
+import { getMemberStore } from "./dashboard.ts";
 import {
   exportStoreCustomers,
   exportStoreOrders,
@@ -50,8 +50,8 @@ async function collect<T>(batches: AsyncGenerator<T[]>) {
   return all;
 }
 
-const kickflip = await getOwnerStore(db, "user_test", "kickflip");
-const rayo = await getOwnerStore(db, "user_test", "rayo");
+const kickflip = await getMemberStore(db, "user_test", "kickflip");
+const rayo = await getMemberStore(db, "user_test", "rayo");
 assert.ok(kickflip && rayo);
 
 describe("exportStoreOrders", () => {

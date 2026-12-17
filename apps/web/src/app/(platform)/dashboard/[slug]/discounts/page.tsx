@@ -8,7 +8,7 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
@@ -79,7 +79,7 @@ export default function DiscountsPage({ params }: DiscountsPageProps) {
 
 async function Discounts({ params }: Pick<DiscountsPageProps, "params">) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "discounts");
   const db = await getDb();
   const discounts = await listDiscountCodes(db, store.id);
   const now = new Date();

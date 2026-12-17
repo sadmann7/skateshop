@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
-import { createStore, getOwnerStore } from "./dashboard.ts";
+import { createStore, getMemberStore } from "./dashboard.ts";
 import { products, stores } from "./schema/index.ts";
 import {
   buildDefaultStoreSections,
@@ -21,8 +21,8 @@ after(async () => {
   await client.close();
 });
 
-const kickflip = await getOwnerStore(db, "user_test", "kickflip");
-const rayo = await getOwnerStore(db, "user_test", "rayo");
+const kickflip = await getMemberStore(db, "user_test", "kickflip");
+const rayo = await getMemberStore(db, "user_test", "rayo");
 assert.ok(kickflip && rayo);
 
 describe("normalizeSectionLink", () => {
@@ -83,7 +83,7 @@ describe("store sections", () => {
     });
     assert.equal(created.error, undefined);
 
-    const store = await getOwnerStore(
+    const store = await getMemberStore(
       db,
       "user_sections_new",
       "section-starter",

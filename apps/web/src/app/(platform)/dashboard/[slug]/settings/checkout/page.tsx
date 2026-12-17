@@ -4,7 +4,7 @@ import { listStorePolicies } from "@skateshop/db/policies";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess, type StoreAccess } from "@/lib/store-access";
 import {
   getStripeTaxDashboardUrl,
   loadStripeTaxStatus,
@@ -47,7 +47,7 @@ export default function CheckoutSettingsPage({
 
 async function Checkout({ params }: { params: CheckoutParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "settings");
   const policies = await listStorePolicies(
     await getDb(),
     store.id,
@@ -70,11 +70,7 @@ async function Checkout({ params }: { params: CheckoutParams }) {
   );
 }
 
-async function Tax({
-  store,
-}: {
-  store: Awaited<ReturnType<typeof requireOwnerStore>>;
-}) {
+async function Tax({ store }: { store: StoreAccess }) {
   const status = store.stripeAccountId
     ? await loadStripeTaxStatus(store.stripeAccountId)
     : "noAccount";

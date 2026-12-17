@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
 import { getOwnerProduct, saveProduct } from "./catalog.ts";
-import { getOwnerStore } from "./dashboard.ts";
+import { getMemberStore } from "./dashboard.ts";
 import {
   findProductImportMatches,
   getImportedHandles,
@@ -20,8 +20,8 @@ after(async () => {
 
 describe("findProductImportMatches", () => {
   test("finds the store's products by slug in any locale and by SKU", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(kickflip && rayo);
 
     const saved = await saveProduct(db, kickflip.id, null, {
@@ -78,7 +78,7 @@ describe("findProductImportMatches", () => {
 
 describe("saveImportedProduct", () => {
   test("applies a file's stock change once, however often the file is imported", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(kickflip);
     const created = await saveProduct(db, kickflip.id, null, {
       status: "active",
@@ -140,7 +140,7 @@ describe("saveImportedProduct", () => {
   });
 
   test("doesn't record a product whose save fails, so the file can try it again", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(kickflip);
     const taken = await saveProduct(db, kickflip.id, null, {
       status: "active",

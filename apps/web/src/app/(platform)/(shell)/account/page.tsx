@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { listOwnerStores, maxStoresPerOwner } from "@skateshop/db/dashboard";
+import { listMemberStores, maxStoresPerOwner } from "@skateshop/db/dashboard";
 import { Main } from "@skateshop/ui/components/main";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -87,7 +87,7 @@ async function AccountContent() {
   const db = await getDb();
   const [user, stores] = await Promise.all([
     currentUser().catch(() => null),
-    listOwnerStores(db, userId),
+    listMemberStores(db, userId),
   ]);
   if (!user) return redirectToSignIn();
   const summary = getAccountSummary(user);

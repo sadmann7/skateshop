@@ -11,9 +11,9 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
 import { isProductId } from "@/lib/product-id";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { CollectionEditorSkeleton } from "../../products/product-editor-skeleton";
@@ -41,7 +41,7 @@ async function CollectionEditor({ params, searchParams }: CollectionPageProps) {
     params,
     searchParams,
   ]);
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   if (!isProductId(collectionId)) notFound();
 
   const db = await getDb();

@@ -10,8 +10,8 @@ import Link from "next/link";
 import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { toSearchString } from "@/lib/search-params";
+import { requireStoreAccess } from "@/lib/store-access";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
 import { denseTableClassName } from "../dense-table";
@@ -28,7 +28,7 @@ export const metadata: Metadata = { title: "Customers" };
 type CustomersPageProps = PageProps<"/dashboard/[slug]/customers">;
 
 const getCustomers = cache(async (slug: string, search: string) => {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "customers");
   const query = customersTableConfig.parse(new URLSearchParams(search));
   const [db, cookieStore] = await Promise.all([getDb(), cookies()]);
   const timeZone = parseTimeZone(cookieStore.get(timeZoneCookie)?.value);

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
-import { getOwnerStore } from "./dashboard.ts";
+import { getMemberStore } from "./dashboard.ts";
 import { getStoreOverview } from "./overview.ts";
 import { orderItems, orders, products, variants } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
@@ -15,8 +15,8 @@ after(async () => {
 
 describe("getStoreOverview", () => {
   test("aggregates paid sales over a range, the range before it, buckets and low-stock variants for one store", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(kickflip);
     assert.ok(rayo);
 
@@ -209,7 +209,7 @@ describe("getStoreOverview", () => {
   });
 
   test("falls back to saved translations when defaultLocale has none", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(kickflip);
 
     const overview = await getStoreOverview(db, {

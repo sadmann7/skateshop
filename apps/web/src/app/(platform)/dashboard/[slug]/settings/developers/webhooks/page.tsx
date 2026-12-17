@@ -4,7 +4,7 @@ import { listWebhookEndpoints } from "@skateshop/db/webhooks";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../../../page-header";
 import { Skeleton } from "../../../skeleton";
@@ -42,7 +42,7 @@ export default function WebhooksPage({ params }: WebhooksPageProps) {
 
 async function Webhooks({ params }: Pick<WebhooksPageProps, "params">) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   const endpoints = await listWebhookEndpoints(await getDb(), store.id);
 
   return (

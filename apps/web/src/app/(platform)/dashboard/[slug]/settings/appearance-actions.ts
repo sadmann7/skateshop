@@ -7,7 +7,7 @@ import { UTApi } from "uploadthing/server";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 function revalidateStore(slug: string, storeId: string) {
   revalidatePath(`/dashboard/${slug}/settings`, "layout");
@@ -26,7 +26,7 @@ function scheduleFileDelete(key: string | null) {
 }
 
 export async function removeStoreLogoAction(slug: string) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "settings");
   const removedKey = await removeStoreLogo(await getDb(), store.id);
   scheduleFileDelete(removedKey);
   revalidateStore(slug, store.id);

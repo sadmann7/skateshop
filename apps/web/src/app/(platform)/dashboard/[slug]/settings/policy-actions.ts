@@ -7,8 +7,8 @@ import {
 import { revalidatePath } from "next/cache";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { getOwnerEmail, getStarterPolicyDrafts } from "@/lib/policy-drafts";
+import { requireStoreAccess } from "@/lib/store-access";
 
 export interface StarterPolicyState {
   error?: string;
@@ -20,7 +20,7 @@ export async function addStarterPolicyAction(
   _previous: StarterPolicyState,
   formData: FormData,
 ): Promise<StarterPolicyState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "settings");
   const kind = storePolicyKinds.find((item) => item === formData.get("kind"));
   if (!kind) return { error: "Choose a policy from the list." };
 

@@ -2,7 +2,7 @@ import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 
-import { stores, users } from "./schema/index.ts";
+import { storeMembers, stores, users } from "./schema/index.ts";
 
 /** A joined user's name, or their email when they have none, or null once they're deleted. */
 export const userDisplayName = sql<
@@ -61,8 +61,9 @@ export async function upsertClerkUser(db: Database, user: ClerkUserJson) {
     });
 }
 
-/** Marks a Clerk user deleted and clears their personal details, keeping the row for the stores and orders that point to it. */
+/** Marks a Clerk user deleted, clears their personal details and removes them from the stores they belong to, keeping the row for the stores and orders that point to it. */
 export async function deleteClerkUser(db: Database, id: string) {
+  await db.delete(storeMembers).where(eq(storeMembers.userId, id));
   await db
     .insert(users)
     .values({ id, deletedAt: sql`now()` })
@@ -79,7 +80,7 @@ export async function deleteClerkUser(db: Database, id: string) {
     });
 }
 
-/** Applies a Clerk user merge: the remaining user takes over the merged user's stores, and the merged user is deleted. */
+/** Applies a Clerk user merge: the remaining user takes over the merged user's stores and memberships, and the merged user is deleted. */
 export async function mergeClerkUsers(
   db: Database,
   merge: { user: ClerkUserJson; deleted_user: ClerkUserJson },
@@ -90,6 +91,21 @@ export async function mergeClerkUsers(
       .update(stores)
       .set({ ownerId: merge.user.id })
       .where(eq(stores.ownerId, merge.deleted_user.id));
+    await tx.execute(sql`
+      insert into ${storeMembers} (store_id, user_id, role, invited_by)
+      select m.store_id, ${merge.user.id}, m.role, m.invited_by
+      from ${storeMembers} m
+      join ${stores} s on s.id = m.store_id
+      where m.user_id = ${merge.deleted_user.id} and s.owner_id <> ${merge.user.id}
+      on conflict (store_id, user_id) do nothing`);
+    await tx
+      .delete(storeMembers)
+      .where(
+        and(
+          eq(storeMembers.userId, merge.user.id),
+          sql`${storeMembers.storeId} in (select ${stores.id} from ${stores} where ${stores.ownerId} = ${merge.user.id})`,
+        ),
+      );
     await deleteClerkUser(tx, merge.deleted_user.id);
   });
 }

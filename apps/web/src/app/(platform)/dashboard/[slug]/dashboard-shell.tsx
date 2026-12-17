@@ -1,5 +1,6 @@
 "use client";
 
+import type { StoreRole } from "@skateshop/db/store-roles";
 import type * as React from "react";
 
 import {
@@ -40,6 +41,7 @@ interface MobileNavDialogProps {
   storeUrl: string;
   storeHost: string;
   counts: StoreNavCounts;
+  role: StoreRole;
   account: DashboardAccount;
 }
 
@@ -50,6 +52,7 @@ function MobileNavDialog({
   storeUrl,
   storeHost,
   counts,
+  role,
   account,
 }: MobileNavDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -102,6 +105,7 @@ function MobileNavDialog({
           <div className="flex flex-col">
             <StoreNav
               slug={currentStore.slug}
+              role={role}
               canAcceptPayments={currentStore.canAcceptPayments}
               counts={counts}
               variant="mobile"

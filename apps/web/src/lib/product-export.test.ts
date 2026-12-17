@@ -4,7 +4,7 @@ import {
   type ProductInput,
   saveProduct,
 } from "@skateshop/db/catalog";
-import { getOwnerStore } from "@skateshop/db/dashboard";
+import { getMemberStore } from "@skateshop/db/dashboard";
 import { exportStoreProducts } from "@skateshop/db/exports";
 import { findProductImportMatches } from "@skateshop/db/product-import";
 import { createTestDb } from "@skateshop/db/testing";
@@ -27,10 +27,10 @@ after(async () => {
 
 const origin = "https://kickflip.skateshop.test";
 
-type Store = NonNullable<Awaited<ReturnType<typeof getOwnerStore>>>;
+type Store = NonNullable<Awaited<ReturnType<typeof getMemberStore>>>;
 
 async function getStore(slug: string) {
-  const store = await getOwnerStore(db, "user_test", slug);
+  const store = await getMemberStore(db, "user_test", slug);
   assert.ok(store);
   return store;
 }

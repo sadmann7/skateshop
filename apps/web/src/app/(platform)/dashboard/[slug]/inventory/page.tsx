@@ -11,7 +11,7 @@ import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { toInventoryRows } from "@/lib/inventory-grid";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Inventory" };
 type InventoryPageProps = PageProps<"/dashboard/[slug]/inventory">;
 
 const getInventory = cache(async (slug: string) => {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "inventory");
   const db = await getDb();
   const [items, collections] = await Promise.all([
     listInventory(db, store.id, store.defaultLocale),

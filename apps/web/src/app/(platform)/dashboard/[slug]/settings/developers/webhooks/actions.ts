@@ -16,7 +16,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import {
   deliverDueWebhooks,
   isPrivateWebhookUrlAllowed,
@@ -84,7 +84,7 @@ export async function createEndpointAction(
   _state: EndpointFormState,
   formData: FormData,
 ): Promise<EndpointFormState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   const form = readEndpointForm(formData);
   if (!form.input) return { errors: form.errors };
 
@@ -110,7 +110,7 @@ export async function updateEndpointAction(
   _state: EndpointFormState,
   formData: FormData,
 ): Promise<EndpointFormState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   if (!endpointId.safeParse(id).success) {
     return { errors: { form: "This endpoint doesn't exist." } };
   }
@@ -129,7 +129,7 @@ export async function setEndpointEnabledAction(
   id: string,
   isEnabled: boolean,
 ): Promise<WebhookActionResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   if (!endpointId.safeParse(id).success) {
     return { error: "This endpoint doesn't exist." };
   }
@@ -142,7 +142,7 @@ export async function rotateSecretAction(
   slug: string,
   id: string,
 ): Promise<WebhookActionResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   if (!endpointId.safeParse(id).success) {
     return { error: "This endpoint doesn't exist." };
   }
@@ -155,7 +155,7 @@ export async function deleteEndpointAction(
   slug: string,
   id: string,
 ): Promise<WebhookActionResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   if (!endpointId.safeParse(id).success) {
     return { error: "This endpoint doesn't exist." };
   }
@@ -168,7 +168,7 @@ export async function sendTestEventAction(
   slug: string,
   id: string,
 ): Promise<WebhookActionResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   if (!endpointId.safeParse(id).success) {
     return { error: "This endpoint doesn't exist." };
   }
@@ -188,7 +188,7 @@ export async function resendDeliveryAction(
   id: string,
   deliveryId: string,
 ): Promise<WebhookActionResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   if (!z.uuid().safeParse(deliveryId).success) {
     return { error: "This delivery doesn't exist." };
   }

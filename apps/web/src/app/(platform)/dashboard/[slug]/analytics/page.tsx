@@ -18,7 +18,6 @@ import { Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { formatPrice, isolate } from "@/lib/format";
 import { getChange } from "@/lib/overview";
-import { requireOwnerStore } from "@/lib/owner-store";
 import {
   getCurrentPeriod,
   getOrdersHref,
@@ -26,6 +25,7 @@ import {
   getSalesRangeDescription,
   salesRangeParser,
 } from "@/lib/sales-range";
+import { requireStoreAccess } from "@/lib/store-access";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
 import { PageHeader } from "../page-header";
@@ -216,7 +216,7 @@ async function StoreAnalytics({ params, searchParams }: AnalyticsPageProps) {
   const [{ slug }, search] = await Promise.all([params, searchParams]);
   const range = salesRangeParser.parseServerSide(search.range);
   const [store, db, cookieStore] = await Promise.all([
-    requireOwnerStore(slug),
+    requireStoreAccess(slug, "analytics"),
     getDb(),
     cookies(),
   ]);

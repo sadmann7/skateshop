@@ -1,6 +1,7 @@
-import type { OwnerStore } from "@skateshop/db/dashboard";
+import type { MemberStore } from "@skateshop/db/dashboard";
 import type { StorePolicy } from "@skateshop/db/policies";
 
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Button } from "@skateshop/ui/components/button";
 import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
@@ -13,7 +14,7 @@ import { SetupProgress } from "./setup-progress";
 import { StoreTile } from "./store-tile";
 
 interface SetupChecklistProps {
-  store: OwnerStore;
+  store: MemberStore;
   policies: StorePolicy[];
   storeUrl: string;
   storeHost: string;
@@ -85,11 +86,15 @@ export function SetupChecklist({
       id: "payments",
       title: "Set up payments with Stripe",
       isDone: store.canAcceptPayments,
-      description: getStripeRequirementsCopy(store.country),
-      action: {
-        label: "Set up payments",
-        href: `/dashboard/${store.slug}/payments`,
-      },
+      description: canStoreRole(store.role, "payments")
+        ? getStripeRequirementsCopy(store.country)
+        : "Only the store's owner can connect Stripe, since payouts go to their bank account.",
+      action: canStoreRole(store.role, "payments")
+        ? {
+            label: "Set up payments",
+            href: `/dashboard/${store.slug}/payments`,
+          }
+        : null,
     },
     {
       id: "policies",

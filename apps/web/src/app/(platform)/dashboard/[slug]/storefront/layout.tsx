@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { Suspense } from "react";
 
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { Skeleton } from "../skeleton";
@@ -35,13 +35,13 @@ export default function StorefrontLayout({
 
 async function StoreBackLink({ params }: { params: StorefrontParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   return <BackLink slug={slug} storeName={store.name} />;
 }
 
 async function StoreViewLink({ params }: { params: StorefrontParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const host = (await headers()).get("host") ?? "";
   return <ViewStoreLink storeUrl={getStoreUrl(store, host, getRootDomain())} />;
 }

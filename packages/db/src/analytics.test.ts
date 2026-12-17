@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
 import { getStoreAnalytics } from "./analytics.ts";
-import { getOwnerStore } from "./dashboard.ts";
+import { getMemberStore } from "./dashboard.ts";
 import {
   collectionTranslations,
   orderItems,
@@ -87,8 +87,8 @@ async function variantBySku(sku: string) {
 
 describe("getStoreAnalytics", () => {
   test("ranks sellers, splits sales by country, language, collection and code, and counts new and returning buyers for one store", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(kickflip && rayo);
 
     const now = new Date("2026-12-06T15:00:00Z");

@@ -1,7 +1,7 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { currentUser } from "@clerk/nextjs/server";
 import {
   getStoreSidebarCounts,
-  listOwnerStores,
+  listMemberStores,
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
 import { headers } from "next/headers";
@@ -9,7 +9,7 @@ import { cache, Suspense } from "react";
 
 import { getAccountSummary } from "@/lib/account";
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreMember } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { AccountMenu } from "./account-menu";
@@ -39,12 +39,11 @@ const getAccount = cache(async (): Promise<DashboardAccount> => {
 });
 
 const getStoreChrome = cache(async (slug: string) => {
-  const store = await requireOwnerStore(slug);
-  const { userId } = await auth();
+  const store = await requireStoreMember(slug);
   const db = await getDb();
 
   const [stores, counts, requestHeaders] = await Promise.all([
-    userId ? listOwnerStores(db, userId) : Promise.resolve([store]),
+    listMemberStores(db, store.userId),
     getStoreSidebarCounts(db, store.id),
     headers(),
   ]);
@@ -55,7 +54,9 @@ const getStoreChrome = cache(async (slug: string) => {
   return {
     currentStore: toSwitcherStore(store),
     stores: stores.map(toSwitcherStore),
-    canCreateStore: stores.length < maxStoresPerOwner,
+    role: store.role,
+    canCreateStore:
+      stores.filter((item) => item.role === "owner").length < maxStoresPerOwner,
     storeUrl,
     storeHost: storeUrl.replace(/^https?:\/\//, ""),
     counts: {
@@ -83,6 +84,7 @@ async function StoreSidebar({ params }: { params: SlugParams }) {
         <CommandMenuTrigger variant="desktop" />
         <StoreNav
           slug={chrome.currentStore.slug}
+          role={chrome.role}
           canAcceptPayments={chrome.currentStore.canAcceptPayments}
           counts={chrome.counts}
         />
@@ -126,6 +128,7 @@ async function StoreCommandMenu({ params }: { params: SlugParams }) {
       canCreateStore={chrome.canCreateStore}
       storeUrl={chrome.storeUrl}
       counts={chrome.counts}
+      role={chrome.role}
     />
   );
 }

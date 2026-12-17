@@ -7,8 +7,8 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
@@ -35,7 +35,7 @@ export default function StorefrontNewPage({
 
 async function NewPageLoader({ params }: { params: NewPageParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const db = await getDb();
   const [pages, requestHeaders] = await Promise.all([
     listOwnerPages(db, store.id, store.defaultLocale),

@@ -3,6 +3,7 @@ export * from "./collections.ts";
 export * from "./discounts.ts";
 export * from "./domains.ts";
 export * from "./gift-cards.ts";
+export * from "./members.ts";
 export * from "./navigation.ts";
 export * from "./orders.ts";
 export * from "./pg-schema.ts";

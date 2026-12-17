@@ -119,7 +119,7 @@ async function setAlerts(alerts: {
 }) {
   const store = await getStoreBySlug(db, "kickflip");
   assert.ok(store);
-  const result = await updateStoreSettings(db, storeId, ownerId, {
+  const result = await updateStoreSettings(db, storeId, {
     name: store.name,
     description: store.description,
     locales: store.locales,

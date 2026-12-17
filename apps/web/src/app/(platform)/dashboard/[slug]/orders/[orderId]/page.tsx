@@ -25,8 +25,8 @@ import {
   getStripeOrderDashboardUrl,
   isOrderId,
 } from "@/lib/orders";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { isUnsentRefundExpired } from "@/lib/refunds";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getTaxBehavior } from "@/lib/tax";
 
 import { Skeleton } from "../../skeleton";
@@ -182,7 +182,7 @@ async function OrderDetail({
   params,
 }: Pick<PageProps<"/dashboard/[slug]/orders/[orderId]">, "params">) {
   const { slug, orderId } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "orders");
   if (!isOrderId(orderId)) notFound();
 
   const db = await getDb();

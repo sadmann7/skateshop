@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 
-import { archiveStore, createStore, getOwnerStore } from "./dashboard.ts";
+import { archiveStore, createStore, getMemberStore } from "./dashboard.ts";
 import {
   claimStoreDomain,
   claimVerifyAttempt,
@@ -195,7 +195,7 @@ describe("store domains", () => {
       defaultLocale: "en",
       ownerId,
     });
-    const ownerStore = () => getOwnerStore(db, ownerId, "linked-shop");
+    const ownerStore = () => getMemberStore(db, ownerId, "linked-shop");
     const store = await ownerStore();
     assert.ok(store);
     assert.equal(store.verifiedDomain, null);
@@ -222,7 +222,7 @@ describe("store domains", () => {
       defaultLocale: "en",
       ownerId,
     });
-    const store = await getOwnerStore(db, ownerId, "gone-soon");
+    const store = await getMemberStore(db, ownerId, "gone-soon");
     assert.ok(store);
     assert.ok((await claimStoreDomain(db, store.id, "gone.example")).domain);
 

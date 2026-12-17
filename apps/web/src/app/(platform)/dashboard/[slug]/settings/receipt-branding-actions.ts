@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import {
   copyReceiptBranding,
   loadReceiptBrandingStatus,
@@ -16,7 +16,7 @@ export interface ReceiptBrandingState {
 export async function copyReceiptBrandingAction(
   slug: string,
 ): Promise<ReceiptBrandingState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "settings");
   const branding = await loadReceiptBrandingStatus(store);
   if (branding.status === "unknown") {
     return { error: "Couldn't reach Stripe. Try again in a moment." };

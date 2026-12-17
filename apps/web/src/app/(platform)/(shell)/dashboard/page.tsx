@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 import { auth } from "@clerk/nextjs/server";
 import {
-  getOwnerStoresActivity,
-  listOwnerStores,
+  getMemberStoresActivity,
+  listMemberStores,
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
 import { Button } from "@skateshop/ui/components/button";
@@ -40,8 +40,8 @@ const getStores = cache(async () => {
 
   const db = await getDb();
   const [stores, activity, requestHeaders] = await Promise.all([
-    listOwnerStores(db, userId),
-    getOwnerStoresActivity(db, userId),
+    listMemberStores(db, userId),
+    getMemberStoresActivity(db, userId),
     headers(),
   ]);
   const host = requestHeaders.get("host") ?? "";
@@ -150,9 +150,9 @@ async function StoreList() {
   );
 }
 
-type OwnerStore = Awaited<ReturnType<typeof listOwnerStores>>[number];
+type OwnerStore = Awaited<ReturnType<typeof listMemberStores>>[number];
 type StoreActivity = ReturnType<
-  Awaited<ReturnType<typeof getOwnerStoresActivity>>["get"]
+  Awaited<ReturnType<typeof getMemberStoresActivity>>["get"]
 >;
 
 interface StoreCardProps {

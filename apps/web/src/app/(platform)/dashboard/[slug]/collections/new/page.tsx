@@ -5,8 +5,8 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { CollectionEditorSkeleton } from "../../products/product-editor-skeleton";
@@ -30,7 +30,7 @@ async function NewCollectionForm({
   params,
 }: Pick<PageProps<"/dashboard/[slug]/collections/new">, "params">) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   const host = (await headers()).get("host") ?? "";
 
   return (

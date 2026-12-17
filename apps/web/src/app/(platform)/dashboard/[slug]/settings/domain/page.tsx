@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { getDomains } from "@/lib/domains";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { checkStoreDomain } from "@/lib/store-domain";
 
 import { DomainSettings } from "../domain-settings";
@@ -25,7 +25,7 @@ export default function DomainSettingsPage({
 
 async function Domain({ params }: { params: DomainParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "domain");
   const { status } = await checkStoreDomain(store, {});
   return (
     <DomainSettings

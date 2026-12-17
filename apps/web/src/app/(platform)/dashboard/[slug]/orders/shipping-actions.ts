@@ -1,6 +1,5 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { markOrderShipped } from "@skateshop/db/checkout";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -8,7 +7,7 @@ import * as z from "zod";
 
 import { getDb } from "@/lib/db";
 import { deliverOrderEmails } from "@/lib/order-email-delivery";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 export interface MarkShippedState {
@@ -45,9 +44,8 @@ async function shipOrders(
   orders: { orderId: string; trackingNumber: string }[],
   options: { onlyUnshipped?: boolean } = {},
 ) {
-  const store = await requireOwnerStore(slug);
-  const { userId } = await auth();
-  if (!userId) return null;
+  const store = await requireStoreAccess(slug, "orders");
+  const { userId } = store;
 
   const db = await getDb();
   const shippedIds: string[] = [];

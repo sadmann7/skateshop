@@ -1,5 +1,4 @@
 import { auth } from "@clerk/nextjs/server";
-import { getOwnerStore } from "@skateshop/db/dashboard";
 import { exportStoreCustomers } from "@skateshop/db/exports";
 import { cookies } from "next/headers";
 
@@ -10,6 +9,7 @@ import {
   getCustomerExportRow,
 } from "@/lib/csv-export";
 import { getDb } from "@/lib/db";
+import { findStoreAccess } from "@/lib/store-access";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
 import {
@@ -25,8 +25,8 @@ export async function GET(
   if (!userId) return new Response(null, { status: 401 });
 
   const { slug } = await params;
+  const store = await findStoreAccess(slug, "customers");
   const db = await getDb();
-  const store = await getOwnerStore(db, userId, slug);
   if (!store) return new Response(null, { status: 404 });
 
   const timeZone = parseTimeZone((await cookies()).get(timeZoneCookie)?.value);

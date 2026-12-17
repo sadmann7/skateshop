@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import * as z from "zod";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 import { Skeleton } from "../../../../skeleton";
@@ -43,7 +43,7 @@ export default function EndpointPage({ params }: EndpointPageProps) {
 async function Endpoint({ params }: Pick<EndpointPageProps, "params">) {
   const { slug, endpointId } = await params;
   if (!z.uuid().safeParse(endpointId).success) notFound();
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   const db = await getDb();
   const [endpoint, deliveries] = await Promise.all([
     getWebhookEndpoint(db, store.id, endpointId),

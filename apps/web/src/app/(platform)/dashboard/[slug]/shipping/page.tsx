@@ -12,8 +12,8 @@ import { Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { formatCountries, getShippingCountries } from "@/lib/shipping";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
@@ -133,7 +133,7 @@ async function ShippingRates({
   params,
 }: Pick<PageProps<"/dashboard/[slug]/shipping">, "params">) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "shipping");
   const db = await getDb();
   const [rates, translationRows] = await Promise.all([
     listShippingRates(db, store.id),

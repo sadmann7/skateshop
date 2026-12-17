@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 
 import { getStoreOverview } from "@skateshop/db/overview";
 import { listStorePolicies } from "@skateshop/db/policies";
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { salesRangeParser } from "@/lib/sales-range";
+import { requireStoreMember } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
@@ -36,7 +38,10 @@ async function StoreOverview({
 }: PageProps<"/dashboard/[slug]">) {
   const [{ slug }, search] = await Promise.all([params, searchParams]);
   const range = salesRangeParser.parseServerSide(search.range);
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreMember(slug);
+  if (!canStoreRole(store.role, "overview")) {
+    redirect(`/dashboard/${slug}/orders`);
+  }
   const [db, cookieStore] = await Promise.all([getDb(), cookies()]);
   const timeZone = parseTimeZone(cookieStore.get(timeZoneCookie)?.value);
   const [overview, policies, requestHeaders] = await Promise.all([

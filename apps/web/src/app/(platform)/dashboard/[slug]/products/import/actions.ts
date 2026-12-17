@@ -10,7 +10,6 @@ import { cacheTags } from "@/lib/cache-tags";
 import { maxInventory, maxPrice, maxSkuLength } from "@/lib/catalog-limits";
 import { getDb } from "@/lib/db";
 import { copyImportImage } from "@/lib/import-images";
-import { requireOwnerStore } from "@/lib/owner-store";
 import {
   getProductSlugError,
   maxOptions,
@@ -20,6 +19,7 @@ import {
   searchTitleLength,
 } from "@/lib/product-form";
 import { maxImportImages } from "@/lib/product-import";
+import { requireStoreAccess } from "@/lib/store-access";
 
 const optionText = z.string().trim().min(1).max(maxOptionTextLength);
 
@@ -116,7 +116,7 @@ export async function importProductsAction(
   slug: string,
   batch: unknown,
 ): Promise<{ results: ImportResult[]; error?: undefined } | { error: string }> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   const parsed = importBatchSchema.safeParse(batch);
   if (!parsed.success) return { error: "Check the file again and retry." };
 

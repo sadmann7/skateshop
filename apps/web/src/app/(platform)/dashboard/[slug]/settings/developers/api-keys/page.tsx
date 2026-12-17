@@ -4,8 +4,8 @@ import { listApiKeys } from "@skateshop/db/api-keys";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { getSiteUrl } from "@/lib/site";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../../../page-header";
 import { Skeleton } from "../../../skeleton";
@@ -118,7 +118,7 @@ export default function ApiKeysPage({ params }: ApiKeysPageProps) {
 
 async function ApiKeys({ params }: Pick<ApiKeysPageProps, "params">) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   const keys = await listApiKeys(await getDb(), store.id);
 
   return (

@@ -9,8 +9,8 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { getStoreUrlPreview } from "@/lib/product-handle";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { ProductCollectionsField } from "../product-collections-field";
@@ -35,7 +35,7 @@ async function NewProductForm({
   params,
 }: Pick<PageProps<"/dashboard/[slug]/products/new">, "params">) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   const db = await getDb();
   const [host, collections, shippingRates] = await Promise.all([
     headers().then((list) => list.get("host") ?? ""),

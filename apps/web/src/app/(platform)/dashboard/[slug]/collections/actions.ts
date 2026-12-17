@@ -19,8 +19,8 @@ import {
 } from "@/lib/collection-form";
 import { getDb } from "@/lib/db";
 import { isLocale } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { isProductId } from "@/lib/product-id";
+import { requireStoreAccess } from "@/lib/store-access";
 
 export interface CollectionFormState {
   errors?: CollectionFormErrors;
@@ -49,7 +49,7 @@ export async function saveCollectionAction(
   _state: CollectionFormState,
   formData: FormData,
 ): Promise<CollectionFormState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   if (collectionId !== null && !isProductId(collectionId)) {
     return { errors: { form: "This collection was removed." } };
   }
@@ -99,7 +99,7 @@ export async function deleteCollectionAction(
   slug: string,
   collectionId: string,
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   if (isProductId(collectionId)) {
     await deleteCollection(await getDb(), store.id, collectionId);
     refresh(slug, store.id);
@@ -111,7 +111,7 @@ export async function reorderCollectionsAction(
   slug: string,
   collectionIds: string[],
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   if (!isIdList(collectionIds)) return false;
 
   const isSaved = await reorderCollections(
@@ -128,7 +128,7 @@ export async function addCollectionProductAction(
   collectionId: string,
   productId: string,
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   if (!isProductId(collectionId) || !isProductId(productId)) return false;
 
   const isSaved = await addCollectionProduct(
@@ -146,7 +146,7 @@ export async function removeCollectionProductAction(
   collectionId: string,
   productId: string,
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   if (!isProductId(collectionId) || !isProductId(productId)) return false;
 
   const isRemoved = await removeCollectionProduct(
@@ -164,7 +164,7 @@ export async function reorderCollectionProductsAction(
   collectionId: string,
   productIds: string[],
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   if (!isProductId(collectionId) || !isIdList(productIds)) return false;
 
   const isSaved = await reorderCollectionProducts(

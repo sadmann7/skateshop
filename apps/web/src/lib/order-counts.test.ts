@@ -1,6 +1,6 @@
 import { getStoreAnalytics } from "@skateshop/db/analytics";
 import { listStoreCustomers } from "@skateshop/db/customers";
-import { getOwnerStore } from "@skateshop/db/dashboard";
+import { getMemberStore } from "@skateshop/db/dashboard";
 import { exportStoreOrders } from "@skateshop/db/exports";
 import { listStoreOrders } from "@skateshop/db/orders";
 import { getStoreOverview } from "@skateshop/db/overview";
@@ -33,7 +33,7 @@ const now = new Date("2026-12-06T15:00:00Z");
 
 describe("order counts", () => {
   test("agree for one month on Overview, Analytics, Orders and the CSV", async () => {
-    const store = await getOwnerStore(db, "user_test", "kickflip");
+    const store = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(store);
     const grip = await db.query.variants.findFirst({
       columns: { id: true },

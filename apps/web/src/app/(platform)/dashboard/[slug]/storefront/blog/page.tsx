@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 import { SplitEditorSkeleton } from "../split-editor-skeleton";
@@ -41,7 +41,7 @@ async function BlogIndexLoader({
     params,
     searchParams,
   ]);
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const db = await getDb();
   const [posts, context] = await Promise.all([
     listOwnerPosts(db, store.id, store.defaultLocale),

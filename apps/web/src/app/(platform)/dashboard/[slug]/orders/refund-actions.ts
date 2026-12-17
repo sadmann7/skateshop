@@ -1,12 +1,11 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { refundOrder, type RefundOrderResult } from "@/lib/order-refunds";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { getRefundItems, maxRefundReasonLength } from "@/lib/refunds";
+import { requireStoreAccess } from "@/lib/store-access";
 import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 export interface RefundState {
@@ -48,8 +47,8 @@ export async function refundOrderAction(
   _state: RefundState,
   formData: FormData,
 ): Promise<RefundState> {
-  const store = await requireOwnerStore(slug);
-  const { userId } = await auth();
+  const store = await requireStoreAccess(slug, "refunds");
+  const { userId } = store;
   if (!z.uuid().safeParse(orderId).success) {
     return { error: refundErrors.missing };
   }

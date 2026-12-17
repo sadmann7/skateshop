@@ -1,12 +1,11 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { addOrderNote, maxOrderNoteLength } from "@skateshop/db/order-events";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 export interface AddNoteState {
   error?: string;
@@ -19,9 +18,8 @@ export async function addOrderNoteAction(
   _state: AddNoteState,
   formData: FormData,
 ): Promise<AddNoteState> {
-  const store = await requireOwnerStore(slug);
-  const { userId } = await auth();
-  if (!userId) return { error: "Sign in again to add a note." };
+  const store = await requireStoreAccess(slug, "orders");
+  const { userId } = store;
   if (!z.uuid().safeParse(orderId).success) {
     return { error: "This order doesn't exist." };
   }

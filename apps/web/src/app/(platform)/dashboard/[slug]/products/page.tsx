@@ -9,8 +9,8 @@ import Link from "next/link";
 import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { toSearchString } from "@/lib/search-params";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { denseTableClassName } from "../dense-table";
 import { PageHeader } from "../page-header";
@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Products" };
 type ProductsPageProps = PageProps<"/dashboard/[slug]/products">;
 
 const getProducts = cache(async (slug: string, search: string) => {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   const query = productsTableConfig.parse(new URLSearchParams(search));
   const result = await listOwnerProducts(
     await getDb(),
