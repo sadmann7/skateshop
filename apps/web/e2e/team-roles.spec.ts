@@ -232,6 +232,11 @@ test("staff and admins get a 404 on owner-only pages", async ({
   );
   await adminPage.goto(getPlatformUrl(`${dashboard}/settings/team`));
   await expect(adminPage.getByRole("button", { name: "Invite" })).toBeVisible();
+
+  await adminPage.goto(getPlatformUrl(dashboard));
+  await expect(
+    adminPage.getByText("Only the store's owner sees this"),
+  ).toBeVisible();
   await adminContext.close();
 });
 
