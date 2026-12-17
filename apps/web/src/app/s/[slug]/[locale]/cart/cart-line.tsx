@@ -189,6 +189,7 @@ export function CartLine({
             </span>
             <button
               type="button"
+              data-cart-line-remove=""
               onClick={() => onQuantityChange(0)}
               className={cn(
                 "cursor-pointer rounded-(--s-radius-badge) text-[13px]/5 text-(--s-soft) underline underline-offset-4 transition-colors hover:text-(--s-foreground) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none",

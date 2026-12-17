@@ -41,9 +41,11 @@ import {
 import { CartAddressFields, type CartAddressStep } from "./cart-address-fields";
 import { cartLayout } from "./cart-layout";
 import { CartLine, type CartViewLine } from "./cart-line";
+import { useLineRemovalFocus } from "./use-line-removal-focus";
 
 interface CartViewProps {
   variant: "page" | "sheet";
+  headingRef?: React.RefObject<HTMLHeadingElement | null>;
   onNavigate?: () => void;
   footer?: React.ReactNode;
   slug: string;
@@ -131,6 +133,7 @@ function applyQuantityChange(lines: CartViewLine[], change: QuantityChange) {
 
 export function CartView({
   variant,
+  headingRef: sheetHeadingRef,
   onNavigate,
   footer,
   slug,
@@ -163,6 +166,11 @@ export function CartView({
   const [lines, setOptimisticLines] = React.useOptimistic(
     savedLines,
     applyQuantityChange,
+  );
+  const pageHeadingRef = React.useRef<HTMLHeadingElement>(null);
+  const { listRef, onLineRemove } = useLineRemovalFocus(
+    lines,
+    sheetHeadingRef ?? pageHeadingRef,
   );
   const { addPendingCount } = useCartCount();
   const [networkFailure, setNetworkFailure] = React.useState<{
@@ -258,6 +266,7 @@ export function CartView({
   }
 
   function changeQuantity(line: CartViewLine, quantity: number) {
+    if (quantity === 0) onLineRemove(line.variantId);
     React.startTransition(async () => {
       setOptimisticLines({ variantId: line.variantId, quantity });
       addPendingCount(quantity - line.quantity);
@@ -333,7 +342,11 @@ export function CartView({
         id={MAIN_CONTENT_ID}
         className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 bg-(--s-background) px-4 pt-6 pb-12 md:px-6 lg:gap-8 lg:px-12 lg:pt-14 lg:pb-24"
       >
-        <h1 className="s-heading text-[28px]/8.5 text-(--s-foreground) lg:text-[32px]/10">
+        <h1
+          ref={pageHeadingRef}
+          tabIndex={-1}
+          className={cn(cartLayout.pageHeading, "outline-none")}
+        >
           {labels.title}
         </h1>
         {emptyCart}
@@ -369,9 +382,16 @@ export function CartView({
         }
       >
         {isSheet ? null : (
-          <h1 className={cartLayout.pageHeading}>{labels.title}</h1>
+          <h1
+            ref={pageHeadingRef}
+            tabIndex={-1}
+            className={cn(cartLayout.pageHeading, "outline-none")}
+          >
+            {labels.title}
+          </h1>
         )}
         <ul
+          ref={listRef}
           className={
             isSheet
               ? "flex flex-col divide-y divide-(--s-line)"

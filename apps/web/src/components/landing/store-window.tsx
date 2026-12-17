@@ -4,13 +4,13 @@ import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import { LockIcon, ShoppingBagIcon, XIcon } from "lucide-react";
 import * as React from "react";
-import { flushSync } from "react-dom";
 
 import {
   cardActionClassName,
   CardActionIcon,
 } from "@/app/s/[slug]/[locale]/card-action";
 import { CartLine } from "@/app/s/[slug]/[locale]/cart/cart-line";
+import { useLineRemovalFocus } from "@/app/s/[slug]/[locale]/cart/use-line-removal-focus";
 import {
   ProductTile,
   ProductTileAction,
@@ -105,13 +105,11 @@ export function StoreWindow({
     (sum, line) => sum + line.unitPrice * line.quantity,
     0,
   );
+  const { listRef, onLineRemove } = useLineRemovalFocus(lines, titleRef);
 
   function setQuantity(variantId: string, quantity: number) {
-    const update = () =>
-      setQuantities((current) => ({ ...current, [variantId]: quantity }));
-    if (quantity > 0) return update();
-    flushSync(update);
-    titleRef.current?.focus({ preventScroll: true });
+    if (quantity === 0) onLineRemove(variantId);
+    setQuantities((current) => ({ ...current, [variantId]: quantity }));
   }
 
   function add(variantId: string, stock: number) {
@@ -296,7 +294,10 @@ export function StoreWindow({
             </p>
           ) : (
             <>
-              <ul className="flex min-h-0 flex-1 flex-col divide-y divide-(--s-line) overflow-y-auto px-4">
+              <ul
+                ref={listRef}
+                className="flex min-h-0 flex-1 flex-col divide-y divide-(--s-line) overflow-y-auto px-4"
+              >
                 {lines.map((line) => (
                   <CartLine
                     key={line.variantId}

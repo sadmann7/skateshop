@@ -118,6 +118,47 @@ async function closeCartSheet(page: Page) {
   await expect(sheet).toBeHidden();
 }
 
+test("a keyboard buyer keeps their place after removing items", async ({
+  page,
+}) => {
+  await addToCart(page, "classic-deck", '8.0"');
+  await addToCart(page, "grip-tape", "Standard");
+  await addToCart(page, "classic-deck", '8.25"');
+  await page.goto(`${store}/cart`);
+
+  const removeButtons = page
+    .getByRole("main")
+    .getByRole("button", { name: /^Remove / });
+  await expect(removeButtons).toHaveCount(3);
+  const [, secondName, thirdName] = await removeButtons.evaluateAll((buttons) =>
+    buttons.map((button) => button.textContent ?? ""),
+  );
+
+  await removeButtons.first().focus();
+  await Promise.all([waitForSave(page), page.keyboard.press("Enter")]);
+  await expect(
+    page.getByRole("button", { name: secondName, exact: true }),
+  ).toBeFocused();
+
+  await page.getByRole("button", { name: thirdName, exact: true }).focus();
+  await Promise.all([waitForSave(page), page.keyboard.press("Enter")]);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your cart" }),
+  ).toBeFocused();
+
+  await page.goto(store);
+  await cartLink(page).click();
+  const sheet = page.getByRole("dialog", { name: "Your cart" });
+  const sheetRemove = sheet.getByRole("button", {
+    name: secondName,
+    exact: true,
+  });
+  await sheetRemove.focus();
+  await Promise.all([waitForSave(page), page.keyboard.press("Enter")]);
+  await expect(sheet.getByText("Your cart is empty")).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Your cart" })).toBeFocused();
+});
+
 test("a buyer with an empty cart finds a way back to the products", async ({
   page,
 }) => {

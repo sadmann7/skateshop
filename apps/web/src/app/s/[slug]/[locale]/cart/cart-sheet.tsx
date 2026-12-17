@@ -70,6 +70,7 @@ export function CartSheet({ data, isRtl, cartHref, labels }: CartSheetProps) {
         </AddedStatus>
         <CartView
           variant="sheet"
+          headingRef={titleRef}
           onNavigate={close}
           {...data}
           footer={
