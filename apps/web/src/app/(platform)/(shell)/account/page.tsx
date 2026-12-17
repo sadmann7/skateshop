@@ -105,7 +105,7 @@ async function AccountContent() {
           createdAt: user?.createdAt
             ? new Date(user.createdAt).toISOString()
             : null,
-          storeCount: stores.length,
+          storeCount: stores.filter((store) => store.role === "owner").length,
           maxStores: maxStoresPerOwner,
         }}
       />

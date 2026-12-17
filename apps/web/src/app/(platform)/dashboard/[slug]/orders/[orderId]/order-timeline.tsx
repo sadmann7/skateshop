@@ -31,7 +31,7 @@ export function OrderTimeline({ items, now }: OrderTimelineProps) {
               <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[0.8125rem] leading-4.5">
                 <span className="min-w-0">
                   <bdi className="font-medium text-foreground">
-                    {item.actor ?? "Store owner"}
+                    {item.actor ?? "A team member"}
                   </bdi>{" "}
                   <span className="text-muted-foreground">
                     added a private note

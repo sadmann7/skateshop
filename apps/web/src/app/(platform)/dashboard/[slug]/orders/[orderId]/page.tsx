@@ -9,6 +9,7 @@ import {
 } from "@skateshop/db/order-events";
 import { getStoreOrder } from "@skateshop/db/orders";
 import { listOrderRefunds } from "@skateshop/db/refunds";
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Button } from "@skateshop/ui/components/button";
 import { Main } from "@skateshop/ui/components/main";
 import { ArrowUpRightIcon, PackageIcon, PrinterIcon } from "lucide-react";
@@ -269,7 +270,7 @@ async function OrderDetail({
         ? "Stripe"
         : entry.actor === "buyer"
           ? (order.shippingAddress?.name ?? "The buyer")
-          : (entry.userName ?? "Store owner");
+          : (entry.userName ?? "A team member");
     switch (entry.kind) {
       case "placed":
         return {
@@ -352,7 +353,7 @@ async function OrderDetail({
       actor:
         refund.source === "stripe"
           ? "Stripe Dashboard"
-          : (refund.createdByName ?? "Store owner"),
+          : (refund.createdByName ?? "A team member"),
       action: details.join(" · "),
       detail: refund.reason,
       time: refund.appliedAt ?? refund.createdAt,
@@ -409,41 +410,43 @@ async function OrderDetail({
             <span aria-hidden="true">/</span>
           </nav>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <OrderActions
-              slug={store.slug}
-              orderId={order.id}
-              orderNumber={formatOrderNumber(order.id)}
-              currency={order.currency}
-              refundableAmount={refundableAmount}
-              totals={{
-                subtotal: order.subtotal,
-                discountTotal: order.discountTotal,
-                giftCardTotal: order.giftCardTotal,
-                isTaxedBeforeGiftCard: order.isTaxedBeforeGiftCard,
-                shippingTotal: order.shippingTotal,
-                taxTotal: order.taxTotal,
-                total: order.total,
-              }}
-              hasShipping={order.shippingTotal > 0}
-              items={order.items.map((item) => ({
-                id: item.id,
-                name: itemNames.get(item.id) ?? item.storeProductName,
-                unitPrice: item.unitPrice,
-                remaining: Math.max(
-                  0,
-                  item.quantity -
-                    item.refundedQuantity -
-                    (pendingQuantity.get(item.id) ?? 0),
-                ),
-              }))}
-              isShipped={order.shippedAt !== null}
-              canCancel={
-                order.status === "paid" &&
-                order.shippedAt === null &&
-                (refundableAmount > 0 ||
-                  (order.total === 0 && !order.stripePaymentIntentId))
-              }
-            />
+            {canStoreRole(store.role, "refunds") ? (
+              <OrderActions
+                slug={store.slug}
+                orderId={order.id}
+                orderNumber={formatOrderNumber(order.id)}
+                currency={order.currency}
+                refundableAmount={refundableAmount}
+                totals={{
+                  subtotal: order.subtotal,
+                  discountTotal: order.discountTotal,
+                  giftCardTotal: order.giftCardTotal,
+                  isTaxedBeforeGiftCard: order.isTaxedBeforeGiftCard,
+                  shippingTotal: order.shippingTotal,
+                  taxTotal: order.taxTotal,
+                  total: order.total,
+                }}
+                hasShipping={order.shippingTotal > 0}
+                items={order.items.map((item) => ({
+                  id: item.id,
+                  name: itemNames.get(item.id) ?? item.storeProductName,
+                  unitPrice: item.unitPrice,
+                  remaining: Math.max(
+                    0,
+                    item.quantity -
+                      item.refundedQuantity -
+                      (pendingQuantity.get(item.id) ?? 0),
+                  ),
+                }))}
+                isShipped={order.shippedAt !== null}
+                canCancel={
+                  order.status === "paid" &&
+                  order.shippedAt === null &&
+                  (refundableAmount > 0 ||
+                    (order.total === 0 && !order.stripePaymentIntentId))
+                }
+              />
+            ) : null}
             {canShip && hasShippableItems ? (
               <Button
                 size="sm"
