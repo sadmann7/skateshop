@@ -106,6 +106,7 @@ export function getCheckoutSessionParams(checkout: {
   promotionCode?: string | null;
   couponId?: string | null;
   customerEmail?: string | null;
+  customerId?: string | null;
   tax: { taxCode: string } | null;
   taxCalculation?: { id: string; addedAmount: number; label: string } | null;
   successUrl: string;
@@ -158,9 +159,14 @@ export function getCheckoutSessionParams(checkout: {
           ]
         : []),
     ],
-    ...(checkout.customerEmail
-      ? { customer_email: checkout.customerEmail }
-      : {}),
+    ...(checkout.customerId
+      ? {
+          customer: checkout.customerId,
+          ...(taxCalculation ? {} : { customer_update: { shipping: "auto" } }),
+        }
+      : checkout.customerEmail
+        ? { customer_email: checkout.customerEmail }
+        : {}),
     ...(taxCalculation
       ? {}
       : {

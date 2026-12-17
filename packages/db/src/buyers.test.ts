@@ -204,7 +204,10 @@ describe("buyer sessions", () => {
     const rayo = await signIn(rayoId, "both@example.com");
     const kickflip = await signIn(kickflipId, "both@example.com");
     assert.notEqual(rayo.buyerId, kickflip.buyerId);
-    assert.equal((await signIn(rayoId, "both@example.com")).buyerId, rayo.buyerId);
+    assert.equal(
+      (await signIn(rayoId, "both@example.com")).buyerId,
+      rayo.buyerId,
+    );
   });
 });
 

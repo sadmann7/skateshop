@@ -68,6 +68,7 @@ interface CartViewProps {
     | { id: string; code: string; error: GiftCardError }
     | null;
   addressStep: CartAddressStep | null;
+  account: CartAccount;
   lines: CartViewLine[];
   labels: Record<
     | "title"
@@ -100,6 +101,13 @@ interface CartViewProps {
   >;
   errors: Record<CheckoutState["error"] | "discountBusy" | "network", string>;
 }
+
+export type CartAccount =
+  | {
+      addresses: { id: string; label: string }[];
+      labels: Record<"shipTo" | "otherAddress", string>;
+    }
+  | { signInHref: string; label: string };
 
 const discountCodeErrors = {
   unknown: "discountUnknown",
@@ -150,6 +158,7 @@ export function CartView({
   discount,
   giftCard,
   addressStep,
+  account,
   lines: savedLines,
   labels,
   errors,
@@ -704,6 +713,9 @@ export function CartView({
                 ) : null}
               </>
             )}
+            {addressStep && giftCard && giftCardAmount !== null ? null : (
+              <CartSavedAddresses account={account} isSheet={isSheet} />
+            )}
             {addressStep && giftCard && giftCardAmount !== null ? (
               <CartAddressFields
                 step={addressStep}
@@ -740,6 +752,15 @@ export function CartView({
               {labels.checkout}
             </Button>
             <p className="text-xs/4 text-(--s-soft)">{labels.secure}</p>
+            {"signInHref" in account ? (
+              <Link
+                href={account.signInHref}
+                onClick={onNavigate}
+                className="self-start text-xs/4 text-(--s-body) underline underline-offset-2 transition-colors hover:text-(--s-foreground)"
+              >
+                {account.label}
+              </Link>
+            ) : null}
           </form>
         ) : (
           <p className="text-sm/5 text-(--s-body)">{errors.unavailable}</p>
@@ -762,6 +783,54 @@ export function CartView({
         {footer}
       </section>
     </Root>
+  );
+}
+
+function CartSavedAddresses({
+  account,
+  isSheet,
+}: {
+  account: CartAccount;
+  isSheet: boolean;
+}) {
+  const [addressId, setAddressId] = React.useState(
+    "addresses" in account ? (account.addresses[0]?.id ?? "") : "",
+  );
+  if (!("addresses" in account) || account.addresses.length === 0) return null;
+
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-2 border-t border-(--s-line) pt-3">
+      <legend
+        className={cn(
+          "float-left mb-1 w-full p-0 text-[13px]/5 font-medium text-(--s-foreground)",
+          !isSheet && "lg:text-sm/5",
+        )}
+      >
+        {account.labels.shipTo}
+      </legend>
+      {[
+        ...account.addresses,
+        { id: "", label: account.labels.otherAddress },
+      ].map((address) => (
+        <label
+          key={address.id || "other"}
+          className={cn(
+            "flex cursor-pointer items-start gap-2.5 text-[13px]/5 text-(--s-body)",
+            !isSheet && "lg:text-sm/5",
+          )}
+        >
+          <input
+            type="radio"
+            name="addressId"
+            value={address.id}
+            checked={addressId === address.id}
+            onChange={() => setAddressId(address.id)}
+            className="mt-0.5 size-4 shrink-0 accent-(--s-action)"
+          />
+          <span className="min-w-0 text-pretty">{address.label}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

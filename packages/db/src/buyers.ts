@@ -23,9 +23,9 @@ import type { Database } from "./index.ts";
 
 import {
   buyerAddresses,
+  buyers,
   buyerSessions,
   buyerSignInCodes,
-  buyers,
   orderItems,
   orders,
   productImages,
@@ -129,7 +129,10 @@ export async function verifyBuyerSignInCode(
 
     const isMatch =
       signInCodePattern.test(trimmedCode) &&
-      isSameHash(row.codeHash, hashSignInCode(storeId, normalized, trimmedCode));
+      isSameHash(
+        row.codeHash,
+        hashSignInCode(storeId, normalized, trimmedCode),
+      );
     if (!isMatch) {
       await tx
         .update(buyerSignInCodes)
@@ -304,7 +307,9 @@ export async function listBuyerOrders(
     .orderBy(asc(orderItems.productName), asc(orderItems.variantName));
 
   const productIds = [
-    ...new Set(items.flatMap((item) => (item.productId ? [item.productId] : []))),
+    ...new Set(
+      items.flatMap((item) => (item.productId ? [item.productId] : [])),
+    ),
   ];
   const images =
     productIds.length === 0
@@ -424,7 +429,9 @@ export async function getBuyerAddress(
   const [address] = await db
     .select(addressColumns)
     .from(buyerAddresses)
-    .where(and(addressesOf(storeId, buyerId), eq(buyerAddresses.id, addressId)));
+    .where(
+      and(addressesOf(storeId, buyerId), eq(buyerAddresses.id, addressId)),
+    );
   return address ?? null;
 }
 
@@ -479,7 +486,12 @@ export async function saveBuyerAddress(
       await tx
         .update(buyerAddresses)
         .set({ isDefault: false })
-        .where(and(addressesOf(storeId, buyerId), eq(buyerAddresses.isDefault, true)));
+        .where(
+          and(
+            addressesOf(storeId, buyerId),
+            eq(buyerAddresses.isDefault, true),
+          ),
+        );
     }
 
     const values = toAddressRow(input.address);

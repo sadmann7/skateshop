@@ -463,6 +463,37 @@ describe("customer email", () => {
     assert.equal(session.customer_email, "late@example.com");
     assert.equal(session.consent_collection, undefined);
   });
+
+  test("hands a signed-in buyer's customer to Checkout instead of the email", () => {
+    const base = {
+      orderId: "order_1",
+      currency: "eur",
+      country: "de",
+      locale: "en" as const,
+      items: [],
+      shippingRates: [],
+      customerEmail: "typed@example.com",
+      customerId: "cus_1",
+      successUrl: "https://kickflip.skateshop.dev/checkout",
+      cancelUrl: "https://kickflip.skateshop.dev/cart",
+      now,
+    };
+    const session = getCheckoutSessionParams({
+      ...base,
+      tax: { taxCode: "txcd_99999999" },
+    });
+    assert.equal(session.customer, "cus_1");
+    assert.equal(session.customer_email, undefined);
+    assert.deepEqual(session.customer_update, { shipping: "auto" });
+
+    const giftCardTaxed = getCheckoutSessionParams({
+      ...base,
+      tax: { taxCode: "txcd_99999999" },
+      taxCalculation: { id: "taxcalc_1", addedAmount: 0, label: "Tax" },
+    });
+    assert.equal(giftCardTaxed.customer, "cus_1");
+    assert.equal(giftCardTaxed.customer_update, undefined);
+  });
 });
 
 describe("getCheckoutBranding", () => {

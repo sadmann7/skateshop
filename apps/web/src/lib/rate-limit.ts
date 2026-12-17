@@ -14,6 +14,26 @@ export const discountCodeLimit: RateLimit = {
 
 export const reviewLimit: RateLimit = { limit: 30, windowSeconds: 60 * 60 };
 
+export const buyerSignInLimit: RateLimit = {
+  limit: 10,
+  windowSeconds: 15 * 60,
+};
+
+export const buyerSignInEmailLimit: RateLimit = {
+  limit: 5,
+  windowSeconds: 60 * 60,
+};
+
+export const buyerCodeCheckLimit: RateLimit = {
+  limit: 20,
+  windowSeconds: 15 * 60,
+};
+
+export const buyerAccountLimit: RateLimit = {
+  limit: 60,
+  windowSeconds: 10 * 60,
+};
+
 function expandIpv6(address: string) {
   const [head = "", tail = ""] = address.split("::");
   const headParts = head ? head.split(":") : [];

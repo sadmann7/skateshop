@@ -13,6 +13,7 @@ import {
 export type ProductFormErrors = Partial<Record<string, string>>;
 
 const reservedProductSlugs = new Set<string>([
+  "account",
   "blog",
   "checkout",
   "cart",

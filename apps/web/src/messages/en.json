@@ -209,7 +209,10 @@
     "addressRequired": "Enter your shipping address to check out.",
     "addressInvalid": "We couldn't work out tax for this address. Check it and try again.",
     "totalBeforeTax": "Total before tax",
-    "giftCardNoteTax": "The card pays for items and their tax, not shipping. Stripe shows what's left on it after tax."
+    "giftCardNoteTax": "The card pays for items and their tax, not shipping. Stripe shows what's left on it after tax.",
+    "shipTo": "Ship to",
+    "otherAddress": "Another address",
+    "signInPrompt": "Sign in to use your saved addresses"
   },
   "cartReminders": {
     "title": "Stop cart reminders",
@@ -295,6 +298,12 @@
       "codeLabel": "Your code",
       "action": "Shop {store}",
       "footer": "Enter the code in your cart at {store}. Whatever you don't spend stays on the card for next time."
+    },
+    "signInCode": {
+      "subject": "{code} is your {store} sign-in code",
+      "heading": "Sign in to {store}",
+      "intro": "Enter this code to sign in. It works for 10 minutes.",
+      "footer": "You got this email because someone asked to sign in to {store} with this address. If it wasn't you, ignore it."
     }
   },
   "packingSlip": {
@@ -555,6 +564,77 @@
       "demo": "This is a demo store, so it can't take real payments.",
       "busy": "Too many tries. Wait a few minutes and try again.",
       "failed": "Checkout couldn't start. Try again in a moment."
+    }
+  },
+  "account": {
+    "title": "Account",
+    "link": "Account",
+    "signInHeading": "Sign in to {store}",
+    "signInIntro": "Get a code by email to see your orders, including ones you placed as a guest, and save addresses for checkout.",
+    "guestNote": "You don't need an account to check out.",
+    "email": "Email",
+    "sendCode": "Email me a code",
+    "sending": "Sending…",
+    "codeHeading": "Check your email",
+    "codeIntro": "Enter the 6-digit code sent to {email}. It works for 10 minutes.",
+    "code": "Code",
+    "verify": "Sign in",
+    "verifying": "Signing in…",
+    "resend": "Send a new code",
+    "otherEmail": "Use another email",
+    "resent": "A new code is on its way.",
+    "errors": {
+      "emailInvalid": "Enter a valid email address.",
+      "busy": "Too many tries. Wait a few minutes, then try again.",
+      "failed": "The code couldn't be sent. Try again.",
+      "unavailable": "Sign-in isn't available right now.",
+      "codeInvalid": "That code doesn't match. Check the email and try again.",
+      "codeExpired": "That code has expired. Send a new one."
+    },
+    "heading": "Your account",
+    "signedInAs": "Signed in as {email}",
+    "signOut": "Sign out",
+    "ordersHeading": "Orders",
+    "noOrders": "No orders yet. Orders placed with {email} show up here.",
+    "ordersLimit": "Showing your {count} most recent orders.",
+    "orderNumber": "Order {number}",
+    "placedOn": "Placed {date}",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "viewOrder": "View order",
+    "buyAgain": "Buy again",
+    "buyingAgain": "Adding…",
+    "buyAgainSoldOut": "None of these items are available now.",
+    "buyAgainUnavailable": "This order can't be bought again.",
+    "status": {
+      "paid": "Confirmed",
+      "shipped": "Shipped",
+      "canceled": "Canceled",
+      "refunded": "Refunded"
+    },
+    "addressesHeading": "Addresses",
+    "addressesIntro": "Your default address fills in checkout. This store ships within {country}.",
+    "noAddresses": "No saved addresses yet.",
+    "addAddress": "Add address",
+    "editAddress": "Edit",
+    "editAddressLabel": "Edit address for {name}",
+    "deleteAddress": "Delete",
+    "deleteAddressLabel": "Delete address for {name}",
+    "makeDefault": "Make default",
+    "makeDefaultLabel": "Make the address for {name} your default",
+    "defaultBadge": "Default",
+    "newAddress": "New address",
+    "saveAddress": "Save address",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "isDefault": "Use as my default address",
+    "addressSaved": "Address saved.",
+    "addressDeleted": "Address deleted.",
+    "addressErrors": {
+      "addressRequired": "Fill in the name, address, city and postal code.",
+      "full": "You can save up to {count} addresses.",
+      "missing": "That address no longer exists.",
+      "busy": "Too many changes. Wait a few minutes, then try again.",
+      "unavailable": "Sign in again to change your addresses."
     }
   }
 }

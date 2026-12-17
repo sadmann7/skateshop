@@ -7,6 +7,7 @@ import { maxAddressFieldLength } from "@/lib/gift-card-tax";
 
 export interface CartAddressStep {
   rates: { id: string; label: string }[];
+  initial: Partial<Record<FieldName, string>>;
   labels: Record<
     | "heading"
     | "note"
@@ -56,6 +57,7 @@ export function CartAddressFields({
     city: "",
     state: "",
     postalCode: "",
+    ...step.initial,
   });
   const [rateId, setRateId] = React.useState(step.rates[0]?.id ?? "");
   const groupRef = React.useRef<HTMLFieldSetElement>(null);

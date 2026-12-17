@@ -24,6 +24,7 @@ import { type ReactNode, Suspense } from "react";
 import type { Locale } from "@/lib/locales";
 import type { Storefront } from "@/lib/storefront";
 
+import { BuyAgainButton } from "@/components/buy-again-button";
 import { Stars } from "@/components/product-rating";
 import { StoreHeader } from "@/components/store-header";
 import { getCurrentStorefront } from "@/lib/current-storefront";
@@ -165,7 +166,7 @@ async function OrderStatus({
   storefront,
   params,
 }: Pick<OrderStatusPageProps, "params"> & { storefront: Storefront }) {
-  const { token } = await params;
+  const { token, locale: localeSegment } = await params;
   const db = await getDb();
   const order = await getOrderByStatusToken(db, storefront.store.id, token);
   if (!order) notFound();
@@ -403,12 +404,27 @@ async function OrderStatus({
         ) : null}
       </section>
 
-      <Link
-        href={storefront.href()}
-        className="self-start text-sm/5 font-medium text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body) lg:font-normal"
-      >
-        {t("orderStatus.backToStore")}
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        {status === "pending" ? null : (
+          <BuyAgainButton
+            slug={storefront.store.slug}
+            locale={localeSegment}
+            statusToken={token}
+            label={t("account.buyAgain")}
+            pendingLabel={t("account.buyingAgain")}
+            errors={{
+              soldOut: t("account.buyAgainSoldOut"),
+              unavailable: t("account.buyAgainUnavailable"),
+            }}
+          />
+        )}
+        <Link
+          href={storefront.href()}
+          className="text-sm/5 font-medium text-(--s-foreground) underline underline-offset-4 transition-colors hover:text-(--s-body) lg:font-normal"
+        >
+          {t("orderStatus.backToStore")}
+        </Link>
+      </div>
     </Main>
   );
 }

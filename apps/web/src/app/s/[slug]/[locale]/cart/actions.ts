@@ -1,6 +1,10 @@
 "use server";
 
 import {
+  getBuyerAddress,
+  listOrderLinesByStatusToken,
+} from "@skateshop/db/buyers";
+import {
   getCheckoutStore,
   type OrderTaxCalculation,
   reserveOrder,
@@ -24,6 +28,8 @@ import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
 
 import { resolveActionStorefront } from "@/lib/action-storefront";
+import { prepareBuyerCustomer } from "@/lib/buyer-checkout";
+import { getSignedInBuyer } from "@/lib/buyer-session";
 import {
   addCartLine,
   capCartLines,
@@ -459,9 +465,10 @@ export async function checkoutCart(
       ),
     };
   }
-  const [logoFile, policyPages] = await Promise.all([
+  const [logoFile, policyPages, customerId] = await Promise.all([
     loadCheckoutLogoFile(stripeAccount, storefront.store.logo),
     getStorePolicyPages(storefront.store, storefront.locale),
+    getBuyerCustomerId(store.id, stripeAccount, formData),
   ]);
 
   let couponId: string | null = null;
@@ -524,6 +531,7 @@ export async function checkoutCart(
         promotionCode,
         couponId,
         customerEmail: email,
+        customerId,
         tax: store.isTaxEnabled ? { taxCode } : null,
         taxCalculation: taxCalculation && {
           id: taxCalculation.calculationId,
@@ -583,6 +591,75 @@ export async function checkoutCart(
     checkout: { sessionId: session.id, orderId },
   });
   redirect(session.url);
+}
+
+async function getBuyerCustomerId(
+  storeId: string,
+  stripeAccount: string,
+  formData: FormData,
+) {
+  const buyer = await getSignedInBuyer(storeId);
+  if (!buyer) return null;
+  const addressId = getField(formData, "addressId");
+  try {
+    const address = isVariantId(addressId)
+      ? await getBuyerAddress(await getDb(), storeId, buyer.id, addressId)
+      : null;
+    return await prepareBuyerCustomer(storeId, stripeAccount, buyer, address);
+  } catch (error) {
+    console.error("Could not prepare a buyer's Stripe customer", error);
+    return null;
+  }
+}
+
+export type BuyAgainState = { error: "soldOut" | "unavailable"; at: number };
+
+const statusTokenPattern = /^[0-9a-f]{64}$/;
+
+export async function buyAgain(
+  slug: string,
+  localeSegment: string,
+  statusToken: string,
+): Promise<BuyAgainState> {
+  const at = Date.now();
+  if (!statusTokenPattern.test(statusToken)) {
+    return { error: "unavailable", at };
+  }
+  const resolved = await resolveActionStorefront(slug, localeSegment);
+  if (!resolved) return { error: "unavailable", at };
+  const { storefront } = resolved;
+  const { store } = storefront;
+
+  const orderLines = await listOrderLinesByStatusToken(
+    await getDb(),
+    store.id,
+    statusToken,
+  );
+  if (orderLines.length === 0) return { error: "unavailable", at };
+
+  const cart = await readCart(store.id);
+  const variants = await listCartVariants(
+    storefront,
+    cart,
+    orderLines.flatMap((line) => (line.variantId ? [line.variantId] : [])),
+  );
+  let { lines } = cart;
+  for (const orderLine of orderLines) {
+    const variant = variants.find((item) => item.id === orderLine.variantId);
+    if (!variant) continue;
+    const inCart =
+      lines.find((line) => line.variantId === variant.id)?.quantity ?? 0;
+    const quantity = Math.min(
+      inCart + orderLine.quantity,
+      variant.inventory,
+      store.lineQuantityLimit,
+    );
+    if (quantity > inCart) lines = setCartLine(lines, variant.id, quantity);
+  }
+  if (lines === cart.lines) return { error: "soldOut", at };
+
+  await writeCart(store.id, { ...cart, lines });
+  redirect(storefront.href("/cart"));
 }
 
 export async function clearCheckedOutCart(
