@@ -52,6 +52,7 @@ interface AddressBookProps {
   hasAccent: boolean;
   addresses: AddressBookEntry[];
   isFull: boolean;
+  needsPostalCode: boolean;
   labels: Record<
     | "empty"
     | "add"
@@ -66,6 +67,7 @@ interface AddressBookProps {
     | "isDefault"
     | "saved"
     | "deleted"
+    | "defaultChanged"
     | "full",
     string
   > &
@@ -93,6 +95,7 @@ export function AddressBook({
   hasAccent,
   addresses,
   isFull,
+  needsPostalCode,
   labels,
   errors,
 }: AddressBookProps) {
@@ -101,9 +104,14 @@ export function AddressBook({
   const [isPending, startTransition] = React.useTransition();
   const listRef = React.useRef<HTMLDivElement>(null);
 
+  function announce(message: string) {
+    setAnnouncement("");
+    requestAnimationFrame(() => setAnnouncement(message));
+  }
+
   function close(trigger: string, message?: string) {
     setEditing(null);
-    if (message) setAnnouncement(message);
+    if (message) announce(message);
     requestAnimationFrame(() => {
       listRef.current
         ?.querySelector<HTMLElement>(`[data-address-trigger="${trigger}"]`)
@@ -126,6 +134,7 @@ export function AddressBook({
                   locale={locale}
                   hasAccent={hasAccent}
                   address={address}
+                  needsPostalCode={needsPostalCode}
                   labels={labels}
                   errors={errors}
                   onDone={(isSaved) =>
@@ -175,9 +184,10 @@ export function AddressBook({
                         address.name,
                       )}
                       onClick={() =>
-                        startTransition(() =>
-                          makeDefaultAddress(slug, locale, address.id),
-                        )
+                        startTransition(async () => {
+                          await makeDefaultAddress(slug, locale, address.id);
+                          close(address.id, labels.defaultChanged);
+                        })
                       }
                       className={accountSecondaryButton}
                     >
@@ -191,8 +201,7 @@ export function AddressBook({
                     onClick={() =>
                       startTransition(async () => {
                         if (await deleteAddress(slug, locale, address.id)) {
-                          setAnnouncement(labels.deleted);
-                          close("new");
+                          close("new", labels.deleted);
                         }
                       })
                     }
@@ -212,6 +221,7 @@ export function AddressBook({
           locale={locale}
           hasAccent={hasAccent}
           address={null}
+          needsPostalCode={needsPostalCode}
           labels={labels}
           errors={errors}
           onDone={(isSaved) => close("new", isSaved ? labels.saved : undefined)}
@@ -243,6 +253,7 @@ function AddressForm({
   locale,
   hasAccent,
   address,
+  needsPostalCode,
   labels,
   errors,
   onDone,
@@ -251,6 +262,7 @@ function AddressForm({
   locale: string;
   hasAccent: boolean;
   address: AddressBookEntry | null;
+  needsPostalCode: boolean;
   labels: AddressBookProps["labels"];
   errors: AddressBookProps["errors"];
   onDone: (isSaved: boolean) => void;
@@ -303,9 +315,11 @@ function AddressForm({
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         {fields.map((field, index) => {
+          const isRequired =
+            field.name === "postalCode" ? needsPostalCode : field.isRequired;
           const isInvalid =
             error === "addressRequired" &&
-            field.isRequired &&
+            isRequired &&
             !values[field.name]?.trim();
           return (
             <div
@@ -325,7 +339,7 @@ function AddressForm({
                 type="text"
                 autoComplete={field.autoComplete}
                 autoFocus={index === 0}
-                required={field.isRequired}
+                required={isRequired}
                 maxLength={maxAddressFieldLength}
                 value={values[field.name] ?? ""}
                 aria-invalid={isInvalid ? true : undefined}

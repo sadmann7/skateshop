@@ -13,6 +13,7 @@ import { getCartCount, loadCart } from "@/lib/cart-cookie";
 import { getDiscountCodeError, getGiftCardError } from "@/lib/cart-discount";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
+import { needsPostalCode } from "@/lib/gift-card-tax";
 import { getTranslator } from "@/lib/i18n";
 import {
   formatCountries,
@@ -162,6 +163,7 @@ export async function getCartViewData(
     addressStep: isTaxedBeforeGiftCard
       ? {
           initial: getAddressStepValues(addresses[0]),
+          needsPostalCode: needsPostalCode(store.country),
           rates: sortDeliveryFirst(shippingRates).map((rate) => ({
             id: rate.id,
             label: t("cart.shippingRate", {

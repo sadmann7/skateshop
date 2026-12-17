@@ -612,7 +612,7 @@
       "refunded": "Refunded"
     },
     "addressesHeading": "Addresses",
-    "addressesIntro": "Your default address fills in checkout. This store ships within {country}.",
+    "addressesIntro": "Shipping country: {country}. Your default address fills in checkout.",
     "noAddresses": "No saved addresses yet.",
     "addAddress": "Add address",
     "editAddress": "Edit",
@@ -635,6 +635,7 @@
       "missing": "That address no longer exists.",
       "busy": "Too many changes. Wait a few minutes, then try again.",
       "unavailable": "Sign in again to change your addresses."
-    }
+    },
+    "defaultChanged": "Default address changed."
   }
 }

@@ -612,7 +612,7 @@
       "refunded": "Erstattet"
     },
     "addressesHeading": "Adressen",
-    "addressesIntro": "Deine Standardadresse wird an der Kasse eingetragen. Dieser Shop liefert innerhalb von {country}.",
+    "addressesIntro": "Lieferland: {country}. Deine Standardadresse wird an der Kasse eingetragen.",
     "noAddresses": "Noch keine gespeicherten Adressen.",
     "addAddress": "Adresse hinzufügen",
     "editAddress": "Bearbeiten",
@@ -635,6 +635,7 @@
       "missing": "Diese Adresse gibt es nicht mehr.",
       "busy": "Zu viele Änderungen. Warte ein paar Minuten und versuch es noch einmal.",
       "unavailable": "Melde dich erneut an, um deine Adressen zu ändern."
-    }
+    },
+    "defaultChanged": "Standardadresse geändert."
   }
 }

@@ -612,7 +612,7 @@
       "refunded": "Reembolsado"
     },
     "addressesHeading": "Direcciones",
-    "addressesIntro": "Tu dirección predeterminada se completa en el pago. Esta tienda envía dentro de {country}.",
+    "addressesIntro": "País de envío: {country}. Tu dirección predeterminada se completa en el pago.",
     "noAddresses": "Aún no tienes direcciones guardadas.",
     "addAddress": "Añadir dirección",
     "editAddress": "Editar",
@@ -635,6 +635,7 @@
       "missing": "Esa dirección ya no existe.",
       "busy": "Demasiados cambios. Espera unos minutos y vuelve a intentarlo.",
       "unavailable": "Vuelve a iniciar sesión para cambiar tus direcciones."
-    }
+    },
+    "defaultChanged": "Dirección predeterminada cambiada."
   }
 }

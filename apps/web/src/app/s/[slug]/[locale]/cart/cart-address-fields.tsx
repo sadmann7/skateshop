@@ -8,6 +8,7 @@ import { maxAddressFieldLength } from "@/lib/gift-card-tax";
 export interface CartAddressStep {
   rates: { id: string; label: string }[];
   initial: Partial<Record<FieldName, string>>;
+  needsPostalCode: boolean;
   labels: Record<
     | "heading"
     | "note"
@@ -91,8 +92,10 @@ export function CartAddressFields({
         {step.labels.note}
       </p>
       {fields.map((field) => {
+        const isRequired =
+          field.name === "postalCode" ? step.needsPostalCode : field.isRequired;
         const isFieldInvalid =
-          isInvalid && field.isRequired && !values[field.name].trim();
+          isInvalid && isRequired && !values[field.name].trim();
         return (
           <div key={field.name} className="flex flex-col gap-1.5">
             <label htmlFor={`${id}-${field.name}`} className={labelClassName}>
@@ -103,7 +106,7 @@ export function CartAddressFields({
               name={field.name}
               type="text"
               autoComplete={field.autoComplete}
-              required={field.isRequired}
+              required={isRequired}
               maxLength={maxAddressFieldLength}
               value={values[field.name]}
               aria-invalid={isFieldInvalid ? true : undefined}

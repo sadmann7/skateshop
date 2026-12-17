@@ -24,6 +24,7 @@ import { accountPath, formatAddressLines } from "@/lib/buyer-account";
 import { getSignedInBuyer } from "@/lib/buyer-session";
 import { getDb } from "@/lib/db";
 import { formatPrice, isolate } from "@/lib/format";
+import { needsPostalCode } from "@/lib/gift-card-tax";
 import { getTranslator, type Translator } from "@/lib/i18n";
 import { formatOrderNumber, getOrderStatusPath } from "@/lib/orders";
 import { hasStoreAccent } from "@/lib/store-branding";
@@ -235,6 +236,7 @@ async function AccountContent({
           locale={locale}
           hasAccent={hasAccent}
           isFull={addresses.length >= maxBuyerAddresses}
+          needsPostalCode={needsPostalCode(store.country)}
           addresses={addresses.map((address) => ({
             id: address.id,
             isDefault: address.isDefault,
@@ -278,6 +280,7 @@ function getAddressLabels(t: Translator) {
     isDefault: t("account.isDefault"),
     saved: t("account.addressSaved"),
     deleted: t("account.addressDeleted"),
+    defaultChanged: t("account.defaultChanged"),
     full: t("account.addressErrors.full", { count: maxBuyerAddresses }),
     name: t("cart.addressName"),
     line1: t("cart.addressLine1"),
@@ -356,7 +359,9 @@ function OrderCard({
           />
         ))}
         <bdi className="min-w-0 truncate">
-          {order.items.map((item) => item.productName).join(", ")}
+          {new Intl.ListFormat(displayLocale, { type: "unit" }).format(
+            order.items.map((item) => item.productName),
+          )}
         </bdi>
       </p>
       <div className="flex flex-wrap items-center gap-3">

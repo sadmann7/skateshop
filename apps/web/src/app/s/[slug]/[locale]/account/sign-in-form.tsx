@@ -63,7 +63,7 @@ export function SignInForm({
   const errorId = `${id}-error`;
 
   React.useEffect(() => {
-    if (state?.step === "email" && state.error) emailRef.current?.focus();
+    if (state?.step === "email") emailRef.current?.focus();
   }, [state]);
 
   if (state?.step !== "code") {
