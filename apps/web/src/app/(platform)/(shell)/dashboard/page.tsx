@@ -110,7 +110,7 @@ async function StoreCount() {
       <bdi>
         You own {ownedCount} of {maxStoresPerOwner} stores
         {joinedCount > 0
-          ? ` · on the team of ${joinedCount === 1 ? "1 more" : `${joinedCount} more`}`
+          ? ` · on the team of ${joinedCount === 1 ? "1 other" : `${joinedCount} others`}`
           : ""}
       </bdi>
     </p>
@@ -231,7 +231,12 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
               </span>
             </div>
           ) : null}
-          <div className="ms-auto flex shrink-0 flex-col items-end gap-1 text-end">
+          <div
+            className={cn(
+              "flex shrink-0 flex-col gap-1",
+              canSeeSales && "ms-auto items-end text-end",
+            )}
+          >
             <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
               {liveProducts}
             </span>
@@ -240,7 +245,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
             </span>
           </div>
         </div>
-        {canSeeSales && hasSales ? (
+        {!canSeeSales ? null : hasSales ? (
           <Sparkline values={activity?.daily ?? []} className="h-8" />
         ) : (
           <div aria-hidden="true" className="flex h-8 items-end pb-0.5">
