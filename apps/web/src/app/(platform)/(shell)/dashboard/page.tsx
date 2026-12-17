@@ -230,17 +230,8 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
                   : "No sales in the last 30 days"}
               </span>
             </div>
-          ) : (
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
-                {toShip}
-              </span>
-              <span className="text-[0.8125rem] leading-4 text-muted-foreground">
-                {toShip === 1 ? "Order to ship" : "Orders to ship"}
-              </span>
-            </div>
-          )}
-          <div className="flex shrink-0 flex-col items-end gap-1 text-end">
+          ) : null}
+          <div className="ms-auto flex shrink-0 flex-col items-end gap-1 text-end">
             <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
               {liveProducts}
             </span>

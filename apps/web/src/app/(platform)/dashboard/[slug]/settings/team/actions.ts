@@ -34,6 +34,11 @@ const inviteForm = z.object({
   role: z.enum(invitableStoreRoles, "Choose a role."),
 });
 
+function getText(formData: FormData, name: string) {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+}
+
 async function getRequestOrigin() {
   const requestHeaders = await headers();
   const host = requestHeaders.get("host") ?? "localhost:3000";
@@ -54,7 +59,7 @@ export async function inviteMemberAction(
 ): Promise<InviteMemberState> {
   const store = await requireStoreAccess(slug, "team");
   const parsed = inviteForm.safeParse({
-    email: String(formData.get("email") ?? "").trim(),
+    email: getText(formData, "email").trim(),
     role: formData.get("role"),
   });
   if (!parsed.success) {

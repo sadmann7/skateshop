@@ -149,7 +149,6 @@ function InviteMemberForm({ slug }: { slug: string }) {
         <div className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2">
           <code
             dir="ltr"
-            data-testid="invite-link"
             className="min-w-0 flex-1 font-mono text-xs break-all text-foreground"
           >
             {state.invited.url}
@@ -369,49 +368,51 @@ export function TeamList({
                     {storeRoleLabels[person.role]}
                   </span>
                 )}
-                {canEdit ? (
-                  <Menu>
-                    <MenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`More for ${name}`}
-                        />
-                      }
-                    >
-                      <EllipsisIcon aria-hidden="true" />
-                    </MenuTrigger>
-                    <MenuContent align="end" className="w-48">
-                      {canTransfer ? (
+                <div className="flex w-20 shrink-0 justify-end">
+                  {canEdit ? (
+                    <Menu>
+                      <MenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`More for ${name}`}
+                          />
+                        }
+                      >
+                        <EllipsisIcon aria-hidden="true" />
+                      </MenuTrigger>
+                      <MenuContent align="end" className="w-48">
+                        {canTransfer ? (
+                          <MenuItem
+                            onSelect={() =>
+                              setPending({ kind: "transfer", person })
+                            }
+                          >
+                            Make owner
+                          </MenuItem>
+                        ) : null}
                         <MenuItem
                           onSelect={() =>
-                            setPending({ kind: "transfer", person })
+                            setPending({ kind: "remove", person })
                           }
                         >
-                          Make owner
+                          Remove from store
                         </MenuItem>
-                      ) : null}
-                      <MenuItem
-                        onSelect={() => setPending({ kind: "remove", person })}
-                      >
-                        Remove from store
-                      </MenuItem>
-                    </MenuContent>
-                  </Menu>
-                ) : isViewer && person.role !== "owner" ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPending({ kind: "leave", person })}
-                  >
-                    Leave
-                  </Button>
-                ) : (
-                  <span aria-hidden="true" className="size-7" />
-                )}
+                      </MenuContent>
+                    </Menu>
+                  ) : isViewer && person.role !== "owner" ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPending({ kind: "leave", person })}
+                    >
+                      Leave
+                    </Button>
+                  ) : null}
+                </div>
               </li>
             );
           })}
@@ -448,17 +449,19 @@ export function TeamList({
                 <span className="w-28 text-sm leading-5 text-muted-foreground">
                   {storeRoleLabels[invite.role]}
                 </span>
-                {canManage ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-label={`Cancel the invite to ${invite.email}`}
-                    onClick={() => setPending({ kind: "revoke", invite })}
-                  >
-                    Cancel
-                  </Button>
-                ) : null}
+                <div className="flex w-20 shrink-0 justify-end">
+                  {canManage ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Cancel the invite to ${invite.email}`}
+                      onClick={() => setPending({ kind: "revoke", invite })}
+                    >
+                      Cancel
+                    </Button>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>

@@ -8,7 +8,7 @@ import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../../page-header";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
-import { InviteMemberButton, type TeamPerson, TeamList } from "./team-list";
+import { InviteMemberButton, TeamList, type TeamPerson } from "./team-list";
 
 export const metadata: Metadata = { title: "Team" };
 

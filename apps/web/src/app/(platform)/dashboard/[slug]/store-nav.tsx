@@ -13,6 +13,7 @@ import {
   GiftIcon,
   LayersIcon,
   LayoutGridIcon,
+  type LucideIcon,
   PackageIcon,
   ReceiptIcon,
   SettingsIcon,
@@ -21,7 +22,6 @@ import {
   TicketPercentIcon,
   TruckIcon,
   UsersIcon,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";

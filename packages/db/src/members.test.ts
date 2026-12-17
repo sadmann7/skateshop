@@ -34,6 +34,18 @@ after(async () => {
 const kickflip = await getMemberStore(db, "user_test", "kickflip");
 assert.ok(kickflip);
 
+function clerkUser(id: string) {
+  return {
+    id,
+    first_name: null,
+    last_name: null,
+    image_url: "",
+    primary_email_address_id: null,
+    email_addresses: [],
+    updated_at: Date.now(),
+  };
+}
+
 async function addUser(id: string, email: string) {
   await db.insert(users).values({ id, email, name: id }).onConflictDoNothing();
 }
@@ -43,7 +55,7 @@ async function invite(
   role: "admin" | "staff",
   options: { now?: Date } = {},
 ) {
-  const result = await createStoreInvite(db, kickflip!.id, {
+  const result = await createStoreInvite(db, kickflip.id, {
     email,
     role,
     invitedBy: "user_test",
@@ -174,11 +186,11 @@ describe("store invites", () => {
       .where(
         and(
           eq(storeInvites.email, "revoked@example.com"),
-          eq(storeInvites.storeId, kickflip!.id),
+          eq(storeInvites.storeId, kickflip.id),
         ),
       );
     assert.ok(row);
-    assert.equal(await revokeStoreInvite(db, kickflip!.id, row.id), true);
+    assert.equal(await revokeStoreInvite(db, kickflip.id, row.id), true);
     assert.deepEqual(
       await acceptStoreInvite(db, revokedToken, {
         userId: "user_revoked",
@@ -204,7 +216,7 @@ describe("store invites", () => {
   });
 
   test("refuses to invite someone already on the team", async () => {
-    const result = await createStoreInvite(db, kickflip!.id, {
+    const result = await createStoreInvite(db, kickflip.id, {
       email: "staff@example.com",
       role: "admin",
       invitedBy: "user_test",
@@ -252,11 +264,11 @@ describe("store members", () => {
       ],
     );
     const activity = await getMemberStoresActivity(db, "user_staff");
-    assert.deepEqual([...activity.keys()], [kickflip!.id]);
+    assert.deepEqual([...activity.keys()], [kickflip.id]);
   });
 
   test("lists the owner, members and open invites on the team page", async () => {
-    const team = await listStoreTeam(db, kickflip!.id);
+    const team = await listStoreTeam(db, kickflip.id);
     assert.equal(team.owner?.userId, "user_test");
     assert.ok(
       team.members.some(
@@ -273,7 +285,7 @@ describe("store members", () => {
 
   test("changes a member's role and removes them", async () => {
     assert.equal(
-      await changeStoreMemberRole(db, kickflip!.id, "user_staff", "admin"),
+      await changeStoreMemberRole(db, kickflip.id, "user_staff", "admin"),
       true,
     );
     assert.equal(
@@ -281,7 +293,7 @@ describe("store members", () => {
       "admin",
     );
     assert.equal(
-      await changeStoreMemberRole(db, kickflip!.id, "user_test", "staff"),
+      await changeStoreMemberRole(db, kickflip.id, "user_test", "staff"),
       false,
     );
     assert.equal(
@@ -289,7 +301,7 @@ describe("store members", () => {
       "owner",
     );
 
-    assert.equal(await removeStoreMember(db, kickflip!.id, "user_staff"), true);
+    assert.equal(await removeStoreMember(db, kickflip.id, "user_staff"), true);
     assert.equal(await getMemberStore(db, "user_staff", "kickflip"), undefined);
   });
 
@@ -313,15 +325,6 @@ describe("store members", () => {
     await acceptStoreInvite(db, token, {
       userId: "user_merged_away",
       verifiedEmails: ["merged@example.com"],
-    });
-    const clerkUser = (id: string) => ({
-      id,
-      first_name: null,
-      last_name: null,
-      image_url: "",
-      primary_email_address_id: null,
-      email_addresses: [],
-      updated_at: Date.now(),
     });
     await mergeClerkUsers(db, {
       user: clerkUser("user_merged_into"),
@@ -409,12 +412,12 @@ describe("transferStoreOwnership", () => {
       });
     }
     await db.insert(storeMembers).values({
-      storeId: kickflip!.id,
+      storeId: kickflip.id,
       userId: "user_full_owner",
       role: "admin",
     });
     assert.deepEqual(
-      await transferStoreOwnership(db, kickflip!.id, {
+      await transferStoreOwnership(db, kickflip.id, {
         fromUserId: "user_test",
         toUserId: "user_full_owner",
       }),

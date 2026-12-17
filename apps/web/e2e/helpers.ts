@@ -1010,3 +1010,77 @@ export async function getOrderTaxRecord(storeId: string, sessionId: string) {
     await db.$client.end();
   }
 }
+
+export async function addStoreMember(
+  slug: string,
+  userId: string,
+  role: "admin" | "staff",
+) {
+  const db = createE2eDb();
+  try {
+    await ensureUser(db, userId);
+    await db.$client.query(
+      `insert into skateshop.store_members (store_id, user_id, role)
+       select id, $2, $3 from skateshop.stores where slug = $1
+       on conflict (store_id, user_id) do update set role = excluded.role`,
+      [slug, userId, role],
+    );
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function clearStoreTeam(slug: string) {
+  const db = createE2eDb();
+  try {
+    for (const table of ["store_members", "store_invites"]) {
+      await db.$client.query(
+        `delete from skateshop.${table} where store_id in (select id from skateshop.stores where slug = $1)`,
+        [slug],
+      );
+    }
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getStoreAccessState(slug: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{
+      storeId: string;
+      ownerId: string;
+      isArchived: boolean;
+      apiKeyNames: string[];
+      domains: string[];
+      inviteEmails: string[];
+    }>(
+      `select s.id as "storeId", s.owner_id as "ownerId",
+         s.archived_at is not null as "isArchived",
+         coalesce((select array_agg(name) from skateshop.api_keys where store_id = s.id), '{}') as "apiKeyNames",
+         coalesce((select array_agg(hostname) from skateshop.store_domains where store_id = s.id), '{}') as "domains",
+         coalesce((select array_agg(email) from skateshop.store_invites where store_id = s.id), '{}') as "inviteEmails"
+       from skateshop.stores s where s.slug = $1`,
+      [slug],
+    );
+    const [state] = result.rows;
+    if (!state) throw new Error(`Store ${slug} was not found.`);
+    return state;
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function getOrderNoteAuthors(orderId: string) {
+  const db = createE2eDb();
+  try {
+    const result = await db.$client.query<{ userId: string; body: string }>(
+      `select user_id as "userId", body from skateshop.order_events
+       where order_id = $1 and kind = 'note' order by created_at`,
+      [orderId],
+    );
+    return result.rows;
+  } finally {
+    await db.$client.end();
+  }
+}
