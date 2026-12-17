@@ -42,6 +42,7 @@ interface MissingTranslationSummary {
 
 interface GeneralSettingsProps {
   storeSlug: string;
+  canManageDomain: boolean;
   storeUrl: string;
   storeHost: string;
   countryLabel: string;
@@ -71,6 +72,7 @@ function sameLocales(left: string[], right: string[]) {
 
 export function GeneralSettings({
   storeSlug,
+  canManageDomain,
   storeUrl,
   storeHost,
   countryLabel,
@@ -203,15 +205,20 @@ export function GeneralSettings({
               {storeHost}
             </a>
             <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-              Links and search results point here, so it stays fixed. Serve the
-              store from your own domain in{" "}
-              <Link
-                href={`/dashboard/${storeSlug}/settings/domain`}
-                className="text-foreground underline underline-offset-2 transition-colors hover:text-foreground/80"
-              >
-                Domain
-              </Link>
-              .
+              Links and search results point here, so it stays fixed.
+              {canManageDomain ? (
+                <>
+                  {" "}
+                  Serve the store from your own domain in{" "}
+                  <Link
+                    href={`/dashboard/${storeSlug}/settings/domain`}
+                    className="text-foreground underline underline-offset-2 transition-colors hover:text-foreground/80"
+                  >
+                    Domain
+                  </Link>
+                  .
+                </>
+              ) : null}
             </p>
           </div>
           {isCountryLocked ? (

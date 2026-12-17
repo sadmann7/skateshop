@@ -130,6 +130,7 @@ async function General({ params }: { params: GeneralParams }) {
     >
       <GeneralSettings
         storeSlug={store.slug}
+        canManageDomain={canStoreRole(store.role, "domain")}
         storeUrl={storeUrl}
         storeHost={storeHost}
         countryLabel={countryLabel}
