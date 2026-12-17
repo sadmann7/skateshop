@@ -147,6 +147,7 @@ test("a keyboard buyer keeps their place after removing items", async ({
   ).toBeFocused();
 
   await page.goto(store);
+  await expect(cartLink(page)).toHaveAttribute("aria-haspopup", "dialog");
   await cartLink(page).click();
   const sheet = page.getByRole("dialog", { name: "Your cart" });
   const sheetRemove = sheet.getByRole("button", {
