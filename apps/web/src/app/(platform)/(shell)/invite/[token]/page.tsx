@@ -13,6 +13,7 @@ import { getDb } from "@/lib/db";
 import { getStoreInvitePath } from "@/lib/store-invites";
 
 import { AcceptInviteForm } from "./accept-invite-form";
+import { SwitchAccountButton } from "./switch-account-button";
 
 export const metadata: Metadata = {
   title: "Join a store",
@@ -128,11 +129,18 @@ async function Invite({
       {isInvitedEmail ? (
         <AcceptInviteForm token={token} storeName={invite.storeName} />
       ) : (
-        <p role="alert" className="text-sm leading-5 text-foreground">
-          You're signed in as{" "}
-          {user?.primaryEmailAddress?.emailAddress ?? "another account"}. Sign
-          in with {invite.email} to accept this invite.
-        </p>
+        <>
+          <p role="alert" className="text-sm leading-5 text-foreground">
+            You're signed in as{" "}
+            {user?.primaryEmailAddress?.emailAddress ?? "another account"}. Sign
+            in with {invite.email} to accept this invite.
+          </p>
+          <SwitchAccountButton
+            redirectUrl={`${signInPath}?${new URLSearchParams({
+              redirect_url: getStoreInvitePath(token),
+            })}`}
+          />
+        </>
       )}
     </InviteCard>
   );
