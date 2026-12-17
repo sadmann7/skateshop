@@ -18,6 +18,7 @@ html:has([data-landing]:not([hidden])) {
   --input: rgb(43 36 30 / 22%);
   --ring: #a3472b;
   --landing-ring: #a3472b;
+  --landing-ease-enter: cubic-bezier(0.2, 0.7, 0.2, 1);
   --coping: #a3472b;
   --edge: 0 0 0 1px rgb(43 36 30 / 10%), 0 2px 2px rgb(43 36 30 / 4%);
   --landing-app: oklch(0.985 0 0);
@@ -129,24 +130,28 @@ html.dark:has([data-landing]:not([hidden])) {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .hero[data-enter] :is(h1, .hero__lead, .btn-row, .hero__facts) {
-      animation: landing-rise 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    }
+    :root.m-enter:not(.m-enter-done) .hero[data-enter] {
+      & :is(h1, .hero__lead, .btn-row, .hero__facts) {
+        animation: landing-rise 520ms var(--landing-ease-enter) 320ms both;
+      }
 
-    .hero[data-enter] .hero__lead {
-      animation-delay: 70ms;
-    }
+      & h1 {
+        --landing-rise: 0.35em;
+        animation-duration: 640ms;
+        animation-delay: 0ms;
+      }
 
-    .hero[data-enter] .btn-row {
-      animation-delay: 130ms;
-    }
+      & .btn-row {
+        animation-delay: 380ms;
+      }
 
-    .hero[data-enter] .hero__facts {
-      animation-delay: 190ms;
-    }
+      & .hero__facts {
+        animation-delay: 440ms;
+      }
 
-    .hero[data-enter] .hero__media {
-      animation: landing-settle 720ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      & .hero__media {
+        animation: landing-settle 900ms var(--landing-ease-enter) both;
+      }
     }
   }
 }
@@ -154,13 +159,12 @@ html.dark:has([data-landing]:not([hidden])) {
 @keyframes landing-rise {
   from {
     opacity: 0;
-    translate: 0 14px;
+    translate: 0 var(--landing-rise, 12px);
   }
 }
 
 @keyframes landing-settle {
   from {
-    opacity: 0;
     scale: 0.98;
   }
 }

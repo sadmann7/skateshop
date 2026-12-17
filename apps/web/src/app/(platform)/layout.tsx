@@ -13,6 +13,9 @@ import { getSiteUrl } from "@/lib/site";
 
 export const instant = false;
 
+const heroEnterScript =
+  "document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),1500)";
+
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: { default: "Skateshop", template: "%s · Skateshop" },
@@ -35,6 +38,7 @@ export default function RootLayout({
       )}
     >
       <body>
+        <script dangerouslySetInnerHTML={{ __html: heroEnterScript }} />
         <SkipNav />
         <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
           <ThemeProvider storageKey="platform-theme">
