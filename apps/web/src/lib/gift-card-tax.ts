@@ -6,7 +6,13 @@ import { getTaxBehavior, shippingTaxCode } from "./tax.ts";
 
 export const maxAddressFieldLength = 200;
 
-const requiredAddressFields = ["name", "line1", "city", "postalCode"] as const;
+const requiredAddressFields = ["name", "line1", "city"] as const;
+
+const countriesWithoutPostalCodes = new Set(["AE"]);
+
+export function needsPostalCode(country: string) {
+  return !countriesWithoutPostalCodes.has(country.toUpperCase());
+}
 
 /** Reads the shipping address the cart asks for when a gift card pays toward an order with tax, or null when a required field is empty. */
 export function readShippingAddress(
@@ -20,6 +26,7 @@ export function readShippingAddress(
       : "";
   };
   if (requiredAddressFields.some((name) => !field(name))) return null;
+  if (needsPostalCode(country) && !field("postalCode")) return null;
   const line2 = field("line2");
   const state = field("state");
   return {

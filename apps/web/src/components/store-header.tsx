@@ -15,6 +15,7 @@ import {
 } from "@/components/store-header-nav";
 import { StoreMobileMenu } from "@/components/store-mobile-menu";
 import { StoreSearch } from "@/components/store-search";
+import { accountPath } from "@/lib/buyer-account";
 import { getCartCount } from "@/lib/cart-cookie";
 import { getTranslator, messages } from "@/lib/i18n";
 import { getLanguageLinks } from "@/lib/language-links";
@@ -162,6 +163,23 @@ export async function StoreHeader({
                 fromLabel: t("store.fromLabel"),
               }}
             />
+            <Link
+              href={storefront.href(accountPath)}
+              aria-label={t("account.link")}
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-(--s-radius-button) text-(--s-header-fg) transition-colors hover:bg-(--s-header-hover) focus-visible:ring-2 focus-visible:ring-(--s-header-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                className="size-5 shrink-0"
+              >
+                <circle cx="10" cy="7" r="3" />
+                <path strokeLinecap="round" d="M4.5 16.5a5.5 5.5 0 0 1 11 0" />
+              </svg>
+            </Link>
             <Suspense
               fallback={<CartLink {...cartProps} count={0} isPlaceholder />}
             >

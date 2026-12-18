@@ -45,7 +45,7 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 - A store's default locale has no URL prefix. Its other locales are the first path segment.
 - The interface languages are `apps/web/src/lib/locales.ts` and one file per language in `apps/web/src/messages`. Add both together, and only offer stores a locale that has messages.
 - Store content comes from `product_translations` and `collection_translations`, falling back to the store's default locale.
-- A store shows a collection at `/collections/<slug>`, search results at `/search`, its blog at `/blog` and its gift cards at `/gift-cards`, so `collections`, `search`, `blog` and `gift-cards` are reserved product slugs. Menus link to collections, so keep those URLs stable.
+- A store shows a collection at `/collections/<slug>`, search results at `/search`, its blog at `/blog`, its gift cards at `/gift-cards` and the buyer's account at `/account`, so `collections`, `search`, `blog`, `gift-cards` and `account` are reserved product slugs. Menus link to collections, so keep those URLs stable.
 - Store pages are cached and never read `headers()`. Read store content through the `"use cache"` functions in `apps/web/src/lib/storefront.ts`, which tag it with `cacheTags.store(store.id)` from `apps/web/src/lib/cache-tags.ts`. Every cache tag name comes from `cacheTags`. Every action that changes what buyers see calls `updateTag` with that tag, or `revalidateTag(tag, { expire: 0 })` outside a server action. Stock and whether a store takes payments stay live, read inside `<Suspense>`.
 - Store links come from `storefront.href` inside store pages, and from `getStoreUrl` in `apps/web/src/lib/tenancy.ts` everywhere else, such as the dashboard and emails. The proxy writes the link form the request host implies into the slug segment with `getStoreSegment`: from the root on the store's subdomain, through `/s/<slug>` on any other host. Each form is cached on its own, under the same store tag.
 
@@ -62,12 +62,13 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 
 ## Auth
 
-Clerk is the auth provider and stays that way. It runs on the platform domain only. Store pages take guest checkout and never need a signed-in buyer.
+Clerk is the auth provider for owners and stays that way. It runs on the platform domain only. Store pages take guest checkout and never need a signed-in buyer.
 
 - The `users` table mirrors Clerk users, keyed by the Clerk user ID. Clerk stays the source of truth, so write to it only through `@skateshop/db/users`.
 - The Clerk webhook at `/api/webhooks/clerk` keeps it in sync, and `pnpm users:sync` copies every existing Clerk user.
 - A deleted user keeps their row, with their personal details cleared, because stores and orders point to it.
 - Before writing a row that points to a user, such as a new store, call `ensureUser` for the signed-in user, since the webhook can arrive later.
+- Buyers can sign in to one store at `/account` with a code emailed by `@skateshop/db/buyers`, not Clerk, so it works on every store host. The session cookie is host-only and named per store, like the cart. A buyer's orders are the store's paid orders under their verified email, guest ones included.
 
 <!-- BEGIN:turborepo-agent-rules -->
 

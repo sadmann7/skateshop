@@ -209,7 +209,10 @@
     "addressRequired": "Escribe tu dirección de envío para pagar.",
     "addressInvalid": "No pudimos calcular el impuesto para esta dirección. Revísala e inténtalo de nuevo.",
     "totalBeforeTax": "Total antes de impuestos",
-    "giftCardNoteTax": "La tarjeta paga los artículos y su impuesto, pero no el envío. Stripe muestra cuánto le queda después del impuesto."
+    "giftCardNoteTax": "La tarjeta paga los artículos y su impuesto, pero no el envío. Stripe muestra cuánto le queda después del impuesto.",
+    "shipTo": "Enviar a",
+    "otherAddress": "Otra dirección",
+    "signInPrompt": "Inicia sesión para usar tus direcciones guardadas"
   },
   "cartReminders": {
     "title": "Dejar de recibir recordatorios",
@@ -295,6 +298,12 @@
       "codeLabel": "Tu código",
       "action": "Comprar en {store}",
       "footer": "Escribe el código en tu carrito de {store}. Lo que no gastes se queda en la tarjeta para la próxima vez."
+    },
+    "signInCode": {
+      "subject": "{code} es tu código para iniciar sesión en {store}",
+      "heading": "Inicia sesión en {store}",
+      "intro": "Escribe este código para iniciar sesión. Vale durante 10 minutos.",
+      "footer": "Recibiste este correo porque alguien pidió iniciar sesión en {store} con esta dirección. Si no fuiste tú, ignóralo."
     }
   },
   "packingSlip": {
@@ -556,5 +565,77 @@
       "busy": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
       "failed": "No se pudo iniciar el pago. Vuelve a intentarlo en un momento."
     }
+  },
+  "account": {
+    "title": "Cuenta",
+    "link": "Cuenta",
+    "signInHeading": "Inicia sesión en {store}",
+    "signInIntro": "Recibe un código por correo para ver tus pedidos, incluidos los que hiciste como invitado, y guardar direcciones para el pago.",
+    "guestNote": "No necesitas una cuenta para comprar.",
+    "email": "Correo electrónico",
+    "sendCode": "Envíame un código",
+    "sending": "Enviando…",
+    "codeHeading": "Revisa tu correo",
+    "codeIntro": "Escribe el código de 6 dígitos que enviamos a {email}. Vale durante 10 minutos.",
+    "code": "Código",
+    "verify": "Iniciar sesión",
+    "verifying": "Iniciando sesión…",
+    "resend": "Enviar un código nuevo",
+    "otherEmail": "Usar otro correo",
+    "resent": "Te enviamos un código nuevo.",
+    "errors": {
+      "emailInvalid": "Escribe un correo electrónico válido.",
+      "busy": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+      "failed": "No se pudo enviar el código. Vuelve a intentarlo.",
+      "unavailable": "El inicio de sesión no está disponible ahora.",
+      "codeInvalid": "Ese código no coincide. Revisa el correo y vuelve a intentarlo.",
+      "codeExpired": "Ese código caducó. Pide uno nuevo."
+    },
+    "heading": "Tu cuenta",
+    "signedInAs": "Sesión iniciada como {email}",
+    "signOut": "Cerrar sesión",
+    "ordersHeading": "Pedidos",
+    "noOrders": "Aún no hay pedidos. Aquí aparecen los pedidos hechos con {email}.",
+    "ordersLimit": "Se muestran tus {count} pedidos más recientes.",
+    "orderNumber": "Pedido {number}",
+    "placedOn": "Hecho el {date}",
+    "items": "{count, plural, one {# artículo} other {# artículos}}",
+    "viewOrder": "Ver pedido",
+    "buyAgain": "Volver a comprar",
+    "buyingAgain": "Añadiendo…",
+    "buyAgainSoldOut": "Ninguno de estos artículos está disponible ahora.",
+    "buyAgainUnavailable": "Este pedido no se puede volver a comprar.",
+    "status": {
+      "paid": "Confirmado",
+      "shipped": "Enviado",
+      "canceled": "Cancelado",
+      "refunded": "Reembolsado"
+    },
+    "addressesHeading": "Direcciones",
+    "addressesIntro": "País de envío: {country}. Tu dirección predeterminada se completa en el pago.",
+    "noAddresses": "Aún no tienes direcciones guardadas.",
+    "addAddress": "Añadir dirección",
+    "editAddress": "Editar",
+    "editAddressLabel": "Editar la dirección de {name}",
+    "deleteAddress": "Eliminar",
+    "deleteAddressLabel": "Eliminar la dirección de {name}",
+    "makeDefault": "Hacer predeterminada",
+    "makeDefaultLabel": "Hacer predeterminada la dirección de {name}",
+    "defaultBadge": "Predeterminada",
+    "newAddress": "Nueva dirección",
+    "saveAddress": "Guardar dirección",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "isDefault": "Usar como mi dirección predeterminada",
+    "addressSaved": "Dirección guardada.",
+    "addressDeleted": "Dirección eliminada.",
+    "addressErrors": {
+      "addressRequired": "Completa el nombre, la dirección, la ciudad y el código postal.",
+      "full": "Puedes guardar hasta {count} direcciones.",
+      "missing": "Esa dirección ya no existe.",
+      "busy": "Demasiados cambios. Espera unos minutos y vuelve a intentarlo.",
+      "unavailable": "Vuelve a iniciar sesión para cambiar tus direcciones."
+    },
+    "defaultChanged": "Dirección predeterminada cambiada."
   }
 }

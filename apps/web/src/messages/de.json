@@ -209,7 +209,10 @@
     "addressRequired": "Gib deine Lieferadresse ein, um zur Kasse zu gehen.",
     "addressInvalid": "Für diese Adresse konnten wir keine Steuer berechnen. Prüfe sie und versuche es noch einmal.",
     "totalBeforeTax": "Summe vor Steuern",
-    "giftCardNoteTax": "Die Karte zahlt Artikel und ihre Steuer, aber nicht den Versand. Stripe zeigt, was nach der Steuer darauf bleibt."
+    "giftCardNoteTax": "Die Karte zahlt Artikel und ihre Steuer, aber nicht den Versand. Stripe zeigt, was nach der Steuer darauf bleibt.",
+    "shipTo": "Lieferung an",
+    "otherAddress": "Andere Adresse",
+    "signInPrompt": "Melde dich an, um deine gespeicherten Adressen zu nutzen"
   },
   "cartReminders": {
     "title": "Warenkorb-Erinnerungen abbestellen",
@@ -295,6 +298,12 @@
       "codeLabel": "Dein Code",
       "action": "Bei {store} einkaufen",
       "footer": "Gib den Code im Warenkorb bei {store} ein. Was du nicht ausgibst, bleibt für das nächste Mal auf der Karte."
+    },
+    "signInCode": {
+      "subject": "{code} ist dein Anmeldecode für {store}",
+      "heading": "Bei {store} anmelden",
+      "intro": "Gib diesen Code ein, um dich anzumelden. Er gilt 10 Minuten.",
+      "footer": "Du bekommst diese E-Mail, weil sich jemand mit dieser Adresse bei {store} anmelden wollte. Wenn du das nicht warst, ignorier sie."
     }
   },
   "packingSlip": {
@@ -556,5 +565,77 @@
       "busy": "Zu viele Versuche. Warte ein paar Minuten und versuche es erneut.",
       "failed": "Die Zahlung konnte nicht starten. Versuche es gleich noch einmal."
     }
+  },
+  "account": {
+    "title": "Konto",
+    "link": "Konto",
+    "signInHeading": "Bei {store} anmelden",
+    "signInIntro": "Hol dir einen Code per E-Mail, um deine Bestellungen zu sehen, auch die als Gast aufgegebenen, und Adressen für die Kasse zu speichern.",
+    "guestNote": "Zum Bestellen brauchst du kein Konto.",
+    "email": "E-Mail",
+    "sendCode": "Code per E-Mail senden",
+    "sending": "Wird gesendet…",
+    "codeHeading": "Sieh in dein Postfach",
+    "codeIntro": "Gib den 6-stelligen Code ein, der an {email} ging. Er gilt 10 Minuten.",
+    "code": "Code",
+    "verify": "Anmelden",
+    "verifying": "Anmeldung läuft…",
+    "resend": "Neuen Code senden",
+    "otherEmail": "Andere E-Mail verwenden",
+    "resent": "Ein neuer Code ist unterwegs.",
+    "errors": {
+      "emailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
+      "busy": "Zu viele Versuche. Warte ein paar Minuten und versuch es noch einmal.",
+      "failed": "Der Code konnte nicht gesendet werden. Versuch es noch einmal.",
+      "unavailable": "Die Anmeldung ist gerade nicht verfügbar.",
+      "codeInvalid": "Der Code stimmt nicht. Prüf die E-Mail und versuch es noch einmal.",
+      "codeExpired": "Der Code ist abgelaufen. Lass dir einen neuen senden."
+    },
+    "heading": "Dein Konto",
+    "signedInAs": "Angemeldet als {email}",
+    "signOut": "Abmelden",
+    "ordersHeading": "Bestellungen",
+    "noOrders": "Noch keine Bestellungen. Bestellungen mit {email} erscheinen hier.",
+    "ordersLimit": "Hier stehen deine {count} neuesten Bestellungen.",
+    "orderNumber": "Bestellung {number}",
+    "placedOn": "Aufgegeben am {date}",
+    "items": "{count, plural, one {# Artikel} other {# Artikel}}",
+    "viewOrder": "Bestellung ansehen",
+    "buyAgain": "Erneut kaufen",
+    "buyingAgain": "Wird hinzugefügt…",
+    "buyAgainSoldOut": "Keiner dieser Artikel ist gerade verfügbar.",
+    "buyAgainUnavailable": "Diese Bestellung kann nicht erneut gekauft werden.",
+    "status": {
+      "paid": "Bestätigt",
+      "shipped": "Versendet",
+      "canceled": "Storniert",
+      "refunded": "Erstattet"
+    },
+    "addressesHeading": "Adressen",
+    "addressesIntro": "Lieferland: {country}. Deine Standardadresse wird an der Kasse eingetragen.",
+    "noAddresses": "Noch keine gespeicherten Adressen.",
+    "addAddress": "Adresse hinzufügen",
+    "editAddress": "Bearbeiten",
+    "editAddressLabel": "Adresse von {name} bearbeiten",
+    "deleteAddress": "Löschen",
+    "deleteAddressLabel": "Adresse von {name} löschen",
+    "makeDefault": "Als Standard festlegen",
+    "makeDefaultLabel": "Adresse von {name} als Standard festlegen",
+    "defaultBadge": "Standard",
+    "newAddress": "Neue Adresse",
+    "saveAddress": "Adresse speichern",
+    "saving": "Wird gespeichert…",
+    "cancel": "Abbrechen",
+    "isDefault": "Als meine Standardadresse verwenden",
+    "addressSaved": "Adresse gespeichert.",
+    "addressDeleted": "Adresse gelöscht.",
+    "addressErrors": {
+      "addressRequired": "Gib Name, Adresse, Ort und Postleitzahl ein.",
+      "full": "Du kannst bis zu {count} Adressen speichern.",
+      "missing": "Diese Adresse gibt es nicht mehr.",
+      "busy": "Zu viele Änderungen. Warte ein paar Minuten und versuch es noch einmal.",
+      "unavailable": "Melde dich erneut an, um deine Adressen zu ändern."
+    },
+    "defaultChanged": "Standardadresse geändert."
   }
 }
