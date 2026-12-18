@@ -6,13 +6,16 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
+  or,
   sql,
 } from "drizzle-orm";
 
 import type { Database } from "./index.ts";
 import type { StoreEmailAlerts } from "./store-alerts.ts";
+import type { StoreRole } from "./store-roles.ts";
 
 import { storeVerifiedDomain } from "./domains.ts";
 import { addStarterPolicyPages, type StarterPolicyDraft } from "./policies.ts";
@@ -28,6 +31,7 @@ import {
   shippingRateTranslations,
   type Store,
   storeDomains,
+  storeMembers,
   stores,
   storeSections,
   users,
@@ -71,27 +75,47 @@ const ownerStoreColumns = {
   verifiedDomain: storeVerifiedDomain,
 };
 
-/** Lists the active stores a user owns. */
-export async function listOwnerStores(db: Database, ownerId: string) {
+function memberRole(userId: string) {
+  return sql<StoreRole>`case when ${stores.ownerId} = ${userId} then 'owner' else ${storeMembers.role}::text end`;
+}
+
+function membership(userId: string) {
+  return and(
+    eq(storeMembers.storeId, stores.id),
+    eq(storeMembers.userId, userId),
+  );
+}
+
+function isMember(userId: string) {
+  return or(eq(stores.ownerId, userId), isNotNull(storeMembers.userId));
+}
+
+/** Lists the active stores a user owns or belongs to, with their role in each. */
+export async function listMemberStores(db: Database, userId: string) {
   return db
-    .select(ownerStoreColumns)
+    .select({ ...ownerStoreColumns, role: memberRole(userId) })
     .from(stores)
-    .where(and(eq(stores.ownerId, ownerId), isNull(stores.archivedAt)))
+    .leftJoin(storeMembers, membership(userId))
+    .where(and(isMember(userId), isNull(stores.archivedAt)))
     .orderBy(asc(stores.name));
 }
 
-/** Loads 30-day daily net sales, the paid orders waiting to ship and the live products for every active store a user owns, in one pass. */
-export async function getOwnerStoresActivity(
+/** Loads 30-day daily net sales, the paid orders waiting to ship and the live products for every active store a user belongs to, in one pass. */
+export async function getMemberStoresActivity(
   db: Database,
-  ownerId: string,
+  userId: string,
   options: { now?: Date } = {},
 ) {
   const salesWindow = getSalesWindow("30d", options.now ?? new Date());
   const dayExpr = orderDateBucket(salesWindow);
+  const memberStoreIds = db
+    .select({ id: stores.id })
+    .from(stores)
+    .leftJoin(storeMembers, membership(userId))
+    .where(and(isMember(userId), isNull(stores.archivedAt)));
   const ownedStore = and(
     eq(stores.id, orders.storeId),
-    eq(stores.ownerId, ownerId),
-    isNull(stores.archivedAt),
+    inArray(stores.id, memberStoreIds),
   );
 
   const [salesRows, toShipRows, liveProductRows] = await Promise.all([
@@ -124,8 +148,7 @@ export async function getOwnerStoresActivity(
         stores,
         and(
           eq(stores.id, products.storeId),
-          eq(stores.ownerId, ownerId),
-          isNull(stores.archivedAt),
+          inArray(stores.id, memberStoreIds),
         ),
       )
       .where(eq(products.status, "active"))
@@ -165,26 +188,27 @@ export async function getOwnerStoresActivity(
   );
 }
 
-/** Loads one active store by its slug, only when the user owns it. */
-export async function getOwnerStore(
+/** Loads one active store by its slug with the user's role in it, only when they own it or belong to it. */
+export async function getMemberStore(
   db: Database,
-  ownerId: string,
+  userId: string,
   slug: string,
 ) {
   const [store] = await db
-    .select(ownerStoreColumns)
+    .select({ ...ownerStoreColumns, role: memberRole(userId) })
     .from(stores)
+    .leftJoin(storeMembers, membership(userId))
     .where(
-      and(
-        eq(stores.ownerId, ownerId),
-        eq(stores.slug, slug),
-        isNull(stores.archivedAt),
-      ),
+      and(isMember(userId), eq(stores.slug, slug), isNull(stores.archivedAt)),
     );
   return store;
 }
 
-export type OwnerStore = NonNullable<Awaited<ReturnType<typeof getOwnerStore>>>;
+export type MemberStore = NonNullable<
+  Awaited<ReturnType<typeof getMemberStore>>
+>;
+
+export type OwnerStore = Omit<MemberStore, "role">;
 
 /** Counts products, published products and paid orders for a store's dashboard navigation and setup state. */
 export async function getStoreSidebarCounts(db: Database, storeId: string) {
@@ -438,7 +462,6 @@ export type UpdateStoreSettingsResult =
 export async function updateStoreSettings(
   db: Database,
   storeId: string,
-  ownerId: string,
   input: StoreSettingsInput,
 ): Promise<UpdateStoreSettingsResult> {
   return db.transaction(async (tx) => {
@@ -451,13 +474,7 @@ export async function updateStoreSettings(
         defaultLocale: stores.defaultLocale,
       })
       .from(stores)
-      .where(
-        and(
-          eq(stores.id, storeId),
-          eq(stores.ownerId, ownerId),
-          isNull(stores.archivedAt),
-        ),
-      )
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
       .for("update");
     if (!existing) return { error: "not-found" };
 
@@ -527,13 +544,7 @@ export async function updateStoreSettings(
           ? {}
           : { lineQuantityLimit: input.lineQuantityLimit }),
       })
-      .where(
-        and(
-          eq(stores.id, storeId),
-          eq(stores.ownerId, ownerId),
-          isNull(stores.archivedAt),
-        ),
-      )
+      .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
       .returning(ownerStoreColumns);
 
     return updated ? { store: updated } : { error: "not-found" };
@@ -550,7 +561,6 @@ export interface StorePreferencesInput {
 export async function updateStorePreferences(
   db: Database,
   storeId: string,
-  ownerId: string,
   input: StorePreferencesInput,
 ): Promise<UpdateStoreSettingsResult> {
   const [updated] = await db
@@ -562,13 +572,7 @@ export async function updateStorePreferences(
         ? {}
         : { lineQuantityLimit: input.lineQuantityLimit }),
     })
-    .where(
-      and(
-        eq(stores.id, storeId),
-        eq(stores.ownerId, ownerId),
-        isNull(stores.archivedAt),
-      ),
-    )
+    .where(and(eq(stores.id, storeId), isNull(stores.archivedAt)))
     .returning(ownerStoreColumns);
 
   return updated ? { store: updated } : { error: "not-found" };

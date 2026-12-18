@@ -9,11 +9,11 @@ import {
   claimStripeAccount,
   countOwnerStores,
   createStore,
-  getOwnerStore,
-  getOwnerStoresActivity,
+  getMemberStore,
+  getMemberStoresActivity,
   getStoreSidebarCounts,
+  listMemberStores,
   listMissingStoreTranslations,
-  listOwnerStores,
   maxStoresPerOwner,
   removeStoreLogo,
   setCanAcceptPayments,
@@ -93,7 +93,7 @@ describe("owner stores", () => {
       ownerId: "user_other",
     });
 
-    const slugs = (await listOwnerStores(db, "user_test")).map(
+    const slugs = (await listMemberStores(db, "user_test")).map(
       (store) => store.slug,
     );
     assert.deepEqual(slugs, ["kickflip", "rayo"]);
@@ -191,7 +191,7 @@ describe("owner stores", () => {
       { storeId: other.id, status: "active" },
     ]);
 
-    const activity = await getOwnerStoresActivity(db, "user_activity", {
+    const activity = await getMemberStoresActivity(db, "user_activity", {
       now,
     });
     const activityOne = activity.get(storeOne.id);
@@ -213,14 +213,14 @@ describe("owner stores", () => {
   });
 
   test("won't load another owner's store", async () => {
-    assert.ok(await getOwnerStore(db, "user_test", "kickflip"));
-    assert.equal(await getOwnerStore(db, "user_other", "kickflip"), undefined);
+    assert.ok(await getMemberStore(db, "user_test", "kickflip"));
+    assert.equal(await getMemberStore(db, "user_other", "kickflip"), undefined);
   });
 });
 
 describe("claimStripeAccount", () => {
   test("keeps the first account linked to a store", async () => {
-    const store = await getOwnerStore(db, "user_test", "kickflip");
+    const store = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(store);
 
     assert.equal(
@@ -236,7 +236,7 @@ describe("claimStripeAccount", () => {
 
 describe("claimStripeAccount after a region change", () => {
   test("won't link an account created for the store's old region", async (t) => {
-    const store = await getOwnerStore(db, "user_test", "rayo");
+    const store = await getMemberStore(db, "user_test", "rayo");
     assert.ok(store);
     t.after(async () => {
       await db
@@ -265,7 +265,7 @@ describe("claimStripeAccount after a region change", () => {
 
 describe("setCanAcceptPayments", () => {
   test("updates only the store linked to the account", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
     assert.equal(kickflip?.stripeAccountId, "acct_first");
 
     await setCanAcceptPayments(db, "acct_first", true);
@@ -281,7 +281,7 @@ describe("setCanAcceptPayments", () => {
   });
 
   test("returns the store linked to the account, even when unchanged", async () => {
-    const store = await getOwnerStore(db, "user_test", "kickflip");
+    const store = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(store?.stripeAccountId);
 
     for (const canAcceptPayments of [true, true]) {
@@ -300,7 +300,7 @@ describe("setCanAcceptPayments", () => {
 
 describe("replacing a closed account", () => {
   test("swaps in the new account only for the closed one it names", async () => {
-    const store = await getOwnerStore(db, "user_test", "kickflip");
+    const store = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(store?.stripeAccountId);
     const closed = store.stripeAccountId;
     await setCanAcceptPayments(db, closed, true);
@@ -318,7 +318,7 @@ describe("replacing a closed account", () => {
       "acct_new",
     );
 
-    const replaced = await getOwnerStore(db, "user_test", "kickflip");
+    const replaced = await getMemberStore(db, "user_test", "kickflip");
     assert.equal(replaced?.canAcceptPayments, false);
   });
 });
@@ -340,7 +340,7 @@ describe("createStore", () => {
     });
     assert.deepEqual(result, { slug: "ollie" });
 
-    const store = await getOwnerStore(db, "user_new_owner", "ollie");
+    const store = await getMemberStore(db, "user_new_owner", "ollie");
     assert.equal(store?.name, "Ollie Supply");
     assert.equal(store?.currency, "cad");
     assert.equal(store?.canAcceptPayments, false);
@@ -354,7 +354,7 @@ describe("createStore", () => {
     });
     assert.deepEqual(result, { error: "slug-taken" });
     assert.equal(
-      await getOwnerStore(db, "user_other_owner", "ollie"),
+      await getMemberStore(db, "user_other_owner", "ollie"),
       undefined,
     );
   });
@@ -382,7 +382,7 @@ describe("createStore", () => {
 
 describe("store tax", () => {
   test("turns tax on for the owner's store and checkout sees it", async () => {
-    const store = await getOwnerStore(db, "user_test", "rayo");
+    const store = await getMemberStore(db, "user_test", "rayo");
     assert.ok(store);
     assert.equal(store.isTaxEnabled, false);
     const settings = {
@@ -392,14 +392,7 @@ describe("store tax", () => {
       defaultLocale: store.defaultLocale,
     };
 
-    assert.deepEqual(
-      await updateStoreSettings(db, store.id, "user_other", {
-        ...settings,
-        tax: { isTaxEnabled: true, taxCode: "txcd_30071000" },
-      }),
-      { error: "not-found" },
-    );
-    const updated = await updateStoreSettings(db, store.id, "user_test", {
+    const updated = await updateStoreSettings(db, store.id, {
       ...settings,
       tax: { isTaxEnabled: true, taxCode: "txcd_30071000" },
     });
@@ -409,7 +402,7 @@ describe("store tax", () => {
     assert.equal(checkoutStore?.isTaxEnabled, true);
     assert.equal(checkoutStore?.taxCode, "txcd_30071000");
 
-    await updateStoreSettings(db, store.id, "user_test", {
+    await updateStoreSettings(db, store.id, {
       ...settings,
       tax: { isTaxEnabled: false, taxCode: "txcd_30071000" },
     });
@@ -419,7 +412,7 @@ describe("store tax", () => {
 
 describe("store appearance", () => {
   test("new stores start on the plain style that follows the buyer's color mode", async () => {
-    const store = await getOwnerStore(db, "user_test", "kickflip");
+    const store = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(store);
     assert.equal(store.style, "plain");
     assert.equal(store.colorMode, "system");
@@ -429,7 +422,7 @@ describe("store appearance", () => {
   });
 
   test("saves a style with its overrides and clears them again", async () => {
-    const store = await getOwnerStore(db, "user_test", "kickflip");
+    const store = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(store);
 
     assert.equal(
@@ -443,7 +436,7 @@ describe("store appearance", () => {
       }),
       true,
     );
-    const styled = await getOwnerStore(db, "user_test", "kickflip");
+    const styled = await getMemberStore(db, "user_test", "kickflip");
     assert.equal(styled?.style, "workshop");
     assert.equal(styled?.colorMode, "dark");
     assert.equal(styled?.accentStrength, "standard");
@@ -458,13 +451,13 @@ describe("store appearance", () => {
       headingFont: null,
       bodyFont: null,
     });
-    const reset = await getOwnerStore(db, "user_test", "kickflip");
+    const reset = await getMemberStore(db, "user_test", "kickflip");
     assert.equal(reset?.style, "plain");
     assert.equal(reset?.headingFont, null);
   });
 
   test("replaces and removes logo and cover images while returning previous keys", async () => {
-    const store = await getOwnerStore(db, "user_test", "kickflip");
+    const store = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(store);
 
     assert.deepEqual(
@@ -513,7 +506,7 @@ describe("store appearance", () => {
     ]);
     assert.deepEqual(removed?.removedImageKeys, ["cover-2"]);
 
-    const cleared = await getOwnerStore(db, "user_test", "kickflip");
+    const cleared = await getMemberStore(db, "user_test", "kickflip");
     assert.equal(cleared?.logo, null);
     assert.equal(cleared?.logoKey, null);
     assert.deepEqual(cleared?.coverHeadline, { en: "Wax, rails, repeat." });
@@ -556,8 +549,8 @@ describe("store appearance", () => {
 
 describe("getStoreSidebarCounts", () => {
   test("counts products, active products and paid orders scoped to one store", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(kickflip);
     assert.ok(rayo);
 
@@ -609,10 +602,10 @@ describe("getStoreSidebarCounts", () => {
 
 describe("updateStorePreferences", () => {
   test("changes only the preferences it is given", async () => {
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(rayo);
 
-    const emails = await updateStorePreferences(db, rayo.id, "user_test", {
+    const emails = await updateStorePreferences(db, rayo.id, {
       emailAlerts: { hasAbandonedCartReminders: true, lowStockThreshold: 3 },
     });
     assert.equal(emails.store?.hasAbandonedCartReminders, true);
@@ -620,13 +613,13 @@ describe("updateStorePreferences", () => {
     assert.equal(emails.store?.lineQuantityLimit, rayo.lineQuantityLimit);
     assert.equal(emails.store?.name, rayo.name);
 
-    const limit = await updateStorePreferences(db, rayo.id, "user_test", {
+    const limit = await updateStorePreferences(db, rayo.id, {
       lineQuantityLimit: 4,
     });
     assert.equal(limit.store?.lineQuantityLimit, 4);
     assert.equal(limit.store?.lowStockThreshold, 3);
 
-    await updateStorePreferences(db, rayo.id, "user_test", {
+    await updateStorePreferences(db, rayo.id, {
       emailAlerts: {
         hasAbandonedCartReminders: rayo.hasAbandonedCartReminders,
         lowStockThreshold: rayo.lowStockThreshold,
@@ -634,22 +627,11 @@ describe("updateStorePreferences", () => {
       lineQuantityLimit: rayo.lineQuantityLimit,
     });
   });
-
-  test("refuses another owner's store", async () => {
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
-    assert.ok(rayo);
-    const result = await updateStorePreferences(db, rayo.id, "user_other", {
-      lineQuantityLimit: 2,
-    });
-    assert.equal(result.error, "not-found");
-    const unchanged = await getOwnerStore(db, "user_test", "rayo");
-    assert.equal(unchanged?.lineQuantityLimit, rayo.lineQuantityLimit);
-  });
 });
 
 describe("updateStoreSettings", () => {
   test("keeps each variant name in its language when the default language changes", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(kickflip);
     const [deck] = await db
       .select({ id: variants.id, name: variants.name })
@@ -669,7 +651,7 @@ describe("updateStoreSettings", () => {
       locales: ["en", "es"],
     };
 
-    await updateStoreSettings(db, kickflip.id, "user_test", {
+    await updateStoreSettings(db, kickflip.id, {
       ...settings,
       defaultLocale: "es",
     });
@@ -679,7 +661,7 @@ describe("updateStoreSettings", () => {
       { locale: "en", name: deck.name },
     ]);
 
-    await updateStoreSettings(db, kickflip.id, "user_test", {
+    await updateStoreSettings(db, kickflip.id, {
       ...settings,
       defaultLocale: "en",
     });
@@ -692,7 +674,7 @@ describe("updateStoreSettings", () => {
   });
 
   test("keeps each shipping rate name in its language when the default language changes", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(kickflip);
     await addShippingRate(db, kickflip.id, {
       name: "Standard",
@@ -712,7 +694,7 @@ describe("updateStoreSettings", () => {
       locales: ["en", "es"],
     };
 
-    await updateStoreSettings(db, kickflip.id, "user_test", {
+    await updateStoreSettings(db, kickflip.id, {
       ...settings,
       defaultLocale: "es",
     });
@@ -726,7 +708,7 @@ describe("updateStoreSettings", () => {
       [["en", "Standard"]],
     );
 
-    await updateStoreSettings(db, kickflip.id, "user_test", {
+    await updateStoreSettings(db, kickflip.id, {
       ...settings,
       defaultLocale: "en",
     });
@@ -738,11 +720,11 @@ describe("updateStoreSettings", () => {
   });
 
   test("updates store details and region before Stripe is connected", async () => {
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(rayo);
     assert.equal(rayo.stripeAccountId, null);
 
-    const updated = await updateStoreSettings(db, rayo.id, "user_test", {
+    const updated = await updateStoreSettings(db, rayo.id, {
       name: "Rayo Skate Shop",
       description: "Decks and wheels shipped from Madrid.",
       locales: ["es", "en", "ar"],
@@ -763,10 +745,10 @@ describe("updateStoreSettings", () => {
   });
 
   test("refuses country and currency changes once Stripe is connected", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(kickflip?.stripeAccountId);
 
-    const rejected = await updateStoreSettings(db, kickflip.id, "user_test", {
+    const rejected = await updateStoreSettings(db, kickflip.id, {
       name: "Kickflip Supply Co.",
       description: "Updated street skating gear.",
       locales: ["en", "es", "de"],
@@ -776,7 +758,7 @@ describe("updateStoreSettings", () => {
     });
     assert.deepEqual(rejected, { error: "region-locked" });
 
-    const updated = await updateStoreSettings(db, kickflip.id, "user_test", {
+    const updated = await updateStoreSettings(db, kickflip.id, {
       name: "Kickflip Supply Co.",
       description: "Updated street skating gear.",
       locales: ["en", "es", "de"],
@@ -790,10 +772,10 @@ describe("updateStoreSettings", () => {
   });
 
   test("saves details, tax and email alerts together", async () => {
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(rayo);
 
-    const updated = await updateStoreSettings(db, rayo.id, "user_test", {
+    const updated = await updateStoreSettings(db, rayo.id, {
       name: "Rayo Skate",
       description: rayo.description,
       locales: rayo.locales,
@@ -803,14 +785,14 @@ describe("updateStoreSettings", () => {
     });
     assert.equal(updated.error, undefined);
 
-    const saved = await getOwnerStore(db, "user_test", "rayo");
+    const saved = await getMemberStore(db, "user_test", "rayo");
     assert.equal(saved?.name, "Rayo Skate");
     assert.equal(saved?.isTaxEnabled, true);
     assert.equal(saved?.taxCode, "txcd_30071000");
     assert.equal(saved?.hasAbandonedCartReminders, true);
     assert.equal(saved?.lowStockThreshold, 3);
 
-    await updateStoreSettings(db, rayo.id, "user_test", {
+    await updateStoreSettings(db, rayo.id, {
       name: rayo.name,
       description: rayo.description,
       locales: rayo.locales,
@@ -824,27 +806,27 @@ describe("updateStoreSettings", () => {
   });
 
   test("keeps tax and email alerts when they aren't sent", async () => {
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(rayo);
 
-    await updateStoreSettings(db, rayo.id, "user_test", {
+    await updateStoreSettings(db, rayo.id, {
       name: rayo.name,
       description: rayo.description,
       locales: rayo.locales,
       defaultLocale: rayo.defaultLocale,
     });
-    const saved = await getOwnerStore(db, "user_test", "rayo");
+    const saved = await getMemberStore(db, "user_test", "rayo");
     assert.equal(saved?.isTaxEnabled, rayo.isTaxEnabled);
     assert.equal(saved?.taxCode, rayo.taxCode);
     assert.equal(saved?.lowStockThreshold, rayo.lowStockThreshold);
   });
 
   test("saves nothing when a tax code is invalid", async () => {
-    const rayo = await getOwnerStore(db, "user_test", "rayo");
+    const rayo = await getMemberStore(db, "user_test", "rayo");
     assert.ok(rayo);
 
     await assert.rejects(
-      updateStoreSettings(db, rayo.id, "user_test", {
+      updateStoreSettings(db, rayo.id, {
         name: "Half Saved",
         description: rayo.description,
         locales: rayo.locales,
@@ -853,28 +835,15 @@ describe("updateStoreSettings", () => {
       }),
     );
     assert.equal(
-      (await getOwnerStore(db, "user_test", "rayo"))?.name,
+      (await getMemberStore(db, "user_test", "rayo"))?.name,
       rayo.name,
     );
-  });
-
-  test("refuses updates from another owner", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
-    assert.ok(kickflip);
-
-    const result = await updateStoreSettings(db, kickflip.id, "user_other", {
-      name: "Hijacked",
-      description: null,
-      locales: ["en"],
-      defaultLocale: "en",
-    });
-    assert.deepEqual(result, { error: "not-found" });
   });
 });
 
 describe("listMissingStoreTranslations", () => {
   test("summarizes active products missing each requested locale", async () => {
-    const kickflip = await getOwnerStore(db, "user_test", "kickflip");
+    const kickflip = await getMemberStore(db, "user_test", "kickflip");
     assert.ok(kickflip);
 
     const missing = await listMissingStoreTranslations(db, kickflip);
@@ -913,7 +882,7 @@ describe("archiveStore", () => {
       assert.deepEqual(created, { slug: `arch-${index}` });
     }
 
-    const first = await getOwnerStore(db, ownerId, "arch-0");
+    const first = await getMemberStore(db, ownerId, "arch-0");
     assert.ok(first);
     const [product] = await db
       .insert(products)
@@ -936,10 +905,10 @@ describe("archiveStore", () => {
     assert.equal(await archiveStore(db, first.id, ownerId), false);
     assert.equal(await claimStripeAccount(db, first, "acct_archived"), null);
 
-    assert.equal(await getOwnerStore(db, ownerId, "arch-0"), undefined);
+    assert.equal(await getMemberStore(db, ownerId, "arch-0"), undefined);
     assert.equal(await countOwnerStores(db, ownerId), maxStoresPerOwner - 1);
     assert.deepEqual(
-      (await listOwnerStores(db, ownerId)).map((store) => store.slug),
+      (await listMemberStores(db, ownerId)).map((store) => store.slug),
       ["arch-1", "arch-2"],
     );
 

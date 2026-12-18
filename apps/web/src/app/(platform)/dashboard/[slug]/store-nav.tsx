@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  canStoreRole,
+  type StorePermission,
+  type StoreRole,
+} from "@skateshop/db/store-roles";
 import { cn } from "@skateshop/ui/lib/utils";
 import {
   BoxesIcon,
@@ -8,6 +13,7 @@ import {
   GiftIcon,
   LayersIcon,
   LayoutGridIcon,
+  type LucideIcon,
   PackageIcon,
   ReceiptIcon,
   SettingsIcon,
@@ -28,6 +34,7 @@ export interface StoreNavCounts {
 
 interface StoreNavProps {
   slug: string;
+  role: StoreRole;
   canAcceptPayments: boolean;
   counts: StoreNavCounts;
   variant?: "desktop" | "mobile";
@@ -36,12 +43,22 @@ interface StoreNavProps {
 
 export function getStoreNavItems(
   slug: string,
+  role: StoreRole,
   canAcceptPayments: boolean,
   counts: StoreNavCounts,
 ) {
-  return [
+  const items: {
+    href: string;
+    permission: StorePermission;
+    label: string;
+    icon: LucideIcon;
+    isExact: boolean;
+    count: number;
+    hasSetupBadge: boolean;
+  }[] = [
     {
       href: `/dashboard/${slug}`,
+      permission: "overview",
       label: "Overview",
       icon: LayoutGridIcon,
       isExact: true,
@@ -50,6 +67,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/analytics`,
+      permission: "analytics",
       label: "Analytics",
       icon: ChartColumnIcon,
       isExact: false,
@@ -58,6 +76,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/products`,
+      permission: "products",
       label: "Products",
       icon: PackageIcon,
       isExact: false,
@@ -66,6 +85,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/inventory`,
+      permission: "inventory",
       label: "Inventory",
       icon: BoxesIcon,
       isExact: false,
@@ -74,6 +94,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/collections`,
+      permission: "collections",
       label: "Collections",
       icon: LayersIcon,
       isExact: false,
@@ -82,6 +103,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/orders`,
+      permission: "orders",
       label: "Orders",
       icon: ReceiptIcon,
       isExact: false,
@@ -90,6 +112,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/customers`,
+      permission: "customers",
       label: "Customers",
       icon: UsersIcon,
       isExact: false,
@@ -98,6 +121,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/reviews`,
+      permission: "reviews",
       label: "Reviews",
       icon: StarIcon,
       isExact: false,
@@ -106,6 +130,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/discounts`,
+      permission: "discounts",
       label: "Discounts",
       icon: TicketPercentIcon,
       isExact: false,
@@ -114,6 +139,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/gift-cards`,
+      permission: "giftCards",
       label: "Gift cards",
       icon: GiftIcon,
       isExact: false,
@@ -122,6 +148,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/storefront`,
+      permission: "storefront",
       label: "Storefront",
       icon: StoreIcon,
       isExact: false,
@@ -130,6 +157,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/shipping`,
+      permission: "shipping",
       label: "Shipping",
       icon: TruckIcon,
       isExact: false,
@@ -138,6 +166,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/payments`,
+      permission: "payments",
       label: "Payments",
       icon: CreditCardIcon,
       isExact: false,
@@ -146,6 +175,7 @@ export function getStoreNavItems(
     },
     {
       href: `/dashboard/${slug}/settings`,
+      permission: "settings",
       label: "Settings",
       icon: SettingsIcon,
       isExact: false,
@@ -153,17 +183,19 @@ export function getStoreNavItems(
       hasSetupBadge: false,
     },
   ];
+  return items.filter((item) => canStoreRole(role, item.permission));
 }
 
 export function StoreNav({
   slug,
+  role,
   canAcceptPayments,
   counts,
   variant = "desktop",
   onNavigate,
 }: StoreNavProps) {
   const pathname = usePathname();
-  const items = getStoreNavItems(slug, canAcceptPayments, counts);
+  const items = getStoreNavItems(slug, role, canAcceptPayments, counts);
 
   if (variant === "mobile") {
     return (

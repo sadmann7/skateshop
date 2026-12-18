@@ -7,7 +7,7 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { Skeleton } from "../../skeleton";
@@ -89,7 +89,7 @@ export default function StorefrontNavigationPage({
 
 async function NavigationLoader({ params }: { params: NavigationPageParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const db = await getDb();
   const [navigation, requestHeaders] = await Promise.all([
     getOwnerNavigation(db, store.id, store.defaultLocale),

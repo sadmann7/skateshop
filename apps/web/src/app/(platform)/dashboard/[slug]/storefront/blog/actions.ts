@@ -8,7 +8,6 @@ import { UTApi } from "uploadthing/server";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import {
   parsePostForm,
   type PostFormErrors,
@@ -16,6 +15,7 @@ import {
 } from "@/lib/post-form";
 import { isProductId } from "@/lib/product-id";
 import { verifySectionImageUpload } from "@/lib/section-image-proof";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 export interface PostFormState {
@@ -45,7 +45,7 @@ export async function savePostAction(
     return { errors: { form: "That post doesn't exist." } };
   }
 
-  const store = await requireOwnerStore(storeSlug);
+  const store = await requireStoreAccess(storeSlug, "storefront");
   const parsed = parsePostForm(formData, {
     locale: store.defaultLocale,
     translationLocales: store.locales.filter(
@@ -121,7 +121,7 @@ export async function savePostAction(
 
 export async function deletePostAction(storeSlug: string, postId: string) {
   if (!isProductId(postId)) return;
-  const store = await requireOwnerStore(storeSlug);
+  const store = await requireStoreAccess(storeSlug, "storefront");
   const db = await getDb();
   const existing = await getOwnerPost(
     db,

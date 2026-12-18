@@ -13,10 +13,10 @@ import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { formatPriceInput } from "@/lib/product-form";
 import { getStoreUrlPreview } from "@/lib/product-handle";
 import { isProductId } from "@/lib/product-id";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
 import { setProductArchivedAction } from "../actions";
@@ -31,7 +31,7 @@ type ProductParams =
   PageProps<"/dashboard/[slug]/products/[productId]">["params"];
 
 const getProduct = cache(async (slug: string, productId: string) => {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   if (!isProductId(productId)) notFound();
 
   const db = await getDb();

@@ -15,7 +15,6 @@ import { UTApi } from "uploadthing/server";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { isLocale } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import {
   parseProductForm,
   type ProductFormErrors,
@@ -23,6 +22,7 @@ import {
 } from "@/lib/product-form";
 import { isProductId } from "@/lib/product-id";
 import { maxImageAltLength } from "@/lib/product-images";
+import { requireStoreAccess } from "@/lib/store-access";
 import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 export interface ProductFormState {
@@ -59,7 +59,7 @@ export async function saveProductAction(
   _state: ProductFormState,
   formData: FormData,
 ): Promise<ProductFormState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   if (productId !== null && !isProductId(productId)) {
     return { errors: saveErrors["not-found"] };
   }
@@ -106,7 +106,7 @@ export async function setProductArchivedAction(
   productId: string,
   isArchived: boolean,
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   if (!isProductId(productId)) return;
 
   await setProductArchived(await getDb(), store.id, productId, isArchived);
@@ -121,7 +121,7 @@ export async function setProductImageAltAction(
   imageId: string,
   alt: string,
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   if (!isProductId(productId) || !isProductId(imageId)) return false;
   const text = typeof alt === "string" ? alt.trim() : "";
   if (text.length > maxImageAltLength) return false;
@@ -143,7 +143,7 @@ export async function reorderProductImagesAction(
   productId: string,
   imageIds: string[],
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   if (
     !isProductId(productId) ||
     !Array.isArray(imageIds) ||
@@ -168,7 +168,7 @@ export async function placeUploadedImagesAction(
   productId: string,
   imageIds: string[],
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   if (
     !isProductId(productId) ||
     !Array.isArray(imageIds) ||
@@ -193,7 +193,7 @@ export async function removeProductImageAction(
   productId: string,
   imageId: string,
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   if (!isProductId(productId) || !isProductId(imageId)) return false;
 
   const key = await removeProductImage(

@@ -5,7 +5,7 @@ import { revalidatePath, updateTag } from "next/cache";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { resolveAccentContrast } from "@/lib/store-branding";
 import {
   isStoreAccentStrength,
@@ -33,7 +33,7 @@ export async function publishStoreStyleAction(
   slug: string,
   input: StyleSaveInput,
 ): Promise<StyleSaveResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
 
   if (
     typeof input !== "object" ||

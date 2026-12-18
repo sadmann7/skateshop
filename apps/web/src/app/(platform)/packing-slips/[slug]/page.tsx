@@ -12,7 +12,7 @@ import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
 import { getDirection, isLocale, type Locale } from "@/lib/locales";
 import { formatCityLine, formatOrderNumber, isOrderId } from "@/lib/orders";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess, type StoreAccess } from "@/lib/store-access";
 import { getTaxBehavior } from "@/lib/tax";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
 
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 type Order = NonNullable<StoreOrderDetail>;
-type Store = Awaited<ReturnType<typeof requireOwnerStore>>;
+type Store = StoreAccess;
 
 function getOrderIds(value: string | string[] | undefined) {
   const ids = (Array.isArray(value) ? value.join(",") : (value ?? ""))
@@ -45,7 +45,7 @@ export default async function PackingSlipsPage({
     searchParams,
     cookies(),
   ]);
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "orders");
   const db = await getDb();
   const orders = (
     await Promise.all(

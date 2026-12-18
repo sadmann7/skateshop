@@ -6,7 +6,7 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
@@ -42,7 +42,7 @@ export default function GiftCardsPage({ params }: GiftCardsPageProps) {
 
 async function GiftCards({ params }: Pick<GiftCardsPageProps, "params">) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "giftCards");
   const db = await getDb();
   const [settings, cards] = await Promise.all([
     getGiftCardSettings(db, store.id),

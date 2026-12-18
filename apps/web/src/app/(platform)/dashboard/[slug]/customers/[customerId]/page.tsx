@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { formatCityLine, formatOrderNumber, isOrderId } from "@/lib/orders";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { OrderDate } from "../../orders/order-date";
 import { OrderStatusPill } from "../../orders/order-status-pill";
@@ -117,7 +117,7 @@ export default function CustomerDetailPage({ params }: CustomerPageProps) {
 
 async function CustomerDetail({ params }: Pick<CustomerPageProps, "params">) {
   const { slug, customerId } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "customers");
   if (!isOrderId(customerId)) notFound();
 
   const customer = await getStoreCustomer(await getDb(), store.id, customerId);

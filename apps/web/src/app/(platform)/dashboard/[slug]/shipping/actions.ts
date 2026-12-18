@@ -10,8 +10,8 @@ import * as z from "zod";
 
 import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { parsePrice } from "@/lib/product-form";
+import { requireStoreAccess } from "@/lib/store-access";
 
 export interface ShippingRateFormState {
   errors?: Partial<Record<"name" | "amount" | "form", string>>;
@@ -68,7 +68,7 @@ export async function addShippingRateAction(
   _state: ShippingRateFormState,
   formData: FormData,
 ): Promise<ShippingRateFormState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "shipping");
   const { errors, rate } = parseRate(formData, store);
   if (!rate) return { errors };
 
@@ -91,7 +91,7 @@ export async function updateShippingRateAction(
   _state: ShippingRateFormState,
   formData: FormData,
 ): Promise<ShippingRateFormState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "shipping");
   if (!z.uuid().safeParse(rateId).success) {
     return { errors: { form: "This rate no longer exists." } };
   }
@@ -115,7 +115,7 @@ export async function updateShippingRateAction(
 }
 
 export async function removeShippingRateAction(slug: string, rateId: string) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "shipping");
   if (!z.uuid().safeParse(rateId).success) return;
 
   await removeShippingRate(await getDb(), store.id, rateId);

@@ -5,7 +5,7 @@ import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 import { SplitEditorSkeleton } from "../../split-editor-skeleton";
@@ -32,7 +32,7 @@ export default function StorefrontNewPost({
 
 async function NewPostLoader({ params }: { params: NewPostParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const db = await getDb();
   const [posts, context] = await Promise.all([
     listOwnerPosts(db, store.id, store.defaultLocale),

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { Skeleton } from "../../skeleton";
 import { CartBehaviorForm } from "./cart-behavior-form";
@@ -55,7 +55,7 @@ export default function StorefrontCartPage({
 
 async function CartLoader({ params }: { params: CartPageParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
 
   return (
     <>

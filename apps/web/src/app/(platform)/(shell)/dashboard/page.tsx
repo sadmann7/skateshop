@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 
 import { auth } from "@clerk/nextjs/server";
 import {
-  getOwnerStoresActivity,
-  listOwnerStores,
+  getMemberStoresActivity,
+  listMemberStores,
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
+import {
+  canStoreRole,
+  type StoreRole,
+  storeRoleLabels,
+} from "@skateshop/db/store-roles";
 import { Button } from "@skateshop/ui/components/button";
 import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
@@ -40,12 +45,13 @@ const getStores = cache(async () => {
 
   const db = await getDb();
   const [stores, activity, requestHeaders] = await Promise.all([
-    listOwnerStores(db, userId),
-    getOwnerStoresActivity(db, userId),
+    listMemberStores(db, userId),
+    getMemberStoresActivity(db, userId),
     headers(),
   ]);
   const host = requestHeaders.get("host") ?? "";
-  return { stores, activity, host };
+  const ownedCount = stores.filter((store) => store.role === "owner").length;
+  return { stores, activity, host, ownedCount };
 });
 
 export default function DashboardPage() {
@@ -95,21 +101,25 @@ export default function DashboardPage() {
 }
 
 async function StoreCount() {
-  const { stores } = await getStores();
+  const { stores, ownedCount } = await getStores();
   if (stores.length === 0) return null;
 
+  const joinedCount = stores.length - ownedCount;
   return (
     <p className="text-sm leading-4.5 text-muted-foreground">
       <bdi>
-        {stores.length} of {maxStoresPerOwner} stores
+        You own {ownedCount} of {maxStoresPerOwner} stores
+        {joinedCount > 0
+          ? ` · on the team of ${joinedCount === 1 ? "1 other" : `${joinedCount} others`}`
+          : ""}
       </bdi>
     </p>
   );
 }
 
 async function NewStoreAction() {
-  const { stores } = await getStores();
-  if (stores.length === 0 || stores.length >= maxStoresPerOwner) return null;
+  const { stores, ownedCount } = await getStores();
+  if (stores.length === 0 || ownedCount >= maxStoresPerOwner) return null;
 
   return <Button render={<Link href="/dashboard/new" />}>New store</Button>;
 }
@@ -150,9 +160,9 @@ async function StoreList() {
   );
 }
 
-type OwnerStore = Awaited<ReturnType<typeof listOwnerStores>>[number];
+type OwnerStore = Awaited<ReturnType<typeof listMemberStores>>[number];
 type StoreActivity = ReturnType<
-  Awaited<ReturnType<typeof getOwnerStoresActivity>>["get"]
+  Awaited<ReturnType<typeof getMemberStoresActivity>>["get"]
 >;
 
 interface StoreCardProps {
@@ -162,6 +172,7 @@ interface StoreCardProps {
 }
 
 function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
+  const canSeeSales = canStoreRole(store.role, "analytics");
   const sales = activity?.sales ?? 0;
   const toShip = activity?.toShip ?? 0;
   const liveProducts = activity?.liveProducts ?? 0;
@@ -200,6 +211,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
             />
           </a>
         </div>
+        <StoreRoleBadge role={store.role} />
         <ChevronRightIcon
           aria-hidden="true"
           className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-colors group-has-[[data-slot=store-card-link]:hover]:text-foreground rtl:rotate-180"
@@ -207,15 +219,24 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
       </div>
       <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
-              {formatPrice(sales, store.currency, "en")}
-            </span>
-            <span className="text-[0.8125rem] leading-4 text-muted-foreground">
-              {hasSales ? "Net sales, 30 days" : "No sales in the last 30 days"}
-            </span>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-1 text-end">
+          {canSeeSales ? (
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+                {formatPrice(sales, store.currency, "en")}
+              </span>
+              <span className="text-[0.8125rem] leading-4 text-muted-foreground">
+                {hasSales
+                  ? "Net sales, 30 days"
+                  : "No sales in the last 30 days"}
+              </span>
+            </div>
+          ) : null}
+          <div
+            className={cn(
+              "flex shrink-0 flex-col gap-1",
+              canSeeSales && "ms-auto items-end text-end",
+            )}
+          >
             <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
               {liveProducts}
             </span>
@@ -224,7 +245,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
             </span>
           </div>
         </div>
-        {hasSales ? (
+        {!canSeeSales ? null : hasSales ? (
           <Sparkline values={activity?.daily ?? []} className="h-8" />
         ) : (
           <div aria-hidden="true" className="flex h-8 items-end pb-0.5">
@@ -233,25 +254,29 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
         )}
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-3">
-        <Link
-          href={`/dashboard/${store.slug}/payments`}
-          className="relative z-10 flex rounded-full transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <span className="sr-only">{store.name} payments: </span>
-          <Suspense
-            fallback={
-              <StoredPaymentStatus
+        {canStoreRole(store.role, "payments") ? (
+          <Link
+            href={`/dashboard/${store.slug}/payments`}
+            className="relative z-10 flex rounded-full transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <span className="sr-only">{store.name} payments: </span>
+            <Suspense
+              fallback={
+                <StoredPaymentStatus
+                  canAcceptPayments={store.canAcceptPayments}
+                />
+              }
+            >
+              <StorePaymentStatus
+                stripeAccountId={store.stripeAccountId}
+                currency={store.currency}
                 canAcceptPayments={store.canAcceptPayments}
               />
-            }
-          >
-            <StorePaymentStatus
-              stripeAccountId={store.stripeAccountId}
-              currency={store.currency}
-              canAcceptPayments={store.canAcceptPayments}
-            />
-          </Suspense>
-        </Link>
+            </Suspense>
+          </Link>
+        ) : (
+          <StoredPaymentStatus canAcceptPayments={store.canAcceptPayments} />
+        )}
         {toShip > 0 ? (
           <Link
             href={`/dashboard/${store.slug}/orders?status=paid`}
@@ -266,6 +291,15 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
         )}
       </div>
     </li>
+  );
+}
+
+function StoreRoleBadge({ role }: { role: StoreRole }) {
+  return (
+    <span className="mt-0.5 inline-flex h-5.5 shrink-0 items-center rounded-full border px-2 text-xs leading-4 font-medium text-muted-foreground">
+      <span className="sr-only">Your role: </span>
+      {storeRoleLabels[role]}
+    </span>
   );
 }
 

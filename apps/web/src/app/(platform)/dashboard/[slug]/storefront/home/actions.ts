@@ -12,11 +12,11 @@ import { UTApi } from "uploadthing/server";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import {
   getSectionImageProofKey,
   verifySectionImageUpload,
 } from "@/lib/section-image-proof";
+import { requireStoreAccess } from "@/lib/store-access";
 
 export interface PublishHomeSectionsResult {
   sections?: OwnerStoreSection[];
@@ -72,7 +72,7 @@ export async function publishHomeSectionsAction(
   input: OwnerStoreSection[],
   imageProofs: Record<string, string> = {},
 ): Promise<PublishHomeSectionsResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const parsed = saveStoreSectionsInputSchema.safeParse(input);
   if (!parsed.success) {
     return {

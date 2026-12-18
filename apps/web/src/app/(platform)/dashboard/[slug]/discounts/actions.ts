@@ -26,7 +26,7 @@ import {
   getUsedLimitError,
   parseDiscountForm,
 } from "@/lib/discount-codes";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getStripe } from "@/lib/stripe";
 
 export interface DiscountFormState {
@@ -154,7 +154,7 @@ export async function createDiscountAction(
   _state: DiscountFormState,
   formData: FormData,
 ): Promise<DiscountFormState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "discounts");
   if (!store.stripeAccountId) {
     return { errors: { form: "Set up payments before adding codes." } };
   }
@@ -201,7 +201,7 @@ export async function updateDiscountAction(
   _state: DiscountFormState,
   formData: FormData,
 ): Promise<DiscountFormState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "discounts");
   if (!z.uuid().safeParse(discountId).success || !store.stripeAccountId) {
     return { errors: { form: "This code can't be edited." } };
   }
@@ -266,7 +266,7 @@ export async function endDiscountAction(
   slug: string,
   discountId: string,
 ): Promise<DiscountActionResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "discounts");
   if (!z.uuid().safeParse(discountId).success) return {};
 
   const db = await getDb();
@@ -288,7 +288,7 @@ export async function deleteDiscountAction(
   slug: string,
   discountId: string,
 ): Promise<DiscountActionResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "discounts");
   if (!z.uuid().safeParse(discountId).success) return {};
 
   const db = await getDb();

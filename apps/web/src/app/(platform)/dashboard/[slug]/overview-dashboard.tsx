@@ -1,6 +1,7 @@
-import type { OwnerStore } from "@skateshop/db/dashboard";
+import type { MemberStore } from "@skateshop/db/dashboard";
 import type { StoreOverview } from "@skateshop/db/overview";
 
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Button } from "@skateshop/ui/components/button";
 import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
@@ -30,11 +31,12 @@ import { Skeleton } from "./skeleton";
 import {
   StripeBalanceStat,
   StripeBalanceStatFallback,
+  StripeBalanceStatHidden,
 } from "./stripe-balance-stat";
 import { TrendChart } from "./trend-chart";
 
 interface OverviewDashboardProps {
-  store: OwnerStore;
+  store: MemberStore;
   storeUrl: string;
   overview: StoreOverview;
   timeZone: string;
@@ -65,6 +67,7 @@ export function OverviewDashboard({
   timeZone,
 }: OverviewDashboardProps) {
   const period = getPeriodName(overview.range);
+  const canManagePayments = canStoreRole(store.role, "payments");
   const salesDelta = getSalesDelta(overview);
   const ordersChange = getChange(overview.orders, overview.previousOrders);
   const currentAverage = averageOrder(overview.sales, overview.orders);
@@ -157,20 +160,22 @@ export function OverviewDashboard({
                 : "Your store has no published products yet."}
             </span>
           </div>
-          <Button
-            size="sm"
-            render={
-              <Link
-                href={
-                  !store.canAcceptPayments
-                    ? `/dashboard/${store.slug}/payments`
-                    : `/dashboard/${store.slug}/products/new`
-                }
-              />
-            }
-          >
-            {!store.canAcceptPayments ? "Set up payments" : "Add product"}
-          </Button>
+          {store.canAcceptPayments || canManagePayments ? (
+            <Button
+              size="sm"
+              render={
+                <Link
+                  href={
+                    !store.canAcceptPayments
+                      ? `/dashboard/${store.slug}/payments`
+                      : `/dashboard/${store.slug}/products/new`
+                  }
+                />
+              }
+            >
+              {!store.canAcceptPayments ? "Set up payments" : "Add product"}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
@@ -249,9 +254,13 @@ export function OverviewDashboard({
             <dt className="text-[0.8125rem] leading-4 text-muted-foreground">
               Stripe balance
             </dt>
-            <Suspense fallback={<StripeBalanceStatFallback />}>
-              <StripeBalanceStat store={store} />
-            </Suspense>
+            {canManagePayments ? (
+              <Suspense fallback={<StripeBalanceStatFallback />}>
+                <StripeBalanceStat store={store} />
+              </Suspense>
+            ) : (
+              <StripeBalanceStatHidden />
+            )}
           </div>
         </dl>
 

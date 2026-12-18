@@ -4,6 +4,7 @@ import {
   listMissingStoreTranslations,
   maxStoresPerOwner,
 } from "@skateshop/db/dashboard";
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Button } from "@skateshop/ui/components/button";
 import { ArrowUpRightIcon } from "lucide-react";
 import { Suspense } from "react";
@@ -117,16 +118,19 @@ async function General({ params }: { params: GeneralParams }) {
       id="general-settings-form"
       action={updateStoreSettingsAction.bind(null, store.slug)}
       after={
-        <ArchiveStore
-          storeSlug={store.slug}
-          storeName={store.name}
-          storeHost={storeHost}
-          maxStores={maxStoresPerOwner}
-        />
+        canStoreRole(store.role, "archive") ? (
+          <ArchiveStore
+            storeSlug={store.slug}
+            storeName={store.name}
+            storeHost={storeHost}
+            maxStores={maxStoresPerOwner}
+          />
+        ) : null
       }
     >
       <GeneralSettings
         storeSlug={store.slug}
+        canManageDomain={canStoreRole(store.role, "domain")}
         storeUrl={storeUrl}
         storeHost={storeHost}
         countryLabel={countryLabel}

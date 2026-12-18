@@ -1,15 +1,13 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import {
   archiveStore,
-  getOwnerStore,
   updateStorePreferences,
   updateStoreSettings,
 } from "@skateshop/db/dashboard";
 import { getStoreDomain } from "@skateshop/db/domains";
 import { revalidatePath, updateTag } from "next/cache";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { expireStoreCheckouts } from "@/lib/checkout-sync";
@@ -17,6 +15,7 @@ import { getDb } from "@/lib/db";
 import { setDomainRoute } from "@/lib/domain-routes";
 import { getDomains } from "@/lib/domains";
 import { parseStoreSettings, type StoreSettingsErrors } from "@/lib/new-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import {
   parseEmailAlerts,
   parseLineQuantityLimit,
@@ -43,12 +42,8 @@ export async function updateStoreSettingsAction(
   _state: StoreSettingsState,
   formData: FormData,
 ): Promise<StoreSettingsState> {
-  const { userId, redirectToSignIn } = await auth();
-  if (!userId) return redirectToSignIn();
-
+  const store = await requireStoreAccess(slug, "settings");
   const db = await getDb();
-  const store = await getOwnerStore(db, userId, slug);
-  if (!store) notFound();
 
   const isCountryLocked = store.stripeAccountId !== null;
   const submittedCountry = formData.get("country");
@@ -71,7 +66,7 @@ export async function updateStoreSettingsAction(
   });
   if (!settings) return { errors };
 
-  const result = await updateStoreSettings(db, store.id, userId, settings);
+  const result = await updateStoreSettings(db, store.id, settings);
   if (result.error === "region-locked") {
     return {
       errors: {
@@ -99,12 +94,8 @@ export async function updateStorePreferencesAction(
   _state: StoreSettingsState,
   formData: FormData,
 ): Promise<StoreSettingsState> {
-  const { userId, redirectToSignIn } = await auth();
-  if (!userId) return redirectToSignIn();
-
+  const store = await requireStoreAccess(slug, "settings");
   const db = await getDb();
-  const store = await getOwnerStore(db, userId, slug);
-  if (!store) notFound();
 
   const tax = parseTaxSettings(formData);
   const emailAlerts = parseEmailAlerts(formData);
@@ -127,7 +118,7 @@ export async function updateStorePreferencesAction(
     return { savedAt: Date.now() };
   }
 
-  const result = await updateStorePreferences(db, store.id, userId, {
+  const result = await updateStorePreferences(db, store.id, {
     tax: tax.value,
     emailAlerts: emailAlerts.value,
     lineQuantityLimit: lineQuantityLimit.value,
@@ -160,15 +151,11 @@ export async function archiveStoreAction(
   slug: string,
   _state: ArchiveStoreState,
 ): Promise<ArchiveStoreState> {
-  const { userId, redirectToSignIn } = await auth();
-  if (!userId) return redirectToSignIn();
-
+  const store = await requireStoreAccess(slug, "archive");
   const db = await getDb();
-  const store = await getOwnerStore(db, userId, slug);
-  if (!store) redirect("/dashboard");
 
   const domain = await getStoreDomain(db, store.id);
-  const isArchived = await archiveStore(db, store.id, userId);
+  const isArchived = await archiveStore(db, store.id, store.userId);
   if (!isArchived) {
     return {
       error: "Couldn't archive this store. Reload the page and try again.",

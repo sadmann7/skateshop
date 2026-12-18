@@ -5,7 +5,7 @@ import { revalidatePath, updateTag } from "next/cache";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 const cartBehaviors = ["sheet", "count"] as const;
 
@@ -18,7 +18,7 @@ export async function updateCartBehaviorAction(
   if (!cartBehaviors.includes(cartBehavior)) {
     return { error: "Pick one of the options." };
   }
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const db = await getDb();
   const isUpdated = await updateStoreCartBehavior(db, store.id, cartBehavior);
   if (!isUpdated) {

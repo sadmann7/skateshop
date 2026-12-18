@@ -4,6 +4,8 @@ import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { requireStoreAccess } from "@/lib/store-access";
+
 import { PageHeader } from "../../page-header";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 
@@ -27,6 +29,7 @@ export default function DeveloperSettingsPage({
 
 async function DeveloperLinks({ params }: { params: DevelopersParams }) {
   const { slug } = await params;
+  await requireStoreAccess(slug, "developers");
   const links = [
     {
       href: `/dashboard/${slug}/settings/developers/api-keys`,

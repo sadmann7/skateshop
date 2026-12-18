@@ -10,7 +10,7 @@ import * as z from "zod";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { parseGiftCardAmounts } from "@/lib/gift-cards";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 export interface GiftCardSettingsState {
   error?: string;
@@ -27,7 +27,7 @@ export async function saveGiftCardSettingsAction(
   _state: GiftCardSettingsState,
   formData: FormData,
 ): Promise<GiftCardSettingsState> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "giftCards");
   const hasGiftCards = getText(formData, "hasGiftCards") === "true";
   if (hasGiftCards && !store.stripeAccountId) {
     return { error: "Set up payments before you sell gift cards." };
@@ -52,7 +52,7 @@ export async function setGiftCardDisabledAction(
   giftCardId: string,
   isDisabled: boolean,
 ) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "giftCards");
   if (!z.uuid().safeParse(giftCardId).success) return;
   await setGiftCardDisabled(await getDb(), store.id, giftCardId, isDisabled);
   revalidatePath(`/dashboard/${slug}/gift-cards`, "layout");

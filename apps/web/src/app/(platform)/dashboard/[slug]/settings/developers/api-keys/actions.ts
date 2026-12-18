@@ -1,6 +1,5 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import {
   apiKeyScopes,
   createApiKey,
@@ -11,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 export interface CreateApiKeyState {
   errors?: { name?: string; scopes?: string; form?: string };
@@ -34,9 +33,8 @@ export async function createApiKeyAction(
   _state: CreateApiKeyState,
   formData: FormData,
 ): Promise<CreateApiKeyState> {
-  const store = await requireOwnerStore(slug);
-  const { userId } = await auth();
-  if (!userId) return { errors: { form: "Sign in again to create a key." } };
+  const store = await requireStoreAccess(slug, "developers");
+  const { userId } = store;
 
   const parsed = keyInput.safeParse({
     name: formData.get("name") ?? "",
@@ -66,7 +64,7 @@ export async function createApiKeyAction(
 }
 
 export async function revokeApiKeyAction(slug: string, keyId: string) {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "developers");
   if (!z.uuid().safeParse(keyId).success) {
     return { error: "This key doesn't exist." };
   }

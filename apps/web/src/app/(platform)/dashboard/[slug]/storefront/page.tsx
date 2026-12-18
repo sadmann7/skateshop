@@ -4,7 +4,7 @@ import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
 import { isLocale, type Locale } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { Skeleton } from "../skeleton";
 import { StyleEditor } from "./style-editor";
@@ -156,7 +156,7 @@ export default function StorefrontPage({
 
 async function StorefrontEditor({ params }: { params: StorefrontParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const defaultLocale = isLocale(store.defaultLocale)
     ? store.defaultLocale
     : "en";

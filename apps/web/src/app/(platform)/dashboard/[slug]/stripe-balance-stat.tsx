@@ -63,6 +63,15 @@ export async function StripeBalanceStat({ store }: { store: OwnerStore }) {
   );
 }
 
+export function StripeBalanceStatHidden() {
+  return (
+    <>
+      <dd className={overviewStatAmountClassName}>—</dd>
+      <dd className={noteClassName}>Only the store's owner sees this</dd>
+    </>
+  );
+}
+
 export function StripeBalanceStatFallback() {
   return (
     <>

@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 
 import { getDb } from "@/lib/db";
 import { getLanguageName } from "@/lib/format";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { isProductId } from "@/lib/product-id";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { ReviewDetail } from "./review-detail";
 import { ReviewsListPane } from "./reviews-list-pane";
@@ -16,7 +16,7 @@ interface ReviewsViewProps {
 
 export async function ReviewsView({ slug, reviewId }: ReviewsViewProps) {
   if (reviewId !== null && !isProductId(reviewId)) notFound();
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "reviews");
   const db = await getDb();
   const reviews = await listStoreReviews(db, store.id);
   const openReview = reviewId

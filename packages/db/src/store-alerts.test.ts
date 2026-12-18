@@ -23,19 +23,16 @@ after(async () => {
 
 const account = "acct_alerts";
 let storeId = "";
-let ownerId = "";
 let variantId = "";
 
 before(async () => {
   const store = await getStoreBySlug(db, "kickflip");
   assert.ok(store);
   storeId = store.id;
-  const [row] = await db
+  await db
     .update(stores)
     .set({ stripeAccountId: account })
-    .where(eq(stores.id, storeId))
-    .returning({ ownerId: stores.ownerId });
-  ownerId = row!.ownerId;
+    .where(eq(stores.id, storeId));
   const [variant] = await db
     .select({ id: variants.id })
     .from(variants)
@@ -119,7 +116,7 @@ async function setAlerts(alerts: {
 }) {
   const store = await getStoreBySlug(db, "kickflip");
   assert.ok(store);
-  const result = await updateStoreSettings(db, storeId, ownerId, {
+  const result = await updateStoreSettings(db, storeId, {
     name: store.name,
     description: store.description,
     locales: store.locales,

@@ -2,6 +2,7 @@
 
 import type { searchOwnerStore } from "@skateshop/db/search";
 
+import { canStoreRole, type StoreRole } from "@skateshop/db/store-roles";
 import {
   Command,
   CommandEmpty,
@@ -172,6 +173,7 @@ interface CommandMenuProps {
   canCreateStore: boolean;
   storeUrl: string;
   counts: StoreNavCounts;
+  role: StoreRole;
 }
 
 export function CommandMenu(props: CommandMenuProps) {
@@ -236,6 +238,7 @@ function CommandMenuContent({
   canCreateStore,
   storeUrl,
   counts,
+  role,
   onAnnounce,
 }: CommandMenuContentProps) {
   const { theme, setTheme } = useTheme();
@@ -250,6 +253,7 @@ function CommandMenuContent({
   );
   const navItems = getStoreNavItems(
     slug,
+    role,
     currentStore.canAcceptPayments,
     counts,
   );
@@ -348,91 +352,95 @@ function CommandMenuContent({
                 </CommandItem>
               );
             })}
-            <CommandItem
-              value={`/dashboard/${slug}/storefront/home`}
-              label="Home page"
-              keywords={["sections", "storefront", "cover", "layout"]}
-              render={
-                <Link
-                  href={`/dashboard/${slug}/storefront/home`}
-                  tabIndex={-1}
-                />
-              }
-              onSelect={close}
-            >
-              <CommandItemIcon>
-                <LayoutTemplateIcon />
-              </CommandItemIcon>
-              <span className="flex-1 truncate">Home page</span>
-            </CommandItem>
-            <CommandItem
-              value={`/dashboard/${slug}/storefront/navigation`}
-              label="Navigation"
-              keywords={["menu", "header", "footer", "social", "links"]}
-              render={
-                <Link
-                  href={`/dashboard/${slug}/storefront/navigation`}
-                  tabIndex={-1}
-                />
-              }
-              onSelect={close}
-            >
-              <CommandItemIcon>
-                <MenuIcon />
-              </CommandItemIcon>
-              <span className="flex-1 truncate">Navigation</span>
-            </CommandItem>
-            <CommandItem
-              value={`/dashboard/${slug}/storefront/pages`}
-              label="Pages"
-              keywords={["about", "shipping", "returns", "content"]}
-              render={
-                <Link
-                  href={`/dashboard/${slug}/storefront/pages`}
-                  tabIndex={-1}
-                />
-              }
-              onSelect={close}
-            >
-              <CommandItemIcon>
-                <FileTextIcon />
-              </CommandItemIcon>
-              <span className="flex-1 truncate">Pages</span>
-            </CommandItem>
-            <CommandItem
-              value={`/dashboard/${slug}/storefront/blog`}
-              label="Blog"
-              keywords={["posts", "articles", "news", "schedule"]}
-              render={
-                <Link
-                  href={`/dashboard/${slug}/storefront/blog`}
-                  tabIndex={-1}
-                />
-              }
-              onSelect={close}
-            >
-              <CommandItemIcon>
-                <NewspaperIcon />
-              </CommandItemIcon>
-              <span className="flex-1 truncate">Blog</span>
-            </CommandItem>
-            <CommandItem
-              value={`/dashboard/${slug}/storefront/cart`}
-              label="Cart"
-              keywords={["cart sheet", "add to cart", "storefront"]}
-              render={
-                <Link
-                  href={`/dashboard/${slug}/storefront/cart`}
-                  tabIndex={-1}
-                />
-              }
-              onSelect={close}
-            >
-              <CommandItemIcon>
-                <ShoppingBagIcon />
-              </CommandItemIcon>
-              <span className="flex-1 truncate">Cart</span>
-            </CommandItem>
+            {canStoreRole(role, "storefront") ? (
+              <>
+                <CommandItem
+                  value={`/dashboard/${slug}/storefront/home`}
+                  label="Home page"
+                  keywords={["sections", "storefront", "cover", "layout"]}
+                  render={
+                    <Link
+                      href={`/dashboard/${slug}/storefront/home`}
+                      tabIndex={-1}
+                    />
+                  }
+                  onSelect={close}
+                >
+                  <CommandItemIcon>
+                    <LayoutTemplateIcon />
+                  </CommandItemIcon>
+                  <span className="flex-1 truncate">Home page</span>
+                </CommandItem>
+                <CommandItem
+                  value={`/dashboard/${slug}/storefront/navigation`}
+                  label="Navigation"
+                  keywords={["menu", "header", "footer", "social", "links"]}
+                  render={
+                    <Link
+                      href={`/dashboard/${slug}/storefront/navigation`}
+                      tabIndex={-1}
+                    />
+                  }
+                  onSelect={close}
+                >
+                  <CommandItemIcon>
+                    <MenuIcon />
+                  </CommandItemIcon>
+                  <span className="flex-1 truncate">Navigation</span>
+                </CommandItem>
+                <CommandItem
+                  value={`/dashboard/${slug}/storefront/pages`}
+                  label="Pages"
+                  keywords={["about", "shipping", "returns", "content"]}
+                  render={
+                    <Link
+                      href={`/dashboard/${slug}/storefront/pages`}
+                      tabIndex={-1}
+                    />
+                  }
+                  onSelect={close}
+                >
+                  <CommandItemIcon>
+                    <FileTextIcon />
+                  </CommandItemIcon>
+                  <span className="flex-1 truncate">Pages</span>
+                </CommandItem>
+                <CommandItem
+                  value={`/dashboard/${slug}/storefront/blog`}
+                  label="Blog"
+                  keywords={["posts", "articles", "news", "schedule"]}
+                  render={
+                    <Link
+                      href={`/dashboard/${slug}/storefront/blog`}
+                      tabIndex={-1}
+                    />
+                  }
+                  onSelect={close}
+                >
+                  <CommandItemIcon>
+                    <NewspaperIcon />
+                  </CommandItemIcon>
+                  <span className="flex-1 truncate">Blog</span>
+                </CommandItem>
+                <CommandItem
+                  value={`/dashboard/${slug}/storefront/cart`}
+                  label="Cart"
+                  keywords={["cart sheet", "add to cart", "storefront"]}
+                  render={
+                    <Link
+                      href={`/dashboard/${slug}/storefront/cart`}
+                      tabIndex={-1}
+                    />
+                  }
+                  onSelect={close}
+                >
+                  <CommandItemIcon>
+                    <ShoppingBagIcon />
+                  </CommandItemIcon>
+                  <span className="flex-1 truncate">Cart</span>
+                </CommandItem>
+              </>
+            ) : null}
           </CommandGroup>
           <CommandGroup>
             <CommandGroupLabel>Actions</CommandGroupLabel>

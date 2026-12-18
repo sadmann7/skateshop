@@ -47,7 +47,9 @@
     "./time-zone": "./src/time-zone.ts",
     "./sales": "./src/sales.ts",
     "./seed-data": "./src/seed-data.ts",
-    "./webhooks": "./src/webhooks.ts"
+    "./webhooks": "./src/webhooks.ts",
+    "./members": "./src/members.ts",
+    "./store-roles": "./src/store-roles.ts"
   },
   "scripts": {
     "db:deploy": "node src/deploy.ts",

@@ -15,7 +15,7 @@ import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getGiftCardStatus, giftCardStatusLabels } from "@/lib/gift-cards";
 import { formatOrderNumber, isOrderId } from "@/lib/orders";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { OrderDate } from "../../orders/order-date";
 import { Skeleton } from "../../skeleton";
@@ -88,7 +88,7 @@ async function GiftCardDetailView({
   params,
 }: Pick<GiftCardPageProps, "params">) {
   const { slug, giftCardId } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "giftCards");
   if (!isOrderId(giftCardId)) notFound();
   const card = await getGiftCard(await getDb(), store.id, giftCardId);
   if (!card) notFound();

@@ -12,7 +12,7 @@ import * as z from "zod";
 import { cacheTags } from "@/lib/cache-tags";
 import { maxInventory, maxPrice, maxSkuLength } from "@/lib/catalog-limits";
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 import { scheduleWebhookDelivery } from "@/lib/webhook-delivery";
 
 const stock = z.number().int().min(0).max(maxInventory);
@@ -57,7 +57,7 @@ export async function saveInventoryAction(
   slug: string,
   changes: unknown,
 ): Promise<SaveInventoryResult> {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "inventory");
   const parsed = changesSchema.safeParse(changes);
   if (!parsed.success) {
     return { error: "Some changes couldn't be read. Reload and try again." };

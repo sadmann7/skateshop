@@ -6,8 +6,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import { isProductId } from "@/lib/product-id";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 import { SplitEditorSkeleton } from "../../split-editor-skeleton";
@@ -37,7 +37,7 @@ async function EditPostLoader({ params }: { params: EditPostParams }) {
   const { slug, postId } = await params;
   if (!isProductId(postId)) notFound();
 
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const db = await getDb();
   const [posts, post, context] = await Promise.all([
     listOwnerPosts(db, store.id, store.defaultLocale),

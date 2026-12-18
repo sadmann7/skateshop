@@ -9,7 +9,7 @@ import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { isLocale, type Locale } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { Skeleton } from "../../skeleton";
 import { HomeSectionsEditor } from "./home-sections-editor";
@@ -63,7 +63,7 @@ export default function HomeSectionsPage({
 
 async function HomeSectionsContent({ params }: { params: HomeSectionsParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "storefront");
   const db = await getDb();
   const [sections, productOptions] = await Promise.all([
     listOwnerStoreSections(db, store),

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../../page-header";
 import { Skeleton } from "../../skeleton";
@@ -73,6 +73,6 @@ export default function ImportProductsPage({ params }: ImportPageProps) {
 
 async function ImportForm({ params }: Pick<ImportPageProps, "params">) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "products");
   return <ProductImport slug={store.slug} />;
 }

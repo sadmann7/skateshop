@@ -9,7 +9,7 @@ import { cache, Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { getStoreLanguages } from "@/lib/locales";
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../page-header";
 import { Skeleton } from "../skeleton";
@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: "Collections" };
 type CollectionsPageProps = PageProps<"/dashboard/[slug]/collections">;
 
 const getCollections = cache(async (slug: string) => {
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "collections");
   const collections = await listOwnerCollections(
     await getDb(),
     store.id,

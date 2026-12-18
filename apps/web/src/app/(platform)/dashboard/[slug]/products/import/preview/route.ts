@@ -1,6 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
 import { getOwnerProduct } from "@skateshop/db/catalog";
-import { getOwnerStore } from "@skateshop/db/dashboard";
 import {
   findProductImportMatches,
   getImportedHandles,
@@ -16,6 +15,7 @@ import {
   planProductImport,
   readProductImport,
 } from "@/lib/product-import";
+import { findStoreAccess } from "@/lib/store-access";
 
 function preview(body: ImportPreview, status = 200) {
   return Response.json(body, {
@@ -32,8 +32,8 @@ export async function POST(
   if (!userId) return preview({ error: "Sign in again to import." }, 401);
 
   const { slug } = await params;
+  const store = await findStoreAccess(slug, "products");
   const db = await getDb();
-  const store = await getOwnerStore(db, userId, slug);
   if (!store) {
     return preview({ error: "This store changed. Reload the page." }, 404);
   }

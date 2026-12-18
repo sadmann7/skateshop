@@ -10,7 +10,6 @@ import { redirect } from "next/navigation";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
-import { requireOwnerStore } from "@/lib/owner-store";
 import {
   type PageFormErrors,
   pageTranslationField,
@@ -18,6 +17,7 @@ import {
   storePageKindLabels,
 } from "@/lib/page-form";
 import { isProductId } from "@/lib/product-id";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getUploadImageOrigin } from "@/lib/upload-origin";
 
 export interface PageFormState {
@@ -36,7 +36,7 @@ export async function savePageAction(
     return { errors: { form: "That page doesn't exist." } };
   }
 
-  const store = await requireOwnerStore(storeSlug);
+  const store = await requireStoreAccess(storeSlug, "storefront");
   const locale = store.defaultLocale;
   const translationLocales = store.locales.filter(
     (item) => item !== store.defaultLocale,
@@ -93,7 +93,7 @@ export async function togglePageVisibilityAction(
   isVisible: boolean,
 ) {
   if (!isProductId(pageId)) return false;
-  const store = await requireOwnerStore(storeSlug);
+  const store = await requireStoreAccess(storeSlug, "storefront");
   const updated = await setPageVisibility(
     await getDb(),
     store.id,
@@ -108,7 +108,7 @@ export async function togglePageVisibilityAction(
 
 export async function deletePageAction(storeSlug: string, pageId: string) {
   if (!isProductId(pageId)) return;
-  const store = await requireOwnerStore(storeSlug);
+  const store = await requireStoreAccess(storeSlug, "storefront");
   await deletePage(await getDb(), store.id, pageId);
   revalidatePath(`/dashboard/${storeSlug}/storefront`, "layout");
   updateTag(cacheTags.store(store.id));

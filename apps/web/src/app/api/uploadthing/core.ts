@@ -1,10 +1,12 @@
+import type { StorePermission } from "@skateshop/db/store-roles";
+
 import { auth } from "@clerk/nextjs/server";
 import {
   addProductImage,
   countProductImages,
   maxProductImages,
 } from "@skateshop/db/catalog";
-import { getOwnerStore, setStoreLogo } from "@skateshop/db/dashboard";
+import { setStoreLogo } from "@skateshop/db/dashboard";
 import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { createUploadthing, type FileRouter } from "uploadthing/next";
@@ -15,6 +17,7 @@ import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { readImageSize } from "@/lib/product-images";
 import { signSectionImageUpload } from "@/lib/section-image-proof";
+import { findStoreAccess } from "@/lib/store-access";
 import { prepareCheckoutLogo } from "@/lib/stripe-branding";
 
 const f = createUploadthing();
@@ -34,7 +37,10 @@ const coverRoute = {
   maxFileCount: 1,
 } as const;
 
-async function requireUploadStore(storeSlug: string) {
+async function requireUploadStore(
+  storeSlug: string,
+  permission: StorePermission,
+) {
   const { userId } = await auth();
   if (!userId) {
     throw new UploadThingError({
@@ -43,7 +49,7 @@ async function requireUploadStore(storeSlug: string) {
     });
   }
 
-  const store = await getOwnerStore(await getDb(), userId, storeSlug);
+  const store = await findStoreAccess(storeSlug, permission);
   if (!store) {
     throw new UploadThingError({
       code: "NOT_FOUND",
@@ -81,20 +87,12 @@ export const uploadRouter = {
   })
     .input(z.object({ storeSlug: z.string(), productId: z.uuid() }))
     .middleware(async ({ input, files }) => {
-      const { userId } = await auth();
-      if (!userId) {
-        throw new UploadThingError({
-          code: "FORBIDDEN",
-          message: "Sign in to upload images.",
-        });
-      }
-
+      const store = await requireUploadStore(input.storeSlug, "products");
       const db = await getDb();
-      const store = await getOwnerStore(db, userId, input.storeSlug);
       const imageCount = store
         ? await countProductImages(db, store.id, input.productId)
         : null;
-      if (!store || imageCount === null) {
+      if (imageCount === null) {
         throw new UploadThingError({
           code: "NOT_FOUND",
           message: "This product changed or was removed. Reload the page.",
@@ -133,7 +131,7 @@ export const uploadRouter = {
   })
     .input(z.object({ storeSlug: z.string() }))
     .middleware(async ({ input }) => {
-      const store = await requireUploadStore(input.storeSlug);
+      const store = await requireUploadStore(input.storeSlug, "settings");
       return { storeId: store.id, stripeAccountId: store.stripeAccountId };
     })
     .onUploadComplete(async ({ metadata, file }) => {
@@ -164,7 +162,7 @@ export const uploadRouter = {
   })
     .input(z.object({ storeSlug: z.string() }))
     .middleware(async ({ input }) => {
-      const store = await requireUploadStore(input.storeSlug);
+      const store = await requireUploadStore(input.storeSlug, "storefront");
       return { storeId: store.id };
     })
     .onUploadComplete(({ metadata, file }) => {
@@ -184,7 +182,7 @@ export const uploadRouter = {
   })
     .input(z.object({ storeSlug: z.string() }))
     .middleware(async ({ input }) => {
-      const store = await requireUploadStore(input.storeSlug);
+      const store = await requireUploadStore(input.storeSlug, "products");
       return { storeId: store.id };
     })
     .onUploadComplete(async ({ file }) => {

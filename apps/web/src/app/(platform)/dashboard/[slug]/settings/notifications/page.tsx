@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { Suspense } from "react";
 
-import { requireOwnerStore } from "@/lib/owner-store";
+import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../../page-header";
 import { updateStorePreferencesAction } from "../actions";
@@ -32,7 +32,7 @@ export default function NotificationSettingsPage({
 
 async function Notifications({ params }: { params: NotificationsParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "settings");
   return (
     <SettingsSaveForm
       id="notification-settings-form"

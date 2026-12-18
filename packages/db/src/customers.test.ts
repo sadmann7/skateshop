@@ -7,7 +7,7 @@ import {
   listStoreCustomers,
   searchStoreCustomers,
 } from "./customers.ts";
-import { getOwnerStore } from "./dashboard.ts";
+import { getMemberStore } from "./dashboard.ts";
 import { orders } from "./schema/index.ts";
 import { createTestDb } from "./testing.ts";
 
@@ -49,8 +49,8 @@ const address = {
 };
 
 describe("dashboard customers queries", async () => {
-  const kickflip = await getOwnerStore(db, "user_test", "kickflip");
-  const rayo = await getOwnerStore(db, "user_test", "rayo");
+  const kickflip = await getMemberStore(db, "user_test", "kickflip");
+  const rayo = await getMemberStore(db, "user_test", "rayo");
   assert.ok(kickflip);
   assert.ok(rayo);
 

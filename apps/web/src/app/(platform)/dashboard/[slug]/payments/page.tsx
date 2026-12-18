@@ -8,13 +8,13 @@ import { CheckIcon } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 
 import { formatPrice } from "@/lib/format";
-import { requireOwnerStore } from "@/lib/owner-store";
 import {
   getPaymentsSetupStep,
   getPayoutStatusLabel,
   getStripeDashboardUrl,
   type PaymentsStatus,
 } from "@/lib/payments";
+import { requireStoreAccess } from "@/lib/store-access";
 import { getStorePayments, type StorePayments } from "@/lib/stripe-payments";
 
 import { PageHeader } from "../page-header";
@@ -200,7 +200,7 @@ function ExternalAction({
 
 async function Payments({ params }: { params: PaymentsParams }) {
   const { slug } = await params;
-  const store = await requireOwnerStore(slug);
+  const store = await requireStoreAccess(slug, "payments");
   const publishableKey = publicEnv.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null;
   const payments = store.stripeAccountId
     ? await loadPayments(store.stripeAccountId, store.currency)

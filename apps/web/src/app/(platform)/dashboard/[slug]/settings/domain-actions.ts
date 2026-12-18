@@ -1,15 +1,12 @@
 "use server";
 
-import { auth } from "@clerk/nextjs/server";
 import { DomainSdkError } from "@opencoredev/domain-sdk";
-import { getOwnerStore } from "@skateshop/db/dashboard";
 import {
   claimStoreDomain,
   getStoreDomain,
   releaseStoreDomain,
 } from "@skateshop/db/domains";
 import { revalidatePath, updateTag } from "next/cache";
-import { notFound } from "next/navigation";
 
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
@@ -20,6 +17,7 @@ import {
   isApexDomain,
   parseDomainInput,
 } from "@/lib/domains";
+import { requireStoreAccess } from "@/lib/store-access";
 import { checkStoreDomain, type StoreDomainStatus } from "@/lib/store-domain";
 import { getRootDomain } from "@/lib/tenancy";
 
@@ -29,12 +27,8 @@ export interface DomainFormState {
   status?: StoreDomainStatus;
 }
 
-async function requireStore(slug: string) {
-  const { userId, redirectToSignIn } = await auth();
-  if (!userId) return redirectToSignIn();
-  const store = await getOwnerStore(await getDb(), userId, slug);
-  if (!store) notFound();
-  return store;
+function requireStore(slug: string) {
+  return requireStoreAccess(slug, "domain");
 }
 
 function expireStore(slug: string, storeId: string) {

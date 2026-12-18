@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
-import { createStore, getOwnerStore } from "./dashboard.ts";
+import { createStore, getMemberStore } from "./dashboard.ts";
 import { savePage, setPageVisibility } from "./navigation.ts";
 import {
   addStarterPolicyPages,
@@ -49,7 +49,7 @@ describe("store policies", () => {
       drafts(),
     );
     assert.equal(created.error, undefined);
-    const store = await getOwnerStore(
+    const store = await getMemberStore(
       ctx.db,
       "user_policies",
       "policy-starter",
@@ -91,7 +91,7 @@ describe("store policies", () => {
   });
 
   test("adds only missing policies, picks a free slug and leaves other stores alone", async () => {
-    const store = await getOwnerStore(
+    const store = await getMemberStore(
       ctx.db,
       "user_policies",
       "policy-starter",
@@ -143,7 +143,7 @@ describe("store policies", () => {
   });
 
   test("lists a published policy for buyers once it is shown", async () => {
-    const store = await getOwnerStore(
+    const store = await getMemberStore(
       ctx.db,
       "user_policies",
       "policy-starter",
