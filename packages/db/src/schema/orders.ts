@@ -84,6 +84,10 @@ export const orders = skateshop.table(
   (table) => [
     index().on(table.storeId),
     index().on(table.email),
+    index("orders_store_id_lower_email_index").on(
+      table.storeId,
+      sql`lower(${table.email})`,
+    ),
     unique().on(table.id, table.storeId),
     check(
       "orders_amounts_non_negative",

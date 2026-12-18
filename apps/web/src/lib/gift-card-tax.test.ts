@@ -46,6 +46,11 @@ describe("readShippingAddress", () => {
       );
     }
     assert.ok(readShippingAddress(form({ ...address, state: "" }), "us"));
+    assert.equal(
+      readShippingAddress(form({ ...address, postalCode: "" }), "ae")
+        ?.postalCode,
+      "",
+    );
   });
 });
 

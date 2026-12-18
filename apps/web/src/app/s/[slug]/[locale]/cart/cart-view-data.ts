@@ -1,15 +1,19 @@
 import type { ComponentProps } from "react";
 
+import { listBuyerAddresses } from "@skateshop/db/buyers";
 import { getCheckoutStore } from "@skateshop/db/checkout";
 import { maskGiftCardCode } from "@skateshop/db/gift-cards";
 import { listShippingRates } from "@skateshop/db/shipping";
 
 import type { Storefront } from "@/lib/storefront";
 
+import { accountPath, formatAddressLines } from "@/lib/buyer-account";
+import { getSignedInBuyer } from "@/lib/buyer-session";
 import { getCartCount, loadCart } from "@/lib/cart-cookie";
 import { getDiscountCodeError, getGiftCardError } from "@/lib/cart-discount";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
+import { needsPostalCode } from "@/lib/gift-card-tax";
 import { getTranslator } from "@/lib/i18n";
 import {
   formatCountries,
@@ -43,14 +47,19 @@ export async function getCartViewData(
   const { store } = storefront;
   const t = getTranslator(storefront.locale);
   const db = await getDb();
-  const isEmpty = (await getCartCount(store.id)) === 0;
+  const [isEmpty, buyer] = await Promise.all([
+    getCartCount(store.id).then((count) => count === 0),
+    getSignedInBuyer(store.id),
+  ]);
   const [
+    addresses,
     { cart, lines },
     shippingRates,
     canAcceptPayments,
     hasReminders,
     cartCodes,
   ] = await Promise.all([
+    buyer && !isEmpty ? listBuyerAddresses(db, store.id, buyer.id) : [],
     loadCart(storefront),
     isEmpty ? [] : listShippingRates(db, store.id, storefront.locale),
     isEmpty ? false : getLiveCanAcceptPayments(store.id),
@@ -94,7 +103,25 @@ export async function getCartViewData(
     canAcceptPayments,
     hasReminders,
     lineQuantityLimit: store.lineQuantityLimit,
-    contact: { email: cart.email ?? "", wantsReminder: cart.wantsReminder },
+    contact: {
+      email: cart.email ?? buyer?.email ?? "",
+      wantsReminder: cart.wantsReminder,
+    },
+    account: buyer
+      ? {
+          addresses: addresses.map((address) => ({
+            id: address.id,
+            label: formatAddressLines(address).join(" · "),
+          })),
+          labels: {
+            shipTo: t("cart.shipTo"),
+            otherAddress: t("cart.otherAddress"),
+          },
+        }
+      : {
+          signInHref: `${storefront.href(accountPath)}?next=cart`,
+          label: t("cart.signInPrompt"),
+        },
     hasDiscountCodes:
       cartCodes.hasDiscountCodes ||
       cartCodes.hasGiftCardCodes ||
@@ -135,6 +162,8 @@ export async function getCartViewData(
             },
     addressStep: isTaxedBeforeGiftCard
       ? {
+          initial: getAddressStepValues(addresses[0]),
+          needsPostalCode: needsPostalCode(store.country),
           rates: sortDeliveryFirst(shippingRates).map((rate) => ({
             id: rate.id,
             label: t("cart.shippingRate", {
@@ -244,5 +273,19 @@ export async function getCartViewData(
       discountBusy: t("cart.discountBusy"),
       network: t("cart.network"),
     },
+  };
+}
+
+function getAddressStepValues(
+  address: Awaited<ReturnType<typeof listBuyerAddresses>>[number] | undefined,
+) {
+  if (!address) return {};
+  return {
+    name: address.name,
+    line1: address.line1,
+    line2: address.line2 ?? "",
+    city: address.city,
+    state: address.state ?? "",
+    postalCode: address.postalCode,
   };
 }
