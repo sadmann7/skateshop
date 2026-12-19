@@ -160,6 +160,26 @@ test("refining a search keeps the previous results, dimmed", async ({
   expect((await searchTimes(page)).shown).toBeUndefined();
 });
 
+test("a limited search still offers all results without repeating the query in the error", async ({
+  page,
+}) => {
+  await page.route("**/meta/search?*", (route) =>
+    route.fulfill({ status: 429, headers: { "Retry-After": "20" } }),
+  );
+  const dialog = await openSearch(page);
+  await page.keyboard.type("deck");
+
+  await expect(dialog.getByRole("status")).toHaveText(
+    "Results couldn't load. Press Enter to see all results.",
+  );
+  await expect(dialog.getByRole("listbox")).not.toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${storeUrl}/search?q=deck`);
+});
+
 test("hovering or focusing the search warms its route once", async ({
   page,
 }) => {
