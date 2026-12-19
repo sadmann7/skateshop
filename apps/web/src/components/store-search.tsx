@@ -87,7 +87,8 @@ function getIsFramedOnServer() {
 }
 
 function withQuery(message: string, query: string) {
-  const [before, after = ""] = message.split("{query}");
+  const [before, after] = message.split("{query}");
+  if (after === undefined) return message;
   return (
     <>
       {before}
