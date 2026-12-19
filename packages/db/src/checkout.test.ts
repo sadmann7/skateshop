@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { after, before, describe, test } from "node:test";
+import { after, before, describe, test, type TestContext } from "node:test";
 
 import {
   cancelOrder,
@@ -16,6 +16,8 @@ import {
   syncOrderRefund,
 } from "./checkout.ts";
 import {
+  orderEmails,
+  orderRefunds,
   orders,
   products,
   stores,
@@ -24,6 +26,11 @@ import {
 } from "./schema/index.ts";
 import { getStoreBySlug } from "./storefront.ts";
 import { createTestDb } from "./testing.ts";
+import {
+  createWebhookEndpoint,
+  deleteWebhookEndpoint,
+  listWebhookDeliveries,
+} from "./webhooks.ts";
 
 const { client, db } = await createTestDb();
 
@@ -57,12 +64,12 @@ async function inventoryOf(variantId: string) {
   return row?.inventory;
 }
 
-function item(variantId: string, quantity: number) {
+function item(variantId: string, quantity: number, unitPrice = 6000) {
   return {
     variantId,
     productName: "Classic Deck",
     variantName: "8.0",
-    unitPrice: 6000,
+    unitPrice,
     quantity,
   };
 }
@@ -529,14 +536,18 @@ describe("archived store checkout", () => {
   });
 });
 
-async function paidOrder(sessionId: string, quantity: number) {
+async function paidOrder(
+  sessionId: string,
+  quantity: number,
+  unitPrice = 6000,
+) {
   const store = await storeBySlug("kickflip");
   const variant = (await storeVariants(store.id)).at(-1);
   assert.ok(variant);
-  await reserve(store.id, sessionId, [item(variant.id, quantity)]);
+  await reserve(store.id, sessionId, [item(variant.id, quantity, unitPrice)]);
   await markOrderPaid(db, "acct_kickflip", {
     ...payment(sessionId),
-    total: 6000 * quantity,
+    total: unitPrice * quantity,
   });
   const order = await getOrderBySession(db, store.id, sessionId);
   assert.ok(order);
@@ -627,7 +638,114 @@ describe("markOrderShipped", () => {
   });
 });
 
+async function paidOrderWithWebhook(t: TestContext, sessionId: string) {
+  const { store, order, paymentIntentId } = await paidOrder(sessionId, 2, 5000);
+  const endpoint = await createWebhookEndpoint(db, store.id, {
+    url: "https://example.com/refunds",
+    description: null,
+    events: ["order.refunded"],
+  });
+  assert.ok("id" in endpoint);
+  const endpointId = endpoint.id;
+  t.after(async () => {
+    await deleteWebhookEndpoint(db, store.id, endpointId);
+  });
+
+  async function notifications() {
+    const emails = await db
+      .select({
+        amount: orderEmails.amount,
+        refundedTotal: orderEmails.refundedTotal,
+      })
+      .from(orderEmails)
+      .where(
+        and(
+          eq(orderEmails.orderId, order.id),
+          eq(orderEmails.kind, "order_refunded"),
+        ),
+      );
+    const deliveries = await listWebhookDeliveries(db, store.id, endpointId);
+    return {
+      emails,
+      webhooks: deliveries.map(({ payload }) => payload.data),
+    };
+  }
+
+  return { order, paymentIntentId, notifications };
+}
+
 describe("syncOrderRefund", () => {
+  test("ignores a stale partial refund total without notifying again on replay", async (t) => {
+    const { order, paymentIntentId, notifications } =
+      await paidOrderWithWebhook(t, "cs_stale_partial");
+    const refund = { amount: 3000, status: "succeeded", orderRefundId: null };
+    const latest = {
+      paymentIntentId,
+      amount: order.total,
+      amountRefunded: 6000,
+      isFullyRefunded: false,
+      refunds: [
+        { ...refund, id: "re_1" },
+        { ...refund, id: "re_2" },
+      ],
+    };
+
+    await syncOrderRefund(db, "acct_kickflip", latest);
+    await syncOrderRefund(db, "acct_kickflip", {
+      ...latest,
+      amountRefunded: 3000,
+    });
+    const afterStale = await orderRow(order.id);
+    await syncOrderRefund(db, "acct_kickflip", latest);
+
+    assert.deepEqual(
+      { refundedAmount: afterStale.refundedAmount, ...(await notifications()) },
+      {
+        refundedAmount: 6000,
+        emails: [{ amount: 6000, refundedTotal: 6000 }],
+        webhooks: [
+          {
+            object: {
+              object: "order",
+              id: order.id,
+              amount: 6000,
+              refunded_amount: 6000,
+            },
+          },
+        ],
+      },
+    );
+    assert.equal((await orderRow(order.id)).refundedAmount, 6000);
+  });
+
+  test("records a pending refund newer than the charge without going below zero", async (t) => {
+    const { order, paymentIntentId, notifications } =
+      await paidOrderWithWebhook(t, "cs_pending_ahead");
+    const result = await syncOrderRefund(db, "acct_kickflip", {
+      paymentIntentId,
+      amount: order.total,
+      amountRefunded: 0,
+      isFullyRefunded: false,
+      refunds: [
+        {
+          id: "re_pending",
+          amount: 3000,
+          status: "pending",
+          orderRefundId: null,
+        },
+      ],
+    });
+
+    assert.equal(result, "partial");
+    assert.equal((await orderRow(order.id)).refundedAmount, 0);
+    const refunds = await db
+      .select({ status: orderRefunds.status, amount: orderRefunds.amount })
+      .from(orderRefunds)
+      .where(eq(orderRefunds.orderId, order.id));
+    assert.deepEqual(refunds, [{ status: "pending", amount: 3000 }]);
+    assert.deepEqual(await notifications(), { emails: [], webhooks: [] });
+  });
+
   test("records a partial refund without touching status or stock", async () => {
     const { variant, order, paymentIntentId } = await paidOrder(
       "cs_partial",

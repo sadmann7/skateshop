@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, test } from "node:test";
 
+import type { StripeRefund } from "./refunds.ts";
+
 import {
   markOrderPaid,
   markOrderShipped,
@@ -108,13 +110,13 @@ async function claimAll(scope: Parameters<typeof listUnsentOrderEmails>[1]) {
   return claimed;
 }
 
-function refund(amountRefunded: number) {
+function refund(amountRefunded: number, refunds: StripeRefund[]) {
   return {
     paymentIntentId: "pi_cs_email_refund_failed",
     amount: 22500,
     amountRefunded,
     isFullyRefunded: false,
-    refunds: [],
+    refunds,
   };
 }
 
@@ -290,14 +292,29 @@ describe("order emails", () => {
   test("queues a refund made after a failed one of the same size", async () => {
     const order = await placeOrder("cs_email_refund_failed", "en");
     await markOrderPaid(db, "acct_rayo", payment("cs_email_refund_failed"));
-    await syncOrderRefund(db, "acct_rayo", refund(5000));
-    await syncOrderRefund(db, "acct_rayo", refund(0));
-    await syncOrderRefund(db, "acct_rayo", refund(5000));
+    const pending = {
+      id: "re_first",
+      amount: 5000,
+      status: "pending",
+      orderRefundId: null,
+    };
+    const failed = { ...pending, status: "failed" };
+    const retry = { ...pending, id: "re_retry", status: "succeeded" };
+    await syncOrderRefund(db, "acct_rayo", refund(5000, [pending]));
+    await syncOrderRefund(db, "acct_rayo", refund(0, [failed]));
+    assert.ok(
+      !(await emailsOf(order.orderId)).some(
+        (email) => email.kind === "order_refunded",
+      ),
+    );
+    await syncOrderRefund(db, "acct_rayo", refund(5000, [failed, retry]));
 
     const refunds = (await emailsOf(order.orderId)).filter(
       (email) => email.kind === "order_refunded",
     );
-    assert.equal(refunds.length, 2);
+    assert.equal(refunds.length, 1);
+    assert.equal(refunds[0]?.amount, 5000);
+    assert.equal(refunds[0]?.refundedTotal, 5000);
   });
 
   test("leaves failed emails alone and offers unclaimed old ones for a retry", async () => {
