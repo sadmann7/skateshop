@@ -702,7 +702,7 @@ export async function syncOrderRefund(
       .reduce((sum, refund) => sum + refund.amount, 0);
     const isFullyRefunded = charge.isFullyRefunded && inFlight === 0;
     // The charge can be in another currency than the order, so the refund is kept as a share of the order total.
-    const refundedAmount = isFullyRefunded
+    const snapshotAmount = isFullyRefunded
       ? order.total
       : charge.amount > 0
         ? Math.min(
@@ -714,6 +714,8 @@ export async function syncOrderRefund(
           )
         : 0;
 
+    // The charge can be older than the refund list or a sync that already committed.
+    const refundedAmount = Math.max(order.refundedAmount, snapshotAmount);
     await voidRefundedGiftCards(tx, order, refundedAmount);
     if (refundedAmount > order.refundedAmount) {
       await queueRefundEmail(tx, order, {
