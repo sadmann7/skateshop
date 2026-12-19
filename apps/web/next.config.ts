@@ -14,6 +14,7 @@ function getUploadthingAppId() {
 }
 
 const uploadthingAppId = getUploadthingAppId();
+const frameAncestors = "frame-ancestors 'self'";
 
 // Production rows seeded before the seed images moved to public/ point here until the next re-seed.
 const previousSeedImageUrls = [
@@ -36,6 +37,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   transpilePackages: ["@skateshop/db", "@skateshop/env", "@skateshop/ui"],
   images: {
+    // The image optimizer replaces the global CSP with its own policy.
+    contentSecurityPolicy: `script-src 'none'; frame-src 'none'; sandbox; ${frameAncestors}`,
     remotePatterns: [
       ...(uploadthingAppId
         ? [new URL(`https://${uploadthingAppId}.ufs.sh/f/**`)]
@@ -51,6 +54,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: frameAncestors },
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
