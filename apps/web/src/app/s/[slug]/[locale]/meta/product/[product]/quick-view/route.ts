@@ -1,4 +1,6 @@
+import { getDb } from "@/lib/db";
 import { getTranslator } from "@/lib/i18n";
+import { limitStorefrontRequest } from "@/lib/rate-limit";
 import {
   getLiveProductStock,
   getStorefront,
@@ -15,7 +17,7 @@ import {
 } from "../../../../[product]/buy-form-props";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   {
     params,
   }: RouteContext<"/s/[slug]/[locale]/meta/product/[product]/quick-view">,
@@ -23,6 +25,14 @@ export async function GET(
   const { slug, locale, product: rawProduct } = await params;
   const storefront = await getStorefront(slug, locale);
   if (!storefront) return new Response(null, { status: 404 });
+
+  const limited = await limitStorefrontRequest(
+    await getDb(),
+    request.headers,
+    storefront.store.id,
+    "quick-view",
+  );
+  if (limited) return limited;
 
   const product = await getStoreProductBySlug(
     storefront.store,

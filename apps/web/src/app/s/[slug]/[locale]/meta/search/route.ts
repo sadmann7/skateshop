@@ -1,7 +1,9 @@
 import type { SearchSuggestion } from "@/components/store-search";
 
+import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTextLanguage } from "@/lib/locales";
+import { limitStorefrontRequest } from "@/lib/rate-limit";
 import {
   getStorefront,
   normalizeSearch,
@@ -18,6 +20,14 @@ export async function GET(
   const { slug, locale } = await params;
   const storefront = await getStorefront(slug, locale);
   if (!storefront) return new Response(null, { status: 404 });
+
+  const limited = await limitStorefrontRequest(
+    await getDb(),
+    request.headers,
+    storefront.store.id,
+    "search",
+  );
+  if (limited) return limited;
 
   const query = normalizeSearch(
     new URL(request.url).searchParams.get("q") ?? undefined,

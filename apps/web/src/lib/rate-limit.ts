@@ -1,4 +1,6 @@
-import type { RateLimit } from "@skateshop/db/rate-limits";
+import type { Database } from "@skateshop/db";
+
+import { consumeRateLimit, type RateLimit } from "@skateshop/db/rate-limits";
 
 export const storeCreationLimit: RateLimit = {
   limit: 5,
@@ -43,6 +45,33 @@ export const buyerAccountLimit: RateLimit = {
   limit: 60,
   windowSeconds: 10 * 60,
 };
+
+const storefrontLimits = {
+  search: { limit: 180, windowSeconds: 60 },
+  "quick-view": { limit: 120, windowSeconds: 60 },
+} satisfies Record<string, RateLimit>;
+
+export async function limitStorefrontRequest(
+  db: Database,
+  headers: Headers,
+  storeId: string,
+  endpoint: keyof typeof storefrontLimits,
+) {
+  const result = await consumeRateLimit(
+    db,
+    `${endpoint}:${storeId}:${getClientIp(headers)}`,
+    storefrontLimits[endpoint],
+  );
+  if (result.isAllowed) return null;
+
+  return new Response(null, {
+    status: 429,
+    headers: {
+      "Cache-Control": "no-store",
+      "Retry-After": String(result.retryAfterSeconds),
+    },
+  });
+}
 
 function expandIpv6(address: string) {
   const [head = "", tail = ""] = address.split("::");

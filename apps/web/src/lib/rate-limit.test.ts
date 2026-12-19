@@ -1,7 +1,55 @@
+import { createTestDb } from "@skateshop/db/testing";
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { after, describe, test } from "node:test";
 
-import { formatRetryAfter, getClientIp } from "./rate-limit.ts";
+import {
+  formatRetryAfter,
+  getClientIp,
+  limitStorefrontRequest,
+} from "./rate-limit.ts";
+
+const { client, db } = await createTestDb();
+
+after(async () => {
+  await client.close();
+});
+
+describe("limitStorefrontRequest", () => {
+  for (const [endpoint, limit] of [
+    ["search", 180],
+    ["quick-view", 120],
+  ] as const) {
+    test(`${endpoint} limits each store and client to ${limit} requests a minute`, async () => {
+      const headers = new Headers({ "x-real-ip": "2001:db8:1::1" });
+      for (let i = 0; i < limit; i++) {
+        assert.equal(
+          await limitStorefrontRequest(db, headers, "a", endpoint),
+          null,
+        );
+      }
+
+      headers.set("x-real-ip", "2001:db8:1::2");
+      const response = await limitStorefrontRequest(db, headers, "a", endpoint);
+      assert.ok(response);
+      assert.equal(response.status, 429);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      const retryAfter = Number(response.headers.get("retry-after"));
+      assert.ok(
+        Number.isInteger(retryAfter) && retryAfter > 0 && retryAfter <= 60,
+      );
+
+      assert.equal(
+        await limitStorefrontRequest(db, headers, "b", endpoint),
+        null,
+      );
+      headers.set("x-real-ip", "2001:db8:2::1");
+      assert.equal(
+        await limitStorefrontRequest(db, headers, "a", endpoint),
+        null,
+      );
+    });
+  }
+});
 
 describe("getClientIp", () => {
   test("prefers the address Vercel sets, then the first forwarded one", () => {
