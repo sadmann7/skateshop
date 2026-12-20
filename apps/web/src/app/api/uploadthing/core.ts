@@ -155,7 +155,8 @@ export const uploadRouter = {
       const { stripeAccountId } = metadata;
       // Checkout waits only a few seconds for the logo, too little for a first upload to Stripe.
       if (stripeAccountId) {
-        after(() => prepareCheckoutLogo(stripeAccountId, file.ufsUrl));
+        // A promise, since `after` applies revalidation only once every callback it was given has finished.
+        after(prepareCheckoutLogo(stripeAccountId, file.ufsUrl));
       }
       return { url: file.ufsUrl, error: null };
     }),
