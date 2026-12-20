@@ -102,3 +102,18 @@ test("adding a newly chosen size keeps the buyer's place on the page", async ({
   await expect(sheet).toBeHidden();
   expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, -1);
 });
+
+test("a chosen size survives losing the connection", async ({
+  context,
+  page,
+}) => {
+  await page.goto("/s/kickflip/classic-deck");
+  await expect(getSize(page, '8.25"')).toBeEnabled();
+  await context.setOffline(true);
+  await getSize(page, '8.25"').check();
+  await expect(page).toHaveURL(new RegExp(`variant=${getVariant('8.25"').id}`));
+
+  await context.setOffline(false);
+  await page.reload();
+  await expect(getSize(page, '8.25"')).toBeChecked();
+});

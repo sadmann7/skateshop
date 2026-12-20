@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
 
 import { variantParam, withVariant } from "@/lib/variant-link";
@@ -42,19 +42,33 @@ export function LinkedProductSelectionProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const router = useRouter();
   // The address holds the choice; this shows it while the address updates.
   const [selectedVariantId, setSelectedVariantId] = React.useOptimistic<
     string | null
   >(null);
 
+  const hasNewAddress = React.useRef(false);
+
+  // After replaceState, Next scrolls to the top on the next server response,
+  // such as a cart action's. That happens later in this commit, so the
+  // microtask puts the buyer back before anything paints.
+  React.useLayoutEffect(() => {
+    if (!hasNewAddress.current) return;
+    hasNewAddress.current = false;
+    const top = window.scrollY;
+    queueMicrotask(() => window.scrollTo({ top, behavior: "instant" }));
+  }, [children]);
+
   function onSelectVariant(variantId: string | null) {
     if (variantId === null) return;
+    hasNewAddress.current = true;
     React.startTransition(() => {
       setSelectedVariantId(variantId);
-      router.replace(withVariant(window.location.href, variantId), {
-        scroll: false,
-      });
+      window.history.replaceState(
+        null,
+        "",
+        withVariant(window.location.href, variantId),
+      );
     });
   }
 
