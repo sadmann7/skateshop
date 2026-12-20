@@ -1,6 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
+
+import { variantParam, withVariant } from "@/lib/variant-link";
 
 interface ProductSelectionContextValue {
   selectedVariantId: string | null;
@@ -34,6 +37,57 @@ export function ProductSelectionProvider({
   );
 }
 
+export function LinkedProductSelectionProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  // The address holds the choice; this shows it while the address updates.
+  const [selectedVariantId, setSelectedVariantId] = React.useOptimistic<
+    string | null
+  >(null);
+
+  function onSelectVariant(variantId: string | null) {
+    if (variantId === null) return;
+    React.startTransition(() => {
+      setSelectedVariantId(variantId);
+      window.history.replaceState(
+        null,
+        "",
+        withVariant(window.location.href, variantId),
+      );
+    });
+  }
+
+  return (
+    <ProductSelectionContext value={{ selectedVariantId, onSelectVariant }}>
+      {children}
+    </ProductSelectionContext>
+  );
+}
+
+// Reading the address outside Suspense would take the product page out of the
+// static shell, so only the parts that wait for live stock go in here.
+export function LinkedProductSelection({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const linkedVariantId = useSearchParams().get(variantParam) || null;
+  const { selectedVariantId, onSelectVariant } = useProductSelection();
+
+  return (
+    <ProductSelectionContext
+      value={{
+        selectedVariantId: selectedVariantId ?? linkedVariantId,
+        onSelectVariant,
+      }}
+    >
+      {children}
+    </ProductSelectionContext>
+  );
+}
+
 export function useProductSelection() {
   return React.use(ProductSelectionContext);
 }
@@ -49,9 +103,9 @@ export function ProductPriceDisplay({
 }: ProductPriceDisplayProps) {
   const { selectedVariantId } = useProductSelection();
   const active =
-    variants.find(
-      (variant) => variant.id === (selectedVariantId ?? defaultVariantId),
-    ) ?? variants[0];
+    variants.find((variant) => variant.id === selectedVariantId) ??
+    variants.find((variant) => variant.id === defaultVariantId) ??
+    variants[0];
 
   if (!active) return null;
 

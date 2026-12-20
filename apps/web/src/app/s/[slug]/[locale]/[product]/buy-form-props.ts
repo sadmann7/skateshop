@@ -43,6 +43,8 @@ export function getBuyFormProps(
       soldOut: t("store.soldOut"),
       variantSoldOut: t("store.variantSoldOut", { variant: "{variant}" }),
       variantsSoldOut: t("store.variantsSoldOut", { variants: "{variants}" }),
+      chosenSoldOut: t("store.chosenSoldOut", { variant: "{variant}" }),
+      chosenMissing: t("store.chosenMissing"),
       added: t("cart.added"),
       viewCart: t("cart.view"),
       inStock: t("store.inStock", { count: "{count}" }),

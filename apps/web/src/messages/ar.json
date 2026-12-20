@@ -29,6 +29,8 @@
     "variants": "الخيارات",
     "variantSoldOut": "نفد خيار {variant}.",
     "variantsSoldOut": "نفدت الخيارات {variants}.",
+    "chosenSoldOut": "نفد خيار {variant}. اختر خيارًا آخر.",
+    "chosenMissing": "الخيار الموجود في هذا الرابط لم يعد متاحًا. اختر خيارًا آخر.",
     "chooseOptions": "اختر الخيارات",
     "viewDetails": "عرض كل التفاصيل",
     "closeQuickView": "إغلاق",
