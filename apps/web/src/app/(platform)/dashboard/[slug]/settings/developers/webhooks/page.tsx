@@ -6,8 +6,8 @@ import { Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { requireStoreAccess } from "@/lib/store-access";
 
-import { PageHeader } from "../../../page-header";
 import { Skeleton } from "../../../skeleton";
+import { SettingsHeader } from "../../settings-header";
 import { EndpointList, NewEndpointButton } from "./endpoint-list";
 
 export const metadata: Metadata = { title: "Webhooks" };
@@ -24,8 +24,7 @@ export default function WebhooksPage({ params }: WebhooksPageProps) {
       <Suspense
         fallback={
           <>
-            <PageHeader
-              level={2}
+            <SettingsHeader
               title="Webhooks"
               description={description}
               actions={<Skeleton className="h-8 w-32 rounded-md" />}
@@ -47,8 +46,7 @@ async function Webhooks({ params }: Pick<WebhooksPageProps, "params">) {
 
   return (
     <>
-      <PageHeader
-        level={2}
+      <SettingsHeader
         title="Webhooks"
         description={description}
         actions={

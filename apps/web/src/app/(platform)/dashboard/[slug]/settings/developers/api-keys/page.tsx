@@ -7,9 +7,9 @@ import { getDb } from "@/lib/db";
 import { getSiteUrl } from "@/lib/site";
 import { requireStoreAccess } from "@/lib/store-access";
 
-import { PageHeader } from "../../../page-header";
 import { Skeleton } from "../../../skeleton";
 import { CopyButton } from "../../copy-button";
+import { SettingsHeader } from "../../settings-header";
 import { ApiKeyList, NewApiKeyButton } from "./api-key-list";
 
 export const metadata: Metadata = { title: "API keys" };
@@ -37,8 +37,7 @@ export default function ApiKeysPage({ params }: ApiKeysPageProps) {
       <Suspense
         fallback={
           <>
-            <PageHeader
-              level={2}
+            <SettingsHeader
               title="API keys"
               description={description}
               actions={<Skeleton className="h-8 w-22 rounded-md" />}
@@ -123,8 +122,7 @@ async function ApiKeys({ params }: Pick<ApiKeysPageProps, "params">) {
 
   return (
     <>
-      <PageHeader
-        level={2}
+      <SettingsHeader
         title="API keys"
         description={description}
         actions={keys.length > 0 ? <NewApiKeyButton slug={slug} /> : null}
