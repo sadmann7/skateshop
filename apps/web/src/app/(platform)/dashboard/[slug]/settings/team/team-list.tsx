@@ -46,9 +46,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@skateshop/ui/components/select";
+import { cn } from "@skateshop/ui/lib/utils";
 import { EllipsisIcon, UserPlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
+  type ReactNode,
   startTransition,
   useActionState,
   useId,
@@ -280,6 +282,9 @@ export function TeamList({
   const [isSaving, startSaving] = useTransition();
   const canManage = canStoreRole(viewer.role, "team");
   const canTransfer = canStoreRole(viewer.role, "transfer");
+  const hasActions =
+    canManage &&
+    (invites.length > 0 || people.some((person) => person.role !== "owner"));
 
   function changeRole(person: TeamPerson, role: unknown) {
     if (role !== "admin" && role !== "staff") return;
@@ -364,11 +369,9 @@ export function TeamList({
                     </SelectContent>
                   </Select>
                 ) : (
-                  <span className="ms-auto w-28 text-sm leading-5 text-muted-foreground">
-                    {storeRoleLabels[person.role]}
-                  </span>
+                  <RoleLabel role={person.role} isColumn={hasActions} />
                 )}
-                <div className="ms-auto flex w-20 shrink-0 justify-end">
+                <ActionCell isColumn={hasActions}>
                   {canEdit ? (
                     <Menu>
                       <MenuTrigger
@@ -412,7 +415,7 @@ export function TeamList({
                       Leave
                     </Button>
                   ) : null}
-                </div>
+                </ActionCell>
               </li>
             );
           })}
@@ -446,10 +449,8 @@ export function TeamList({
                       : `Invited${invite.invitedByName ? ` by ${invite.invitedByName}` : ""} · link works until ${invite.expires}`}
                   </span>
                 </div>
-                <span className="ms-auto w-28 text-sm leading-5 text-muted-foreground">
-                  {storeRoleLabels[invite.role]}
-                </span>
-                <div className="ms-auto flex w-20 shrink-0 justify-end">
+                <RoleLabel role={invite.role} isColumn={hasActions} />
+                <ActionCell isColumn={hasActions}>
                   {canManage ? (
                     <Button
                       type="button"
@@ -461,7 +462,7 @@ export function TeamList({
                       Cancel
                     </Button>
                   ) : null}
-                </div>
+                </ActionCell>
               </li>
             ))}
           </ul>
@@ -477,6 +478,30 @@ export function TeamList({
       />
     </div>
   );
+}
+
+function RoleLabel({ role, isColumn }: { role: StoreRole; isColumn: boolean }) {
+  return (
+    <span
+      className={cn(
+        "ms-auto text-sm leading-5 text-muted-foreground",
+        isColumn && "w-28 border-s border-transparent ps-3",
+      )}
+    >
+      {storeRoleLabels[role]}
+    </span>
+  );
+}
+
+function ActionCell({
+  isColumn,
+  children,
+}: {
+  isColumn: boolean;
+  children: ReactNode;
+}) {
+  if (!isColumn) return null;
+  return <div className="flex w-20 shrink-0 justify-end">{children}</div>;
 }
 
 function getConfirmCopy(pending: PendingAction, storeName: string) {
