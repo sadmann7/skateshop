@@ -37,6 +37,10 @@ export function ProductSelectionProvider({
   );
 }
 
+function getAddress() {
+  return window.location.pathname + window.location.search;
+}
+
 export function LinkedProductSelectionProvider({
   children,
 }: {
@@ -47,21 +51,29 @@ export function LinkedProductSelectionProvider({
     string | null
   >(null);
 
-  const hasNewAddress = React.useRef(false);
+  const shownAddress = React.useRef<string | null>(null);
 
   // After replaceState, Next scrolls to the top on the next server response,
   // such as a cart action's. That happens later in this commit, so the
-  // microtask puts the buyer back before anything paints.
+  // microtask puts the buyer back before anything paints. A page opened or
+  // returned to has no shown address yet, so its scroll stays with Next.
   React.useLayoutEffect(() => {
-    if (!hasNewAddress.current) return;
-    hasNewAddress.current = false;
-    const top = window.scrollY;
-    queueMicrotask(() => window.scrollTo({ top, behavior: "instant" }));
-  }, [children]);
+    const address = getAddress();
+    if (shownAddress.current === address) {
+      const top = window.scrollY;
+      queueMicrotask(() => window.scrollTo({ top, behavior: "instant" }));
+    }
+    shownAddress.current = address;
+  });
+
+  React.useLayoutEffect(() => {
+    return () => {
+      shownAddress.current = null;
+    };
+  }, []);
 
   function onSelectVariant(variantId: string | null) {
     if (variantId === null) return;
-    hasNewAddress.current = true;
     React.startTransition(() => {
       setSelectedVariantId(variantId);
       window.history.replaceState(
@@ -69,6 +81,7 @@ export function LinkedProductSelectionProvider({
         "",
         withVariant(window.location.href, variantId),
       );
+      shownAddress.current = getAddress();
     });
   }
 

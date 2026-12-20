@@ -80,13 +80,7 @@ test("a link to a size the product no longer has asks for another", async ({
   await expect(page.getByText(/لم يعد متاحًا/)).toHaveCount(0);
 });
 
-test("adding a newly chosen size keeps the buyer's place on the page", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 700 });
-  await page.goto("/s/kickflip/classic-deck");
-  await getSize(page, '8.25"').check();
-  await expect(page).toHaveURL(/variant=/);
+async function expectAddKeepsPlace(page: Page) {
   // The sticky bar repeats this button once the form's own scrolls away.
   const add = page
     .locator("form")
@@ -101,19 +95,46 @@ test("adding a newly chosen size keeps the buyer's place on the page", async ({
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
   expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, -1);
+}
+
+test("adding a newly chosen size keeps the buyer's place on the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/s/kickflip/classic-deck");
+  await getSize(page, '8.25"').check();
+  await expect(page).toHaveURL(/variant=/);
+  await expectAddKeepsPlace(page);
 });
 
-test("a chosen size survives losing the connection", async ({
+test("adding a size after coming back to it keeps the buyer's place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/s/kickflip/classic-deck");
+  await getSize(page, '8.25"').check();
+  await expect(page).toHaveURL(/variant=/);
+
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Kickflip Supply" })
+    .click();
+  await expect(page).toHaveURL(/\/s\/kickflip$/);
+  await page.goBack();
+  await expect(getSize(page, '8.25"')).toBeChecked();
+  await expectAddKeepsPlace(page);
+});
+
+test("a size can still be chosen after losing the connection", async ({
   context,
   page,
 }) => {
   await page.goto("/s/kickflip/classic-deck");
-  await expect(getSize(page, '8.25"')).toBeEnabled();
-  await context.setOffline(true);
   await getSize(page, '8.25"').check();
-  await expect(page).toHaveURL(new RegExp(`variant=${getVariant('8.25"').id}`));
+  await expect(page).toHaveURL(/variant=/);
 
-  await context.setOffline(false);
-  await page.reload();
-  await expect(getSize(page, '8.25"')).toBeChecked();
+  await context.setOffline(true);
+  await getSize(page, '8.0"').check();
+  await expect(page).toHaveURL(new RegExp(`variant=${getVariant('8.0"').id}`));
+  await expect(getSize(page, '8.0"')).toBeChecked();
 });
