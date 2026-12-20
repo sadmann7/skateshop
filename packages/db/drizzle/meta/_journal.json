@@ -358,6 +358,13 @@
       "when": 1797593992046,
       "tag": "0050_store_members",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797774047310,
+      "tag": "0051_demo_rate_translations",
+      "breakpoints": true
     }
   ]
 }
