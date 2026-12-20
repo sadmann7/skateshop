@@ -143,7 +143,9 @@ for (const width of [1440, 390]) {
           timeout: 60_000,
         });
         await hold.shellFlushed;
-        await expect(page.locator(firstCard).first()).toBeVisible();
+        await expect(
+          page.locator('main [aria-busy="true"]').first(),
+        ).toBeVisible();
         await waitForLayoutStable(page);
         starts[`${tab} loading`] = (await measureBox(page, firstCard))?.y;
         hold.release();
