@@ -32,7 +32,7 @@ export function SettingsHeader({
       <p className="min-w-0 text-sm leading-4.5 text-muted-foreground">
         {description}
       </p>
-      {actions ? <div className="shrink-0 lg:-my-1.75">{actions}</div> : null}
+      {actions ? <div className="-my-1.75 shrink-0">{actions}</div> : null}
     </div>
   );
 }

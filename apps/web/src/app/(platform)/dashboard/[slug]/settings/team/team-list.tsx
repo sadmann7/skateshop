@@ -361,7 +361,7 @@ export function TeamList({
                   >
                     <SelectTrigger
                       size="sm"
-                      className="ms-auto w-28"
+                      className="ms-auto w-28 max-sm:ms-9"
                       aria-label={`Role for ${name}`}
                       disabled={isSaving}
                     >
@@ -502,7 +502,7 @@ function RoleLabel({ role, isColumn }: { role: StoreRole; isColumn: boolean }) {
     <span
       className={cn(
         "ms-auto text-sm leading-5 text-muted-foreground",
-        isColumn && "w-28 border-s border-transparent ps-3",
+        isColumn && "w-28 border-s border-transparent ps-3 max-sm:ms-9",
       )}
     >
       {storeRoleLabels[role]}
@@ -518,7 +518,11 @@ function ActionCell({
   children: ReactNode;
 }) {
   if (!isColumn) return null;
-  return <div className="flex w-20 shrink-0 justify-end">{children}</div>;
+  return (
+    <div className="flex w-20 shrink-0 justify-end max-sm:ms-auto">
+      {children}
+    </div>
+  );
 }
 
 function getConfirmCopy(pending: PendingAction, storeName: string) {
