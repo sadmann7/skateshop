@@ -296,20 +296,29 @@ export function TeamList({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}
-      <section aria-labelledby="team-members-heading">
-        <h3
-          id="team-members-heading"
-          className="mb-2 text-sm leading-5 font-medium text-foreground"
-        >
-          Members
-        </h3>
-        <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+      <section
+        aria-labelledby="team-members-heading"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
+        <div className="border-b border-border px-5 py-4">
+          <h2
+            id="team-members-heading"
+            className="text-sm leading-4.5 font-medium text-foreground"
+          >
+            Members
+          </h2>
+          <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
+            Staff work on orders and the catalog. Admins can also change
+            settings.
+          </p>
+        </div>
+        <ul className="flex flex-col divide-y">
           {people.map((person) => {
             const isViewer = person.userId === viewer.userId;
             const name = getTeamPersonLabel(person);
@@ -317,7 +326,7 @@ export function TeamList({
             return (
               <li
                 key={person.userId}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3"
               >
                 <span
                   aria-hidden="true"
@@ -423,18 +432,26 @@ export function TeamList({
       </section>
 
       {invites.length > 0 ? (
-        <section aria-labelledby="team-invites-heading">
-          <h3
-            id="team-invites-heading"
-            className="mb-2 text-sm leading-5 font-medium text-foreground"
-          >
-            Invites
-          </h3>
-          <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+        <section
+          aria-labelledby="team-invites-heading"
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
+          <div className="border-b border-border px-5 py-4">
+            <h2
+              id="team-invites-heading"
+              className="text-sm leading-4.5 font-medium text-foreground"
+            >
+              Invites
+            </h2>
+            <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
+              People who haven't joined yet.
+            </p>
+          </div>
+          <ul className="flex flex-col divide-y">
             {invites.map((invite) => (
               <li
                 key={invite.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3"
               >
                 <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                   <span

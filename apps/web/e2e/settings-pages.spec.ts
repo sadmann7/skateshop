@@ -2,11 +2,17 @@ import { expect, test } from "@playwright/test";
 
 import {
   createStoreWithProduct,
+  getE2ePort,
   getOwnerId,
   getPlatformUrl,
   removeStore,
   signInAsOwner,
 } from "./helpers";
+import {
+  createStreamHoldProxy,
+  measureBox,
+  waitForLayoutStable,
+} from "./skeleton-measure";
 
 const slug = "settings-pages-e2e";
 const base = `/dashboard/${slug}/settings`;
@@ -111,3 +117,48 @@ test("the domain page shows what comes after adding a domain", async ({
     /Watch each record go live/,
   ]);
 });
+
+for (const width of [1440, 390]) {
+  test(`every settings tab starts its first card in the same place at ${width}px, loading and loaded`, async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width, height: 900 });
+    await signInAsOwner(page, await getOwnerId());
+    const firstCard = "main .rounded-xl.border.bg-card";
+    const proxy = await createStreamHoldProxy(getE2ePort());
+    const starts: Record<string, number | undefined> = {};
+    try {
+      for (const tab of [
+        "general",
+        "branding",
+        "notifications",
+        "checkout",
+        "team",
+        "domain",
+        "developers",
+      ]) {
+        const hold = proxy.holdNextDocument();
+        const navigation = page.goto(proxy.url(`${base}/${tab}`), {
+          timeout: 60_000,
+        });
+        await hold.shellFlushed;
+        await expect(page.locator(firstCard).first()).toBeVisible();
+        await waitForLayoutStable(page);
+        starts[`${tab} loading`] = (await measureBox(page, firstCard))?.y;
+        hold.release();
+        await navigation;
+        await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+        await waitForLayoutStable(page);
+        starts[`${tab} loaded`] = (await measureBox(page, firstCard))?.y;
+      }
+    } finally {
+      await proxy.close();
+    }
+    const first = starts["general loaded"];
+    expect(first).toBeDefined();
+    expect(starts).toEqual(
+      Object.fromEntries(Object.keys(starts).map((key) => [key, first])),
+    );
+  });
+}

@@ -5,9 +5,9 @@ import { Suspense } from "react";
 import { getStripeDashboardUrl } from "@/lib/payments";
 import { loadReceiptBrandingStatus } from "@/lib/stripe-branding";
 
-import { PageHeader } from "../../page-header";
 import { StoreAppearanceForm } from "../appearance-form";
 import { ReceiptBranding } from "../receipt-branding";
+import { SettingsHeader } from "../settings-header";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 import { getStoreHost } from "../store-host";
 
@@ -21,7 +21,7 @@ export default function BrandingSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/branding">) {
   return (
     <>
-      <PageHeader description="How the store, its checkout and its receipts look." />
+      <SettingsHeader description="How the store, its checkout and its receipts look." />
       <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-72" />}>
         <Appearance params={params} />
       </Suspense>

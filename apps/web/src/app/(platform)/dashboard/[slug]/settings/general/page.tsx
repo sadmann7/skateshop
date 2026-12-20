@@ -14,12 +14,12 @@ import { getLanguageName } from "@/lib/format";
 import { locales } from "@/lib/locales";
 import { storeCountries } from "@/lib/new-store";
 
-import { PageHeader } from "../../page-header";
 import { Skeleton } from "../../skeleton";
 import { updateStoreSettingsAction } from "../actions";
 import { ArchiveStore } from "../archive-store";
 import { GeneralSettings } from "../general-settings";
 import { LegacySettingsHash } from "../legacy-settings-hash";
+import { SettingsHeader } from "../settings-header";
 import { SettingsSaveForm } from "../settings-save-form";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 import { getStoreHost } from "../store-host";
@@ -36,22 +36,14 @@ export default function GeneralSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/general">) {
   return (
     <>
-      <PageHeader
-        description={
-          <>
-            Changes show on{" "}
-            <Suspense
-              fallback={
-                <Skeleton className="inline-block h-3.5 w-44 align-middle" />
-              }
-            >
-              <StoreHost params={params} />
-            </Suspense>{" "}
-            as soon as you save.
-          </>
-        }
+      <SettingsHeader
+        description="Changes show in your store as soon as you save."
         actions={
-          <Suspense fallback={<Skeleton className="h-8 w-28 rounded-lg" />}>
+          <Suspense
+            fallback={
+              <Skeleton className="h-8 w-28 rounded-lg max-md:hidden" />
+            }
+          >
             <ViewStoreButton params={params} />
           </Suspense>
         }
@@ -72,12 +64,6 @@ export default function GeneralSettingsPage({
   );
 }
 
-async function StoreHost({ params }: { params: GeneralParams }) {
-  const { slug } = await params;
-  const { storeHost } = await getStoreHost(slug);
-  return storeHost;
-}
-
 async function ViewStoreButton({ params }: { params: GeneralParams }) {
   const { slug } = await params;
   const { storeUrl } = await getStoreHost(slug);
@@ -85,6 +71,7 @@ async function ViewStoreButton({ params }: { params: GeneralParams }) {
     <Button
       variant="outline"
       size="sm"
+      className="max-md:hidden"
       render={<a href={storeUrl} target="_blank" rel="noreferrer" />}
     >
       View store

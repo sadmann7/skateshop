@@ -8,7 +8,8 @@ import { getDb } from "@/lib/db";
 import { requireStoreAccess } from "@/lib/store-access";
 import { fillFromSession } from "@/lib/team-person";
 
-import { PageHeader } from "../../page-header";
+import { Skeleton } from "../../skeleton";
+import { SettingsHeader } from "../settings-header";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 import { InviteMemberButton, TeamList, type TeamPerson } from "./team-list";
 
@@ -26,10 +27,26 @@ export default function TeamSettingsPage({
   params,
 }: PageProps<"/dashboard/[slug]/settings/team">) {
   return (
-    <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-56" />}>
-      <Team params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader
+        description="Invite people to help run this store."
+        actions={
+          <Suspense fallback={<Skeleton className="h-8 w-20 rounded-lg" />}>
+            <InviteButton params={params} />
+          </Suspense>
+        }
+      />
+      <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-24" />}>
+        <Team params={params} />
+      </Suspense>
+    </>
   );
+}
+
+async function InviteButton({ params }: { params: TeamParams }) {
+  const { slug } = await params;
+  await requireStoreAccess(slug, "team");
+  return <InviteMemberButton slug={slug} />;
 }
 
 async function Team({ params }: { params: TeamParams }) {
@@ -65,29 +82,21 @@ async function Team({ params }: { params: TeamParams }) {
       : null;
 
   return (
-    <>
-      <PageHeader
-        level={2}
-        title="Team"
-        description="Invite people to help run this store. Staff work on orders and the catalog; admins can also change settings."
-        actions={<InviteMemberButton slug={slug} />}
-      />
-      <TeamList
-        slug={slug}
-        storeName={store.name}
-        viewer={{ userId: store.userId, role: store.role }}
-        people={people.map((person) =>
-          person === viewer ? fillFromSession(person, user) : person,
-        )}
-        invites={team.invites.map((invite) => ({
-          id: invite.id,
-          email: invite.email,
-          role: invite.role,
-          invitedByName: invite.invitedByName,
-          expires: dayFormat.format(invite.expiresAt),
-          isExpired: invite.isExpired,
-        }))}
-      />
-    </>
+    <TeamList
+      slug={slug}
+      storeName={store.name}
+      viewer={{ userId: store.userId, role: store.role }}
+      people={people.map((person) =>
+        person === viewer ? fillFromSession(person, user) : person,
+      )}
+      invites={team.invites.map((invite) => ({
+        id: invite.id,
+        email: invite.email,
+        role: invite.role,
+        invitedByName: invite.invitedByName,
+        expires: dayFormat.format(invite.expiresAt),
+        isExpired: invite.isExpired,
+      }))}
+    />
   );
 }

@@ -11,10 +11,10 @@ import {
 } from "@/lib/stripe-tax";
 import { defaultTaxCode, getTaxBehavior } from "@/lib/tax";
 
-import { PageHeader } from "../../page-header";
 import { updateStorePreferencesAction } from "../actions";
 import { CheckoutLimit } from "../checkout-limit";
 import { PolicySettings } from "../policy-settings";
+import { SettingsHeader } from "../settings-header";
 import { SettingsSaveForm } from "../settings-save-form";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 import { TaxForm } from "../tax-form";
@@ -29,7 +29,7 @@ export default function CheckoutSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/checkout">) {
   return (
     <>
-      <PageHeader description="Tax, how much one order can hold, and the policies buyers agree to." />
+      <SettingsHeader description="Tax, how much one order can hold, and the policies buyers agree to." />
       <Suspense
         fallback={
           <div className="flex flex-col gap-5">
