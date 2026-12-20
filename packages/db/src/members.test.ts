@@ -284,6 +284,28 @@ describe("store members", () => {
     );
   });
 
+  test("tells a deleted owner from one whose details haven't synced", async () => {
+    await ensureUser(db, "user_unsynced");
+    const [store] = await db
+      .insert(stores)
+      .values({
+        slug: "unsynced-owner",
+        name: "Unsynced Owner",
+        ownerId: "user_unsynced",
+      })
+      .returning({ id: stores.id });
+    assert.ok(store);
+
+    const unsynced = await listStoreTeam(db, store.id);
+    assert.equal(unsynced.owner?.name, null);
+    assert.equal(unsynced.owner?.deletedAt, null);
+
+    await deleteClerkUser(db, "user_unsynced");
+    const deleted = await listStoreTeam(db, store.id);
+    assert.equal(deleted.owner?.name, null);
+    assert.ok(deleted.owner?.deletedAt instanceof Date);
+  });
+
   test("changes a member's role and removes them", async () => {
     assert.equal(
       await changeStoreMemberRole(db, kickflipId, "user_staff", "admin"),

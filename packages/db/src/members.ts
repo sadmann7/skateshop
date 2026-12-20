@@ -64,6 +64,7 @@ export async function listStoreTeam(
         name: userDisplayName,
         email: users.email,
         imageUrl: users.imageUrl,
+        deletedAt: users.deletedAt,
       })
       .from(stores)
       .innerJoin(users, eq(users.id, stores.ownerId))
@@ -75,6 +76,7 @@ export async function listStoreTeam(
         name: userDisplayName,
         email: users.email,
         imageUrl: users.imageUrl,
+        deletedAt: users.deletedAt,
         joinedAt: storeMembers.createdAt,
       })
       .from(storeMembers)

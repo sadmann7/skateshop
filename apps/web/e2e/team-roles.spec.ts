@@ -121,6 +121,21 @@ async function expectNotFound(page: Page, route: string) {
   ).toBeVisible();
 }
 
+test("the team page names people whose details haven't synced from Clerk", async ({
+  page,
+}) => {
+  await signInAsOwner(page, people.owner);
+  await page.goto(getPlatformUrl(`${dashboard}/settings/team`));
+  const members = page.getByRole("region", { name: "Members" });
+  await expect(
+    members.getByRole("listitem").filter({ hasText: "(you)" }),
+  ).toContainText(/Olive Tester \(you\).*\+clerk_test@example\.com/);
+  await expect(
+    members.getByRole("listitem").filter({ hasText: "Team member" }),
+  ).toHaveCount(1);
+  await expect(members).not.toContainText("Former member");
+});
+
 test("an owner invites staff by email, and the new member sees only their part of the dashboard", async ({
   page,
   browser,

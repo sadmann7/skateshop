@@ -58,6 +58,8 @@ import {
   useTransition,
 } from "react";
 
+import { getTeamPersonLabel, type TeamPersonDetails } from "@/lib/team-person";
+
 import { CopyButton } from "../copy-button";
 import {
   changeMemberRoleAction,
@@ -82,10 +84,8 @@ const roleItems = invitableStoreRoles.map((role) => ({
   label: storeRoleLabels[role],
 }));
 
-export interface TeamPerson {
+export interface TeamPerson extends TeamPersonDetails {
   userId: string;
-  name: string | null;
-  email: string | null;
   role: StoreRole;
   joined: string | null;
 }
@@ -312,7 +312,7 @@ export function TeamList({
         <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
           {people.map((person) => {
             const isViewer = person.userId === viewer.userId;
-            const name = person.name ?? person.email ?? "Former member";
+            const name = getTeamPersonLabel(person);
             const canEdit = canManage && person.role !== "owner" && !isViewer;
             return (
               <li
@@ -335,7 +335,7 @@ export function TeamList({
                       </span>
                     ) : null}
                   </span>
-                  {person.email && person.name ? (
+                  {person.email && person.email !== name ? (
                     <span
                       dir="ltr"
                       className="truncate text-xs leading-4 text-muted-foreground"

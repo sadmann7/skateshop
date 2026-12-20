@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 
+import { currentUser } from "@clerk/nextjs/server";
 import { listStoreTeam } from "@skateshop/db/members";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
 import { requireStoreAccess } from "@/lib/store-access";
+import { fillFromSession } from "@/lib/team-person";
 
 import { PageHeader } from "../../page-header";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
@@ -41,6 +43,7 @@ async function Team({ params }: { params: TeamParams }) {
             userId: team.owner.userId,
             name: team.owner.name,
             email: team.owner.email,
+            isDeleted: team.owner.deletedAt !== null,
             role: "owner" as const,
             joined: null,
           },
@@ -50,10 +53,16 @@ async function Team({ params }: { params: TeamParams }) {
       userId: member.userId,
       name: member.name,
       email: member.email,
+      isDeleted: member.deletedAt !== null,
       role: member.role,
       joined: member.joinedAt.toISOString(),
     })),
   ];
+  const viewer = people.find((person) => person.userId === store.userId);
+  const user =
+    viewer && !viewer.name && !viewer.email
+      ? await currentUser().catch(() => null)
+      : null;
 
   return (
     <>
@@ -67,7 +76,9 @@ async function Team({ params }: { params: TeamParams }) {
         slug={slug}
         storeName={store.name}
         viewer={{ userId: store.userId, role: store.role }}
-        people={people}
+        people={people.map((person) =>
+          person === viewer ? fillFromSession(person, user) : person,
+        )}
         invites={team.invites.map((invite) => ({
           id: invite.id,
           email: invite.email,
