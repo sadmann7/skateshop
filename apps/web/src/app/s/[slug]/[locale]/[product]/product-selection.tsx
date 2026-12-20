@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 
 import { variantParam, withVariant } from "@/lib/variant-link";
@@ -42,6 +42,7 @@ export function LinkedProductSelectionProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   // The address holds the choice; this shows it while the address updates.
   const [selectedVariantId, setSelectedVariantId] = React.useOptimistic<
     string | null
@@ -51,11 +52,9 @@ export function LinkedProductSelectionProvider({
     if (variantId === null) return;
     React.startTransition(() => {
       setSelectedVariantId(variantId);
-      window.history.replaceState(
-        null,
-        "",
-        withVariant(window.location.href, variantId),
-      );
+      router.replace(withVariant(window.location.href, variantId), {
+        scroll: false,
+      });
     });
   }
 

@@ -51,9 +51,14 @@ describe("resolveVariant", () => {
   });
 
   test("asks for no other choice when everything is sold out", () => {
-    for (const requestedId of ["large", "gone", null]) {
-      assert.deepEqual(resolveVariant([large], requestedId), {
-        selected: large,
+    const extraLarge = { id: "extra-large", isSoldOut: true };
+    for (const [requestedId, selected] of [
+      ["extra-large", extraLarge],
+      ["gone", large],
+      [null, large],
+    ] as const) {
+      assert.deepEqual(resolveVariant([large, extraLarge], requestedId), {
+        selected,
         soldOut: null,
         isMissing: false,
       });

@@ -18,15 +18,15 @@ export function resolveVariant<T extends Variant>(
   requestedId: string | null,
 ) {
   const firstAvailable = variants.find((variant) => !variant.isSoldOut);
+  const requested = variants.find((variant) => variant.id === requestedId);
   if (requestedId === null || !firstAvailable) {
     return {
-      selected: firstAvailable ?? variants[0] ?? null,
+      selected: firstAvailable ?? requested ?? variants[0] ?? null,
       soldOut: null,
       isMissing: false,
     };
   }
 
-  const requested = variants.find((variant) => variant.id === requestedId);
   if (!requested) return { selected: null, soldOut: null, isMissing: true };
   return requested.isSoldOut
     ? { selected: null, soldOut: requested, isMissing: false }

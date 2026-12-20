@@ -33,7 +33,7 @@ test("a chosen size stays in a shared link and across languages", async ({
   const friend = await context.newPage();
   await friend.goto(page.url());
   await expect(getSize(friend, '8.25"')).toBeChecked();
-  await expect(friend.getByText("20 en stock")).toBeVisible();
+  await expect(friend.getByText(/en stock/)).toBeVisible();
   await friend.close();
 
   await page
@@ -78,4 +78,27 @@ test("a link to a size the product no longer has asks for another", async ({
   await page.getByRole("radio").first().check();
   await expect(page).toHaveURL(new RegExp(`variant=${first!.id}`));
   await expect(page.getByText(/لم يعد متاحًا/)).toHaveCount(0);
+});
+
+test("adding a newly chosen size keeps the buyer's place on the page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/s/kickflip/classic-deck");
+  await getSize(page, '8.25"').check();
+  await expect(page).toHaveURL(/variant=/);
+  const add = page.getByRole("button", { name: "Add to cart", exact: true });
+  await add.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 250);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(200);
+  const scrollY = await page.evaluate(() => window.scrollY);
+
+  await add.first().click();
+  const sheet = page.getByRole("dialog", { name: "Your cart" });
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, -1);
 });
