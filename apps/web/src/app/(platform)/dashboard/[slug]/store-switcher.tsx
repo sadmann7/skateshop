@@ -10,7 +10,12 @@ import {
   MenuTrigger,
 } from "@skateshop/ui/components/menu";
 import { cn } from "@skateshop/ui/lib/utils";
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  LayoutListIcon,
+  PlusIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 import { StoreTile } from "./store-tile";
@@ -116,6 +121,20 @@ export function StoreSwitcher({
           })}
         </MenuGroup>
         <MenuSeparator />
+        <MenuItem
+          value="all-stores"
+          label="All stores"
+          render={<Link href="/dashboard" onClick={onSelect} />}
+          className="h-10 gap-2.5"
+        >
+          <span
+            aria-hidden="true"
+            className="flex size-6 shrink-0 items-center justify-center text-muted-foreground"
+          >
+            <LayoutListIcon className="size-4" />
+          </span>
+          <span className="flex-1">All stores</span>
+        </MenuItem>
         {canCreateStore ? (
           <MenuItem
             value="create-store"
@@ -132,15 +151,6 @@ export function StoreSwitcher({
             <span>Create a store</span>
           </MenuItem>
         ) : null}
-        <MenuItem
-          value="all-stores"
-          label="All stores"
-          render={<Link href="/dashboard" onClick={onSelect} />}
-          className="h-10 gap-2.5"
-        >
-          <span aria-hidden="true" className="size-6 shrink-0" />
-          <span className="flex-1">All stores</span>
-        </MenuItem>
       </MenuContent>
     </Menu>
   );
