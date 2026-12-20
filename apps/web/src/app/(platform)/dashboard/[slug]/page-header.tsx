@@ -1,33 +1,19 @@
 import type * as React from "react";
 
-import { cn } from "@skateshop/ui/lib/utils";
-
 interface PageHeaderProps {
   title?: string;
   description?: React.ReactNode;
   actions?: React.ReactNode;
-  level?: 1 | 2;
 }
 
-export function PageHeader({
-  title,
-  description,
-  actions,
-  level = 1,
-}: PageHeaderProps) {
-  const Heading = level === 1 ? "h1" : "h2";
+export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex flex-col gap-1">
         {title ? (
-          <Heading
-            className={cn(
-              "font-semibold tracking-tight text-foreground",
-              level === 1 ? "text-2xl leading-7.5" : "text-lg leading-6",
-            )}
-          >
+          <h1 className="text-2xl leading-7.5 font-semibold tracking-tight text-foreground">
             {title}
-          </Heading>
+          </h1>
         ) : null}
         {description ? (
           <p className="text-sm leading-4.5 text-muted-foreground">

@@ -11,15 +11,17 @@ import {
 } from "@/lib/stripe-tax";
 import { defaultTaxCode, getTaxBehavior } from "@/lib/tax";
 
-import { PageHeader } from "../../page-header";
 import { updateStorePreferencesAction } from "../actions";
 import { CheckoutLimit } from "../checkout-limit";
 import { PolicySettings } from "../policy-settings";
+import { SettingsHeader } from "../settings-header";
 import { SettingsSaveForm } from "../settings-save-form";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 import { TaxForm } from "../tax-form";
 
 export const metadata: Metadata = { title: "Checkout settings" };
+
+const taxBodyHeight = "h-64.5 sm:h-40 md:h-55.5 lg:h-40";
 
 type CheckoutParams =
   PageProps<"/dashboard/[slug]/settings/checkout">["params"];
@@ -29,13 +31,13 @@ export default function CheckoutSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/checkout">) {
   return (
     <>
-      <PageHeader description="Tax, how much one order can hold, and the policies buyers agree to." />
+      <SettingsHeader description="Tax, how much one order can hold, and the policies buyers agree to." />
       <Suspense
         fallback={
           <div className="flex flex-col gap-5">
-            <SettingsSectionSkeleton bodyHeight="h-56 sm:h-40" />
-            <SettingsSectionSkeleton bodyHeight="h-24" />
-            <SettingsSectionSkeleton bodyHeight="h-72" />
+            <SettingsSectionSkeleton bodyHeight={taxBodyHeight} />
+            <SettingsSectionSkeleton bodyHeight="h-26.5 sm:h-15.5 md:h-20 lg:h-6.5" />
+            <SettingsSectionSkeleton bodyHeight="h-70 sm:h-61 lg:h-57" />
           </div>
         }
       >
@@ -61,7 +63,7 @@ async function Checkout({ params }: { params: CheckoutParams }) {
       after={<PolicySettings slug={store.slug} policies={policies} />}
     >
       <Suspense
-        fallback={<SettingsSectionSkeleton bodyHeight="h-56 sm:h-40" />}
+        fallback={<SettingsSectionSkeleton bodyHeight={taxBodyHeight} />}
       >
         <Tax store={store} />
       </Suspense>

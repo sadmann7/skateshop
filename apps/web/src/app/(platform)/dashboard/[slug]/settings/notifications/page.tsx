@@ -4,9 +4,9 @@ import { Suspense } from "react";
 
 import { requireStoreAccess } from "@/lib/store-access";
 
-import { PageHeader } from "../../page-header";
 import { updateStorePreferencesAction } from "../actions";
 import { EmailAlerts } from "../email-alerts";
+import { SettingsHeader } from "../settings-header";
 import { SettingsSaveForm } from "../settings-save-form";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 
@@ -20,7 +20,7 @@ export default function NotificationSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/notifications">) {
   return (
     <>
-      <PageHeader description="Emails your store sends to buyers and to you, besides order updates." />
+      <SettingsHeader description="Emails your store sends to buyers and to you, besides order updates." />
       <Suspense
         fallback={<SettingsSectionSkeleton bodyHeight="h-44 sm:h-28" />}
       >

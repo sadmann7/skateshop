@@ -46,15 +46,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@skateshop/ui/components/select";
+import { cn } from "@skateshop/ui/lib/utils";
 import { EllipsisIcon, UserPlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
+  type ReactNode,
   startTransition,
   useActionState,
   useId,
   useState,
   useTransition,
 } from "react";
+
+import { getTeamPersonLabel, type TeamPersonDetails } from "@/lib/team-person";
 
 import { CopyButton } from "../copy-button";
 import {
@@ -80,10 +84,8 @@ const roleItems = invitableStoreRoles.map((role) => ({
   label: storeRoleLabels[role],
 }));
 
-export interface TeamPerson {
+export interface TeamPerson extends TeamPersonDetails {
   userId: string;
-  name: string | null;
-  email: string | null;
   role: StoreRole;
   joined: string | null;
 }
@@ -280,6 +282,9 @@ export function TeamList({
   const [isSaving, startSaving] = useTransition();
   const canManage = canStoreRole(viewer.role, "team");
   const canTransfer = canStoreRole(viewer.role, "transfer");
+  const hasActions =
+    canManage &&
+    (invites.length > 0 || people.some((person) => person.role !== "owner"));
 
   function changeRole(person: TeamPerson, role: unknown) {
     if (role !== "admin" && role !== "staff") return;
@@ -291,28 +296,37 @@ export function TeamList({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}
-      <section aria-labelledby="team-members-heading">
-        <h3
-          id="team-members-heading"
-          className="mb-2 text-sm leading-5 font-medium text-foreground"
-        >
-          Members
-        </h3>
-        <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+      <section
+        aria-labelledby="team-members-heading"
+        className="overflow-hidden rounded-xl border border-border bg-card"
+      >
+        <div className="border-b border-border px-5 py-4">
+          <h2
+            id="team-members-heading"
+            className="text-sm leading-4.5 font-medium text-foreground"
+          >
+            Members
+          </h2>
+          <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
+            Staff work on orders and the catalog. Admins can also change
+            settings.
+          </p>
+        </div>
+        <ul className="flex flex-col divide-y">
           {people.map((person) => {
             const isViewer = person.userId === viewer.userId;
-            const name = person.name ?? person.email ?? "Former member";
+            const name = getTeamPersonLabel(person);
             const canEdit = canManage && person.role !== "owner" && !isViewer;
             return (
               <li
                 key={person.userId}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3"
               >
                 <span
                   aria-hidden="true"
@@ -330,7 +344,7 @@ export function TeamList({
                       </span>
                     ) : null}
                   </span>
-                  {person.email && person.name ? (
+                  {person.email && person.email !== name ? (
                     <span
                       dir="ltr"
                       className="truncate text-xs leading-4 text-muted-foreground"
@@ -347,7 +361,7 @@ export function TeamList({
                   >
                     <SelectTrigger
                       size="sm"
-                      className="ms-auto w-28"
+                      className="ms-auto w-28 max-sm:ms-9"
                       aria-label={`Role for ${name}`}
                       disabled={isSaving}
                     >
@@ -364,11 +378,9 @@ export function TeamList({
                     </SelectContent>
                   </Select>
                 ) : (
-                  <span className="ms-auto w-28 text-sm leading-5 text-muted-foreground">
-                    {storeRoleLabels[person.role]}
-                  </span>
+                  <RoleLabel role={person.role} isColumn={hasActions} />
                 )}
-                <div className="ms-auto flex w-20 shrink-0 justify-end">
+                <ActionCell isColumn={hasActions}>
                   {canEdit ? (
                     <Menu>
                       <MenuTrigger
@@ -412,7 +424,7 @@ export function TeamList({
                       Leave
                     </Button>
                   ) : null}
-                </div>
+                </ActionCell>
               </li>
             );
           })}
@@ -420,18 +432,26 @@ export function TeamList({
       </section>
 
       {invites.length > 0 ? (
-        <section aria-labelledby="team-invites-heading">
-          <h3
-            id="team-invites-heading"
-            className="mb-2 text-sm leading-5 font-medium text-foreground"
-          >
-            Invites
-          </h3>
-          <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
+        <section
+          aria-labelledby="team-invites-heading"
+          className="overflow-hidden rounded-xl border border-border bg-card"
+        >
+          <div className="border-b border-border px-5 py-4">
+            <h2
+              id="team-invites-heading"
+              className="text-sm leading-4.5 font-medium text-foreground"
+            >
+              Invites
+            </h2>
+            <p className="mt-0.5 text-[0.8125rem] leading-4.5 text-muted-foreground">
+              People who haven't joined yet.
+            </p>
+          </div>
+          <ul className="flex flex-col divide-y">
             {invites.map((invite) => (
               <li
                 key={invite.id}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3"
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3"
               >
                 <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                   <span
@@ -446,10 +466,8 @@ export function TeamList({
                       : `Invited${invite.invitedByName ? ` by ${invite.invitedByName}` : ""} · link works until ${invite.expires}`}
                   </span>
                 </div>
-                <span className="ms-auto w-28 text-sm leading-5 text-muted-foreground">
-                  {storeRoleLabels[invite.role]}
-                </span>
-                <div className="ms-auto flex w-20 shrink-0 justify-end">
+                <RoleLabel role={invite.role} isColumn={hasActions} />
+                <ActionCell isColumn={hasActions}>
                   {canManage ? (
                     <Button
                       type="button"
@@ -461,7 +479,7 @@ export function TeamList({
                       Cancel
                     </Button>
                   ) : null}
-                </div>
+                </ActionCell>
               </li>
             ))}
           </ul>
@@ -475,6 +493,34 @@ export function TeamList({
         onClose={() => setPending(null)}
         onDone={() => router.refresh()}
       />
+    </div>
+  );
+}
+
+function RoleLabel({ role, isColumn }: { role: StoreRole; isColumn: boolean }) {
+  return (
+    <span
+      className={cn(
+        "ms-auto text-sm leading-5 text-muted-foreground",
+        isColumn && "w-28 border-s border-transparent ps-3 max-sm:ms-9",
+      )}
+    >
+      {storeRoleLabels[role]}
+    </span>
+  );
+}
+
+function ActionCell({
+  isColumn,
+  children,
+}: {
+  isColumn: boolean;
+  children: ReactNode;
+}) {
+  if (!isColumn) return null;
+  return (
+    <div className="flex w-20 shrink-0 justify-end max-sm:ms-auto">
+      {children}
     </div>
   );
 }
