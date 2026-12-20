@@ -38,8 +38,9 @@ import { getBuyFormProps, withLiveStock } from "./buy-form-props";
 import { ProductGallery } from "./product-gallery";
 import { ProductReviews, productReviewsId } from "./product-reviews";
 import {
+  LinkedProductSelection,
+  LinkedProductSelectionProvider,
   ProductPriceDisplay,
-  ProductSelectionProvider,
 } from "./product-selection";
 
 const lowStockThreshold = 5;
@@ -143,7 +144,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         id={MAIN_CONTENT_ID}
         className="mx-auto flex w-full max-w-360 flex-1 flex-col bg-(--s-background) pb-8 lg:px-12 lg:pt-12 lg:pb-16"
       >
-        <ProductSelectionProvider>
+        <LinkedProductSelectionProvider>
           <div className="flex flex-col lg:grid lg:grid-cols-[22fr_56fr_21fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-3">
             <div className="order-1 lg:col-start-2 lg:row-span-2 lg:row-start-1">
               <ProductGallery
@@ -260,7 +261,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </Suspense>
             </div>
           </div>
-        </ProductSelectionProvider>
+        </LinkedProductSelectionProvider>
 
         {product.rating ? (
           <ProductReviews
@@ -383,10 +384,12 @@ async function LiveProductPriceDisplay({
     (variant) => (stock.inventory[variant.id] ?? 0) > 0,
   );
   return (
-    <ProductPriceDisplay
-      variants={variants}
-      defaultVariantId={firstAvailable?.id ?? variants[0]?.id ?? null}
-    />
+    <LinkedProductSelection>
+      <ProductPriceDisplay
+        variants={variants}
+        defaultVariantId={firstAvailable?.id ?? variants[0]?.id ?? null}
+      />
+    </LinkedProductSelection>
   );
 }
 
@@ -398,7 +401,11 @@ interface LiveBuyFormProps extends BuyFormProps {
 async function LiveBuyForm({ storeId, productId, ...props }: LiveBuyFormProps) {
   const stock = await getLiveProductStock(storeId, productId);
 
-  return <BuyForm {...withLiveStock(props, stock)} />;
+  return (
+    <LinkedProductSelection>
+      <BuyForm {...withLiveStock(props, stock)} />
+    </LinkedProductSelection>
+  );
 }
 
 interface ShippingAccordionProps {

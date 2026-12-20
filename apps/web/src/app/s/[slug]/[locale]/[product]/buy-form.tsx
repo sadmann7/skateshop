@@ -11,6 +11,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { isolate } from "@/lib/format";
+import { resolveVariant } from "@/lib/variant-link";
 
 import type { AddToCartState } from "../cart/actions";
 
@@ -41,6 +42,8 @@ export interface BuyFormProps {
     | "soldOut"
     | "variantSoldOut"
     | "variantsSoldOut"
+    | "chosenSoldOut"
+    | "chosenMissing"
     | "added"
     | "viewCart"
     | "inStock"
@@ -85,16 +88,16 @@ export function BuyForm({
   const notifyAdded = React.useEffectEvent(() => onAdded?.());
   const formId = React.useId();
   const labelId = React.useId();
+  const choiceNoteId = React.useId();
   const ctaRef = React.useRef<HTMLDivElement>(null);
   const [isStickyVisible, setIsStickyVisible] = React.useState(false);
 
   const firstAvailable = variants.find((variant) => !variant.isSoldOut);
-  const selected =
-    variants.find(
-      (variant) => variant.id === selectedVariantId && !variant.isSoldOut,
-    ) ??
-    firstAvailable ??
-    variants[0];
+  const {
+    selected,
+    soldOut: chosenSoldOut,
+    isMissing: isChosenMissing,
+  } = resolveVariant(variants, selectedVariantId);
   const activeVariantId = selected?.id ?? null;
 
   const stockLabel =
@@ -108,7 +111,9 @@ export function BuyForm({
 
   const soldOutVariants = isLoading
     ? []
-    : variants.filter((variant) => variant.isSoldOut);
+    : variants.filter(
+        (variant) => variant.isSoldOut && variant !== chosenSoldOut,
+      );
   const soldOutNote =
     firstAvailable && soldOutVariants.length > 0
       ? soldOutVariants.length === 1
@@ -123,6 +128,12 @@ export function BuyForm({
               type: "conjunction",
             }).format(soldOutVariants.map((variant) => isolate(variant.name))),
           )
+      : null;
+
+  const choiceNote = chosenSoldOut
+    ? labels.chosenSoldOut.replace("{variant}", isolate(chosenSoldOut.name))
+    : isChosenMissing
+      ? labels.chosenMissing
       : null;
 
   const canBuy = !isLoading && canAcceptPayments && Boolean(firstAvailable);
@@ -231,6 +242,7 @@ export function BuyForm({
               <RadioGroup
                 name="variantId"
                 aria-labelledby={labelId}
+                aria-describedby={choiceNote ? choiceNoteId : undefined}
                 value={activeVariantId}
                 onValueChange={onSelectVariant}
                 required
@@ -257,6 +269,14 @@ export function BuyForm({
                 ))}
               </RadioGroup>
 
+              {choiceNote ? (
+                <p
+                  id={choiceNoteId}
+                  className="text-[13px]/5 text-(--s-foreground)"
+                >
+                  {choiceNote}
+                </p>
+              ) : null}
               {soldOutNote ? (
                 <p className="text-xs/4 text-(--s-soft)">{soldOutNote}</p>
               ) : null}

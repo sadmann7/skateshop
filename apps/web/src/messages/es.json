@@ -29,6 +29,8 @@
     "variants": "Opciones",
     "variantSoldOut": "{variant} está agotado.",
     "variantsSoldOut": "{variants} están agotados.",
+    "chosenSoldOut": "{variant} está agotado. Elige otra opción.",
+    "chosenMissing": "La opción de este enlace ya no está disponible. Elige otra.",
     "chooseOptions": "Elegir opciones",
     "viewDetails": "Ver todos los detalles",
     "closeQuickView": "Cerrar",
