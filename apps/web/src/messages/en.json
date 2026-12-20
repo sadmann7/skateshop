@@ -29,6 +29,8 @@
     "variants": "Options",
     "variantSoldOut": "{variant} is sold out.",
     "variantsSoldOut": "{variants} are sold out.",
+    "chosenSoldOut": "{variant} is sold out. Choose another option.",
+    "chosenMissing": "The option in this link is no longer available. Choose another.",
     "chooseOptions": "Choose options",
     "viewDetails": "View full details",
     "closeQuickView": "Close",
