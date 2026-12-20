@@ -6,7 +6,7 @@ import { Suspense } from "react";
 
 import { requireStoreAccess } from "@/lib/store-access";
 
-import { PageHeader } from "../../page-header";
+import { SettingsHeader } from "../settings-header";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 
 export const metadata: Metadata = { title: "Developer settings" };
@@ -19,8 +19,10 @@ export default function DeveloperSettingsPage({
 }: PageProps<"/dashboard/[slug]/settings/developers">) {
   return (
     <>
-      <PageHeader description="Connect email, shipping, accounting and other tools to this store." />
-      <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-28" />}>
+      <SettingsHeader description="Connect email, shipping, accounting and other tools to this store." />
+      <Suspense
+        fallback={<SettingsSectionSkeleton bodyHeight="h-14.5 sm:h-5.5" />}
+      >
         <DeveloperLinks params={params} />
       </Suspense>
     </>

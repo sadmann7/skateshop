@@ -712,6 +712,17 @@ function CommandMenuContent({
               </CommandItem>
             );
           })}
+          <CommandItem
+            value="all-stores"
+            label="All stores"
+            render={<Link href="/dashboard" tabIndex={-1} />}
+            onSelect={close}
+          >
+            <CommandItemIcon>
+              <LayoutListIcon />
+            </CommandItemIcon>
+            All stores
+          </CommandItem>
           {canCreateStore ? (
             <CommandItem
               value="create-store"
@@ -725,17 +736,6 @@ function CommandMenuContent({
               Create a store
             </CommandItem>
           ) : null}
-          <CommandItem
-            value="all-stores"
-            label="All stores"
-            render={<Link href="/dashboard" tabIndex={-1} />}
-            onSelect={close}
-          >
-            <CommandItemIcon>
-              <LayoutListIcon />
-            </CommandItemIcon>
-            All stores
-          </CommandItem>
         </CommandPage>
         <CommandPage value="theme">
           {themes.map((option) => (

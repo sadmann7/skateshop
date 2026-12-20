@@ -87,7 +87,7 @@ async function Invite({
     );
   }
 
-  const summary = `${invite.invitedByName ?? "The store's owner"} invited ${invite.email} to join as ${storeRoleLabels[invite.role]}. ${roleSummaries[invite.role]}`;
+  const summary = `${invite.invitedByName ?? "A team member"} invited ${invite.email} to join as ${storeRoleLabels[invite.role]}. ${roleSummaries[invite.role]}`;
   const { userId } = await auth();
 
   if (!userId) {

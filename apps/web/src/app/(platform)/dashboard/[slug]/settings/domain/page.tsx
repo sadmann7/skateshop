@@ -7,6 +7,7 @@ import { requireStoreAccess } from "@/lib/store-access";
 import { checkStoreDomain } from "@/lib/store-domain";
 
 import { DomainSettings } from "../domain-settings";
+import { SettingsHeader } from "../settings-header";
 import { SettingsSectionSkeleton } from "../settings-skeleton";
 
 export const metadata: Metadata = { title: "Domain settings" };
@@ -17,9 +18,14 @@ export default function DomainSettingsPage({
   params,
 }: PageProps<"/dashboard/[slug]/settings/domain">) {
   return (
-    <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-40 sm:h-28" />}>
-      <Domain params={params} />
-    </Suspense>
+    <>
+      <SettingsHeader description="The address buyers use to reach this store." />
+      <Suspense
+        fallback={<SettingsSectionSkeleton bodyHeight="h-40 sm:h-28" />}
+      >
+        <Domain params={params} />
+      </Suspense>
+    </>
   );
 }
 
