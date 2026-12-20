@@ -20,7 +20,9 @@ export default function DeveloperSettingsPage({
   return (
     <>
       <SettingsHeader description="Connect email, shipping, accounting and other tools to this store." />
-      <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-28" />}>
+      <Suspense
+        fallback={<SettingsSectionSkeleton bodyHeight="h-14.5 sm:h-5.5" />}
+      >
         <DeveloperLinks params={params} />
       </Suspense>
     </>

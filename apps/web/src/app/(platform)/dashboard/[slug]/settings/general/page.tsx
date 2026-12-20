@@ -51,9 +51,9 @@ export default function GeneralSettingsPage({
       <Suspense
         fallback={
           <div className="flex flex-col gap-5">
-            <SettingsSectionSkeleton bodyHeight="h-72 sm:h-64" />
-            <SettingsSectionSkeleton bodyHeight="h-56" />
-            <SettingsSectionSkeleton bodyHeight="h-24" />
+            <SettingsSectionSkeleton bodyHeight="h-117 sm:h-103 md:h-108 lg:h-98" />
+            <SettingsSectionSkeleton bodyHeight="h-76 sm:h-67.5 md:h-71.5 lg:h-63" />
+            <SettingsSectionSkeleton bodyHeight="h-24.5 sm:h-20 lg:h-15.5" />
           </div>
         }
       >

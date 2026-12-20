@@ -22,7 +22,11 @@ export default function BrandingSettingsPage({
   return (
     <>
       <SettingsHeader description="How the store, its checkout and its receipts look." />
-      <Suspense fallback={<SettingsSectionSkeleton bodyHeight="h-72" />}>
+      <Suspense
+        fallback={
+          <SettingsSectionSkeleton bodyHeight="h-71.5 sm:h-56.5 lg:h-52.25" />
+        }
+      >
         <Appearance params={params} />
       </Suspense>
       <Suspense
