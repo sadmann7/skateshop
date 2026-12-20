@@ -87,15 +87,15 @@ test("adding a newly chosen size keeps the buyer's place on the page", async ({
   await page.goto("/s/kickflip/classic-deck");
   await getSize(page, '8.25"').check();
   await expect(page).toHaveURL(/variant=/);
-  const add = page.getByRole("button", { name: "Add to cart", exact: true });
-  await add.scrollIntoViewIfNeeded();
-  await page.mouse.wheel(0, 250);
-  await expect
-    .poll(() => page.evaluate(() => window.scrollY))
-    .toBeGreaterThan(200);
+  // The sticky bar repeats this button once the form's own scrolls away.
+  const add = page
+    .locator("form")
+    .getByRole("button", { name: "Add to cart", exact: true });
+  await add.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const scrollY = await page.evaluate(() => window.scrollY);
+  expect(scrollY).toBeGreaterThan(200);
 
-  await add.first().click();
+  await add.click();
   const sheet = page.getByRole("dialog", { name: "Your cart" });
   await expect(sheet).toBeVisible();
   await page.keyboard.press("Escape");
