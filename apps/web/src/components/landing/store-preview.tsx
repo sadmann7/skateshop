@@ -46,6 +46,7 @@ export function StoreSurface({
   return (
     <div
       data-surface="store"
+      data-ui=""
       {...surfaceAttributes}
       style={{ ...surfaceStyle, ...style }}
       className={cn(

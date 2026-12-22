@@ -63,7 +63,7 @@ export default function Page() {
   return (
     <div className={`landing ${fontLandingDisplay.variable}`}>
       <LandingStore>
-        <Main id="main-content" data-landing="">
+        <Main id="main-content">
           <LandingHero
             domain={domain}
             lead={paymentCopy.heroLead}

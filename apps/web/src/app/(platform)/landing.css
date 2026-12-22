@@ -111,9 +111,9 @@
 
   @media (min-width: 1024px) {
     .landing .hero-grid {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       grid-template-rows: auto auto auto 1fr;
-      gap: 1.75rem 3.5rem;
+      gap: 1.75rem 1.5rem;
       padding-top: 2rem;
     }
 

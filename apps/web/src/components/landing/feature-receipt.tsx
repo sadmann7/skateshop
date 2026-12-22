@@ -23,8 +23,7 @@ export function FeatureReceipt({ domain }: { domain: string }) {
   const { storeName, slug } = useLandingStore();
   return (
     <div
-      data-block=""
-      data-visual=""
+      data-ui=""
       className="landing-receipt font-mono text-sm/6 sm:text-[15px]/6.5"
     >
       <p className="text-center text-base font-medium">

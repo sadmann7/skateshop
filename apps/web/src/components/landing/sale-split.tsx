@@ -39,12 +39,8 @@ export function SaleSplit({ lead }: { lead: string }) {
         </h2>
         <p className="landing-lead mt-5">{lead}</p>
 
-        <div
-          data-block=""
-          data-visual=""
-          className="mt-10 grid gap-6 sm:mt-14 lg:grid-cols-12"
-        >
-          <div className="flex items-end gap-4 lg:col-span-3 lg:block">
+        <div className="mt-10 grid gap-6 sm:mt-14 lg:grid-cols-12">
+          <div className="flex items-end gap-4 lg:order-last lg:col-span-3 lg:block">
             <div className="relative aspect-4/5 w-28 shrink-0 overflow-hidden rounded-lg bg-muted lg:w-full">
               {featured.image ? (
                 <Image
@@ -69,7 +65,7 @@ export function SaleSplit({ lead }: { lead: string }) {
                   style={{ width: `${share}%` }}
                   className="landing-accent flex items-end overflow-hidden rounded-s-lg px-5 py-4 shadow-(--s-accent-edge) sm:px-7 sm:py-6"
                 >
-                  <span className="landing-display text-6xl/[0.8] tracking-[-0.05em] tabular-nums sm:text-8xl/[0.8] xl:text-9xl/[0.8]">
+                  <span className="landing-display text-6xl/[0.8] tracking-tighter tabular-nums sm:text-8xl/[0.8] xl:text-9xl/[0.8]">
                     {formatLandingPrice(kept)}
                   </span>
                 </div>

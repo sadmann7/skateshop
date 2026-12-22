@@ -51,7 +51,7 @@ export function LandingFooter({ lead }: { lead: string }) {
           </div>
           <nav
             aria-label="Footer"
-            className="flex flex-wrap content-start gap-x-6 text-base lg:col-span-3 lg:col-start-10 lg:-mt-2 lg:flex-col lg:items-end"
+            className="flex flex-wrap content-start gap-x-6 text-base lg:col-span-3 lg:col-start-10 lg:-mt-2 lg:flex-col lg:items-start"
           >
             <a href={githubUrl} className={footerLinkClassName}>
               GitHub

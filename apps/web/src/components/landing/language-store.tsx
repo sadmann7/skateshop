@@ -46,7 +46,7 @@ export function LanguageStore({
         aria-label="Store language"
         value={locale}
         onValueChange={(value) => setLocale(value as Locale)}
-        className="flex w-auto flex-row flex-wrap content-start gap-x-6 gap-y-1 lg:col-span-4 lg:flex-col"
+        className="flex w-auto flex-row flex-wrap content-start gap-x-6 gap-y-1 lg:col-span-5 lg:flex-col"
       >
         {locales.map((item) => (
           <label
@@ -59,13 +59,14 @@ export function LanguageStore({
           >
             <RadioGroupItem
               value={item}
+              aria-label={localeNativeNames[item]}
               className="absolute inset-0 aspect-auto size-full opacity-0"
             />
             {localeNativeNames[item]}
           </label>
         ))}
       </RadioGroup>
-      <div data-block="" data-visual="" className="lg:col-span-8">
+      <div data-ui="" className="lg:col-span-7">
         <StoreSurface
           lang={locale}
           dir={getDirection(locale)}
@@ -88,7 +89,7 @@ export function LanguageStore({
             </span>
           </StoreBar>
           <div className="grid gap-5 p-4 sm:grid-cols-2 sm:gap-8 sm:p-6">
-            <div className="relative aspect-4/3 overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile) sm:aspect-square">
+            <div className="relative aspect-4/3 overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile) sm:aspect-5/4">
               {product.image ? (
                 <Image
                   src={product.image}

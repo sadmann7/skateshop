@@ -32,9 +32,8 @@ export function OrderDesk() {
 
   return (
     <div
-      data-block=""
-      data-visual=""
-      className="app-frame overflow-hidden rounded-xl bg-card text-card-foreground shadow-edge"
+      data-ui=""
+      className="overflow-hidden rounded-xl bg-card text-card-foreground shadow-edge"
     >
       <p className="flex h-14 items-center gap-2 border-b px-4 text-sm sm:px-6">
         <bdi className="min-w-0 truncate font-medium">{storeName}</bdi>

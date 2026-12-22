@@ -25,7 +25,7 @@ import { formatLandingPrice, useLandingStore } from "./landing-store";
 import { StorePreview } from "./store-preview";
 
 const ringClassName =
-  "outline-offset-2 has-focus-visible:outline-2 has-focus-visible:outline-current has-focus-visible:outline-solid";
+  "outline-offset-2 focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-current has-focus-visible:outline-solid";
 
 const chipClassName = cn(
   "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-current px-4 text-[15px] font-medium transition-colors",
@@ -122,6 +122,7 @@ function GoodsField() {
               >
                 <RadioGroupItem
                   value={preset.id}
+                  aria-label={preset.label}
                   className="absolute inset-0 aspect-auto size-full opacity-0"
                 />
                 {preset.label}
@@ -169,9 +170,9 @@ function ColorField() {
           >
             <RadioGroupItem
               value={preset.hex}
+              aria-label={preset.label}
               className="absolute inset-0 aspect-auto size-full opacity-0"
             />
-            <span className="sr-only">{preset.label}</span>
             {accent === preset.hex ? (
               <CheckIcon aria-hidden="true" className="size-5" />
             ) : null}
@@ -239,11 +240,11 @@ export function LandingHero({
       className="hero landing-accent"
     >
       {header}
-      <div className="wrap hero-text hero-grid">
+      <div className="wrap hero-grid">
         <div className="hero-words">
           <h1
             id="hero-heading"
-            className="landing-display text-[2.5rem]/[1] tracking-[-0.045em] text-balance min-[1800px]:text-[5.25rem]/[0.98] sm:text-6xl/[0.98] lg:text-5xl/[1] xl:text-[4.25rem]/[0.98]"
+            className="landing-display text-[2.5rem]/[1] tracking-[-0.045em] sm:text-6xl/[0.98] lg:text-[clamp(3rem,4.6vw,5.25rem)]/[0.98]"
           >
             {landingHeadlineLines.map((line) => (
               <span key={line} className="block text-balance">
@@ -251,7 +252,7 @@ export function LandingHero({
               </span>
             ))}
           </h1>
-          <p className="hero__lead mt-4 max-w-[46ch] text-[1.0625rem]/6 text-pretty sm:mt-6 sm:text-xl/8">
+          <p className="mt-4 max-w-[46ch] text-[1.0625rem]/6 text-pretty sm:mt-6 sm:text-xl/8">
             {lead}
           </p>
         </div>
@@ -273,10 +274,7 @@ export function LandingHero({
             >
               Name your store
             </FieldLabel>
-            <div
-              className="btn-row flex flex-col gap-2 sm:flex-row"
-              ref={buttonRef}
-            >
+            <div className="flex flex-col gap-2 sm:flex-row" ref={buttonRef}>
               <Input
                 id="landing-store-name"
                 value={name}
@@ -294,7 +292,7 @@ export function LandingHero({
           ) : null}
         </form>
 
-        <div className="hero-store hero__media">
+        <div className="hero-store">
           <StorePreview domain={domain} className="shadow-(--landing-lift)" />
           <OwnerStrip className="shadow-(--landing-lift)" />
         </div>
