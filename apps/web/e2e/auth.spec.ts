@@ -86,7 +86,9 @@ test("signs in with a password, passes the new device check and shows Clerk erro
   await expect(page.getByText("That code is incorrect.")).toBeVisible();
   await page.getByLabel("Verification code").clear();
   await enterCode(page, testCode);
-  await page.waitForURL(getPlatformUrl("/dashboard/new"));
+  await page.waitForURL(/\/dashboard\/new\?name=/);
+  await expect(page.getByLabel("Store name")).toHaveValue("Fern & Clay");
+  await expect(page.getByLabel("Subdomain")).toHaveValue("fern-clay");
 });
 
 test("an empty or malformed email gets the form's own error", async ({
@@ -158,10 +160,15 @@ test("resets a forgotten password and signs in", async ({ page }) => {
   await page.waitForURL(getPlatformUrl("/dashboard"));
 });
 
-test("signs up, verifies the email and lands on the new store page", async ({
+test("signs up, verifies the email and lands on the new store page with the name from the landing page", async ({
   page,
 }) => {
-  await page.goto(getPlatformUrl("/sign-up"));
+  await page.goto(getPlatformUrl("/"));
+  await page.getByLabel("Name your store").fill("Fern & Clay");
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Create my store" })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Create your account" }),
   ).toBeVisible();
@@ -184,7 +191,9 @@ test("signs up, verifies the email and lands on the new store page", async ({
   await expect(page.getByText("That code is incorrect.")).toBeVisible();
   await page.getByLabel("Verification code").clear();
   await enterCode(page, testCode);
-  await page.waitForURL(getPlatformUrl("/dashboard/new"));
+  await page.waitForURL(/\/dashboard\/new\?name=/);
+  await expect(page.getByLabel("Store name")).toHaveValue("Fern & Clay");
+  await expect(page.getByLabel("Subdomain")).toHaveValue("fern-clay");
 });
 
 async function failClerkRequest(

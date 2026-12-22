@@ -24,7 +24,7 @@ export function SaleSplit({ lead }: { lead: string }) {
   const price =
     override?.productId === featured.id && override.basePrice === featured.price
       ? override.price
-      : Math.max(featured.price, 100);
+      : featured.price;
   const fee = getStripeFee(price);
   const kept = price - fee;
   const share = (kept / price) * 100;
@@ -63,7 +63,7 @@ export function SaleSplit({ lead }: { lead: string }) {
               <div aria-hidden="true" className="flex h-36 gap-1 sm:h-52">
                 <div
                   style={{ width: `${share}%` }}
-                  className="landing-accent flex items-end overflow-hidden rounded-s-lg px-5 py-4 shadow-(--s-accent-edge) sm:px-7 sm:py-6"
+                  className="landing-accent landing-edge flex items-end overflow-hidden rounded-s-lg px-5 py-4 sm:px-7 sm:py-6"
                 >
                   <span className="landing-display text-6xl/[0.8] tracking-tighter tabular-nums sm:text-8xl/[0.8] xl:text-9xl/[0.8]">
                     {formatLandingPrice(kept)}
@@ -121,8 +121,8 @@ function PriceSlider({
       <Slider
         aria-labelledby={labelId}
         format={(value) => formatLandingPrice(value)}
-        min={minPrice}
-        max={maxPrice}
+        min={Math.min(minPrice, price)}
+        max={Math.max(maxPrice, price)}
         step={100}
         value={[price]}
         onValueChange={(value) => {

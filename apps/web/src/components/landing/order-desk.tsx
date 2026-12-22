@@ -31,10 +31,7 @@ export function OrderDesk() {
   };
 
   return (
-    <div
-      data-ui=""
-      className="overflow-hidden rounded-xl bg-card text-card-foreground shadow-edge"
-    >
+    <div className="overflow-hidden rounded-xl bg-card text-card-foreground shadow-edge">
       <p className="flex h-14 items-center gap-2 border-b px-4 text-sm sm:px-6">
         <bdi className="min-w-0 truncate font-medium">{storeName}</bdi>
         <span className="shrink-0 text-muted-foreground">/ Orders</span>
@@ -45,14 +42,15 @@ export function OrderDesk() {
 }
 
 function Order({ sale }: { sale: Sale }) {
-  const { getStock, lastSale } = useLandingStore();
+  const { lastSale } = useLandingStore();
+  const [attempt, setAttempt] = React.useState(0);
+  const orderRef = React.useRef<HTMLDivElement>(null);
   const [shipment, setShipment] = React.useState<{
     trackingNumber: string;
     time: Date;
   } | null>(null);
   const { product, time } = sale;
   const now = shipment?.time ?? time;
-  const stock = lastSale ? getStock(product) : product.stock - 1;
 
   async function markShipped(_state: unknown, formData: FormData) {
     await new Promise((resolve) => setTimeout(resolve, shipDelayMs));
@@ -64,20 +62,26 @@ function Order({ sale }: { sale: Sale }) {
     return { shippedAt: Date.now() };
   }
 
+  function startOver() {
+    setShipment(null);
+    setAttempt((current) => current + 1);
+    orderRef.current?.focus({ preventScroll: true });
+  }
+
   const history: OrderTimelineItem[] = [
+    {
+      id: "placed",
+      time,
+      actor: "The buyer",
+      action: "started checkout · 1 item held",
+      tone: "info",
+    },
     {
       id: "paid",
       time,
       actor: "Stripe",
       action: "confirmed the payment",
       tone: "success",
-    },
-    {
-      id: "stock",
-      time,
-      actor: null,
-      action: `Stock went from ${stock + 1} to ${stock}`,
-      tone: "info",
     },
     {
       id: "confirmation",
@@ -109,7 +113,11 @@ function Order({ sale }: { sale: Sale }) {
   }
 
   return (
-    <div className="grid lg:grid-cols-2">
+    <div
+      ref={orderRef}
+      tabIndex={-1}
+      className="grid outline-none lg:grid-cols-2"
+    >
       <div className="flex min-w-0 flex-col gap-6 p-4 sm:p-6">
         <div className="flex items-center gap-4">
           <span className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
@@ -140,6 +148,7 @@ function Order({ sale }: { sale: Sale }) {
           </div>
         </div>
         <ShipOrderForm
+          key={attempt}
           action={markShipped}
           headingLevel="h3"
           isShipped={shipment !== null}
@@ -150,7 +159,12 @@ function Order({ sale }: { sale: Sale }) {
         <div className="flex h-8 items-center justify-between gap-3">
           <h3 className="text-sm/5 font-medium">Activity</h3>
           {shipment ? (
-            <Button variant="ghost" size="sm" onClick={() => setShipment(null)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-me-2.5"
+              onClick={startOver}
+            >
               Start over
             </Button>
           ) : null}

@@ -65,21 +65,13 @@ export const storeOgFonts = {
 } satisfies Record<string, GoogleFont>;
 
 export const platformOgColors = {
-  background: "#fafafa",
-  card: "#ffffff",
+  background: "#ffc800",
   foreground: "#171717",
-  mutedForeground: "#666666",
-  ring: "rgba(0, 0, 0, 0.08)",
-  shade: "#f2f2f2",
-  demoAccent: "#ffc800",
-  coping: "#e14c2f",
 };
 
 export const platformOgFonts = {
   display: { family: "Mona Sans", axes: "wdth,wght@112,620", weight: 600 },
-  regular: { family: "Geist", axes: "wght@400", weight: 400 },
   medium: { family: "Geist", axes: "wght@500", weight: 500 },
-  mono: { family: "Geist Mono", axes: "wght@400", weight: 400 },
 } satisfies Record<string, GoogleFont>;
 
 const imageTimeout = 3000;

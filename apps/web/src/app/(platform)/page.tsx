@@ -48,8 +48,7 @@ const storeLabels = Object.fromEntries(
       {
         allProducts: store.allProducts,
         inStock: store.inStock,
-        shipping: store.shipping,
-        shipsTo: store.shipsTo,
+        soldOut: store.soldOut,
         add: cart.add,
         secure: cart.secure,
       },

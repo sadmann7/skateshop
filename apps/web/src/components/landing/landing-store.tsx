@@ -12,6 +12,7 @@ import {
   landingCurrency,
   type LandingProduct,
   type LocalizedText,
+  parseOwnPrice,
 } from "./goods";
 
 const defaultStoreName = "Your store";
@@ -28,7 +29,7 @@ export interface Sale {
 interface OwnProduct {
   image: string;
   name: string;
-  price: number;
+  priceText: string;
 }
 
 function repeatText(text: string): LocalizedText {
@@ -51,7 +52,7 @@ function getOwnGoods(own: OwnProduct): Goods {
       {
         id: "own-product",
         name: repeatText(own.name.trim() || "Your product"),
-        price: own.price,
+        price: parseOwnPrice(own.priceText),
         stock: 10,
         image: own.image,
       },
@@ -91,17 +92,21 @@ function useLandingStoreState() {
     setSales([]);
   }
 
-  function choosePhoto(file: File) {
+  async function choosePhoto(file: File) {
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    if (!bitmap) return false;
+    bitmap.close();
     if (own) URL.revokeObjectURL(own.image);
     setOwn({
       image: URL.createObjectURL(file),
       name: own?.name ?? "",
-      price: own?.price ?? 3000,
+      priceText: own?.priceText ?? "",
     });
     setSales([]);
+    return true;
   }
 
-  function updateOwn(changes: Partial<Pick<OwnProduct, "name" | "price">>) {
+  function updateOwn(changes: Partial<Pick<OwnProduct, "name" | "priceText">>) {
     setOwn((current) => (current ? { ...current, ...changes } : current));
   }
 
@@ -127,7 +132,9 @@ function useLandingStoreState() {
     getStock,
     lastSale,
     saleCount: goodsSales.length,
-    featured: lastSale?.product ?? goods.products[0],
+    featured:
+      goods.products.find((product) => product.id === lastSale?.product.id) ??
+      goods.products[0],
     buy,
   };
 }

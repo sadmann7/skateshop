@@ -46,7 +46,6 @@ export function StoreSurface({
   return (
     <div
       data-surface="store"
-      data-ui=""
       {...surfaceAttributes}
       style={{ ...surfaceStyle, ...style }}
       className={cn(
@@ -99,7 +98,7 @@ export function StorePreview({
       <StoreBar>
         <span
           aria-hidden="true"
-          className="relative flex size-10 items-center justify-center"
+          className="relative -me-2.5 flex size-10 items-center justify-center"
         >
           <ShoppingBagIcon className="size-5" />
           {saleCount > 0 ? (
@@ -142,9 +141,12 @@ export function StorePreview({
                   <ProductTileAction>
                     <Button
                       type="button"
-                      disabled={stock === 0}
+                      aria-disabled={stock === 0}
                       onClick={() => buy(product)}
-                      className={cardActionClassName}
+                      className={cn(
+                        cardActionClassName,
+                        "aria-disabled:cursor-not-allowed aria-disabled:text-(--s-soft) aria-disabled:*:opacity-40",
+                      )}
                     >
                       <CardActionIcon status="idle" />
                       <span className="sr-only">Buy {product.name.en}</span>

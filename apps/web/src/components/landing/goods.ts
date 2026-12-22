@@ -172,3 +172,16 @@ const stripeFixed = 30;
 export function getStripeFee(amount: number) {
   return Math.round(amount * stripePercent) + stripeFixed;
 }
+
+export const ownPriceDefault = 3000;
+const ownPriceMin = 50;
+const ownPriceMax = 999_999;
+
+export function parseOwnPrice(text: string) {
+  const dollars = Number.parseFloat(text.replace(",", "."));
+  if (!Number.isFinite(dollars) || dollars <= 0) return ownPriceDefault;
+  return Math.min(
+    Math.max(Math.round(dollars * 100), ownPriceMin),
+    ownPriceMax,
+  );
+}

@@ -137,7 +137,7 @@ test("buying in the preview store shows the sale and an order to ship", async ({
   await expect(page.getByText("$61.84 to you")).toBeVisible();
   await expect(page.getByText("2 left")).toBeVisible();
   const orders = page.getByRole("region", { name: "Orders reach" });
-  await expect(orders.getByText("Stock went from 3 to 2")).toBeVisible();
+  await expect(orders.getByText("Blue teapot")).toBeVisible();
 
   await orders.getByRole("button", { name: "Mark as shipped" }).click();
   await expect(orders.getByText("Shipping email sent")).toBeVisible();

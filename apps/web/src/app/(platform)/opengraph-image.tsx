@@ -43,7 +43,7 @@ export default async function Image() {
         display: "flex",
         width: "100%",
         height: "100%",
-        backgroundColor: colors.demoAccent,
+        backgroundColor: colors.background,
         color: colors.foreground,
         fontFamily: fonts.medium.family,
       }}

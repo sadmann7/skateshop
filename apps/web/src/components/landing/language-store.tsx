@@ -22,8 +22,7 @@ import { StoreBar, StoreSurface } from "./store-preview";
 export interface StoreLabels {
   allProducts: string;
   inStock: string;
-  shipping: string;
-  shipsTo: string;
+  soldOut: string;
   add: string;
   secure: string;
 }
@@ -38,10 +37,11 @@ export function LanguageStore({
   const [locale, setLocale] = React.useState<Locale>("es");
   const { goods, own, getStock } = useLandingStore();
   const product = goods.products[own ? 0 : 1];
+  const stock = getStock(product);
   const text = labels[locale];
 
   return (
-    <div className="mt-10 grid gap-8 sm:mt-14 lg:grid-cols-12 lg:gap-6">
+    <div className="mt-10 grid grid-cols-1 gap-8 sm:mt-14 lg:grid-cols-12 lg:gap-6">
       <RadioGroup
         aria-label="Store language"
         value={locale}
@@ -53,7 +53,7 @@ export function LanguageStore({
             key={item}
             lang={item}
             className={cn(
-              "landing-display relative flex min-h-11 w-fit cursor-pointer items-center rounded-md text-3xl tracking-[-0.03em] text-muted-foreground outline-offset-2 transition-colors hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-current has-focus-visible:outline-solid has-data-checked:text-foreground has-data-checked:underline has-data-checked:decoration-(--store-accent) has-data-checked:decoration-4 has-data-checked:underline-offset-8 lg:text-5xl/16",
+              "landing-display relative flex min-h-11 w-fit cursor-pointer items-center rounded-md text-3xl tracking-[-0.03em] text-muted-foreground outline-offset-2 transition-colors hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-current has-focus-visible:outline-solid has-data-checked:text-foreground has-data-checked:underline has-data-checked:decoration-(--store-accent) has-data-checked:decoration-4 has-data-checked:underline-offset-8 has-data-checked:[text-decoration-skip-ink:none] lg:text-5xl/16",
               item === "ar" && "tracking-normal",
             )}
           >
@@ -66,7 +66,7 @@ export function LanguageStore({
           </label>
         ))}
       </RadioGroup>
-      <div data-ui="" className="lg:col-span-7">
+      <div className="min-w-0 lg:col-span-7">
         <StoreSurface
           lang={locale}
           dir={getDirection(locale)}
@@ -116,13 +116,17 @@ export function LanguageStore({
                 </p>
               ) : null}
               <p className="mt-4 text-sm/5 text-(--s-body)">
-                {text.inStock.replace(
-                  "{count}",
-                  String(Math.max(getStock(product), 0)),
-                )}
+                {text.inStock.replace("{count}", String(stock))}
               </p>
-              <span className="mt-auto flex h-12 w-full items-center justify-center rounded-(--s-radius-button) bg-(--store-accent) font-medium text-(--store-accent-foreground) shadow-(--s-accent-edge) max-sm:mt-5">
-                {text.add}
+              <span className="mt-auto w-full pt-5">
+                <span
+                  className={cn(
+                    "flex h-12 w-full items-center justify-center rounded-(--s-radius-button) bg-(--store-accent) font-medium text-(--store-accent-foreground) shadow-(--s-accent-edge)",
+                    stock === 0 && "opacity-50",
+                  )}
+                >
+                  {stock === 0 ? text.soldOut : text.add}
+                </span>
               </span>
               <p className="mt-3 text-sm/5 text-(--s-soft)">{text.secure}</p>
             </div>

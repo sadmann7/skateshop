@@ -9,7 +9,8 @@ export const demoStorePath = "/s/kickflip";
 export const rayoStorePath = "/s/rayo";
 
 export const landingHeadlineLines = [
-  "Open your own online store.",
+  "Open your own",
+  "online store.",
   "We take no cut.",
 ];
 export const landingHeadline = landingHeadlineLines.join(" ");

@@ -177,6 +177,20 @@
   );
 }
 
+.landing-edge {
+  box-shadow: var(--store-accent-edge-light);
+}
+
+.dark .landing-edge {
+  box-shadow: var(--store-accent-edge-dark);
+}
+
+.landing-receipt-edge {
+  filter: drop-shadow(
+    0 0 0.5px color-mix(in oklch, var(--foreground) 45%, transparent)
+  );
+}
+
 .landing-slider [data-slot="slider-track"] {
   height: 0.5rem;
 }

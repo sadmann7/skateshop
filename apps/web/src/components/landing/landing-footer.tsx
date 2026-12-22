@@ -25,10 +25,7 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
     <footer className="closing landing-accent">
       <div className="wrap justify-between gap-16">
         <div>
-          <h2
-            id="start-heading"
-            className="landing-display max-w-[16ch] text-5xl/[1] tracking-[-0.045em] text-balance wrap-anywhere sm:text-7xl/[0.98] xl:text-8xl/[0.96]"
-          >
+          <h2 className="landing-display max-w-[16ch] text-5xl/[1] tracking-[-0.045em] text-balance wrap-anywhere sm:text-7xl/[0.98] xl:text-8xl/[0.96]">
             {verb} <bdi>{trimmed || "your store"}</bdi> today
           </h2>
           <p className="mt-6 max-w-[46ch] text-lg/7 text-pretty sm:text-xl/8">
@@ -45,7 +42,15 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
               it keeps many stores apart.
             </p>
             <pre className="mt-4 w-fit max-w-full rounded-lg border border-current/40 px-4 py-3 font-mono text-sm/5 wrap-anywhere whitespace-pre-wrap">
-              <code>git clone {githubUrl}</code>
+              <code>
+                git clone https://
+                <wbr />
+                github.com/
+                <wbr />
+                sadmann7/
+                <wbr />
+                skateshop
+              </code>
             </pre>
           </div>
           <nav

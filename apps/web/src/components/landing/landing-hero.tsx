@@ -19,13 +19,13 @@ import * as React from "react";
 import { storeAccentPresets } from "@/lib/store-branding";
 
 import { CreateStoreButton, useCreateStoreHref } from "./create-store-button";
-import { getStripeFee, goodsPresets } from "./goods";
+import { getStripeFee, goodsPresets, ownPriceDefault } from "./goods";
 import { landingHeadlineLines } from "./landing-links";
 import { formatLandingPrice, useLandingStore } from "./landing-store";
 import { StorePreview } from "./store-preview";
 
 const ringClassName =
-  "outline-offset-2 focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-current has-focus-visible:outline-solid";
+  "outline-offset-2 outline-(--store-accent-foreground) focus-visible:outline-2 focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-solid";
 
 const chipClassName = cn(
   "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-current px-4 text-[15px] font-medium transition-colors",
@@ -33,13 +33,19 @@ const chipClassName = cn(
 );
 
 const inputClassName =
-  "h-12 border-0 bg-white px-4 text-lg text-neutral-950 shadow-none placeholder:text-neutral-500 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current focus-visible:outline-solid md:text-lg dark:bg-white";
+  "h-12 border-0 bg-white px-4 text-lg text-neutral-950 shadow-none placeholder:text-neutral-500 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-white";
 
 const legendClassName = "mb-2 text-[15px] leading-5 font-medium";
 
 function GoodsField() {
   const { goods, own, chooseGoods, choosePhoto, updateOwn } = useLandingStore();
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const [isPhotoUnreadable, setIsPhotoUnreadable] = React.useState(false);
+  const [hasRemovedPhoto, setHasRemovedPhoto] = React.useState(false);
+
+  async function changePhoto(file: File) {
+    setIsPhotoUnreadable(!(await choosePhoto(file)));
+  }
 
   return (
     <FieldSet className="gap-0">
@@ -53,13 +59,14 @@ function GoodsField() {
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) choosePhoto(file);
+          if (file) void changePhoto(file);
           event.target.value = "";
         }}
       />
       {own ? (
         <div className="flex gap-2">
           <Input
+            autoFocus
             aria-label="Product name"
             placeholder="Product name"
             maxLength={40}
@@ -79,25 +86,22 @@ function GoodsField() {
             </span>
             <Input
               aria-label="Price in dollars"
-              inputMode="numeric"
-              maxLength={4}
-              value={own.price === 0 ? "" : String(own.price / 100)}
-              onChange={(event) =>
-                updateOwn({
-                  price: Number(event.target.value.replace(/\D/g, "")) * 100,
-                })
-              }
+              inputMode="decimal"
+              placeholder={String(ownPriceDefault / 100)}
+              maxLength={7}
+              value={own.priceText}
+              onChange={(event) => updateOwn({ priceText: event.target.value })}
               className={cn(inputClassName, "h-11 ps-8 text-base md:text-base")}
             />
           </span>
           <button
             type="button"
             aria-label="Remove your photo"
-            onClick={() => chooseGoods(goodsPresets[0].id)}
-            className={cn(
-              chipClassName,
-              "w-11 shrink-0 justify-center px-0 focus-visible:outline-2 focus-visible:outline-solid",
-            )}
+            onClick={() => {
+              setHasRemovedPhoto(true);
+              chooseGoods(goodsPresets[0].id);
+            }}
+            className={cn(chipClassName, "w-11 shrink-0 justify-center px-0")}
           >
             <XIcon aria-hidden="true" className="size-4.5" />
           </button>
@@ -117,7 +121,7 @@ function GoodsField() {
                 key={preset.id}
                 className={cn(
                   chipClassName,
-                  "has-data-checked:bg-(--store-accent-foreground) has-data-checked:text-(--store-accent) has-data-checked:outline-(--store-accent-foreground)",
+                  "has-data-checked:border-(--store-accent-foreground) has-data-checked:bg-(--store-accent-foreground) has-data-checked:text-(--store-accent)",
                 )}
               >
                 <RadioGroupItem
@@ -131,17 +135,22 @@ function GoodsField() {
           </RadioGroup>
           <button
             type="button"
+            autoFocus={hasRemovedPhoto}
             onClick={() => fileRef.current?.click()}
-            className={cn(
-              chipClassName,
-              "border-dashed focus-visible:outline-2 focus-visible:outline-solid",
-            )}
+            className={cn(chipClassName, "border-dashed")}
           >
             <CameraIcon aria-hidden="true" className="size-4.5" />
             Use my photo
           </button>
         </div>
       )}
+      <p role="status" className="text-[15px]/5">
+        {isPhotoUnreadable ? (
+          <span className="mt-2 block">
+            This browser can’t open that file. Try a JPG or PNG.
+          </span>
+        ) : null}
+      </p>
     </FieldSet>
   );
 }
@@ -234,20 +243,16 @@ export function LandingHero({
   const createStoreHref = useCreateStoreHref();
 
   return (
-    <section
-      aria-labelledby="hero-heading"
-      data-enter=""
-      className="hero landing-accent"
-    >
+    <section aria-labelledby="hero-heading" className="hero landing-accent">
       {header}
       <div className="wrap hero-grid">
         <div className="hero-words">
           <h1
             id="hero-heading"
-            className="landing-display text-[2.5rem]/[1] tracking-[-0.045em] sm:text-6xl/[0.98] lg:text-[clamp(3rem,4.6vw,5.25rem)]/[0.98]"
+            className="landing-display text-[clamp(2.125rem,10.5vw,2.5rem)]/[1] tracking-[-0.045em] sm:text-6xl/[0.98] lg:text-[clamp(3rem,4.6vw,5.25rem)]/[0.98]"
           >
             {landingHeadlineLines.map((line) => (
-              <span key={line} className="block text-balance">
+              <span key={line} className="block whitespace-nowrap">
                 {`${line} `}
               </span>
             ))}
