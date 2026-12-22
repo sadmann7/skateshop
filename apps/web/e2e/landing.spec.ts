@@ -173,15 +173,17 @@ test("the landing page says payments are in test mode", async ({ page }) => {
 test("a store name typed before the page's scripts load is kept", async ({
   page,
 }) => {
-  const scripts = /\/_next\/static\/.*\.js/;
   const heldRoutes: Route[] = [];
-  await page.route(scripts, (route) => {
-    heldRoutes.push(route);
+  let areScriptsHeld = true;
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    if (areScriptsHeld) heldRoutes.push(route);
+    else await route.continue();
   });
 
   await page.goto(getPlatformUrl("/"), { waitUntil: "commit" });
   await page.getByLabel("Name your store").fill("Fern & Clay");
-  await page.unroute(scripts);
+  expect(heldRoutes.length).toBeGreaterThan(0);
+  areScriptsHeld = false;
   await Promise.all(heldRoutes.map((route) => route.continue()));
 
   await expect(
