@@ -241,6 +241,12 @@ export function LandingHero({
   const { name, setName } = useLandingStore();
   const router = useRouter();
   const createStoreHref = useCreateStoreHref();
+  const nameRef = React.useRef<HTMLInputElement>(null);
+
+  // Picks up a name typed before React hydrated the field.
+  React.useEffect(() => {
+    if (nameRef.current?.value) setName(nameRef.current.value);
+  }, [setName]);
 
   return (
     <section aria-labelledby="hero-heading" className="hero landing-accent">
@@ -278,6 +284,7 @@ export function LandingHero({
             </FieldLabel>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
+                ref={nameRef}
                 id="landing-store-name"
                 value={name}
                 maxLength={60}

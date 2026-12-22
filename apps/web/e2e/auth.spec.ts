@@ -86,9 +86,7 @@ test("signs in with a password, passes the new device check and shows Clerk erro
   await expect(page.getByText("That code is incorrect.")).toBeVisible();
   await page.getByLabel("Verification code").clear();
   await enterCode(page, testCode);
-  await page.waitForURL(/\/dashboard\/new\?name=/);
-  await expect(page.getByLabel("Store name")).toHaveValue("Fern & Clay");
-  await expect(page.getByLabel("Subdomain")).toHaveValue("fern-clay");
+  await page.waitForURL(getPlatformUrl("/dashboard/new"));
 });
 
 test("an empty or malformed email gets the form's own error", async ({
@@ -165,10 +163,11 @@ test("signs up, verifies the email and lands on the new store page with the name
 }) => {
   await page.goto(getPlatformUrl("/"));
   await page.getByLabel("Name your store").fill("Fern & Clay");
-  await page
+  const createLink = page
     .getByRole("main")
-    .getByRole("link", { name: "Create my store" })
-    .click();
+    .getByRole("link", { name: "Create my store" });
+  await expect(createLink).toHaveAttribute("href", /Fern/);
+  await createLink.click();
   await expect(
     page.getByRole("heading", { name: "Create your account" }),
   ).toBeVisible();

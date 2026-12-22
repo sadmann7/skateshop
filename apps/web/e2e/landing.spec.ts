@@ -23,7 +23,7 @@ async function tabThroughPage(page: Page) {
   const stops: { name: string; indicator: string }[] = [];
   for (let step = 0; step < 100; step++) {
     await page.keyboard.press("Tab");
-    const stop = await page.evaluate(() => {
+    const stop = await page.evaluate(async () => {
       const element = document.activeElement;
       if (!element || element === document.body) return null;
       if (element.localName === "nextjs-portal") return { skip: true };
@@ -31,6 +31,9 @@ async function tabThroughPage(page: Page) {
       const target =
         (isHidden && element.closest("label, [data-slot='slider-thumb']")) ||
         element;
+      await Promise.allSettled(
+        target.getAnimations().map((animation) => animation.finished),
+      );
       const style = getComputedStyle(target);
       const restingShadows = (
         window as unknown as { restingShadows: Map<Element, string> }
@@ -50,8 +53,10 @@ async function tabThroughPage(page: Page) {
         );
       return {
         name: (
-          element.getAttribute("aria-label") ??
-          element.textContent ??
+          element.getAttribute("aria-label") ||
+          (element instanceof HTMLInputElement
+            ? element.labels?.[0]?.textContent || element.type
+            : element.textContent) ||
           ""
         ).trim(),
         indicator: hasOutline ? "outline" : hasRing ? "ring" : "none",
@@ -163,4 +168,23 @@ test("the landing page says payments are in test mode", async ({ page }) => {
   await openLanding(page);
 
   await expect(page.getByText("skateshop is in preview")).toBeVisible();
+});
+
+test("a store name typed before the page's scripts load is kept", async ({
+  page,
+}) => {
+  const { promise: scriptsReleased, resolve: releaseScripts } =
+    Promise.withResolvers<void>();
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await scriptsReleased;
+    await route.continue();
+  });
+
+  await page.goto(getPlatformUrl("/"), { waitUntil: "commit" });
+  await page.getByLabel("Name your store").fill("Fern & Clay");
+  releaseScripts();
+
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Create my store" }),
+  ).toHaveAttribute("href", /Fern/);
 });
