@@ -29,8 +29,7 @@ async function tabThroughPage(page: Page) {
       if (element.localName === "nextjs-portal") return { skip: true };
       const isHidden = getComputedStyle(element).opacity === "0";
       const target =
-        (isHidden &&
-          element.closest("label, [data-slot='slider-thumb']")) ||
+        (isHidden && element.closest("label, [data-slot='slider-thumb']")) ||
         element;
       const style = getComputedStyle(target);
       const restingShadows = (
@@ -117,7 +116,7 @@ test("a visitor's store name reaches the preview, the address and sign-up", asyn
   await expect(hero.getByText("Fern & Clay", { exact: true })).toBeVisible();
   await expect(hero.getByText(/^fern-clay\./)).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Open Fern & Clay today" }),
+    page.getByRole("heading", { name: "Set up Fern & Clay today" }),
   ).toBeVisible();
 
   await page.getByLabel("Name your store").press("Enter");

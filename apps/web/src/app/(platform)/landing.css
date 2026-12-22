@@ -113,7 +113,7 @@
     .landing .hero-grid {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       grid-template-rows: auto auto auto 1fr;
-      gap: 1.75rem 1.5rem;
+      gap: 1.75rem 2.5rem;
       padding-top: 2rem;
     }
 

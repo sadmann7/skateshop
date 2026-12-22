@@ -209,8 +209,8 @@ function OwnerStrip({ className }: { className?: string }) {
           </>
         ) : (
           <span>
-            Press <span className="font-medium">+</span> to buy something from
-            your store.
+            Try it as a customer: press <span className="font-medium">+</span>{" "}
+            to buy something.
           </span>
         )}
       </p>

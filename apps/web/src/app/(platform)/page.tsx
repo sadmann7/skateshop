@@ -95,7 +95,8 @@ export default function Page() {
               </h2>
               <p className="landing-lead mt-5">
                 The store’s buttons, cart and emails are already translated. You
-                only write your products’ names and descriptions.
+                write your products’ names and descriptions in each language you
+                sell in.
               </p>
               <LanguageStore
                 labels={storeLabels}
@@ -117,7 +118,8 @@ export default function Page() {
                     <a href={githubUrl} className={linkClassName}>
                       anyone can read the code
                     </a>
-                    . An account can own three stores.
+                    . You can take your products and orders out as CSV files any
+                    time.
                   </p>
                 </div>
                 <div className="lg:col-span-6 lg:col-start-7">
@@ -127,7 +129,10 @@ export default function Page() {
             </div>
           </section>
         </Main>
-        <LandingFooter lead={paymentCopy.closingLead} />
+        <LandingFooter
+          verb={paymentCopy.closingVerb}
+          lead={paymentCopy.closingLead}
+        />
       </LandingStore>
     </div>
   );

@@ -23,10 +23,10 @@ const exampleNumber = "#4F2A91C0";
 const shipDelayMs = 400;
 
 export function OrderDesk() {
-  const { lastSale, featured, storeName } = useLandingStore();
+  const { goods, lastSale, own, storeName } = useLandingStore();
   const sale = lastSale ?? {
     number: exampleNumber,
-    product: featured,
+    product: goods.products[own ? 0 : 2],
     time: exampleTime,
   };
 
@@ -157,7 +157,7 @@ function Order({ sale }: { sale: Sale }) {
         </div>
         <div
           aria-live="polite"
-          className="min-h-55 [--background:var(--card)] max-sm:min-h-70"
+          className="[--background:var(--card)] sm:min-h-55"
         >
           <OrderTimeline items={history} now={now} />
         </div>

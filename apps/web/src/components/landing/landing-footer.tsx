@@ -17,7 +17,7 @@ const footerLinkClassName = cn(
   "inline-flex min-h-11 items-center",
 );
 
-export function LandingFooter({ lead }: { lead: string }) {
+export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
   const { name } = useLandingStore();
   const trimmed = name.trim();
 
@@ -29,12 +29,12 @@ export function LandingFooter({ lead }: { lead: string }) {
             id="start-heading"
             className="landing-display max-w-[16ch] text-5xl/[1] tracking-[-0.045em] text-balance wrap-anywhere sm:text-7xl/[0.98] xl:text-8xl/[0.96]"
           >
-            Open <bdi>{trimmed || "your store"}</bdi> today
+            {verb} <bdi>{trimmed || "your store"}</bdi> today
           </h2>
           <p className="mt-6 max-w-[46ch] text-lg/7 text-pretty sm:text-xl/8">
             {lead}
           </p>
-          <CreateStoreButton className="mt-8 h-14 px-7 text-lg max-sm:w-full" />
+          <CreateStoreButton className="mt-8 max-sm:w-full" />
         </div>
         <div className="grid grid-cols-1 gap-x-6 gap-y-10 border-t border-current/25 pt-8 lg:grid-cols-12">
           <div id="developers" className="scroll-mt-8 lg:col-span-7">
@@ -56,10 +56,10 @@ export function LandingFooter({ lead }: { lead: string }) {
               GitHub
             </a>
             <a href={demoStorePath} className={footerLinkClassName}>
-              Kickflip demo store
+              Demo store in English
             </a>
             <a href={rayoStorePath} className={footerLinkClassName}>
-              Rayo demo store
+              Demo store in Arabic
             </a>
             <AccountLink className={footerLinkClassName} />
           </nav>
