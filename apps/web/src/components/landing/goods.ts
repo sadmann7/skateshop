@@ -178,7 +178,11 @@ const ownPriceMin = 50;
 const ownPriceMax = 999_999;
 
 export function parseOwnPrice(text: string) {
-  const dollars = Number.parseFloat(text.replace(",", "."));
+  const amount = text
+    .replace(/[$\s]/g, "")
+    .replace(/,(\d{1,2})$/, ".$1")
+    .replaceAll(",", "");
+  const dollars = Number.parseFloat(amount);
   if (!Number.isFinite(dollars) || dollars <= 0) return ownPriceDefault;
   return Math.min(
     Math.max(Math.round(dollars * 100), ownPriceMin),

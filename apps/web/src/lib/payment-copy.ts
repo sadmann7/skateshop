@@ -19,7 +19,7 @@ const preview = {
     "Place a test order in your store and it shows up in your dashboard. Add the tracking number, mark it shipped, and the buyer gets the email.",
   closingVerb: "Set up",
   closingLead:
-    "Make a free account and fill in one short form. Then add your products, connect a Stripe test account and place a test order.",
+    "Make a free account and fill in one short form. Then add your products, turn on Stripe’s test payments and place a test order.",
 };
 
 const live: typeof preview = {

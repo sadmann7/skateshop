@@ -55,7 +55,11 @@ export function SaleSplit({ lead }: { lead: string }) {
               )}
             </div>
             <Field className="gap-3 lg:hidden">
-              <PriceSlider price={price} onPriceChange={changePrice} />
+              <PriceSlider
+                price={price}
+                basePrice={featured.price}
+                onPriceChange={changePrice}
+              />
             </Field>
           </div>
           <div className="flex min-w-0 flex-col justify-between gap-8 lg:col-span-9">
@@ -88,7 +92,11 @@ export function SaleSplit({ lead }: { lead: string }) {
               </dl>
             </div>
             <Field className="gap-3 max-lg:hidden">
-              <PriceSlider price={price} onPriceChange={changePrice} />
+              <PriceSlider
+                price={price}
+                basePrice={featured.price}
+                onPriceChange={changePrice}
+              />
             </Field>
           </div>
         </div>
@@ -107,9 +115,11 @@ export function SaleSplit({ lead }: { lead: string }) {
 
 function PriceSlider({
   price,
+  basePrice,
   onPriceChange,
 }: {
   price: number;
+  basePrice: number;
   onPriceChange: (price: number) => void;
 }) {
   const labelId = React.useId();
@@ -121,8 +131,8 @@ function PriceSlider({
       <Slider
         aria-labelledby={labelId}
         format={(value) => formatLandingPrice(value)}
-        min={Math.min(minPrice, price)}
-        max={Math.max(maxPrice, price)}
+        min={Math.min(minPrice, basePrice)}
+        max={Math.max(maxPrice, basePrice)}
         step={100}
         value={[price]}
         onValueChange={(value) => {
