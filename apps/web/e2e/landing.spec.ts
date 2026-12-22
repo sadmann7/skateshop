@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Route, test } from "@playwright/test";
 
 import { getPlatformUrl } from "./helpers";
 
@@ -173,16 +173,16 @@ test("the landing page says payments are in test mode", async ({ page }) => {
 test("a store name typed before the page's scripts load is kept", async ({
   page,
 }) => {
-  const { promise: scriptsReleased, resolve: releaseScripts } =
-    Promise.withResolvers<void>();
-  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
-    await scriptsReleased;
-    await route.continue();
+  const scripts = /\/_next\/static\/.*\.js/;
+  const heldRoutes: Route[] = [];
+  await page.route(scripts, (route) => {
+    heldRoutes.push(route);
   });
 
   await page.goto(getPlatformUrl("/"), { waitUntil: "commit" });
   await page.getByLabel("Name your store").fill("Fern & Clay");
-  releaseScripts();
+  await page.unroute(scripts);
+  await Promise.all(heldRoutes.map((route) => route.continue()));
 
   await expect(
     page.getByRole("main").getByRole("link", { name: "Create my store" }),
