@@ -469,11 +469,11 @@
 }
 
 [data-surface="store"] {
-  --s-accent-edge: var(--store-accent-edge-light, none);
+  --s-accent-edge: var(--store-accent-edge-light, 0 0 #0000);
 }
 
 [data-surface="store"]:is(.dark, .dark *) {
-  --s-accent-edge: var(--store-accent-edge-dark, none);
+  --s-accent-edge: var(--store-accent-edge-dark, 0 0 #0000);
 }
 
 [data-surface="store"] body:has([data-language-prompt]) footer {
