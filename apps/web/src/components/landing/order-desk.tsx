@@ -31,7 +31,7 @@ export function OrderDesk() {
   };
 
   return (
-    <div className="overflow-hidden rounded-xl bg-card text-card-foreground shadow-edge">
+    <div className="landing-desk overflow-hidden rounded-xl bg-card text-card-foreground shadow-edge">
       <p className="flex h-14 items-center gap-2 border-b px-4 text-sm sm:px-6">
         <bdi className="min-w-0 truncate font-medium">{storeName}</bdi>
         <span className="shrink-0 text-muted-foreground">/ Orders</span>

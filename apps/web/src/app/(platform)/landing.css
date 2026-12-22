@@ -4,6 +4,8 @@
   --landing-section-pad: 3rem;
   --landing-lift:
     0 0 0 1px oklch(0 0 0 / 8%), 0 24px 48px -16px oklch(0 0 0 / 30%);
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
 }
 
 @media (min-width: 640px) {
@@ -152,6 +154,49 @@
       transition: background-color 250ms ease-out;
     }
   }
+}
+
+.landing-frame {
+  --landing-frame-success: oklch(0.42 0.12 148);
+  padding-inline: 0.5rem;
+  border-radius: 1rem;
+  background-color: oklch(0.92 0 0);
+  box-shadow: var(--landing-lift);
+  color: oklch(0.21 0 0);
+}
+
+.landing [data-surface="store"] {
+  --s-soft: var(--s-body);
+}
+
+/* The hero looks the same in both themes, so its store stays light. */
+.landing .landing-frame [data-surface="store"] {
+  --s-background: oklch(1 0 0);
+  --s-subtle: oklch(0.985 0 0);
+  --s-tile: oklch(0.967 0.001 286.375);
+  --s-tile-hover: var(--s-tile);
+  --s-foreground: oklch(0.21 0.006 285.885);
+  --s-body: oklch(0.37 0.013 285.805);
+  --s-line: oklch(0.92 0.004 286.32);
+  --s-action: oklch(0 0 0);
+  --s-action-foreground: oklch(1 0 0);
+  --s-ring: oklch(0.556 0 0);
+  --s-tile-shadow: 0 0 0 1px oklch(0 0 0 / 8%);
+  --s-tile-shadow-hover: 0 0 0 1px oklch(0 0 0 / 16%);
+  --s-tile-shadow-phone: var(--s-tile-shadow);
+  --s-tile-ring-overlay: none;
+  --s-tile-ring-overlay-hover: none;
+  --s-badge-ring: var(--s-tile-shadow);
+  --s-accent-edge: var(--store-accent-edge-light, 0 0 #0000);
+}
+
+.landing-desk {
+  --muted-foreground: var(--soft-foreground);
+}
+
+.landing-desk [class*="text-[0.8125rem]"] {
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
 }
 
 .landing .landing-button {

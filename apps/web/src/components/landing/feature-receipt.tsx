@@ -33,7 +33,7 @@ export function FeatureReceipt({ domain }: { domain: string }) {
   const { storeName, slug } = useLandingStore();
   return (
     <div className="landing-receipt-edge">
-      <div className="landing-receipt font-mono text-sm/6 sm:text-[15px]/6.5">
+      <div className="landing-receipt font-mono text-base/6.5">
         <p className="text-center text-base font-medium">
           <bdi className="wrap-anywhere">{storeName}</bdi>
         </p>
@@ -47,7 +47,7 @@ export function FeatureReceipt({ domain }: { domain: string }) {
                 <span>{label}</span>
                 <span className="tabular-nums">$0.00</span>
               </p>
-              <p className="max-w-[44ch] font-sans text-[15px]/5.5 text-pretty">
+              <p className="max-w-[44ch] font-sans text-base/5.5 text-pretty">
                 {details}
               </p>
             </li>

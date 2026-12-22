@@ -2,7 +2,7 @@
 
 import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
-import { LockIcon, ShoppingBagIcon } from "lucide-react";
+import { ShoppingBagIcon } from "lucide-react";
 
 import {
   cardActionClassName,
@@ -75,26 +75,11 @@ export function StoreBar({ children }: { children?: React.ReactNode }) {
   );
 }
 
-export function StorePreview({
-  domain,
-  className,
-}: {
-  domain: string;
-  className?: string;
-}) {
-  const { slug, goods, getStock, buy, saleCount } = useLandingStore();
+export function StorePreview() {
+  const { goods, getStock, buy, saleCount } = useLandingStore();
 
   return (
-    <StoreSurface className={className}>
-      <div
-        dir="ltr"
-        className="flex h-10 shrink-0 items-center gap-2 border-b border-(--s-line) bg-(--s-subtle) px-4 text-sm text-(--s-body) sm:px-5"
-      >
-        <LockIcon aria-hidden="true" className="size-3.5 shrink-0" />
-        <span translate="no" className="truncate">
-          {slug}.{domain}
-        </span>
-      </div>
+    <StoreSurface className="rounded-lg">
       <StoreBar>
         <span
           aria-hidden="true"
@@ -145,7 +130,7 @@ export function StorePreview({
                       onClick={() => buy(product)}
                       className={cn(
                         cardActionClassName,
-                        "aria-disabled:cursor-not-allowed aria-disabled:text-(--s-soft) aria-disabled:*:opacity-40",
+                        "aria-disabled:cursor-not-allowed aria-disabled:text-(--s-soft) aria-disabled:*:opacity-40 dark:shadow-(--s-badge-shadow)",
                       )}
                     >
                       <CardActionIcon status="idle" />

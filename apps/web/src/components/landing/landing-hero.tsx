@@ -12,7 +12,7 @@ import {
   RadioGroupItem,
 } from "@skateshop/ui/components/radio-group";
 import { cn } from "@skateshop/ui/lib/utils";
-import { CameraIcon, CheckIcon, XIcon } from "lucide-react";
+import { CameraIcon, CheckIcon, LockIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -33,10 +33,10 @@ const chipClassName = cn(
 );
 
 const inputClassName =
-  "h-12 border-0 bg-white px-4 text-lg text-neutral-950 shadow-none placeholder:text-neutral-500 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-white";
+  "h-12 border-0 bg-white px-4 text-lg text-neutral-950 shadow-none placeholder:text-neutral-600 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-white";
 
 const legendClassName =
-  "mb-2 text-[15px] leading-5 font-medium xl:float-start xl:mb-0 xl:w-40 xl:leading-11";
+  "mb-2 text-base leading-5 font-medium xl:float-start xl:mb-0 xl:w-40 xl:leading-11";
 
 function GoodsField() {
   const { goods, own, chooseGoods, choosePhoto, updateOwn } = useLandingStore();
@@ -81,7 +81,7 @@ function GoodsField() {
           <span className="relative w-24 shrink-0">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 inset-s-4 flex items-center text-neutral-500"
+              className="pointer-events-none absolute inset-y-0 inset-s-4 flex items-center text-neutral-600"
             >
               $
             </span>
@@ -124,7 +124,7 @@ function GoodsField() {
                 key={preset.id}
                 className={cn(
                   chipClassName,
-                  "has-data-checked:border-(--store-accent-foreground) has-data-checked:bg-(--store-accent-foreground) has-data-checked:text-(--store-accent)",
+                  "has-data-checked:border-(--store-accent-foreground) has-data-checked:bg-white has-data-checked:text-neutral-950",
                 )}
               >
                 <RadioGroupItem
@@ -147,7 +147,7 @@ function GoodsField() {
           </button>
         </div>
       )}
-      <p role="status" className="text-[15px]/5 xl:ms-40">
+      <p role="status" className="text-base/5.5 xl:ms-40">
         {isPhotoUnreadable ? (
           <span className="mt-2 block">
             This browser can’t open that file. Try a JPG or PNG.
@@ -202,7 +202,7 @@ function OwnerStrip() {
   return (
     <p
       aria-live="polite"
-      className="flex min-h-14 items-center gap-4 border-t border-border bg-background px-4 py-2 text-[15px]/5 text-foreground sm:min-h-12 sm:px-5"
+      className="flex min-h-15 items-center gap-4 px-4 py-2 text-base/5.5 sm:min-h-12 sm:px-5"
     >
       {lastSale ? (
         <>
@@ -212,7 +212,7 @@ function OwnerStrip() {
             </span>{" "}
             for {formatLandingPrice(price)}
           </span>
-          <span className="shrink-0 text-end font-medium text-success">
+          <span className="shrink-0 text-end font-medium text-(--landing-frame-success)">
             {formatLandingPrice(price - getStripeFee(price))} to you
           </span>
         </>
@@ -223,6 +223,25 @@ function OwnerStrip() {
         </span>
       )}
     </p>
+  );
+}
+
+function StoreFrame({ domain }: { domain: string }) {
+  const { slug } = useLandingStore();
+  return (
+    <div className="landing-frame">
+      <p
+        dir="ltr"
+        className="flex h-10 items-center gap-2 px-4 text-base sm:px-5"
+      >
+        <LockIcon aria-hidden="true" className="size-4 shrink-0" />
+        <span translate="no" className="truncate">
+          {slug}.{domain}
+        </span>
+      </p>
+      <StorePreview />
+      <OwnerStrip />
+    </div>
   );
 }
 
@@ -274,7 +293,7 @@ export function LandingHero({
             <Field className="gap-2">
               <FieldLabel
                 htmlFor="landing-store-name"
-                className="text-[15px] leading-5"
+                className="text-base leading-5"
               >
                 Name your store
               </FieldLabel>
@@ -301,10 +320,7 @@ export function LandingHero({
         </div>
 
         <div className="hero-store">
-          <div className="overflow-hidden rounded-xl shadow-(--landing-lift)">
-            <StorePreview domain={domain} className="rounded-none" />
-            <OwnerStrip />
-          </div>
+          <StoreFrame domain={domain} />
           <div className="hero-options">
             <GoodsField />
             <ColorField />
