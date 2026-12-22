@@ -65,7 +65,6 @@ export default function Page() {
         <Main id="main-content">
           <LandingHero
             domain={domain}
-            lead={paymentCopy.heroLead}
             note={paymentCopy.heroNote}
             header={<LandingHeader />}
           />

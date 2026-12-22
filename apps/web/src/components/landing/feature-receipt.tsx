@@ -3,20 +3,30 @@
 import { useLandingStore } from "./landing-store";
 
 const included = [
-  "Free address, or a domain you own",
-  "Product import from Shopify or CSV",
-  "Stock counts and low stock emails",
-  "Discount codes",
-  "Gift cards sent by email",
-  "Reviews from verified buyers",
-  "Shipping rates and local pickup",
-  "Packing slips and tracking",
-  "Refunds from the order page",
-  "Order emails to you and the buyer",
-  "Sales analytics",
-  "Blog, pages and store policies",
-  "Logins for your team",
-  "Up to three stores per account",
+  {
+    label: "Website",
+    details: "Free address or a domain you own, blog, pages, store policies",
+  },
+  {
+    label: "Products",
+    details: "Import from Shopify or CSV, stock counts, low stock emails",
+  },
+  {
+    label: "Marketing",
+    details: "Discount codes, emailed gift cards, verified buyer reviews",
+  },
+  {
+    label: "Shipping",
+    details: "Rates, local pickup, packing slips, tracking",
+  },
+  {
+    label: "Orders",
+    details: "Refunds from the order page, emails to you and the buyer",
+  },
+  {
+    label: "Account",
+    details: "Up to three stores, team logins, sales analytics",
+  },
 ];
 
 export function FeatureReceipt({ domain }: { domain: string }) {
@@ -31,13 +41,15 @@ export function FeatureReceipt({ domain }: { domain: string }) {
           {slug}.{domain}
         </p>
         <ul className="mt-4 border-t border-dashed border-current pt-3">
-          {included.map((item) => (
-            <li
-              key={item}
-              className="flex justify-between gap-4 py-0.5 leading-5"
-            >
-              <span>{item}</span>
-              <span className="shrink-0 tabular-nums">$0.00</span>
+          {included.map(({ label, details }) => (
+            <li key={label} className="py-2">
+              <p className="flex justify-between gap-4 text-base/6 font-medium">
+                <span>{label}</span>
+                <span className="tabular-nums">$0.00</span>
+              </p>
+              <p className="max-w-[44ch] font-sans text-[15px]/5.5 text-pretty">
+                {details}
+              </p>
             </li>
           ))}
         </ul>

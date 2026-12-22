@@ -148,6 +148,36 @@ test("buying in the preview store shows the sale and an order to ship", async ({
   await expect(orders.getByText("Shipping email sent")).toBeVisible();
 });
 
+test("the pickers under the preview change the whole page by keyboard", async ({
+  page,
+}) => {
+  await openLanding(page);
+  const main = page.getByRole("main");
+
+  await page.getByRole("button", { name: "Buy Bottle vase" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("radio", { name: "Pottery" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Plants" })).toBeChecked();
+  await expect(
+    main.getByRole("button", { name: "Buy Blue teapot" }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole("region", { name: "Orders reach" }).getByText("Blue teapot"),
+  ).toBeHidden();
+
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Use my photo" }),
+  ).toBeFocused();
+
+  const closing = page.getByRole("contentinfo");
+  await expect(closing).toHaveCSS("background-color", "rgb(255, 200, 0)");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await expect(closing).not.toHaveCSS("background-color", "rgb(255, 200, 0)");
+});
+
 test("a visitor's own photo becomes the product", async ({ page }) => {
   await openLanding(page);
 
@@ -167,7 +197,9 @@ test("a visitor's own photo becomes the product", async ({ page }) => {
 test("the landing page says payments are in test mode", async ({ page }) => {
   await openLanding(page);
 
-  await expect(page.getByText("skateshop is in preview")).toBeVisible();
+  await expect(
+    page.getByText("In preview: test payments only, no real cards yet."),
+  ).toBeVisible();
 });
 
 test("a store name typed before the page's scripts load is kept", async ({

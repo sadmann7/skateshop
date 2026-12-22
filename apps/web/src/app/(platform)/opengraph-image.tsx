@@ -88,7 +88,7 @@ export default async function Image() {
               fontFamily: fonts.display.family,
               fontSize: 94,
               lineHeight: 0.98,
-              letterSpacing: -4.5,
+              letterSpacing: -2.35,
             }}
           >
             {landingHeadlineLines.map((line) => (

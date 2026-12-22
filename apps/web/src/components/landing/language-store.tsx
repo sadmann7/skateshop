@@ -53,7 +53,7 @@ export function LanguageStore({
             key={item}
             lang={item}
             className={cn(
-              "landing-display relative flex min-h-11 w-fit cursor-pointer items-center rounded-md text-3xl tracking-[-0.03em] text-muted-foreground outline-offset-2 transition-colors hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-current has-focus-visible:outline-solid has-data-checked:text-foreground has-data-checked:underline has-data-checked:decoration-(--store-accent) has-data-checked:decoration-4 has-data-checked:underline-offset-8 has-data-checked:[text-decoration-skip-ink:none] lg:text-5xl/16",
+              "landing-display relative flex min-h-11 w-fit cursor-pointer items-center rounded-md text-3xl text-muted-foreground outline-offset-2 transition-colors hover:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-current has-focus-visible:outline-solid has-data-checked:text-foreground has-data-checked:underline has-data-checked:decoration-(--store-accent) has-data-checked:decoration-4 has-data-checked:underline-offset-8 has-data-checked:[text-decoration-skip-ink:none] lg:text-5xl/16",
               item === "ar" && "tracking-normal",
             )}
           >

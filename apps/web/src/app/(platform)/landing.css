@@ -31,17 +31,16 @@
     margin-inline: auto;
   }
 
-  .landing-display {
+  .landing-display,
+  .landing-heading {
     font-family: var(--font-landing-display), var(--font-sans);
     font-weight: 620;
+    letter-spacing: -0.025em;
   }
 
   .landing-heading {
-    font-family: var(--font-landing-display), var(--font-sans);
     font-size: 2.25rem;
-    font-weight: 620;
     line-height: 1.04;
-    letter-spacing: -0.04em;
     text-wrap: balance;
   }
 
@@ -96,35 +95,31 @@
   .landing .hero-store {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 1.25rem;
   }
 
   .landing .hero-options {
     display: flex;
-    flex-wrap: wrap;
-    gap: 1.25rem 2.5rem;
+    flex-direction: column;
+    gap: 1rem;
   }
 
   @media (min-width: 1024px) {
     .landing .hero-grid {
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      grid-template-rows: auto auto auto 1fr;
-      gap: 1.75rem 2.5rem;
-      padding-top: 2rem;
+      gap: 2.5rem;
+      align-items: center;
+      padding-top: 1rem;
     }
 
     .landing .hero > .hero-grid {
       margin-block: auto;
     }
+  }
 
-    .landing .hero-grid > :not(.hero-store) {
-      grid-column: 1;
-    }
-
-    .landing .hero-store {
-      grid-row: 1 / -1;
-      grid-column: 2;
-      align-self: start;
+  @media (min-width: 1280px) {
+    .landing .hero-options {
+      gap: 0.5rem;
     }
   }
 

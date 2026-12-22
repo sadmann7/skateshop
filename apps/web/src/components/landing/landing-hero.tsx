@@ -35,7 +35,8 @@ const chipClassName = cn(
 const inputClassName =
   "h-12 border-0 bg-white px-4 text-lg text-neutral-950 shadow-none placeholder:text-neutral-500 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-white";
 
-const legendClassName = "mb-2 text-[15px] leading-5 font-medium";
+const legendClassName =
+  "mb-2 text-[15px] leading-5 font-medium xl:float-start xl:mb-0 xl:w-40 xl:leading-11";
 
 function GoodsField() {
   const { goods, own, chooseGoods, choosePhoto, updateOwn } = useLandingStore();
@@ -48,7 +49,7 @@ function GoodsField() {
   }
 
   return (
-    <FieldSet className="gap-0">
+    <FieldSet className="gap-0 xl:block">
       <FieldLegend className={legendClassName}>What do you sell?</FieldLegend>
       <input
         ref={fileRef}
@@ -64,7 +65,7 @@ function GoodsField() {
         }}
       />
       {own ? (
-        <div className="flex gap-2">
+        <div className="flex gap-2 xl:ms-40">
           <Input
             autoFocus
             aria-label="Product name"
@@ -107,7 +108,7 @@ function GoodsField() {
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 xl:ms-40">
           <RadioGroup
             aria-label="Example products"
             value={goods.id}
@@ -146,7 +147,7 @@ function GoodsField() {
           </button>
         </div>
       )}
-      <p role="status" className="text-[15px]/5">
+      <p role="status" className="text-[15px]/5 xl:ms-40">
         {isPhotoUnreadable ? (
           <span className="mt-2 block">
             This browser can’t open that file. Try a JPG or PNG.
@@ -160,7 +161,7 @@ function GoodsField() {
 function ColorField() {
   const { accent, setAccent } = useLandingStore();
   return (
-    <FieldSet className="gap-0">
+    <FieldSet className="gap-0 xl:block">
       <FieldLegend className={legendClassName}>Store color</FieldLegend>
       <RadioGroup
         aria-label="Store color"
@@ -168,7 +169,7 @@ function ColorField() {
         onValueChange={(value) => {
           if (typeof value === "string") setAccent(value);
         }}
-        className="flex w-auto gap-2"
+        className="flex w-auto gap-2 xl:ms-40"
       >
         {storeAccentPresets.map((preset) => (
           <label
@@ -194,49 +195,43 @@ function ColorField() {
   );
 }
 
-function OwnerStrip({ className }: { className?: string }) {
+function OwnerStrip() {
   const { lastSale } = useLandingStore();
   const price = lastSale?.product.price ?? 0;
 
   return (
-    <div
-      className={cn(
-        "flex min-h-16 items-center gap-x-4 rounded-xl bg-background px-4 py-2 text-[15px]/5 text-foreground sm:px-5",
-        className,
-      )}
+    <p
+      aria-live="polite"
+      className="flex min-h-14 items-center gap-4 border-t border-border bg-background px-4 py-2 text-[15px]/5 text-foreground sm:min-h-12 sm:px-5"
     >
-      <p aria-live="polite" className="flex w-full items-center gap-4">
-        {lastSale ? (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="font-medium">
-                Sold: {lastSale.product.name.en}
-              </span>{" "}
-              for {formatLandingPrice(price)}
-            </span>
-            <span className="shrink-0 text-end font-medium text-success">
-              {formatLandingPrice(price - getStripeFee(price))} to you
-            </span>
-          </>
-        ) : (
-          <span>
-            Try it as a customer: press <span className="font-medium">+</span>{" "}
-            to buy something.
+      {lastSale ? (
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">
+              Sold: {lastSale.product.name.en}
+            </span>{" "}
+            for {formatLandingPrice(price)}
           </span>
-        )}
-      </p>
-    </div>
+          <span className="shrink-0 text-end font-medium text-success">
+            {formatLandingPrice(price - getStripeFee(price))} to you
+          </span>
+        </>
+      ) : (
+        <span>
+          Try it as a customer: press <span className="font-medium">+</span> to
+          buy something.
+        </span>
+      )}
+    </p>
   );
 }
 
 export function LandingHero({
   domain,
-  lead,
   note,
   header,
 }: {
   domain: string;
-  lead: string;
   note: string;
   header: React.ReactNode;
 }) {
@@ -254,10 +249,10 @@ export function LandingHero({
     <section aria-labelledby="hero-heading" className="hero landing-accent">
       {header}
       <div className="wrap hero-grid">
-        <div className="hero-words">
+        <div>
           <h1
             id="hero-heading"
-            className="landing-display text-[clamp(2.125rem,10.5vw,2.5rem)]/[1] tracking-[-0.045em] sm:text-6xl/[0.98] lg:text-[clamp(3rem,4.6vw,5.25rem)]/[0.98]"
+            className="landing-display text-[clamp(2.125rem,10.5vw,2.5rem)]/[1] sm:text-6xl/[0.98] lg:text-[clamp(3rem,4.6vw,5.25rem)]/[0.98]"
           >
             {landingHeadlineLines.map((line) => (
               <span key={line} className="block whitespace-nowrap">
@@ -265,52 +260,55 @@ export function LandingHero({
               </span>
             ))}
           </h1>
-          <p className="mt-4 max-w-[46ch] text-[1.0625rem]/6 text-pretty sm:mt-6 sm:text-xl/8">
-            {lead}
+          <p className="mt-4 max-w-[46ch] text-[1.0625rem]/6 text-balance sm:mt-6 sm:text-xl/8">
+            Sell anything you make, on your own site, with no monthly fee.
           </p>
-        </div>
 
-        <form
-          className="hero-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            router.push(createStoreHref);
-          }}
-        >
-          <Field className="gap-2">
-            <FieldLabel
-              htmlFor="landing-store-name"
-              className="text-[15px] leading-5"
-            >
-              Name your store
-            </FieldLabel>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                ref={nameRef}
-                id="landing-store-name"
-                value={name}
-                maxLength={60}
-                autoComplete="off"
-                placeholder="Fern & Clay"
-                onChange={(event) => setName(event.target.value)}
-                className={cn(inputClassName, "min-w-0 sm:flex-1")}
-              />
-              <CreateStoreButton />
-            </div>
-          </Field>
-          {note ? (
-            <p className="mt-3 max-w-[54ch] text-base/6 text-pretty">{note}</p>
-          ) : null}
-        </form>
+          <form
+            className="mt-6 sm:mt-8"
+            onSubmit={(event) => {
+              event.preventDefault();
+              router.push(createStoreHref);
+            }}
+          >
+            <Field className="gap-2">
+              <FieldLabel
+                htmlFor="landing-store-name"
+                className="text-[15px] leading-5"
+              >
+                Name your store
+              </FieldLabel>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  ref={nameRef}
+                  id="landing-store-name"
+                  value={name}
+                  maxLength={60}
+                  autoComplete="off"
+                  placeholder="Fern & Clay"
+                  onChange={(event) => setName(event.target.value)}
+                  className={cn(inputClassName, "min-w-0 sm:flex-1")}
+                />
+                <CreateStoreButton />
+              </div>
+            </Field>
+            {note ? (
+              <p className="mt-3 text-[15px]/6 text-balance sm:text-base/6">
+                {note}
+              </p>
+            ) : null}
+          </form>
+        </div>
 
         <div className="hero-store">
-          <StorePreview domain={domain} className="shadow-(--landing-lift)" />
-          <OwnerStrip className="shadow-(--landing-lift)" />
-        </div>
-
-        <div className="hero-options">
-          <GoodsField />
-          <ColorField />
+          <div className="overflow-hidden rounded-xl shadow-(--landing-lift)">
+            <StorePreview domain={domain} className="rounded-none" />
+            <OwnerStrip />
+          </div>
+          <div className="hero-options">
+            <GoodsField />
+            <ColorField />
+          </div>
         </div>
       </div>
     </section>
