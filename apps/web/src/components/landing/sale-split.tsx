@@ -112,12 +112,15 @@ function PriceSlider({
   price: number;
   onPriceChange: (price: number) => void;
 }) {
+  const labelId = React.useId();
   return (
     <>
-      <FieldLabel className="text-base">
+      <FieldLabel id={labelId} className="text-base">
         Your price: {formatLandingPrice(price)}
       </FieldLabel>
       <Slider
+        aria-labelledby={labelId}
+        format={(value) => formatLandingPrice(value)}
         min={minPrice}
         max={maxPrice}
         step={100}

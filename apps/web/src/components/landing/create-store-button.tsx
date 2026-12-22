@@ -1,6 +1,6 @@
 "use client";
 
-import { Show } from "@clerk/nextjs";
+import { useAuth } from "@clerk/nextjs";
 import { Button } from "@skateshop/ui/components/button";
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
@@ -9,12 +9,7 @@ import { signUpDestination, signUpPath } from "@/lib/auth-redirect";
 
 import { useLandingStore } from "./landing-store";
 
-export const createStoreLabel = "Create my store";
-
-const buttonClassName =
-  "h-12 rounded-lg px-5 text-base outline-offset-2 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-solid";
-
-export function getCreateStoreHref(name: string, isSignedIn: boolean) {
+function getCreateStoreHref(name: string, isSignedIn: boolean) {
   const trimmed = name.trim();
   const destination = trimmed
     ? `${signUpDestination}?${new URLSearchParams({ name: trimmed })}`
@@ -23,24 +18,23 @@ export function getCreateStoreHref(name: string, isSignedIn: boolean) {
   return `${signUpPath}?${new URLSearchParams({ redirect_url: destination })}`;
 }
 
-export function CreateStoreButton({ className }: { className?: string }) {
+export function useCreateStoreHref() {
   const { name } = useLandingStore();
+  const { isSignedIn } = useAuth();
+  return getCreateStoreHref(name, isSignedIn === true);
+}
 
-  function renderButton(isSignedIn: boolean) {
-    return (
-      <Button
-        className={cn(buttonClassName, className)}
-        render={<Link href={getCreateStoreHref(name, isSignedIn)} />}
-      >
-        {createStoreLabel}
-      </Button>
-    );
-  }
-
+export function CreateStoreButton({ className }: { className?: string }) {
+  const href = useCreateStoreHref();
   return (
-    <>
-      <Show when="signed-out">{renderButton(false)}</Show>
-      <Show when="signed-in">{renderButton(true)}</Show>
-    </>
+    <Button
+      className={cn(
+        "landing-button h-12 rounded-lg px-5 text-base outline-offset-2 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid",
+        className,
+      )}
+      render={<Link href={href} />}
+    >
+      Create my store
+    </Button>
   );
 }

@@ -132,10 +132,6 @@
     }
   }
 
-  .landing-slider [data-slot="slider-track"] {
-    height: 0.5rem;
-  }
-
   .landing-receipt {
     --tooth: 0.75rem;
     padding: 2.25rem 1.25rem;
@@ -179,6 +175,15 @@
     var(--store-accent-foreground) 85%,
     var(--store-accent)
   );
+}
+
+.landing-slider [data-slot="slider-track"] {
+  height: 0.5rem;
+}
+
+.landing-slider [data-slot="slider-thumb"] {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 @keyframes landing-rise {

@@ -13,7 +13,9 @@ async function openLanding(page: Page) {
 async function tabThroughPage(page: Page) {
   await page.evaluate(() => {
     const shadows = new Map<Element, string>();
-    for (const element of document.querySelectorAll("a, button")) {
+    for (const element of document.querySelectorAll(
+      "a, button, [data-slot='slider-thumb']",
+    )) {
       shadows.set(element, getComputedStyle(element).boxShadow);
     }
     Object.assign(window, { restingShadows: shadows });
@@ -25,10 +27,11 @@ async function tabThroughPage(page: Page) {
       const element = document.activeElement;
       if (!element || element === document.body) return null;
       if (element.localName === "nextjs-portal") return { skip: true };
-      const isHiddenRadio =
-        element.getAttribute("role") === "radio" &&
-        getComputedStyle(element).opacity === "0";
-      const target = (isHiddenRadio && element.closest("label")) || element;
+      const isHidden = getComputedStyle(element).opacity === "0";
+      const target =
+        (isHidden &&
+          element.closest("label, [data-slot='slider-thumb']")) ||
+        element;
       const style = getComputedStyle(target);
       const restingShadows = (
         window as unknown as { restingShadows: Map<Element, string> }
@@ -38,7 +41,7 @@ async function tabThroughPage(page: Page) {
         Number.parseFloat(style.outlineWidth) >= 2;
       const layerPattern = /,(?![^(]*\))/;
       const resting = new Set(
-        (restingShadows.get(element) ?? "").split(layerPattern),
+        (restingShadows.get(target) ?? "").split(layerPattern),
       );
       const hasRing = style.boxShadow
         .split(layerPattern)

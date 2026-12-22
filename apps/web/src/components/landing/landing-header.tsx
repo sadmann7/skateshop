@@ -1,9 +1,9 @@
-import { Show } from "@clerk/nextjs";
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 
 import { LogoMark } from "@/components/logo-mark";
 
+import { AccountLink } from "./account-link";
 import { demoStorePath, focusClassName, linkClassName } from "./landing-links";
 
 const navLinkClassName = cn(
@@ -37,16 +37,7 @@ export function LandingHeader() {
         <a href={demoStorePath} className={navLinkClassName}>
           Demo store
         </a>
-        <Show when="signed-out">
-          <Link href="/sign-in" className={navLinkClassName}>
-            Sign in
-          </Link>
-        </Show>
-        <Show when="signed-in">
-          <Link href="/dashboard" className={navLinkClassName}>
-            Dashboard
-          </Link>
-        </Show>
+        <AccountLink className={navLinkClassName} />
       </nav>
     </header>
   );

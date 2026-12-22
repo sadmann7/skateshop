@@ -18,7 +18,7 @@ import * as React from "react";
 
 import { storeAccentPresets } from "@/lib/store-branding";
 
-import { CreateStoreButton } from "./create-store-button";
+import { CreateStoreButton, useCreateStoreHref } from "./create-store-button";
 import { getStripeFee, goodsPresets } from "./goods";
 import { landingHeadlineLines } from "./landing-links";
 import { formatLandingPrice, useLandingStore } from "./landing-store";
@@ -231,7 +231,7 @@ export function LandingHero({
 }) {
   const { name, setName } = useLandingStore();
   const router = useRouter();
-  const buttonRef = React.useRef<HTMLDivElement>(null);
+  const createStoreHref = useCreateStoreHref();
 
   return (
     <section
@@ -261,10 +261,7 @@ export function LandingHero({
           className="hero-form"
           onSubmit={(event) => {
             event.preventDefault();
-            const href = buttonRef.current
-              ?.querySelector("a")
-              ?.getAttribute("href");
-            if (href) router.push(href);
+            router.push(createStoreHref);
           }}
         >
           <Field className="gap-2">
@@ -274,7 +271,7 @@ export function LandingHero({
             >
               Name your store
             </FieldLabel>
-            <div className="flex flex-col gap-2 sm:flex-row" ref={buttonRef}>
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 id="landing-store-name"
                 value={name}
@@ -284,7 +281,7 @@ export function LandingHero({
                 onChange={(event) => setName(event.target.value)}
                 className={cn(inputClassName, "min-w-0 sm:flex-1")}
               />
-              <CreateStoreButton className="landing-button" />
+              <CreateStoreButton />
             </div>
           </Field>
           {note ? (

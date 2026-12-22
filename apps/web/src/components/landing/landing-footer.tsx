@@ -1,9 +1,8 @@
 "use client";
 
-import { Show } from "@clerk/nextjs";
 import { cn } from "@skateshop/ui/lib/utils";
-import Link from "next/link";
 
+import { AccountLink } from "./account-link";
 import { CreateStoreButton } from "./create-store-button";
 import {
   demoStorePath,
@@ -35,7 +34,7 @@ export function LandingFooter({ lead }: { lead: string }) {
           <p className="mt-6 max-w-[46ch] text-lg/7 text-pretty sm:text-xl/8">
             {lead}
           </p>
-          <CreateStoreButton className="landing-button mt-8 h-14 px-7 text-lg max-sm:w-full" />
+          <CreateStoreButton className="mt-8 h-14 px-7 text-lg max-sm:w-full" />
         </div>
         <div className="grid grid-cols-1 gap-x-6 gap-y-10 border-t border-current/25 pt-8 lg:grid-cols-12">
           <div id="developers" className="scroll-mt-8 lg:col-span-7">
@@ -62,11 +61,7 @@ export function LandingFooter({ lead }: { lead: string }) {
             <a href={rayoStorePath} className={footerLinkClassName}>
               Rayo demo store
             </a>
-            <Show when="signed-out">
-              <Link href="/sign-in" className={footerLinkClassName}>
-                Sign in
-              </Link>
-            </Show>
+            <AccountLink className={footerLinkClassName} />
           </nav>
           <p className="text-sm/5 lg:col-span-12">
             Photographs via Unsplash and Wikimedia Commons.
