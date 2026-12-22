@@ -1,117 +1,75 @@
+"use client";
+
 import { Show } from "@clerk/nextjs";
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
-import Script from "next/script";
 
-import { LogoMark } from "@/components/logo-mark";
-import { demoStoreSlug } from "@/lib/site";
-
-import { githubUrl, sectionLinks, textLinkClassName } from "./landing-links";
-import { OpenStoreButton } from "./open-store-button";
-import { StoreLink } from "./store-link";
+import { CreateStoreButton } from "./create-store-button";
+import {
+  demoStorePath,
+  githubUrl,
+  linkClassName,
+  rayoStorePath,
+} from "./landing-links";
+import { useLandingStore } from "./landing-store";
 
 const footerLinkClassName = cn(
-  textLinkClassName,
-  "flex min-h-11 w-fit items-center sm:min-h-8",
+  linkClassName,
+  "inline-flex min-h-11 items-center",
 );
 
-function FooterColumn({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col">
-      <h3 className="pb-2 text-[13px] font-medium">{title}</h3>
-      {children}
-    </div>
-  );
-}
+export function LandingFooter({ lead }: { lead: string }) {
+  const { name } = useLandingStore();
+  const trimmed = name.trim();
 
-export function LandingFooter({ className }: { className?: string }) {
   return (
-    <footer className={cn("closing landing", className)}>
-      <div className="wrap justify-between gap-6 sm:gap-12">
-        <div className="flex flex-col gap-8">
+    <footer className="closing landing-accent">
+      <div className="wrap justify-between gap-16">
+        <div>
           <h2
             id="start-heading"
-            data-moment="liquid-type"
-            className="max-w-[14ch] text-[clamp(2.75rem,6.6vw,6rem)]/[0.98] tracking-[-0.04em] text-balance"
+            className="landing-display max-w-[16ch] text-5xl/[1] tracking-[-0.045em] text-balance wrap-anywhere sm:text-7xl/[0.98] xl:text-8xl/[0.96]"
           >
-            A store on its own address
+            Open <bdi>{trimmed || "your store"}</bdi> today
           </h2>
-          <Script
-            type="module"
-            src="/assets/moments/moments.js"
-            strategy="lazyOnload"
-          />
-          <p className="max-w-[42ch] text-lg/7 text-soft-foreground sm:text-xl/normal">
-            Create the store first. Connect Stripe and add products once it
-            exists.
+          <p className="mt-6 max-w-[46ch] text-lg/7 text-pretty sm:text-xl/8">
+            {lead}
           </p>
-          <OpenStoreButton size="xl" className="w-full" />
+          <CreateStoreButton className="landing-button mt-8 h-14 px-7 text-lg max-sm:w-full" />
         </div>
-        <div className="flex flex-col gap-8">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-12">
-            <nav
-              aria-label="On this page"
-              className="max-lg:row-span-3 lg:col-span-3"
-            >
-              <FooterColumn title="On this page">
-                {sectionLinks.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className={footerLinkClassName}
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </FooterColumn>
-            </nav>
-            <nav aria-label="Demo stores" className="lg:col-span-3">
-              <FooterColumn title="Demo stores">
-                <StoreLink slug={demoStoreSlug} className={footerLinkClassName}>
-                  Kickflip Supply
-                </StoreLink>
-                <StoreLink slug="rayo" className={footerLinkClassName}>
-                  Rayo Skate
-                </StoreLink>
-              </FooterColumn>
-            </nav>
-            <nav aria-label="Source" className="lg:col-span-3">
-              <FooterColumn title="Source">
-                <a href={githubUrl} className={footerLinkClassName}>
-                  GitHub
-                </a>
-                <a
-                  href={`${githubUrl}/blob/main/LICENSE.md`}
-                  className={footerLinkClassName}
-                >
-                  MIT license
-                </a>
-              </FooterColumn>
-            </nav>
-            <nav aria-label="Account" className="lg:col-span-3">
-              <FooterColumn title="Account">
-                <Show when="signed-out">
-                  <Link href="/sign-in" className={footerLinkClassName}>
-                    Sign in
-                  </Link>
-                </Show>
-                <Show when="signed-in">
-                  <Link href="/dashboard" className={footerLinkClassName}>
-                    Dashboard
-                  </Link>
-                </Show>
-              </FooterColumn>
-            </nav>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 border-t border-current/25 pt-8 lg:grid-cols-12">
+          <div id="developers" className="scroll-mt-8 lg:col-span-7">
+            <h3 className="text-xl/7 font-medium">For developers</h3>
+            <p className="mt-2 max-w-[58ch] text-base/6 text-pretty">
+              The storefronts, the dashboard and the checkout are one open
+              source app under the MIT license. Run your own copy, or read how
+              it keeps many stores apart.
+            </p>
+            <pre className="mt-4 w-fit max-w-full rounded-lg border border-current/40 px-4 py-3 font-mono text-sm/5 wrap-anywhere whitespace-pre-wrap">
+              <code>git clone {githubUrl}</code>
+            </pre>
           </div>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <LogoMark className="size-5" />
-            skateshop is open source under the MIT license.
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap content-start gap-x-6 text-base lg:col-span-3 lg:col-start-10 lg:-mt-2 lg:flex-col lg:items-end"
+          >
+            <a href={githubUrl} className={footerLinkClassName}>
+              GitHub
+            </a>
+            <a href={demoStorePath} className={footerLinkClassName}>
+              Kickflip demo store
+            </a>
+            <a href={rayoStorePath} className={footerLinkClassName}>
+              Rayo demo store
+            </a>
+            <Show when="signed-out">
+              <Link href="/sign-in" className={footerLinkClassName}>
+                Sign in
+              </Link>
+            </Show>
+          </nav>
+          <p className="text-sm/5 lg:col-span-12">
+            Photographs via Unsplash and Wikimedia Commons.
           </p>
         </div>
       </div>

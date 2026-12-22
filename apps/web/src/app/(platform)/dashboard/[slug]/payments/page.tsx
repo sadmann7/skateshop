@@ -8,6 +8,7 @@ import { CheckIcon } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
 
 import { formatPrice } from "@/lib/format";
+import { paymentCopy } from "@/lib/payment-copy";
 import {
   getPaymentsSetupStep,
   getPayoutStatusLabel,
@@ -225,9 +226,8 @@ async function Payments({ params }: { params: PaymentsParams }) {
     </AsideSection>
   );
   const haveTheseReady = (
-    <AsideSection title="Have these ready">
-      A photo ID, your date of birth, and the bank account payouts go to. About
-      5 minutes.
+    <AsideSection title={paymentCopy.setupTitle}>
+      {paymentCopy.setupDetails}
     </AsideSection>
   );
 

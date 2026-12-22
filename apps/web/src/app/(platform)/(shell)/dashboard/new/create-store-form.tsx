@@ -40,6 +40,7 @@ interface CreateStoreFormProps {
   rootDomain: string;
   countries: (Option & { currency: string })[];
   languages: (Option & { nativeLabel: string })[];
+  suggestedName: string;
 }
 
 const initialState: CreateStoreState = {};
@@ -71,13 +72,14 @@ export function CreateStoreForm({
   rootDomain,
   countries,
   languages,
+  suggestedName,
 }: CreateStoreFormProps) {
   const [state, formAction, isPending] = useActionState(
     createStoreAction,
     initialState,
   );
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [name, setName] = useState(suggestedName);
+  const [slug, setSlug] = useState(() => toSlug(suggestedName));
   const [hasEditedSlug, setHasEditedSlug] = useState(false);
   const [isSlugTouched, setIsSlugTouched] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);

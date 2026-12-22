@@ -76,6 +76,7 @@ export const platformOgColors = {
 };
 
 export const platformOgFonts = {
+  display: { family: "Mona Sans", axes: "wdth,wght@112,620", weight: 600 },
   regular: { family: "Geist", axes: "wght@400", weight: 400 },
   medium: { family: "Geist", axes: "wght@500", weight: 500 },
   mono: { family: "Geist Mono", axes: "wght@400", weight: 400 },
