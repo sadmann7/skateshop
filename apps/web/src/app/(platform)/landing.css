@@ -1,8 +1,7 @@
 .landing {
   --landing-width: 84rem;
   --landing-gutter: 1.5rem;
-  --landing-pad-top: 5rem;
-  --landing-pad-bottom: 5rem;
+  --landing-section-pad: 3rem;
   --landing-lift:
     0 0 0 1px oklch(0 0 0 / 8%), 0 24px 48px -16px oklch(0 0 0 / 30%);
 }
@@ -10,8 +9,7 @@
 @media (min-width: 640px) {
   .landing {
     --landing-gutter: 3rem;
-    --landing-pad-top: 7.5rem;
-    --landing-pad-bottom: 7.5rem;
+    --landing-section-pad: 4rem;
   }
 }
 
@@ -73,9 +71,7 @@
 
   .landing main > section:not(.hero),
   .landing .closing {
-    display: flex;
-    min-height: 100svh;
-    padding-block: var(--landing-pad-top) var(--landing-pad-bottom);
+    padding-block: var(--landing-section-pad);
   }
 
   .landing .closing > .wrap {
