@@ -199,6 +199,18 @@ test("a visitor's own photo becomes the product", async ({ page }) => {
   await expect(page.getByText("Sold: Aloe in glass for $40.00")).toBeVisible();
 });
 
+test("skipping to content passes the landing page's menu", async ({ page }) => {
+  await openLanding(page);
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "Sign in" }),
+  ).toBeVisible();
+
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Name your store")).toBeFocused();
+});
+
 test("the landing page says payments are in test mode", async ({ page }) => {
   await openLanding(page);
 

@@ -251,11 +251,9 @@ function StoreFrame({ domain }: { domain: string }) {
 export function LandingHero({
   domain,
   note,
-  header,
 }: {
   domain: string;
   note: string;
-  header: React.ReactNode;
 }) {
   const { name, setName } = useLandingStore();
   const router = useRouter();
@@ -269,7 +267,6 @@ export function LandingHero({
 
   return (
     <section aria-labelledby="hero-heading" className="hero landing-accent">
-      {header}
       <div className="wrap hero-grid">
         <div>
           <h1
