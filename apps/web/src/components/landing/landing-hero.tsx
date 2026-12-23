@@ -132,6 +132,9 @@ function GoodsField() {
                   aria-label={preset.label}
                   className="absolute inset-0 aspect-auto size-full opacity-0"
                 />
+                {goods.id === preset.id ? (
+                  <CheckIcon aria-hidden="true" className="-me-0.5 size-4" />
+                ) : null}
                 {preset.label}
               </label>
             ))}
@@ -196,7 +199,7 @@ function ColorField() {
 }
 
 function OwnerStrip() {
-  const { lastSale } = useLandingStore();
+  const { lastSale, saleCount } = useLandingStore();
   const price = lastSale?.product.price ?? 0;
 
   return (
@@ -205,7 +208,7 @@ function OwnerStrip() {
       className="flex min-h-15 items-center gap-4 px-4 py-2 text-base/5.5 sm:min-h-12 sm:px-5"
     >
       {lastSale ? (
-        <>
+        <React.Fragment key={saleCount}>
           <span className="min-w-0 flex-1">
             <span className="font-medium">
               Sold: {lastSale.product.name.en}
@@ -215,7 +218,7 @@ function OwnerStrip() {
           <span className="shrink-0 text-end font-medium text-(--landing-frame-success)">
             {formatLandingPrice(price - getStripeFee(price))} to you
           </span>
-        </>
+        </React.Fragment>
       ) : (
         <span>
           Try it as a customer: press <span className="font-medium">+</span> to

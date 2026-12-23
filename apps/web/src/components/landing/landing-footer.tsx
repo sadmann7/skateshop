@@ -23,7 +23,7 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
 
   return (
     <footer className="closing landing-accent">
-      <div className="wrap justify-between gap-16">
+      <div className="wrap gap-16">
         <div>
           <h2 className="landing-display max-w-[16ch] text-5xl/[1] text-balance wrap-anywhere sm:text-7xl/[0.98] xl:text-8xl/[0.96]">
             {verb} <bdi>{trimmed || "your store"}</bdi> today

@@ -152,7 +152,10 @@ test("the pickers under the preview change the whole page by keyboard", async ({
   page,
 }) => {
   await openLanding(page);
-  const main = page.getByRole("main");
+  const orders = page.getByRole("region", { name: "Orders reach" });
+  const languages = page.getByRole("region", { name: "Your store in" });
+  await expect(orders.getByText("Bottle vase")).toBeVisible();
+  await expect(languages.getByText("Tetera azul")).toBeVisible();
 
   await page.getByRole("button", { name: "Buy Bottle vase" }).focus();
   await page.keyboard.press("Tab");
@@ -160,11 +163,13 @@ test("the pickers under the preview change the whole page by keyboard", async ({
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "Plants" })).toBeChecked();
   await expect(
-    main.getByRole("button", { name: "Buy Blue teapot" }),
-  ).toBeHidden();
+    page.getByRole("button", { name: "Buy Round cactus" }),
+  ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Orders reach" }).getByText("Blue teapot"),
-  ).toBeHidden();
+    page.getByRole("heading", { name: "Sell it for $18.00" }),
+  ).toBeVisible();
+  await expect(orders.getByText("Round cactus")).toBeVisible();
+  await expect(languages.getByText("Planta cebra")).toBeVisible();
 
   await page.keyboard.press("Tab");
   await expect(

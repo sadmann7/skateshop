@@ -194,7 +194,7 @@
   --muted-foreground: var(--soft-foreground);
 }
 
-.landing-desk [class*="text-[0.8125rem]"] {
+.landing-desk [class*="text-[0.8"] {
   font-size: 0.9375rem;
   line-height: 1.25rem;
 }
