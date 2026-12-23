@@ -14,6 +14,7 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  "aria-labelledby": labelledBy,
   ...props
 }: React.ComponentProps<typeof SliderRoot>) {
   const _values = Array.isArray(value)
@@ -29,6 +30,7 @@ function Slider({
       value={value}
       min={min}
       max={max}
+      aria-labelledby={labelledBy}
       {...props}
     >
       <SliderControl className="relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col">
@@ -38,7 +40,9 @@ function Slider({
         {Array.from({ length: _values.length }, (_, index) => (
           <SliderThumb
             key={index}
-            className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+            index={index}
+            aria-labelledby={_values.length === 1 ? labelledBy : undefined}
+            className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 active:ring-3 disabled:pointer-events-none disabled:opacity-50 has-focus-visible:border-foreground has-focus-visible:ring-3"
           />
         ))}
       </SliderControl>

@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import { getDb } from "@/lib/db";
 import { getLanguageName } from "@/lib/format";
 import { locales } from "@/lib/locales";
-import { storeCountries } from "@/lib/new-store";
+import { maxStoreNameLength, storeCountries } from "@/lib/new-store";
 import { getRootDomain } from "@/lib/tenancy";
 
 import { CreateStoreForm } from "./create-store-form";
@@ -20,7 +20,9 @@ export const metadata: Metadata = { title: "New store" };
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
-export default function NewStorePage() {
+export default function NewStorePage({
+  searchParams,
+}: PageProps<"/dashboard/new">) {
   return (
     <Main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-12">
       <div className="flex flex-col gap-1.5">
@@ -118,16 +120,21 @@ export default function NewStorePage() {
           </div>
         }
       >
-        <NewStoreForm />
+        <NewStoreForm searchParams={searchParams} />
       </Suspense>
     </Main>
   );
 }
 
-async function NewStoreForm() {
+async function NewStoreForm({
+  searchParams,
+}: Pick<PageProps<"/dashboard/new">, "searchParams">) {
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn();
 
+  const { name } = await searchParams;
+  const suggestedName =
+    typeof name === "string" ? name.trim().slice(0, maxStoreNameLength) : "";
   const hasStoreLimit =
     (await countOwnerStores(await getDb(), userId)) >= maxStoresPerOwner;
   const countries = storeCountries
@@ -162,6 +169,7 @@ async function NewStoreForm() {
       rootDomain={getRootDomain()}
       countries={countries}
       languages={languages}
+      suggestedName={suggestedName}
     />
   );
 }

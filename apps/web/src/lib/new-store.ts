@@ -59,6 +59,8 @@ export function getSlugError(slug: string) {
   return null;
 }
 
+export const maxStoreNameLength = 80;
+
 function getText(formData: FormData, name: string) {
   const value = formData.get(name);
   return typeof value === "string" ? value.trim() : "";
@@ -67,8 +69,11 @@ function getText(formData: FormData, name: string) {
 function parseStoreName(formData: FormData) {
   const name = getText(formData, "name");
   if (!name) return { name, error: "Name your store." };
-  if (name.length > 80) {
-    return { name, error: "Keep the name to 80 characters." };
+  if (name.length > maxStoreNameLength) {
+    return {
+      name,
+      error: `Keep the name to ${maxStoreNameLength} characters.`,
+    };
   }
   return { name, error: undefined };
 }

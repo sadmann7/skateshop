@@ -9,17 +9,15 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeShortcut } from "@/components/theme-shortcut";
 import { fontMono, fontPlatform } from "@/lib/fonts";
+import { paymentCopy } from "@/lib/payment-copy";
 import { getSiteUrl } from "@/lib/site";
 
 export const instant = false;
 
-const heroEnterScript =
-  "document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),1500)";
-
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: { default: "Skateshop", template: "%s · Skateshop" },
-  description: "Open source multi-store commerce on Next.js and Stripe.",
+  description: paymentCopy.description,
   openGraph: { siteName: "Skateshop", type: "website" },
   twitter: { card: "summary_large_image" },
 };
@@ -38,7 +36,6 @@ export default function RootLayout({
       )}
     >
       <body>
-        <script dangerouslySetInnerHTML={{ __html: heroEnterScript }} />
         <SkipNav />
         <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
           <ThemeProvider storageKey="platform-theme">

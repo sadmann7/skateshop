@@ -83,12 +83,12 @@ describe("getStoreThemeStyle", () => {
       "--store-accent": "#FFC800",
       "--store-accent-foreground": "#0A0A0A",
       "--store-accent-edge-light": "inset 0 0 0 1px oklch(0 0 0 / 12%)",
-      "--store-accent-edge-dark": "none",
+      "--store-accent-edge-dark": "0 0 #0000",
     });
     assert.deepEqual(getStoreThemeStyle("#1D4ED8"), {
       "--store-accent": "#1D4ED8",
       "--store-accent-foreground": "#FFFFFF",
-      "--store-accent-edge-light": "none",
+      "--store-accent-edge-light": "0 0 #0000",
       "--store-accent-edge-dark": "inset 0 0 0 1px oklch(1 0 0 / 14%)",
     });
     assert.equal(hasStoreAccent("#FFC800"), true);

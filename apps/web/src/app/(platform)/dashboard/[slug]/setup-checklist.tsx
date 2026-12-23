@@ -9,6 +9,8 @@ import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import Link from "next/link";
 
 import { storePageKindLabels } from "@/lib/page-form";
+import { paymentCopy } from "@/lib/payment-copy";
+import { isStripeLiveMode } from "@/lib/stripe";
 
 import { SetupProgress } from "./setup-progress";
 import { StoreTile } from "./store-tile";
@@ -40,10 +42,10 @@ function getPoliciesCopy(policies: StorePolicy[]) {
 }
 
 function getStripeRequirementsCopy(country: string) {
-  if (country === "ae") {
+  if (country === "ae" && isStripeLiveMode()) {
     return "About 5 minutes. You'll need an Emirates ID or passport and a UAE bank account.";
   }
-  return "About 5 minutes. You'll need a photo ID and the bank account payouts go to.";
+  return paymentCopy.setupStep;
 }
 
 export function SetupChecklist({

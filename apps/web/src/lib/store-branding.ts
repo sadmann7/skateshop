@@ -31,6 +31,8 @@ export const minAccentEdgeContrast = 3;
 
 const darkInk = "#0A0A0A";
 const lightInk = "#FFFFFF";
+// "none" would void a whole box-shadow list, focus ring included.
+const noAccentEdge = "0 0 #0000";
 const lightAccentEdge = "inset 0 0 0 1px oklch(0 0 0 / 12%)";
 const darkAccentEdge = "inset 0 0 0 1px oklch(1 0 0 / 14%)";
 const hexPattern = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -170,11 +172,11 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
   const lightEdge =
     contrastBetween(luminance, lightInkLuminance) < minAccentEdgeContrast
       ? lightAccentEdge
-      : "none";
+      : noAccentEdge;
   const darkEdge =
     contrastBetween(luminance, darkGroundLuminance) < minAccentEdgeContrast
       ? darkAccentEdge
-      : "none";
+      : noAccentEdge;
 
   return {
     "--store-accent": contrast.hex,
