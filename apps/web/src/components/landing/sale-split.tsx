@@ -73,7 +73,7 @@ export function SaleSplit({ lead }: { lead: string }) {
                     {formatLandingPrice(kept)}
                   </span>
                 </div>
-                <div className="min-w-1 flex-1 rounded-e-lg bg-foreground" />
+                <div className="min-w-1 flex-1 rounded-e-lg bg-muted-foreground" />
               </div>
               <dl className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-3">
                 <SplitRow label="You" amount={kept}>
