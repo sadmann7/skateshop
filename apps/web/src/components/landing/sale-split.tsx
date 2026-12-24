@@ -2,9 +2,12 @@
 
 import { Field, FieldLabel } from "@skateshop/ui/components/field";
 import { Slider } from "@skateshop/ui/components/slider";
+import { cn } from "@skateshop/ui/lib/utils";
 import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import * as React from "react";
+
+import { defaultLandingAccent } from "@/lib/landing-choices";
 
 import { getStripeFee } from "./goods";
 import { githubUrl, linkClassName } from "./landing-links";
@@ -14,7 +17,7 @@ const minPrice = 500;
 const maxPrice = 20_000;
 
 export function SaleSplit({ lead }: { lead: string }) {
-  const { featured, goods } = useLandingStore();
+  const { accent, featured, goods } = useLandingStore();
   const [override, setOverride] = React.useState<{
     productId: string;
     basePrice: number;
@@ -73,7 +76,14 @@ export function SaleSplit({ lead }: { lead: string }) {
                     {formatLandingPrice(kept)}
                   </span>
                 </div>
-                <div className="min-w-1 flex-1 rounded-e-lg bg-muted-foreground" />
+                <div
+                  className={cn(
+                    "min-w-1 flex-1 rounded-e-lg",
+                    accent === defaultLandingAccent
+                      ? "bg-muted-foreground"
+                      : "bg-foreground",
+                  )}
+                />
               </div>
               <dl className="mt-6 grid gap-x-6 gap-y-5 sm:grid-cols-3">
                 <SplitRow label="You" amount={kept}>
