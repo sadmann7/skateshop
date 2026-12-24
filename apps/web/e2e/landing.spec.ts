@@ -177,10 +177,10 @@ test("the pickers under the preview change the whole page by keyboard", async ({
   ).toBeFocused();
 
   const closing = page.getByRole("contentinfo");
-  await expect(closing).toHaveCSS("background-color", "rgb(255, 200, 0)");
+  await expect(closing).toHaveCSS("background-color", "rgb(24, 24, 27)");
   await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowRight");
-  await expect(closing).not.toHaveCSS("background-color", "rgb(255, 200, 0)");
+  await expect(closing).not.toHaveCSS("background-color", "rgb(24, 24, 27)");
 });
 
 test("a visitor's own photo becomes the product", async ({ page }) => {
@@ -238,4 +238,105 @@ test("a store name typed before the page's scripts load is kept", async ({
   await expect(
     page.getByRole("main").getByRole("link", { name: "Create my store" }),
   ).toHaveAttribute("href", /Fern/);
+});
+
+for (const [width, height] of [
+  [1512, 802],
+  [1440, 780],
+  [1280, 720],
+] as const) {
+  test(`the store pickers fit in a ${width}x${height} window`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openLanding(page);
+    const colors = page.getByRole("radiogroup", { name: "Store color" });
+
+    async function expectColorsInView() {
+      await expect(colors).toBeInViewport({ ratio: 1 });
+      const box = await colors.boundingBox();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(height - 16);
+    }
+
+    await expectColorsInView();
+
+    await page.getByRole("button", { name: "Buy Blue teapot" }).click();
+    await expect(page.getByText("Sold: Blue teapot")).toBeVisible();
+    await expectColorsInView();
+
+    await page
+      .getByLabel("Photo of something you sell")
+      .setInputFiles("public/images/landing/aloe.webp");
+    await expect(page.getByLabel("Product name")).toBeVisible();
+    await expectColorsInView();
+  });
+}
+
+test("a visitor's color, products and store name are kept when they come back", async ({
+  page,
+}) => {
+  const hydrationErrors: string[] = [];
+  page.on("console", (message) => {
+    if (/hydrat/i.test(message.text())) hydrationErrors.push(message.text());
+  });
+  await openLanding(page);
+  const header = page.getByRole("banner");
+
+  async function expectChoicesKept() {
+    await expect(page.getByRole("radio", { name: "Blue" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Plants" })).toBeChecked();
+    await expect(page.getByLabel("Name your store")).toHaveValue("Fern & Clay");
+    await expect(header).toHaveCSS("background-color", "rgb(29, 78, 216)");
+  }
+
+  await page.getByRole("radio", { name: "Blue" }).click();
+  await page.getByRole("radio", { name: "Plants" }).click();
+  await page.getByLabel("Name your store").fill("Fern & Clay");
+  await expectChoicesKept();
+
+  await header.getByRole("link", { name: "Sign in" }).click();
+  await page.waitForURL(/\/sign-in/);
+  await page.goBack();
+  await expectChoicesKept();
+
+  await page.reload();
+  await expectChoicesKept();
+
+  await page.goto(getPlatformUrl("/sign-in"));
+  await page.locator('a[href="/"]').first().click();
+  await expectChoicesKept();
+  expect(hydrationErrors).toEqual([]);
+});
+
+test("a saved color shows before the page's scripts load", async ({ page }) => {
+  await openLanding(page);
+  await page.getByRole("radio", { name: "Blue" }).click();
+
+  await page.route(/\/_next\/static\/.*\.js/, () => {});
+  await page.reload({ waitUntil: "commit" });
+
+  await expect(page.getByRole("banner")).toHaveCSS(
+    "background-color",
+    "rgb(29, 78, 216)",
+  );
+});
+
+test("the landing page's pickers work with storage blocked", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError");
+      },
+    });
+  });
+  await openLanding(page);
+
+  await page.getByRole("radio", { name: "Blue" }).click();
+
+  await expect(page.getByRole("banner")).toHaveCSS(
+    "background-color",
+    "rgb(29, 78, 216)",
+  );
 });

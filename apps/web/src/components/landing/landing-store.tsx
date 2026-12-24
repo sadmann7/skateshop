@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { formatPrice } from "@/lib/format";
 import { toSlug } from "@/lib/slug";
-import { getStoreThemeStyle, storeAccentPresets } from "@/lib/store-branding";
+import { getStoreThemeStyle } from "@/lib/store-branding";
 
 import {
   type Goods,
@@ -14,6 +14,8 @@ import {
   type LocalizedText,
   parseOwnPrice,
 } from "./goods";
+import { SavedAccentScript } from "./saved-accent-script";
+import { updateLandingChoices, useLandingChoices } from "./use-landing-choices";
 
 const defaultStoreName = "Your store";
 const defaultSlug = "your-store";
@@ -62,17 +64,22 @@ function getOwnGoods(own: OwnProduct): Goods {
   };
 }
 
+function setName(name: string) {
+  updateLandingChoices({ name });
+}
+
+function setAccent(accent: string) {
+  updateLandingChoices({ accent });
+}
+
 function useLandingStoreState() {
-  const [name, setName] = React.useState("");
-  const [accent, setAccent] = React.useState(storeAccentPresets[0]!.hex);
-  const [presetId, setPresetId] = React.useState(goodsPresets[0].id);
+  const { name, accent, goodsId } = useLandingChoices();
   const [own, setOwn] = React.useState<OwnProduct | null>(null);
   const [sales, setSales] = React.useState<Sale[]>([]);
 
   const goods = own
     ? getOwnGoods(own)
-    : (goodsPresets.find((preset) => preset.id === presetId) ??
-      goodsPresets[0]);
+    : (goodsPresets.find((preset) => preset.id === goodsId) ?? goodsPresets[0]);
   const goodsSales = sales.filter((sale) =>
     goods.products.some((product) => product.id === sale.product.id),
   );
@@ -88,7 +95,7 @@ function useLandingStoreState() {
   function chooseGoods(id: string) {
     if (own) URL.revokeObjectURL(own.image);
     setOwn(null);
-    setPresetId(id);
+    updateLandingChoices({ goodsId: id });
     setSales([]);
   }
 
@@ -147,7 +154,10 @@ export function LandingStore({ children }: { children: React.ReactNode }) {
   const store = useLandingStoreState();
   return (
     <LandingStoreContext value={store}>
-      <div style={store.themeStyle}>{children}</div>
+      <div style={store.themeStyle} suppressHydrationWarning>
+        <SavedAccentScript />
+        {children}
+      </div>
     </LandingStoreContext>
   );
 }

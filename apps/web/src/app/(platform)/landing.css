@@ -125,6 +125,11 @@
     .landing .hero-options {
       gap: 0.5rem;
     }
+
+    /* The rest of the hero is 35rem tall, so the photos take what's left. */
+    .landing .hero-store {
+      --s-tile-max-height: max(8rem, 100svh - 35rem);
+    }
   }
 
   .landing-receipt {

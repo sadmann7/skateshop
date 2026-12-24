@@ -22,6 +22,7 @@ import { OrderDesk } from "@/components/landing/order-desk";
 import { SaleSplit } from "@/components/landing/sale-split";
 import { fontArabic } from "@/lib/fonts";
 import { messages } from "@/lib/i18n";
+import { defaultLandingAccent } from "@/lib/landing-choices";
 import { fontLandingDisplay } from "@/lib/landing-font";
 import { type Locale, locales } from "@/lib/locales";
 import { paymentCopy } from "@/lib/payment-copy";
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export const viewport: Viewport = { themeColor: "#ffc800" };
+export const viewport: Viewport = { themeColor: defaultLandingAccent };
 
 function getDisplayDomain() {
   const rootDomain = getRootDomain();

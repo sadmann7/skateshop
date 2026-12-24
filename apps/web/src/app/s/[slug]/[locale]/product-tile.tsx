@@ -38,7 +38,7 @@ export function ProductTile({
     "flex h-full flex-col gap-2.5 rounded-(--s-radius-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-4 focus-visible:ring-offset-(--s-background) focus-visible:outline-none md:gap-3";
   const content = (
     <>
-      <div className="relative flex aspect-4/5 items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile) shadow-(--s-tile-shadow-phone) transition-[box-shadow,background-color] duration-150 group-hover:bg-(--s-tile-hover) group-hover:shadow-(--s-tile-shadow-hover) md:shadow-(--s-tile-shadow)">
+      <div className="relative flex aspect-4/5 max-h-(--s-tile-max-height,none) items-center justify-center overflow-hidden rounded-(--s-radius-tile) bg-(--s-tile) shadow-(--s-tile-shadow-phone) transition-[box-shadow,background-color] duration-150 group-hover:bg-(--s-tile-hover) group-hover:shadow-(--s-tile-shadow-hover) md:shadow-(--s-tile-shadow)">
         {image ? (
           <Image
             src={image.url}
@@ -87,7 +87,7 @@ export function ProductTile({
 
 export function ProductTileAction({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-4/5 flex-col items-end justify-end p-2 md:p-3">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-4/5 max-h-(--s-tile-max-height,none) w-full flex-col items-end justify-end p-2 md:p-3">
       <div className="pointer-events-auto max-w-full">{children}</div>
     </div>
   );
