@@ -125,7 +125,7 @@ function GoodsField() {
                 key={preset.id}
                 className={cn(
                   chipClassName,
-                  "has-data-checked:border-(--store-accent-foreground) has-data-checked:bg-white has-data-checked:text-neutral-950 forced-colors:has-data-checked:border-[Highlight] forced-colors:has-data-checked:bg-[Highlight] forced-colors:has-data-checked:text-[HighlightText] forced-colors:has-data-checked:forced-color-adjust-none",
+                  "has-data-checked:border-(--store-accent-foreground) has-data-checked:bg-(--store-accent-foreground) has-data-checked:text-(--store-accent) forced-colors:has-data-checked:border-[Highlight] forced-colors:has-data-checked:bg-[Highlight] forced-colors:has-data-checked:text-[HighlightText] forced-colors:has-data-checked:forced-color-adjust-none",
                 )}
               >
                 <RadioGroupItem
