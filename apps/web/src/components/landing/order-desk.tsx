@@ -142,7 +142,7 @@ function Order({ sale }: { sale: Sale }) {
               <p className="truncate font-mono text-sm/5 text-muted-foreground">
                 {sale.number}
               </p>
-              <p className="order-last col-span-2 text-sm/5 text-muted-foreground @sm:order-none @sm:col-span-1">
+              <p className="order-last col-span-2 text-sm/5 text-muted-foreground @sm:order-0 @sm:col-span-1">
                 <OrderDate date={time} now={now} withTime />
               </p>
               <OrderStatusPill
