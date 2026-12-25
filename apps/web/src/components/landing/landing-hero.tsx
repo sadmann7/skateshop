@@ -16,6 +16,7 @@ import { CameraIcon, CheckIcon, LockIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { maxLandingNameLength } from "@/lib/landing-choices";
 import { storeAccentPresets } from "@/lib/store-branding";
 
 import { CreateStoreButton, useCreateStoreHref } from "./create-store-button";
@@ -302,7 +303,7 @@ export function LandingHero({
                   ref={nameRef}
                   id="landing-store-name"
                   value={name}
-                  maxLength={60}
+                  maxLength={maxLandingNameLength}
                   autoComplete="off"
                   placeholder="Fern & Clay"
                   onChange={(event) => setName(event.target.value)}
