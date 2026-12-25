@@ -68,9 +68,6 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
             </a>
             <AccountLink className={footerLinkClassName} />
           </nav>
-          <p className="text-sm/5 lg:col-span-12">
-            Photographs via Unsplash and Wikimedia Commons.
-          </p>
         </div>
       </div>
     </footer>
