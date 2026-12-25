@@ -286,7 +286,7 @@ test("a visitor's color, products and store name are kept when they come back", 
     await expect(page.getByRole("radio", { name: "Blue" })).toBeChecked();
     await expect(page.getByRole("radio", { name: "Plants" })).toBeChecked();
     await expect(page.getByLabel("Name your store")).toHaveValue("Fern & Clay");
-    await expect(header).toHaveCSS("background-color", "rgb(29, 78, 216)");
+    await expect(header).toHaveCSS("background-color", "rgb(20, 71, 230)");
   }
 
   await page.getByRole("radio", { name: "Blue" }).click();
@@ -317,7 +317,7 @@ test("a saved color shows before the page's scripts load", async ({ page }) => {
 
   await expect(page.getByRole("banner")).toHaveCSS(
     "background-color",
-    "rgb(29, 78, 216)",
+    "rgb(20, 71, 230)",
   );
 });
 
@@ -337,6 +337,6 @@ test("the landing page's pickers work with storage blocked", async ({
 
   await expect(page.getByRole("banner")).toHaveCSS(
     "background-color",
-    "rgb(29, 78, 216)",
+    "rgb(20, 71, 230)",
   );
 });
