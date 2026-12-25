@@ -1,7 +1,7 @@
 import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 
-import { LogoMark } from "@/components/logo-mark";
+import { Wordmark } from "@/components/wordmark";
 
 import { AccountLink } from "./account-link";
 import { demoStorePath, focusClassName, linkClassName } from "./landing-links";
@@ -17,13 +17,13 @@ export function LandingHeader() {
       <div className="wrap flex h-(--landing-header-height) items-center justify-between gap-4">
         <Link
           href="/"
+          aria-label="skateshop"
           className={cn(
-            "landing-display flex min-h-11 items-center gap-2 rounded-md text-xl tracking-[-0.03em]",
+            "flex min-h-11 items-center rounded-md text-xl",
             focusClassName,
           )}
         >
-          <LogoMark className="[&_circle]:fill-current [&_rect]:fill-current" />
-          skateshop
+          <Wordmark />
         </Link>
         <nav
           aria-label="Main"

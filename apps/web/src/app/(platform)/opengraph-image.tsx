@@ -57,29 +57,15 @@ export default async function Image() {
           padding: "60px 0 60px 64px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <svg width={38} height={38} viewBox="0 0 22 22">
-            <rect
-              x="1"
-              y="7"
-              width="20"
-              height="8"
-              rx="4"
-              fill={colors.foreground}
-            />
-            <circle cx="6" cy="18.5" r="2" fill={colors.foreground} />
-            <circle cx="16" cy="18.5" r="2" fill={colors.foreground} />
-          </svg>
-          <span
-            style={{
-              fontFamily: fonts.display.family,
-              fontSize: 34,
-              letterSpacing: -1,
-            }}
-          >
-            skateshop
-          </span>
-        </div>
+        <span
+          style={{
+            fontFamily: fonts.display.family,
+            fontSize: 34,
+            letterSpacing: -1,
+          }}
+        >
+          skateshop
+        </span>
         <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
           <div
             style={{
