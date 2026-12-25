@@ -4,11 +4,11 @@ export interface AccentPreset {
 }
 
 export const storeAccentPresets: readonly AccentPreset[] = [
+  { hex: "#18181B", label: "Black" },
   { hex: "#FFC800", label: "Yellow" },
   { hex: "#1D4ED8", label: "Blue" },
   { hex: "#DC4A3D", label: "Red" },
   { hex: "#15803D", label: "Green" },
-  { hex: "#18181B", label: "Black" },
 ];
 
 export const defaultStoreAccent = "var(--primary)";
