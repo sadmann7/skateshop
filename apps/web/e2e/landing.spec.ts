@@ -148,7 +148,7 @@ test("buying in the preview store shows the sale and an order to ship", async ({
   await expect(orders.getByText("Shipping email sent")).toBeVisible();
 });
 
-for (const width of [1280, 390, 320]) {
+for (const width of [1280, 390, 360, 320]) {
   test(`shipping the example order keeps its card's height at ${width}px`, async ({
     page,
   }) => {

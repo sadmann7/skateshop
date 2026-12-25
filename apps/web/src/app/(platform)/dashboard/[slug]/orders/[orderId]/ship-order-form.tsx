@@ -9,6 +9,11 @@ import { useActionState, useId, useState } from "react";
 
 import type { MarkShippedState } from "../shipping-actions";
 
+const readyDescription =
+  "Mark it shipped once it's on its way. A refund after that doesn't put the stock back.";
+const shippedDescription =
+  "The buyer's order page says it's on its way, with the tracking number if there is one.";
+
 interface ShipOrderFormProps {
   action: (
     state: MarkShippedState,
@@ -60,14 +65,14 @@ export function ShipOrderForm({
           >
             {isShipped ? "Shipped" : "Ready to ship"}
           </Heading>
-          <p
-            id={`${id}-description`}
-            className="text-[0.8125rem] leading-4.5 text-muted-foreground"
-          >
-            {isShipped
-              ? "The buyer's order page says it's on its way, with the tracking number if there is one."
-              : "Mark it shipped once it's on its way. A refund after that doesn't put the stock back."}
-          </p>
+          <div className="grid text-[0.8125rem] leading-4.5 text-muted-foreground *:col-start-1 *:row-start-1">
+            <p id={`${id}-description`}>
+              {isShipped ? shippedDescription : readyDescription}
+            </p>
+            <p aria-hidden="true" className="invisible">
+              {isShipped ? readyDescription : shippedDescription}
+            </p>
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
