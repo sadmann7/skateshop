@@ -5,6 +5,7 @@ import { LogoMark } from "@/components/logo-mark";
 
 import { AccountLink } from "./account-link";
 import { demoStorePath, focusClassName, linkClassName } from "./landing-links";
+import { SignedInScript } from "./signed-in-script";
 
 const navLinkClassName = cn(
   linkClassName,
@@ -14,6 +15,7 @@ const navLinkClassName = cn(
 export function LandingHeader() {
   return (
     <header className="landing-accent">
+      <SignedInScript />
       <div className="wrap flex h-(--landing-header-height) items-center justify-between gap-4">
         <Link
           href="/"
