@@ -7,8 +7,6 @@ function subscribe() {
 }
 
 export function BeforePaintScript({ code }: { code: string }) {
-  // React never runs a script it creates on the client, so it only goes in
-  // server HTML.
   const isServerHtml = React.useSyncExternalStore(
     subscribe,
     () => false,
