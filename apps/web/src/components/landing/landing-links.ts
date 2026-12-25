@@ -6,7 +6,6 @@ export const focusClassName =
 export const linkClassName = `rounded-sm underline decoration-current/40 underline-offset-4 transition-colors hover:decoration-current ${focusClassName}`;
 
 export const demoStorePath = "/s/kickflip";
-export const rayoStorePath = "/s/rayo";
 
 export const landingHeadlineLines = [
   "Open your own",

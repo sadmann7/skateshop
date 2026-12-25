@@ -3,10 +3,16 @@
 import { Button } from "@skateshop/ui/components/button";
 import { Field, FieldLabel } from "@skateshop/ui/components/field";
 import { Input } from "@skateshop/ui/components/input";
+import { cn } from "@skateshop/ui/lib/utils";
 import { TruckIcon } from "lucide-react";
 import { useActionState, useId, useState } from "react";
 
 import type { MarkShippedState } from "../shipping-actions";
+
+const readyDescription =
+  "Mark it shipped once it's on its way. A refund after that doesn't put the stock back.";
+const shippedDescription =
+  "The buyer's order page says it's on its way, with the tracking number if there is one.";
 
 interface ShipOrderFormProps {
   action: (
@@ -30,6 +36,10 @@ export function ShipOrderForm({
   );
   const [tracking, setTracking] = useState(trackingNumber ?? "");
   const id = useId();
+  const isShowingSaved =
+    Boolean(state.shippedAt) &&
+    !isPending &&
+    tracking.trim() === (trackingNumber ?? "");
 
   return (
     <form
@@ -55,24 +65,37 @@ export function ShipOrderForm({
           >
             {isShipped ? "Shipped" : "Ready to ship"}
           </Heading>
-          <p
-            id={`${id}-description`}
-            className="text-[0.8125rem] leading-4.5 text-muted-foreground"
-          >
-            {isShipped
-              ? "The buyer's order page says it's on its way, with the tracking number if there is one."
-              : "Mark it shipped once it's on its way. A refund after that doesn't put the stock back."}
-          </p>
+          <div className="grid text-[0.8125rem] leading-4.5 text-muted-foreground *:col-start-1 *:row-start-1">
+            <p id={`${id}-description`}>
+              {isShipped ? shippedDescription : readyDescription}
+            </p>
+            <p aria-hidden="true" className="invisible">
+              {isShipped ? readyDescription : shippedDescription}
+            </p>
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <Field className="flex-1">
-          <FieldLabel htmlFor={`${id}-tracking`}>
-            Tracking number{" "}
-            <span className="font-normal text-muted-foreground">
-              (optional)
-            </span>
-          </FieldLabel>
+          <div className="@container flex items-baseline justify-between text-sm">
+            <FieldLabel htmlFor={`${id}-tracking`}>
+              Tracking number{" "}
+              <span
+                className={cn(
+                  "font-normal text-muted-foreground",
+                  isShowingSaved && "@max-[17em]:sr-only",
+                )}
+              >
+                (optional)
+              </span>
+            </FieldLabel>
+            <p
+              role="status"
+              className="text-[0.8125rem] leading-none text-muted-foreground"
+            >
+              {isShowingSaved ? "Saved" : ""}
+            </p>
+          </div>
           <Input
             id={`${id}-tracking`}
             name="trackingNumber"
@@ -104,13 +127,6 @@ export function ShipOrderForm({
           {state.error}
         </p>
       ) : null}
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">
-        {state.shippedAt &&
-        !isPending &&
-        tracking.trim() === (trackingNumber ?? "")
-          ? "Saved."
-          : ""}
-      </p>
     </form>
   );
 }
