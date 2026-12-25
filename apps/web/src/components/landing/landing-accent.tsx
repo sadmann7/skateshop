@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
-
 import { landingChoicesKey } from "@/lib/landing-choices";
 import { getStoreThemeStyle, storeAccentPresets } from "@/lib/store-branding";
+
+import { BeforePaintScript } from "./before-paint-script";
 
 function getAccentCss(accent: string) {
   const variables = Object.entries(getStoreThemeStyle(accent))
@@ -27,10 +27,6 @@ function applySavedAccent(key: string, css: typeof accentCss) {
 
 const savedAccentScript = `(${applySavedAccent.toString()})(${JSON.stringify(landingChoicesKey)}, ${JSON.stringify(accentCss)})`;
 
-function subscribe() {
-  return () => {};
-}
-
 // Next.js keeps the page in the document, hidden, after a visitor leaves it.
 function enableWhileVisible(style: HTMLStyleElement) {
   style.media = "";
@@ -40,21 +36,12 @@ function enableWhileVisible(style: HTMLStyleElement) {
 }
 
 export function LandingAccent({ accent }: { accent: string }) {
-  // The script paints the saved color before React loads. React never runs a
-  // script it creates on the client, so it only goes in server HTML.
-  const isServerHtml = React.useSyncExternalStore(
-    subscribe,
-    () => false,
-    () => true,
-  );
   return (
     <>
       <style ref={enableWhileVisible} suppressHydrationWarning>
         {getAccentCss(accent)}
       </style>
-      {isServerHtml ? (
-        <script dangerouslySetInnerHTML={{ __html: savedAccentScript }} />
-      ) : null}
+      <BeforePaintScript code={savedAccentScript} />
     </>
   );
 }
