@@ -148,6 +148,27 @@ test("buying in the preview store shows the sale and an order to ship", async ({
   await expect(orders.getByText("Shipping email sent")).toBeVisible();
 });
 
+for (const width of [1280, 390, 320]) {
+  test(`shipping the example order keeps its card's height at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openLanding(page);
+    const card = page.getByRole("form", { name: "Ready to ship" });
+    const { height } = (await card.boundingBox())!;
+
+    await card.getByRole("button", { name: "Mark as shipped" }).click();
+
+    const shippedCard = page.getByRole("form", { name: "Shipped" });
+    await expect(shippedCard.getByRole("status")).toHaveText(/^Saved/);
+    expect((await shippedCard.boundingBox())!.height).toBe(height);
+
+    await shippedCard.getByLabel(/Tracking number/).fill("1Z999AA10123456799");
+    await expect(shippedCard.getByRole("status")).toBeEmpty();
+    expect((await shippedCard.boundingBox())!.height).toBe(height);
+  });
+}
+
 test("the pickers under the preview change the whole page by keyboard", async ({
   page,
 }) => {

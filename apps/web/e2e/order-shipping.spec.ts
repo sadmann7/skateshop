@@ -75,13 +75,16 @@ test("an owner marks a paid order shipped with a tracking number", async ({
   ).toBeVisible();
   const tracking = page.getByLabel(/Tracking number/);
   await tracking.fill("1Z999AA10123456799");
+  const saved = page.getByRole("status").filter({ hasText: /^Saved\.?$/ });
+  await expect(saved).toBeHidden();
+  const card = page.getByRole("form", { name: "Shipped" });
+  const { height } = (await card.boundingBox())!;
   await tracking.press("Enter");
   await expect(
     page.getByText("changed the tracking number to 1Z999AA10123456799"),
   ).toBeVisible();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Saved." }),
-  ).toBeVisible();
+  await expect(saved).toBeVisible();
+  expect((await card.boundingBox())!.height).toBe(height);
   await expect(tracking).toBeFocused();
 
   const longTracking = "9".repeat(100);
@@ -98,11 +101,11 @@ test("an owner marks a paid order shipped with a tracking number", async ({
     ),
   ).toBe(true);
 
-  const [saved] = await query<{ status: string; tracking_number: string }>(
+  const [savedOrder] = await query<{ status: string; tracking_number: string }>(
     "select status, tracking_number from skateshop.orders where id = $1",
     [orderId],
   );
-  expect(saved).toEqual({
+  expect(savedOrder).toEqual({
     status: "fulfilled",
     tracking_number: "9".repeat(100),
   });

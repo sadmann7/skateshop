@@ -131,20 +131,21 @@ function Order({ sale }: { sale: Sale }) {
               />
             ) : null}
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 sm:gap-x-4">
             <p className="truncate text-base/6 font-medium">
               {product.name.en}
             </p>
-            <p className="flex flex-wrap items-center gap-x-2 text-sm/5 text-muted-foreground">
+            <p className="text-end font-mono text-base/6 font-medium tabular-nums">
+              {formatLandingPrice(product.price)}
+            </p>
+            <p className="flex flex-wrap items-baseline gap-x-2 text-sm/5 text-muted-foreground">
               <span className="font-mono">{sale.number}</span>
               <OrderDate date={time} now={now} withTime />
             </p>
-          </div>
-          <div className="flex shrink-0 flex-col items-end gap-1">
-            <p className="font-mono text-base/6 font-medium tabular-nums">
-              {formatLandingPrice(product.price)}
-            </p>
-            <OrderStatusPill status={shipment ? "fulfilled" : "paid"} />
+            <OrderStatusPill
+              status={shipment ? "fulfilled" : "paid"}
+              className="justify-self-end"
+            />
           </div>
         </div>
         <ShipOrderForm
