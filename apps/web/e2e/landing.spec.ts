@@ -183,6 +183,43 @@ test("the pickers under the preview change the whole page by keyboard", async ({
   await expect(closing).not.toHaveCSS("background-color", "rgb(24, 24, 27)");
 });
 
+for (const width of [1280, 390]) {
+  test(`picking a product keeps every chip in place at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openLanding(page);
+    const products = page.getByRole("group", { name: "What do you sell?" });
+
+    function getChipBoxes() {
+      return products.evaluate((group) => {
+        const origin = group.getBoundingClientRect();
+        const chips = group.querySelectorAll("label, button:not([role=radio])");
+        return Array.from(chips, (chip) => {
+          const box = chip.getBoundingClientRect();
+          return {
+            name: chip.textContent,
+            x: box.x - origin.x,
+            y: box.y - origin.y,
+            width: box.width,
+            height: box.height,
+          };
+        });
+      });
+    }
+
+    const boxes = await getChipBoxes();
+    expect(boxes).toHaveLength(4);
+
+    const radios = products.getByRole("radio");
+    for (const index of [1, 2, 0]) {
+      await radios.nth(index).click();
+      await expect(radios.nth(index)).toBeChecked();
+      expect(await getChipBoxes()).toEqual(boxes);
+    }
+  });
+}
+
 test("a visitor's own photo becomes the product", async ({ page }) => {
   await openLanding(page);
 
@@ -320,6 +357,55 @@ test("a saved color shows before the page's scripts load", async ({ page }) => {
     "rgb(20, 71, 230)",
   );
 });
+
+function getCanvasColor(page: Page) {
+  return page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement).backgroundColor;
+    return root === "rgba(0, 0, 0, 0)"
+      ? getComputedStyle(document.body).backgroundColor
+      : root;
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the area past the page's ends matches the picked color in the ${colorScheme} theme`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(getPlatformUrl("/sign-in"));
+    const signInColor = await getCanvasColor(page);
+    const blue = "rgb(20, 71, 230)";
+
+    await openLanding(page);
+    expect(await getCanvasColor(page)).toBe("rgb(24, 24, 27)");
+
+    await page.getByRole("radio", { name: "Blue" }).click();
+    await expect.poll(() => getCanvasColor(page)).toBe(blue);
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      signInColor,
+    );
+
+    await page.reload({ waitUntil: "commit" });
+    await expect(page.getByRole("banner")).toBeVisible();
+    expect(await getCanvasColor(page)).toBe(blue);
+    await page.waitForLoadState("networkidle");
+    expect(await getCanvasColor(page)).toBe(blue);
+
+    await page.evaluate(() => Object.assign(window, { isSameDocument: true }));
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: "Sign in" })
+      .click();
+    await page.waitForURL(/\/sign-in/);
+    await expect.poll(() => getCanvasColor(page)).toBe(signInColor);
+
+    await page.locator('a[href="/"]:visible').first().click();
+    await expect(page.getByRole("radio", { name: "Blue" })).toBeChecked();
+    await expect.poll(() => getCanvasColor(page)).toBe(blue);
+    expect(await page.evaluate(() => "isSameDocument" in window)).toBe(true);
+  });
+}
 
 test("the landing page's pickers work with storage blocked", async ({
   page,

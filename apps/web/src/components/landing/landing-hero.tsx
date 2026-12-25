@@ -29,12 +29,12 @@ const ringClassName =
   "outline-offset-2 outline-(--store-accent-foreground) focus-visible:outline-2 focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-solid";
 
 const chipClassName = cn(
-  "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-current px-3 text-[15px] font-medium transition-colors",
+  "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-current px-4 text-[15px] font-medium transition-colors",
   ringClassName,
 );
 
 const inputClassName =
-  "h-12 border-0 bg-white px-4 text-lg text-neutral-950 shadow-none placeholder:text-neutral-600 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-white";
+  "h-12 border-current bg-transparent px-4 text-lg font-medium text-(--store-accent-foreground) shadow-none placeholder:font-normal placeholder:text-(--store-accent-foreground)/95 selection:bg-(--store-accent-foreground) selection:text-(--store-accent) autofill:shadow-[inset_0_0_0_3rem_var(--store-accent)] autofill:[-webkit-text-fill-color:var(--store-accent-foreground)] focus-visible:border-current focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-transparent";
 
 const legendClassName =
   "mb-2 text-base leading-5 font-medium xl:float-start xl:mb-0 xl:w-40 xl:leading-11";
@@ -82,7 +82,7 @@ function GoodsField() {
           <span className="relative w-24 shrink-0">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 inset-s-4 flex items-center text-neutral-600"
+              className="pointer-events-none absolute inset-y-0 inset-s-4 flex items-center text-(--store-accent-foreground)/95"
             >
               $
             </span>
@@ -93,7 +93,10 @@ function GoodsField() {
               maxLength={7}
               value={own.priceText}
               onChange={(event) => updateOwn({ priceText: event.target.value })}
-              className={cn(inputClassName, "h-11 ps-8 text-base md:text-base")}
+              className={cn(
+                inputClassName,
+                "h-11 ps-8 pe-2 text-base md:text-base",
+              )}
             />
           </span>
           <button
@@ -109,7 +112,7 @@ function GoodsField() {
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2 xl:ms-40">
+        <div className="flex flex-wrap gap-x-1.5 gap-y-2 xl:ms-40">
           <RadioGroup
             aria-label="Example products"
             value={goods.id}
@@ -118,14 +121,14 @@ function GoodsField() {
               setIsPhotoUnreadable(false);
               chooseGoods(value);
             }}
-            className="flex w-auto flex-wrap gap-2"
+            className="flex w-auto flex-wrap gap-x-1.5 gap-y-2"
           >
             {goodsPresets.map((preset) => (
               <label
                 key={preset.id}
                 className={cn(
                   chipClassName,
-                  "has-data-checked:border-(--store-accent-foreground) has-data-checked:bg-white has-data-checked:text-neutral-950",
+                  "has-data-checked:border-(--store-accent-foreground) has-data-checked:bg-(--store-accent-foreground) has-data-checked:text-(--store-accent) forced-colors:has-data-checked:border-[Highlight] forced-colors:has-data-checked:bg-[Highlight] forced-colors:has-data-checked:text-[HighlightText] forced-colors:has-data-checked:forced-color-adjust-none",
                 )}
               >
                 <RadioGroupItem
@@ -133,9 +136,6 @@ function GoodsField() {
                   aria-label={preset.label}
                   className="absolute inset-0 aspect-auto size-full opacity-0"
                 />
-                {goods.id === preset.id ? (
-                  <CheckIcon aria-hidden="true" className="-me-0.5 size-4" />
-                ) : null}
                 {preset.label}
               </label>
             ))}
@@ -144,7 +144,7 @@ function GoodsField() {
             type="button"
             autoFocus={hasRemovedPhoto}
             onClick={() => fileRef.current?.click()}
-            className={cn(chipClassName, "border-dashed")}
+            className={cn(chipClassName, "border-dashed ps-3")}
           >
             <CameraIcon aria-hidden="true" className="size-4.5" />
             Use my photo
