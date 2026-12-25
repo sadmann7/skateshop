@@ -61,10 +61,10 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
               GitHub
             </a>
             <a href={demoStorePath} className={footerLinkClassName}>
-              Demo store in English
+              Demo store
             </a>
             <a href={rayoStorePath} className={footerLinkClassName}>
-              Demo store in Arabic
+              Arabic demo store
             </a>
             <AccountLink className={footerLinkClassName} />
           </nav>
