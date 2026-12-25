@@ -7,7 +7,6 @@ import { BeforePaintScript } from "./before-paint-script";
 
 function hasSignedInCookie() {
   try {
-    // Clerk sets this to 0, or the time of the last sign-in.
     return /(?:^|; )__client_uat=[1-9]/.test(document.cookie);
   } catch {
     return false;
