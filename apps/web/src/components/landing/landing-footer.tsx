@@ -4,12 +4,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 
 import { AccountLink } from "./account-link";
 import { CreateStoreButton } from "./create-store-button";
-import {
-  demoStorePath,
-  githubUrl,
-  linkClassName,
-  rayoStorePath,
-} from "./landing-links";
+import { demoStorePath, githubUrl, linkClassName } from "./landing-links";
 import { useLandingStore } from "./landing-store";
 
 const footerLinkClassName = cn(
@@ -62,9 +57,6 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
             </a>
             <a href={demoStorePath} className={footerLinkClassName}>
               Demo store
-            </a>
-            <a href={rayoStorePath} className={footerLinkClassName}>
-              Arabic demo store
             </a>
             <AccountLink className={footerLinkClassName} />
           </nav>
