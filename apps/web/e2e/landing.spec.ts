@@ -183,6 +183,43 @@ test("the pickers under the preview change the whole page by keyboard", async ({
   await expect(closing).not.toHaveCSS("background-color", "rgb(24, 24, 27)");
 });
 
+for (const width of [1280, 390]) {
+  test(`picking a product keeps every chip in place at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openLanding(page);
+    const products = page.getByRole("group", { name: "What do you sell?" });
+
+    function getChipBoxes() {
+      return products.evaluate((group) => {
+        const origin = group.getBoundingClientRect();
+        const chips = group.querySelectorAll("label, button:not([role=radio])");
+        return Array.from(chips, (chip) => {
+          const box = chip.getBoundingClientRect();
+          return {
+            name: chip.textContent,
+            x: box.x - origin.x,
+            y: box.y - origin.y,
+            width: box.width,
+            height: box.height,
+          };
+        });
+      });
+    }
+
+    const boxes = await getChipBoxes();
+    expect(boxes).toHaveLength(4);
+
+    const radios = products.getByRole("radio");
+    for (const index of [1, 2, 0]) {
+      await radios.nth(index).click();
+      await expect(radios.nth(index)).toBeChecked();
+      expect(await getChipBoxes()).toEqual(boxes);
+    }
+  });
+}
+
 test("a visitor's own photo becomes the product", async ({ page }) => {
   await openLanding(page);
 
