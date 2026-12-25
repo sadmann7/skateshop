@@ -131,21 +131,25 @@ function Order({ sale }: { sale: Sale }) {
               />
             ) : null}
           </span>
-          <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 sm:gap-x-4">
-            <p className="truncate text-base/6 font-medium">
-              {product.name.en}
-            </p>
-            <p className="text-end font-mono text-base/6 font-medium tabular-nums">
-              {formatLandingPrice(product.price)}
-            </p>
-            <p className="flex flex-wrap items-baseline gap-x-2 text-sm/5 text-muted-foreground">
-              <span className="font-mono">{sale.number}</span>
-              <OrderDate date={time} now={now} withTime />
-            </p>
-            <OrderStatusPill
-              status={shipment ? "fulfilled" : "paid"}
-              className="justify-self-end"
-            />
+          <div className="@container min-w-0 flex-1">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 @sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+              <p className="truncate text-base/6 font-medium @sm:col-span-2">
+                {product.name.en}
+              </p>
+              <p className="text-end font-mono text-base/6 font-medium tabular-nums">
+                {formatLandingPrice(product.price)}
+              </p>
+              <p className="truncate font-mono text-sm/5 text-muted-foreground">
+                {sale.number}
+              </p>
+              <p className="order-last col-span-2 text-sm/5 text-muted-foreground @sm:order-none @sm:col-span-1">
+                <OrderDate date={time} now={now} withTime />
+              </p>
+              <OrderStatusPill
+                status={shipment ? "fulfilled" : "paid"}
+                className="justify-self-end"
+              />
+            </div>
           </div>
         </div>
         <ShipOrderForm
