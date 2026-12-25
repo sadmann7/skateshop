@@ -220,6 +220,34 @@ for (const width of [1280, 390]) {
   });
 }
 
+for (const width of [320, 390, 480, 768, 1280, 1920]) {
+  test(`picking a product or color moves nothing below the preview at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openLanding(page);
+    const hero = page.getByRole("region", {
+      name: "Open your own online store",
+    });
+
+    function getPickersTop() {
+      return hero
+        .getByRole("group", { name: "What do you sell?" })
+        .evaluate(
+          (group) => group.getBoundingClientRect().top + window.scrollY,
+        );
+    }
+
+    const top = await getPickersTop();
+    for (const name of ["Plants", "Skateboards", "Blue", "Yellow", "Pottery"]) {
+      const radio = hero.getByRole("radio", { name });
+      await radio.click();
+      await expect(radio).toBeChecked();
+      expect(await getPickersTop()).toBe(top);
+    }
+  });
+}
+
 test("a visitor's own photo becomes the product", async ({ page }) => {
   await openLanding(page);
 
