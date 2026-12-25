@@ -28,6 +28,7 @@ export const maxStoreCoverBytes = 4 * 1024 * 1024;
 export const maxCoverTaglineLength = 160;
 export const minAccentContrast = 4.5;
 export const minAccentEdgeContrast = 3;
+const minPlaceholderInkPercent = 60;
 
 const darkInk = "#0A0A0A";
 const lightInk = "#FFFFFF";
@@ -97,29 +98,29 @@ function rgbToHex([r, g, b]: [number, number, number]) {
   return `#${toHexChannel(r)}${toHexChannel(g)}${toHexChannel(b)}`;
 }
 
-function scaleRgb(
-  [r, g, b]: [number, number, number],
-  target: number,
+function mixRgb(
+  from: [number, number, number],
+  to: [number, number, number],
   amount: number,
 ): [number, number, number] {
   return [
-    r + (target - r) * amount,
-    g + (target - g) * amount,
-    b + (target - b) * amount,
+    from[0] + (to[0] - from[0]) * amount,
+    from[1] + (to[1] - from[1]) * amount,
+    from[2] + (to[2] - from[2]) * amount,
   ];
 }
 
 function findAccessibleSuggestion(rgb: [number, number, number]): string {
   for (let step = 1; step <= 40; step++) {
     const amount = step * 0.025;
-    const darker = scaleRgb(rgb, 0, amount);
+    const darker = mixRgb(rgb, [0, 0, 0], amount);
     if (
       contrastBetween(toRelativeLuminance(darker), lightInkLuminance) >=
       minAccentContrast
     ) {
       return rgbToHex(darker);
     }
-    const lighter = scaleRgb(rgb, 255, amount);
+    const lighter = mixRgb(rgb, [255, 255, 255], amount);
     if (
       contrastBetween(toRelativeLuminance(lighter), darkInkLuminance) >=
       minAccentContrast
@@ -184,6 +185,24 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
     "--store-accent-edge-light": lightEdge,
     "--store-accent-edge-dark": darkEdge,
   } as Record<string, string>;
+}
+
+export function getAccentPlaceholderColor(accentColor: string) {
+  const contrast = resolveAccentContrast(accentColor);
+  const accent = parseHexRgb(accentColor);
+  const ink = contrast && parseHexRgb(contrast.foreground);
+  if (!contrast?.isAccessible || !accent || !ink) {
+    return defaultStoreAccentForeground;
+  }
+  const accentLuminance = toRelativeLuminance(accent);
+  for (let percent = minPlaceholderInkPercent; percent < 100; percent++) {
+    const color = rgbToHex(mixRgb(accent, ink, percent / 100));
+    const luminance = toRelativeLuminance(parseHexRgb(color)!);
+    if (contrastBetween(luminance, accentLuminance) >= minAccentContrast) {
+      return color;
+    }
+  }
+  return contrast.foreground;
 }
 
 export interface AccentEdges {

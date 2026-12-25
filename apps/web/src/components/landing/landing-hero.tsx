@@ -34,7 +34,7 @@ const chipClassName = cn(
 );
 
 const inputClassName =
-  "h-12 border-current bg-transparent px-4 text-lg font-medium text-(--store-accent-foreground) shadow-none placeholder:font-normal placeholder:text-(--store-accent-foreground)/95 selection:bg-(--store-accent-foreground) selection:text-(--store-accent) autofill:shadow-[inset_0_0_0_3rem_var(--store-accent)] autofill:[-webkit-text-fill-color:var(--store-accent-foreground)] focus-visible:border-current focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-transparent";
+  "h-12 border-current bg-transparent px-4 text-lg font-medium text-(--store-accent-foreground) shadow-none placeholder:font-normal placeholder:text-(--landing-placeholder) selection:bg-(--store-accent-foreground) selection:text-(--store-accent) autofill:shadow-[inset_0_0_0_3rem_var(--store-accent)] autofill:[-webkit-text-fill-color:var(--store-accent-foreground)] focus-visible:border-current focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-transparent";
 
 const legendClassName =
   "mb-2 text-base leading-5 font-medium xl:float-start xl:mb-0 xl:w-40 xl:leading-11";
@@ -82,7 +82,7 @@ function GoodsField() {
           <span className="relative w-24 shrink-0">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 inset-s-4 flex items-center text-(--store-accent-foreground)/95"
+              className="pointer-events-none absolute inset-y-0 inset-s-4 flex items-center text-(--landing-placeholder)"
             >
               $
             </span>
