@@ -4,7 +4,6 @@ import * as React from "react";
 
 import { formatPrice } from "@/lib/format";
 import { toSlug } from "@/lib/slug";
-import { getStoreThemeStyle } from "@/lib/store-branding";
 
 import {
   type Goods,
@@ -14,7 +13,7 @@ import {
   type LocalizedText,
   parseOwnPrice,
 } from "./goods";
-import { SavedAccentScript } from "./saved-accent-script";
+import { LandingAccent } from "./landing-accent";
 import { updateLandingChoices, useLandingChoices } from "./use-landing-choices";
 
 const defaultStoreName = "Your store";
@@ -130,7 +129,6 @@ function useLandingStoreState() {
     slug: toSlug(name) || defaultSlug,
     accent,
     setAccent,
-    themeStyle: getStoreThemeStyle(accent) as React.CSSProperties,
     goods,
     own,
     chooseGoods,
@@ -154,10 +152,8 @@ export function LandingStore({ children }: { children: React.ReactNode }) {
   const store = useLandingStoreState();
   return (
     <LandingStoreContext value={store}>
-      <div style={store.themeStyle} suppressHydrationWarning>
-        <SavedAccentScript />
-        {children}
-      </div>
+      <LandingAccent accent={store.accent} />
+      {children}
     </LandingStoreContext>
   );
 }
