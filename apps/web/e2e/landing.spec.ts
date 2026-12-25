@@ -349,7 +349,7 @@ async function holdClerk(page: Page) {
     else await route.continue();
   });
   return async function release() {
-    expect(heldRoutes.length).toBeGreaterThan(0);
+    await expect.poll(() => heldRoutes.length).toBeGreaterThan(0);
     isHeld = false;
     await Promise.all(heldRoutes.map((route) => route.continue()));
     await page.waitForFunction(() => window.Clerk?.loaded);
@@ -378,7 +378,7 @@ for (const [visitor, label, path] of [
     });
     if (visitor === "signed-in") await signInAsOwner(page, await getOwnerId());
     const releaseClerk = await holdClerk(page);
-    await page.goto(getPlatformUrl("/"));
+    await page.goto(getPlatformUrl("/"), { waitUntil: "commit" });
 
     async function expectLabel() {
       for (const landmark of ["banner", "contentinfo"] as const) {
@@ -409,7 +409,7 @@ test("a stale sign-in cookie is corrected once Clerk loads", async ({
     document.cookie = "__client_uat=1; path=/";
   });
   const releaseClerk = await holdClerk(page);
-  await page.goto(getPlatformUrl("/"));
+  await page.goto(getPlatformUrl("/"), { waitUntil: "commit" });
   const header = page.getByRole("banner");
   await expect(header.getByRole("link", { name: "Dashboard" })).toBeVisible();
 
