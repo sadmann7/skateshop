@@ -19,7 +19,7 @@ test("the landing page starts on a color the picker offers", () => {
 });
 
 test("saved landing choices come back", () => {
-  const saved = { name: "Fern & Clay", accent: "#1D4ED8", goodsId: "plants" };
+  const saved = { name: "Fern & Clay", accent: "#1447E6", goodsId: "plants" };
   assert.deepEqual(parse(saved), saved);
 });
 
