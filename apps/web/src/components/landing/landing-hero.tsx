@@ -93,7 +93,10 @@ function GoodsField() {
               maxLength={7}
               value={own.priceText}
               onChange={(event) => updateOwn({ priceText: event.target.value })}
-              className={cn(inputClassName, "h-11 ps-8 text-base md:text-base")}
+              className={cn(
+                inputClassName,
+                "h-11 ps-8 pe-2 text-base md:text-base",
+              )}
             />
           </span>
           <button
