@@ -206,7 +206,7 @@ function OwnerStrip() {
   return (
     <p
       aria-live="polite"
-      className="flex min-h-15 items-center gap-4 px-4 py-2 text-base/5.5 sm:min-h-12 sm:px-5"
+      className="flex min-h-15 items-center gap-4 px-4 py-2 text-base/5.5 max-[22rem]:min-h-20.5 sm:min-h-12 sm:px-5"
     >
       {lastSale ? (
         <React.Fragment key={saleCount}>

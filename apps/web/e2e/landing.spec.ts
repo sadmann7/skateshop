@@ -220,7 +220,7 @@ for (const width of [1280, 390]) {
   });
 }
 
-for (const width of [320, 390, 480, 768, 1280, 1920]) {
+for (const width of [320, 390, 440, 768, 1024, 1280]) {
   test(`picking a product or color moves nothing below the preview at ${width}px`, async ({
     page,
   }) => {
@@ -239,6 +239,10 @@ for (const width of [320, 390, 480, 768, 1280, 1920]) {
     }
 
     const top = await getPickersTop();
+    await hero.getByRole("button", { name: "Buy Striped mug" }).click();
+    await expect(hero.getByText("Sold: Striped mug")).toBeVisible();
+    expect(await getPickersTop()).toBe(top);
+
     for (const name of ["Plants", "Skateboards", "Blue", "Yellow", "Pottery"]) {
       const radio = hero.getByRole("radio", { name });
       await radio.click();
