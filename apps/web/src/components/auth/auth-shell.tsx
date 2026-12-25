@@ -2,7 +2,7 @@ import { Main } from "@skateshop/ui/components/main";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
 import Link from "next/link";
 
-import { LogoMark } from "@/components/logo-mark";
+import { Wordmark } from "@/components/wordmark";
 import { messages } from "@/lib/i18n";
 
 import { AuthMessagesProvider } from "./auth-messages";
@@ -13,10 +13,10 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       <header className="flex h-14 items-center px-4 sm:h-16 sm:px-10">
         <Link
           href="/"
-          className="flex items-center gap-2 rounded-sm text-[0.9375rem] font-semibold tracking-[-0.02em] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:gap-2.5 sm:text-base"
+          aria-label="skateshop"
+          className="flex min-h-11 items-center rounded-sm text-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:text-xl"
         >
-          <LogoMark className="size-5 sm:size-5.5" />
-          skateshop
+          <Wordmark />
         </Link>
       </header>
       <Main
