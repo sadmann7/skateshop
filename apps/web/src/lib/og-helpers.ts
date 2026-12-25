@@ -70,7 +70,9 @@ export const platformOgColors = {
 };
 
 export const platformOgFonts = {
-  display: { family: "Mona Sans", axes: "wdth,wght@112,620", weight: 600 },
+  // Google returns several faces for a width or weight between its
+  // named instances, and the first is the wrong width.
+  display: { family: "Mona Sans", axes: "wdth,wght@112.5,600", weight: 600 },
   medium: { family: "Geist", axes: "wght@500", weight: 500 },
 } satisfies Record<string, GoogleFont>;
 

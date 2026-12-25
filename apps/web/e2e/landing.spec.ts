@@ -1,6 +1,6 @@
 import { expect, type Page, type Route, test } from "@playwright/test";
 
-import { getPlatformUrl } from "./helpers";
+import { getOwnerId, getPlatformUrl, signInAsOwner } from "./helpers";
 
 async function openLanding(page: Page) {
   await page.goto(getPlatformUrl("/"));
@@ -457,4 +457,97 @@ test("the landing page's pickers work with storage blocked", async ({
     "background-color",
     "rgb(20, 71, 230)",
   );
+});
+
+async function holdClerk(page: Page) {
+  const heldRoutes: Route[] = [];
+  let isHeld = true;
+  await page.route(/\/npm\/@clerk\//, async (route) => {
+    if (isHeld) heldRoutes.push(route);
+    else await route.continue();
+  });
+  return async function release() {
+    await expect.poll(() => heldRoutes.length).toBeGreaterThan(0);
+    isHeld = false;
+    await Promise.all(heldRoutes.map((route) => route.continue()));
+    await page.waitForFunction(() => window.Clerk?.loaded);
+  };
+}
+
+function getHeaderLinks(page: Page) {
+  return page.getByRole("banner").evaluate((header) =>
+    Array.from(header.querySelectorAll("a"), (link) => {
+      const { x, width } = link.getBoundingClientRect();
+      return { name: link.textContent, x, width };
+    }).filter((link) => link.width > 0),
+  );
+}
+
+for (const [visitor, label, path] of [
+  ["signed-in", "Dashboard", "/dashboard"],
+  ["signed-out", "Sign in", "/sign-in"],
+] as const) {
+  test(`a ${visitor} visitor sees "${label}" before Clerk loads and nothing moves`, async ({
+    page,
+  }) => {
+    const hydrationErrors: string[] = [];
+    page.on("console", (message) => {
+      if (/hydrat/i.test(message.text())) hydrationErrors.push(message.text());
+    });
+    if (visitor === "signed-in") await signInAsOwner(page, await getOwnerId());
+    const releaseClerk = await holdClerk(page);
+    await page.goto(getPlatformUrl("/"), { waitUntil: "commit" });
+
+    async function expectLabel() {
+      for (const landmark of ["banner", "contentinfo"] as const) {
+        const link = page
+          .getByRole(landmark)
+          .getByRole("link", { name: /^(Sign in|Dashboard)$/ });
+        await expect(link).toHaveText(label);
+        await expect(link).toHaveAttribute("href", path);
+      }
+    }
+
+    await expectLabel();
+    await page.evaluate(() => document.fonts.ready);
+    const links = await getHeaderLinks(page);
+
+    await releaseClerk();
+    await page.waitForLoadState("networkidle");
+    await expectLabel();
+    expect(await getHeaderLinks(page)).toEqual(links);
+    expect(hydrationErrors).toEqual([]);
+  });
+}
+
+test("a stale sign-in cookie is corrected once Clerk loads", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    document.cookie = "__client_uat=1; path=/";
+  });
+  const releaseClerk = await holdClerk(page);
+  await page.goto(getPlatformUrl("/"), { waitUntil: "commit" });
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("link", { name: "Dashboard" })).toBeVisible();
+
+  await releaseClerk();
+
+  await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Dashboard" })).toBeHidden();
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the landing page links to sign-in", async ({ page }) => {
+    await page.goto(getPlatformUrl("/"));
+
+    const header = page.getByRole("banner");
+    await expect(header.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
+    await expect(header.getByRole("link", { name: "Dashboard" })).toBeHidden();
+  });
 });
