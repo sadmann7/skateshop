@@ -1,12 +1,19 @@
 "use client";
 
 import { landingChoicesKey } from "@/lib/landing-choices";
-import { getStoreThemeStyle, storeAccentPresets } from "@/lib/store-branding";
+import {
+  getAccentPlaceholderColor,
+  getStoreThemeStyle,
+  storeAccentPresets,
+} from "@/lib/store-branding";
 
 import { BeforePaintScript } from "./before-paint-script";
 
 function getAccentCss(accent: string) {
-  const variables = Object.entries(getStoreThemeStyle(accent))
+  const variables = Object.entries({
+    ...getStoreThemeStyle(accent),
+    "--landing-placeholder": getAccentPlaceholderColor(accent),
+  })
     .map(([name, value]) => `${name}:${value};`)
     .join("");
   return `:root{${variables}background-color:var(--store-accent);}`;

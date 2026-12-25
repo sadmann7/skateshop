@@ -5,6 +5,7 @@ import {
   cleanLocalizedTextMap,
   describeAccent,
   getAccentEdges,
+  getAccentPlaceholderColor,
   getStoreThemeStyle,
   hasStoreAccent,
   minAccentContrast,
@@ -94,6 +95,51 @@ describe("getStoreThemeStyle", () => {
     assert.equal(hasStoreAccent("#FFC800"), true);
     assert.equal(hasStoreAccent("#787878"), false);
     assert.equal(hasStoreAccent(null), false);
+  });
+});
+
+function getContrast(first: string, second: string) {
+  const [lighter, darker] = [first, second]
+    .map((hex) => {
+      const [r, g, b] = [1, 3, 5].map((start) => {
+        const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
+        return channel <= 0.04045
+          ? channel / 12.92
+          : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    })
+    .sort((a, b) => b - a);
+  return (lighter! + 0.05) / (darker! + 0.05);
+}
+
+describe("getAccentPlaceholderColor", () => {
+  test("keeps 4.5:1 on every accent that passes with full ink", () => {
+    const channels = Array.from({ length: 18 }, (_, index) => index * 15);
+    const accents = channels.flatMap((r) =>
+      channels.flatMap((g) => channels.map((b) => [r, g, b])),
+    );
+    const hexes = [
+      ...storeAccentPresets.map(({ hex }) => hex),
+      ...accents.map(
+        (rgb) =>
+          `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`,
+      ),
+    ];
+    for (const hex of hexes) {
+      if (!hasStoreAccent(hex)) continue;
+      const ratio = getContrast(getAccentPlaceholderColor(hex), hex);
+      assert.ok(ratio >= minAccentContrast, `${hex} gets ${ratio}:1.`);
+    }
+  });
+
+  test("is clearly dimmer than typed text on black", () => {
+    const typed = getContrast("#FFFFFF", "#18181B");
+    const placeholder = getContrast(
+      getAccentPlaceholderColor("#18181B"),
+      "#18181B",
+    );
+    assert.ok(placeholder < typed / 2);
   });
 });
 
