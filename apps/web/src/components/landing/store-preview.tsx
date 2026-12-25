@@ -21,6 +21,7 @@ import {
   storeStyleDefaults,
 } from "@/lib/store-styles";
 
+import { goodsPresets } from "./goods";
 import { formatLandingPrice, useLandingStore } from "./landing-store";
 
 const lowStockThreshold = 5;
@@ -93,9 +94,14 @@ export function StorePreview() {
           ) : null}
         </span>
       </StoreBar>
-      <p className="s-heading bg-(--s-cover-bg) px-4 py-5 text-2xl/7 text-balance text-(--s-cover-fg) sm:px-5 sm:py-7 sm:text-[1.75rem]/8">
-        {goods.headline}
-      </p>
+      <div className="s-heading grid items-center bg-(--s-cover-bg) px-4 py-5 text-2xl/7 text-balance text-(--s-cover-fg) *:col-start-1 *:row-start-1 sm:px-5 sm:py-7 sm:text-[1.75rem]/8">
+        <p>{goods.headline}</p>
+        {goodsPresets.map(({ id, headline }) => (
+          <span key={id} aria-hidden="true" className="invisible">
+            {headline}
+          </span>
+        ))}
+      </div>
       <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 sm:gap-4 sm:p-5 lg:max-xl:grid-cols-2">
         {goods.products.map((product, index) => {
           const stock = getStock(product);
