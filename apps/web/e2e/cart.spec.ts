@@ -1,4 +1,10 @@
-import { expect, type Frame, type Page, test } from "@playwright/test";
+import {
+  expect,
+  type Frame,
+  type Page,
+  type Route,
+  test,
+} from "@playwright/test";
 
 import {
   connectDemoStore,
@@ -180,6 +186,55 @@ test("a keyboard buyer keeps their place when removing the only item fails", asy
     page.getByRole("alert").filter({ hasText: "Couldn't reach the store." }),
   ).toBeVisible();
   await expect(remove).toBeFocused();
+});
+
+test("a keyboard buyer keeps their place and hears that checkout is opening", async ({
+  page,
+}) => {
+  await addToCart(page, "grip-tape", "Standard");
+  await page.goto(`${store}/cart`);
+  const summary = page.getByRole("region", { name: "Summary" });
+  const checkout = summary.locator("button[type=submit]").last();
+  await expect(checkout).toHaveText("Check out");
+
+  const checkoutRequest = new Promise<Route>((resolve) => {
+    void page.route(`**${store}/cart`, (route) =>
+      route.request().method() === "POST" ? resolve(route) : route.fallback(),
+    );
+  });
+  await checkout.focus();
+  await page.keyboard.press("Enter");
+  await expect(checkout).toBeDisabled();
+  await expect(checkout).toBeFocused();
+  await expect(
+    summary.getByRole("status").filter({ hasText: "Opening checkout…" }),
+  ).toBeAttached();
+
+  await (await checkoutRequest).abort();
+  await expect(summary.getByRole("alert")).toContainText(
+    "Couldn't reach the store.",
+  );
+  await expect(checkout).toHaveText("Check out");
+  await expect(checkout).toBeFocused();
+});
+
+test("a screen reader buyer hears a quantity's limit and the new subtotal", async ({
+  page,
+}) => {
+  await addToCart(page, "classic-deck", '8.0"');
+  await page.goto(`${store}/cart`);
+  const quantity = page.getByRole("textbox", {
+    name: 'Quantity, Classic Deck 8.0"',
+  });
+  await expect(quantity).toHaveAccessibleDescription("Limit 10 per order");
+  const subtotal = page
+    .getByRole("region", { name: "Summary" })
+    .getByRole("status")
+    .filter({ hasText: "Subtotal" });
+  await expect(subtotal).toContainText("$59.99");
+  await quantity.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(subtotal).toContainText("$119.98");
 });
 
 test("a buyer with an empty cart finds a way back to the products", async ({

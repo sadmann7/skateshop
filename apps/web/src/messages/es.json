@@ -161,6 +161,7 @@
     "summary": "Resumen",
     "subtotal": "Subtotal",
     "checkout": "Pagar",
+    "openingCheckout": "Abriendo el pago…",
     "secure": "Pago seguro con Stripe. Sin necesidad de cuenta.",
     "limit": "Tu carrito ya tiene todas las existencias.",
     "orderLimit": "Puedes comprar como máximo {count} de cada artículo por pedido. Para más, contacta con la tienda.",

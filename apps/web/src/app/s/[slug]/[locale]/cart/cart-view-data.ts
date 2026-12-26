@@ -198,6 +198,12 @@ export async function getCartViewData(
           : variant.inventory <= lowStock
             ? t("cart.onlyLeft", { count: variant.inventory })
             : null,
+      limitNote:
+        variant.inventory === 0
+          ? t("cart.soldOut")
+          : variant.inventory < store.lineQuantityLimit
+            ? t("cart.onlyLeft", { count: variant.inventory })
+            : t("store.orderLimit", { count: store.lineQuantityLimit }),
       quantity,
     })),
     labels: {
@@ -222,6 +228,7 @@ export async function getCartViewData(
             })
           : t("store.pickupOnly"),
       checkout: t("cart.checkout"),
+      openingCheckout: t("cart.openingCheckout"),
       secure: t("cart.secure"),
       email: t("cart.email"),
       emailHint: t("cart.emailHint"),
