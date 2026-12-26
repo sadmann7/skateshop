@@ -287,47 +287,51 @@ export function CreateStoreForm({
             <FieldError id="store-locales-error">{errors.locales}</FieldError>
           </FieldSet>
 
-          <Field data-invalid={errors.defaultLocale ? true : undefined}>
-            <FieldLabel htmlFor="store-default-locale">
-              Default language
-            </FieldLabel>
-            <Select
-              name="defaultLocale"
-              required
-              value={defaultLocale}
-              items={chosenLanguages}
-              onValueChange={(value) => {
-                if (typeof value === "string") setDefaultLocale(value);
-              }}
-            >
-              <SelectTrigger
-                id="store-default-locale"
-                className="w-full"
-                aria-invalid={errors.defaultLocale ? true : undefined}
-                aria-describedby={describedBy(
-                  "store-default-locale-description",
-                  errors.defaultLocale && "store-default-locale-error",
-                )}
+          {chosenLanguages.length > 1 ? (
+            <Field data-invalid={errors.defaultLocale ? true : undefined}>
+              <FieldLabel htmlFor="store-default-locale">
+                Default language
+              </FieldLabel>
+              <Select
+                name="defaultLocale"
+                required
+                value={defaultLocale}
+                items={chosenLanguages}
+                onValueChange={(value) => {
+                  if (typeof value === "string") setDefaultLocale(value);
+                }}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {chosenLanguages.map((language) => (
-                    <SelectItem key={language.value} value={language.value}>
-                      {language.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <FieldDescription id="store-default-locale-description">
-              Served at the store's address without a language in the path.
-            </FieldDescription>
-            <FieldError id="store-default-locale-error">
-              {errors.defaultLocale}
-            </FieldError>
-          </Field>
+                <SelectTrigger
+                  id="store-default-locale"
+                  className="w-full"
+                  aria-invalid={errors.defaultLocale ? true : undefined}
+                  aria-describedby={describedBy(
+                    "store-default-locale-description",
+                    errors.defaultLocale && "store-default-locale-error",
+                  )}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {chosenLanguages.map((language) => (
+                      <SelectItem key={language.value} value={language.value}>
+                        {language.label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <FieldDescription id="store-default-locale-description">
+                Served at the store's address without a language in the path.
+              </FieldDescription>
+              <FieldError id="store-default-locale-error">
+                {errors.defaultLocale}
+              </FieldError>
+            </Field>
+          ) : (
+            <input type="hidden" name="defaultLocale" value={defaultLocale} />
+          )}
 
           {state.formError ? <FieldError>{state.formError}</FieldError> : null}
 

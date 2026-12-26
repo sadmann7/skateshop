@@ -18,6 +18,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/back-link";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import {
@@ -72,18 +73,7 @@ export default function OrderDetailPage({
         >
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-4">
-              <nav
-                aria-label="Breadcrumb"
-                className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
-              >
-                <Link
-                  href="../orders"
-                  className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                >
-                  Orders
-                </Link>
-                <span aria-hidden="true">/</span>
-              </nav>
+              <BackLink href="../orders">Orders</BackLink>
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <Skeleton className="h-8 w-8 rounded-md sm:w-28" />
                 <Skeleton className="h-8 w-32 rounded-md" />
@@ -397,18 +387,7 @@ async function OrderDetail({
     <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
-          >
-            <Link
-              href={`/dashboard/${store.slug}/orders`}
-              className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              Orders
-            </Link>
-            <span aria-hidden="true">/</span>
-          </nav>
+          <BackLink href={`/dashboard/${store.slug}/orders`}>Orders</BackLink>
           <div className="flex flex-wrap items-center justify-end gap-2">
             {canStoreRole(store.role, "refunds") ? (
               <OrderActions
