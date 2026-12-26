@@ -1,7 +1,7 @@
 "use client";
 
 import { useLandingStore } from "./landing-store";
-import { StoreTile } from "./store-tile";
+import { StoreTile } from "./landing-store-tile";
 
 const included = [
   {

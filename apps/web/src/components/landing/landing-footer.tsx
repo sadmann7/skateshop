@@ -6,7 +6,7 @@ import { AccountLink } from "./account-link";
 import { CreateStoreButton } from "./create-store-button";
 import { demoStorePath, githubUrl, linkClassName } from "./landing-links";
 import { useLandingStore } from "./landing-store";
-import { StoreTile } from "./store-tile";
+import { StoreTile } from "./landing-store-tile";
 
 const footerLinkClassName = cn(
   linkClassName,
