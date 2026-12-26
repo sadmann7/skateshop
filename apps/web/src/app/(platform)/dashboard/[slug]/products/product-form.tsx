@@ -1590,7 +1590,7 @@ export function ProductForm({
                 <span className="px-2 text-end">Price</span>
                 <span className="px-2 text-end">Stock</span>
               </div>
-              <ol className="flex flex-col">
+              <div className="flex flex-col">
                 {variants.map((variant, index) => {
                   const error = (part: string) =>
                     errors[`variants.${index}.${part}`];
@@ -1601,7 +1601,7 @@ export function ProductForm({
                     .map((part) => ({ part, message: error(part) }))
                     .filter((item) => item.message);
                   return (
-                    <li
+                    <div
                       key={variant.key}
                       role="group"
                       aria-label={`Variant ${index + 1}${variant.name ? `, ${variant.name}` : ""}`}
@@ -1805,10 +1805,10 @@ export function ProductForm({
                           ))}
                         </div>
                       ) : null}
-                    </li>
+                    </div>
                   );
                 })}
-              </ol>
+              </div>
               {hasOptions ? null : (
                 <div className="pt-1.5">
                   <Button

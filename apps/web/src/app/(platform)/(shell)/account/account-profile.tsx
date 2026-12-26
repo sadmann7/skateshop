@@ -157,7 +157,7 @@ export function AccountProfile({
 
         <aside
           aria-label="Account summary"
-          className="border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
+          className="flex flex-col gap-5 border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0"
         >
           <dl className="flex flex-col gap-5 text-[0.8125rem] leading-4.5">
             {summary.email ? (
@@ -197,19 +197,19 @@ export function AccountProfile({
                 </Link>
               </dd>
             </div>
-            <div className="border-t border-border pt-5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  void clerk.signOut({ redirectUrl: "/" });
-                }}
-              >
-                Sign out
-              </Button>
-            </div>
           </dl>
+          <div className="border-t border-border pt-5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void clerk.signOut({ redirectUrl: "/" });
+              }}
+            >
+              Sign out
+            </Button>
+          </div>
         </aside>
       </div>
 

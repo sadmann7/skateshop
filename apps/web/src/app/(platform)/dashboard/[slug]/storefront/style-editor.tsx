@@ -584,9 +584,9 @@ function Card({
       className="flex flex-col gap-3.5 rounded-lg bg-card p-4 shadow-[0_0_0_1px_oklch(0_0_0/8%)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
     >
       <div className="flex flex-col gap-0.5">
-        <h3 id={titleId} className="text-sm/5 font-medium">
+        <h2 id={titleId} className="text-sm/5 font-medium">
           {title}
-        </h3>
+        </h2>
         <p className="text-[13px]/5 text-muted-foreground">{description}</p>
       </div>
       {children}

@@ -50,7 +50,7 @@ export function StoreSwitcher({
     <Menu>
       {variant === "desktop" ? (
         <MenuTrigger
-          aria-label={`Switch store, currently ${currentStore.name}`}
+          aria-label={`${currentStore.name} ${currentHost}, switch store`}
           className="flex h-12 w-full items-center gap-2.5 rounded-[10px] px-2 text-start transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-open:bg-muted"
         >
           <StoreTile store={currentStore} size="md" />
@@ -72,7 +72,7 @@ export function StoreSwitcher({
         </MenuTrigger>
       ) : (
         <MenuTrigger
-          aria-label={`Switch store, currently ${currentStore.name}`}
+          aria-label={`${currentStore.name}, switch store`}
           className="flex min-w-0 items-center gap-2 rounded-lg py-1 pe-1.5 text-start transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-open:bg-muted"
         >
           <StoreTile store={currentStore} size="sm" />

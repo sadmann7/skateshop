@@ -1336,7 +1336,7 @@ function TargetPickerMenu({
   return (
     <Menu>
       <MenuTrigger
-        aria-label="Choose link target"
+        aria-label="Pick link target"
         className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-card px-2 text-xs font-medium text-soft-foreground shadow-[inset_0_0_0_1px_var(--input)] transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <span>Pick</span>
