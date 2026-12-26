@@ -144,7 +144,7 @@ export function StoreSwitcher({
           >
             <span
               aria-hidden="true"
-              className="flex size-6 shrink-0 items-center justify-center rounded-md border border-dashed border-ring text-muted-foreground"
+              className="flex size-6 shrink-0 items-center justify-center rounded-md border border-dashed border-neutral-500 text-muted-foreground"
             >
               <PlusIcon className="size-3.5" />
             </span>

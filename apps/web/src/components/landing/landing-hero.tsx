@@ -26,7 +26,7 @@ import { formatLandingPrice, useLandingStore } from "./landing-store";
 import { StorePreview } from "./store-preview";
 
 const ringClassName =
-  "outline-offset-2 outline-(--store-accent-foreground) focus-visible:outline-2 focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-solid";
+  "outline-offset-2 outline-(--store-accent-foreground) focus-visible:outline-2 focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-solid forced-colors:outline-[Highlight]";
 
 const chipClassName = cn(
   "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-current px-4 text-[15px] font-medium transition-colors",

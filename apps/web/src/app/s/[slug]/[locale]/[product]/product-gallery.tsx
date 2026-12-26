@@ -149,7 +149,7 @@ export function ProductGallery({
                     ref={(element) => {
                       triggerRefs.current[index] = element;
                     }}
-                    className="relative block h-100 w-full cursor-zoom-in overflow-hidden bg-(--s-tile) after:pointer-events-none after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--s-ring)] lg:aspect-19/20 lg:h-auto"
+                    className="relative block h-100 w-full cursor-zoom-in overflow-hidden bg-(--s-tile) after:pointer-events-none after:absolute after:inset-0 focus-visible:-outline-offset-2 focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--s-ring)] lg:aspect-19/20 lg:h-auto"
                   >
                     <Image
                       src={image.url}

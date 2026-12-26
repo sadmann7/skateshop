@@ -34,7 +34,7 @@ function RatingItem({
   return (
     <RatingItemPrimitive
       className={cn(
-        "relative inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground/40 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring data-filled:text-foreground data-highlighted:text-foreground data-readonly:cursor-default data-checked:text-foreground data-disabled:cursor-not-allowed [&_svg]:size-6 [&_svg]:fill-current",
+        "relative inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground/40 outline-transparent transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:outline-2 data-filled:text-foreground data-highlighted:text-foreground data-readonly:cursor-default data-checked:text-foreground data-disabled:cursor-not-allowed [&_svg]:size-6 [&_svg]:fill-current",
         className,
       )}
       {...props}

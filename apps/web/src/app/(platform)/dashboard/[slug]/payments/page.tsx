@@ -692,7 +692,7 @@ function BalanceCard({
 }
 
 const payoutDotClassName: Record<string, string> = {
-  pending: "bg-ring",
+  pending: "bg-neutral-500",
   in_transit: "bg-warning",
   paid: "bg-success",
   failed: "bg-destructive",
