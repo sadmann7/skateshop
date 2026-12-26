@@ -54,6 +54,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { StoreTile } from "@/components/store-tile";
 import { confirmLeave } from "@/hooks/use-leave-guard";
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
@@ -62,7 +63,6 @@ import type { SwitcherStore } from "./store-switcher";
 
 import { OrderStatusDot } from "./orders/order-status-pill";
 import { getStoreNavItems, type StoreNavCounts } from "./store-nav";
-import { StoreTile } from "./store-tile";
 
 type SearchResults = Awaited<ReturnType<typeof searchOwnerStore>>;
 type SearchResult =
@@ -295,7 +295,7 @@ function CommandMenuContent({
       <div className="flex items-center gap-1.5 px-4 pt-3 text-xs leading-4 text-muted-foreground">
         <span className="inline-flex h-6 min-w-0 items-center gap-1.5 rounded-md bg-muted ps-1 pe-2 text-soft-foreground">
           <StoreTile
-            name={currentStore.name}
+            store={currentStore}
             size="sm"
             className="size-4 rounded-sm text-[0.5625rem]"
           />
@@ -697,11 +697,7 @@ function CommandMenuContent({
                 }
                 onSelect={close}
               >
-                <StoreTile
-                  name={store.name}
-                  size="sm"
-                  className="-mx-0.5 size-5"
-                />
+                <StoreTile store={store} size="sm" className="-mx-0.5 size-5" />
                 <span className="min-w-0 flex-1 truncate">{store.name}</span>
                 {isCurrent ? (
                   <>

@@ -11,9 +11,13 @@ import {
   DialogTrigger,
 } from "@skateshop/ui/components/dialog";
 import { MAIN_CONTENT_ID } from "@skateshop/ui/components/skip-nav";
+import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, XIcon } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect, useState } from "react";
+
+import { Wordmark } from "@/components/wordmark";
 
 import { AccountMenu } from "./account-menu";
 import { StoreNav, type StoreNavCounts } from "./store-nav";
@@ -43,6 +47,21 @@ interface MobileNavDialogProps {
   counts: StoreNavCounts;
   role: StoreRole;
   account: DashboardAccount;
+}
+
+function HomeLink({ className }: { className: string }) {
+  return (
+    <Link
+      href="/"
+      aria-label="skateshop"
+      className={cn(
+        "w-fit items-center rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        className,
+      )}
+    >
+      <Wordmark />
+    </Link>
+  );
 }
 
 function MobileNavDialog({
@@ -135,6 +154,7 @@ function MobileNavDialog({
               account={account}
               onManageAccount={() => setIsOpen(false)}
             />
+            <HomeLink className="flex h-11" />
           </div>
         </div>
       </DialogContent>
@@ -172,6 +192,7 @@ export function DashboardShell({
     <div className="flex min-h-svh flex-col bg-background md:flex-row">
       <aside className="hidden w-60 shrink-0 flex-col justify-between border-e border-border bg-card p-3 md:sticky md:top-0 md:flex md:h-svh">
         <div className="flex flex-col gap-4">{sidebar}</div>
+        <HomeLink className="mt-auto mb-2 hidden h-7 shrink-0 [@media(min-height:44rem)]:flex" />
         {account}
       </aside>
 

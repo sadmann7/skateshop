@@ -8,12 +8,12 @@ import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import Link from "next/link";
 
+import { StoreTile } from "@/components/store-tile";
 import { storePageKindLabels } from "@/lib/page-form";
 import { paymentCopy } from "@/lib/payment-copy";
 import { isStripeLiveMode } from "@/lib/stripe";
 
 import { SetupProgress } from "./setup-progress";
-import { StoreTile } from "./store-tile";
 
 interface SetupChecklistProps {
   store: MemberStore;
@@ -246,7 +246,7 @@ export function SetupChecklist({
           </div>
           <div className="overflow-hidden rounded-[14px] border border-border bg-card">
             <div className="flex h-12 items-center gap-2 border-b border-border px-3.5">
-              <StoreTile name={store.name} size="sm" />
+              <StoreTile store={store} size="sm" />
               <span className="truncate text-sm font-bold tracking-[-0.02em] text-foreground">
                 {store.name}
               </span>
