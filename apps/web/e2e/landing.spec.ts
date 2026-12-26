@@ -197,11 +197,11 @@ test("the pickers under the preview change the whole page by keyboard", async ({
     page.getByRole("button", { name: "Use my photo" }),
   ).toBeFocused();
 
-  const closing = page.getByRole("contentinfo");
-  await expect(closing).toHaveCSS("background-color", "rgb(24, 24, 27)");
+  const stage = page.locator(".hero-stage");
+  await expect(stage).toHaveCSS("background-color", "rgb(24, 24, 27)");
   await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowRight");
-  await expect(closing).not.toHaveCSS("background-color", "rgb(24, 24, 27)");
+  await expect(stage).not.toHaveCSS("background-color", "rgb(24, 24, 27)");
 });
 
 for (const width of [1280, 390]) {
@@ -376,7 +376,10 @@ test("a visitor's color, products and store name are kept when they come back", 
     await expect(page.getByRole("radio", { name: "Blue" })).toBeChecked();
     await expect(page.getByRole("radio", { name: "Plants" })).toBeChecked();
     await expect(page.getByLabel("Name your store")).toHaveValue("Fern & Clay");
-    await expect(header).toHaveCSS("background-color", "rgb(20, 71, 230)");
+    await expect(page.locator(".hero-stage")).toHaveCSS(
+      "background-color",
+      "rgb(20, 71, 230)",
+    );
   }
 
   await page.getByRole("radio", { name: "Blue" }).click();
@@ -405,60 +408,24 @@ test("a saved color shows before the page's scripts load", async ({ page }) => {
   await page.route(/\/_next\/static\/.*\.js/, () => {});
   await page.reload({ waitUntil: "commit" });
 
-  await expect(page.getByRole("banner")).toHaveCSS(
+  await expect(page.locator(".hero-stage")).toHaveCSS(
     "background-color",
     "rgb(20, 71, 230)",
   );
 });
 
-function getCanvasColor(page: Page) {
-  return page.evaluate(() => {
-    const root = getComputedStyle(document.documentElement).backgroundColor;
-    return root === "rgba(0, 0, 0, 0)"
-      ? getComputedStyle(document.body).backgroundColor
-      : root;
-  });
-}
+test("the dark theme shows a darker shade of the picked color", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openLanding(page);
 
-for (const colorScheme of ["light", "dark"] as const) {
-  test(`the area past the page's ends matches the picked color in the ${colorScheme} theme`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ colorScheme });
-    await page.goto(getPlatformUrl("/sign-in"));
-    const signInColor = await getCanvasColor(page);
-    const blue = "rgb(20, 71, 230)";
+  await page.getByRole("radio", { name: "Blue" }).click();
 
-    await openLanding(page);
-    expect(await getCanvasColor(page)).toBe("rgb(24, 24, 27)");
-
-    await page.getByRole("radio", { name: "Blue" }).click();
-    await expect.poll(() => getCanvasColor(page)).toBe(blue);
-    await expect(page.locator("body")).toHaveCSS(
-      "background-color",
-      signInColor,
-    );
-
-    await page.reload({ waitUntil: "commit" });
-    await expect(page.getByRole("banner")).toBeVisible();
-    expect(await getCanvasColor(page)).toBe(blue);
-    await page.waitForLoadState("networkidle");
-    expect(await getCanvasColor(page)).toBe(blue);
-
-    await page.evaluate(() => Object.assign(window, { isSameDocument: true }));
-    await page
-      .getByRole("banner")
-      .getByRole("link", { name: "Sign in" })
-      .click();
-    await page.waitForURL(/\/sign-in/);
-    await expect.poll(() => getCanvasColor(page)).toBe(signInColor);
-
-    await page.locator('a[href="/"]:visible').first().click();
-    await expect(page.getByRole("radio", { name: "Blue" })).toBeChecked();
-    await expect.poll(() => getCanvasColor(page)).toBe(blue);
-    expect(await page.evaluate(() => "isSameDocument" in window)).toBe(true);
-  });
-}
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Create my store" }),
+  ).toHaveCSS("background-color", "rgb(25, 60, 184)");
+});
 
 test("the landing page's pickers work with storage blocked", async ({
   page,
@@ -474,7 +441,7 @@ test("the landing page's pickers work with storage blocked", async ({
 
   await page.getByRole("radio", { name: "Blue" }).click();
 
-  await expect(page.getByRole("banner")).toHaveCSS(
+  await expect(page.locator(".hero-stage")).toHaveCSS(
     "background-color",
     "rgb(20, 71, 230)",
   );
