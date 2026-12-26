@@ -13,12 +13,12 @@ import Link from "next/link";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import * as React from "react";
 
+import { useTimeZoneCookie } from "@/hooks/use-time-zone-cookie";
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber, getOrderStatusLabel } from "@/lib/orders";
 
 import { denseTableClassName } from "../dense-table";
 import { ExportMenu } from "../export-menu";
-import { useTimeZoneCookie } from "../use-time-zone-cookie";
 import { OrderDate } from "./order-date";
 import { SelectPageCheckbox, SelectRowCheckbox } from "./order-select";
 import { OrderStatusPill } from "./order-status-pill";

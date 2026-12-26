@@ -10,13 +10,12 @@ import { useQueryState } from "nuqs";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { useTransition } from "react";
 
+import { useTimeZoneCookie } from "@/hooks/use-time-zone-cookie";
 import {
   getPeriodName,
   salesRangeOptions,
   salesRangeParser,
 } from "@/lib/sales-range";
-
-import { useTimeZoneCookie } from "./use-time-zone-cookie";
 
 export function SalesRangePicker({ timeZone }: { timeZone: string }) {
   return (
