@@ -6,7 +6,7 @@ import { getStoreBrandInitial } from "@/lib/store-branding";
 
 import { useLandingStore } from "./landing-store";
 
-export function StoreTile({ className }: { className?: string }) {
+export function LandingStoreTile({ className }: { className?: string }) {
   const { storeName, slug } = useLandingStore();
   return (
     <span

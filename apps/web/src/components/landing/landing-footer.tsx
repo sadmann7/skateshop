@@ -6,7 +6,7 @@ import { AccountLink } from "./account-link";
 import { CreateStoreButton } from "./create-store-button";
 import { demoStorePath, githubUrl, linkClassName } from "./landing-links";
 import { useLandingStore } from "./landing-store";
-import { StoreTile } from "./landing-store-tile";
+import { LandingStoreTile } from "./landing-store-tile";
 
 const footerLinkClassName = cn(
   linkClassName,
@@ -21,7 +21,7 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
     <footer className="closing border-t">
       <div className="wrap gap-16">
         <div>
-          <StoreTile className="mb-6 size-14 rounded-xl text-3xl sm:mb-8 sm:size-20 sm:rounded-2xl sm:text-5xl" />
+          <LandingStoreTile className="mb-6 size-14 rounded-xl text-3xl sm:mb-8 sm:size-20 sm:rounded-2xl sm:text-5xl" />
           <h2 className="landing-display max-w-[16ch] text-5xl/[1] text-balance wrap-anywhere sm:text-7xl/[0.98] xl:text-8xl/[0.96]">
             {verb} <bdi>{trimmed || "your store"}</bdi> today
           </h2>
