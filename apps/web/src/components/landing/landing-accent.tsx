@@ -2,17 +2,19 @@
 
 import { landingChoicesKey } from "@/lib/landing-choices";
 import {
-  getAccentPlaceholderColor,
+  getFadedAccentInk,
   getStoreThemeStyle,
   storeAccentPresets,
 } from "@/lib/store-branding";
 
 import { BeforePaintScript } from "./before-paint-script";
 
+const placeholderInkPercent = 60;
+
 function getAccentCss(accent: string) {
   const variables = Object.entries({
     ...getStoreThemeStyle(accent),
-    "--landing-placeholder": getAccentPlaceholderColor(accent),
+    "--landing-placeholder": getFadedAccentInk(accent, placeholderInkPercent),
   })
     .map(([name, value]) => `${name}:${value};`)
     .join("");

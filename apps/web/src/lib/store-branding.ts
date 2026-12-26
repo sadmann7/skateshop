@@ -28,7 +28,8 @@ export const maxStoreCoverBytes = 4 * 1024 * 1024;
 export const maxCoverTaglineLength = 160;
 export const minAccentContrast = 4.5;
 export const minAccentEdgeContrast = 3;
-const minPlaceholderInkPercent = 60;
+const coverBodyInkPercent = 88;
+const headerMutedInkPercent = 76;
 
 const darkInk = "#0A0A0A";
 const lightInk = "#FFFFFF";
@@ -166,6 +167,8 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
     return {
       "--store-accent": defaultStoreAccent,
       "--store-accent-foreground": defaultStoreAccentForeground,
+      "--store-cover-body": `color-mix(in srgb, ${defaultStoreAccentForeground} ${coverBodyInkPercent}%, ${defaultStoreAccent})`,
+      "--store-header-muted": `color-mix(in srgb, ${defaultStoreAccentForeground} ${headerMutedInkPercent}%, ${defaultStoreAccent})`,
     } as Record<string, string>;
   }
   const rgb = parseHexRgb(contrast.hex);
@@ -184,10 +187,15 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
     "--store-accent-foreground": contrast.foreground,
     "--store-accent-edge-light": lightEdge,
     "--store-accent-edge-dark": darkEdge,
+    "--store-cover-body": getFadedAccentInk(contrast.hex, coverBodyInkPercent),
+    "--store-header-muted": getFadedAccentInk(
+      contrast.hex,
+      headerMutedInkPercent,
+    ),
   } as Record<string, string>;
 }
 
-export function getAccentPlaceholderColor(accentColor: string) {
+export function getFadedAccentInk(accentColor: string, minInkPercent: number) {
   const contrast = resolveAccentContrast(accentColor);
   const accent = parseHexRgb(accentColor);
   const ink = contrast && parseHexRgb(contrast.foreground);
@@ -195,7 +203,7 @@ export function getAccentPlaceholderColor(accentColor: string) {
     return defaultStoreAccentForeground;
   }
   const accentLuminance = toRelativeLuminance(accent);
-  for (let percent = minPlaceholderInkPercent; percent < 100; percent++) {
+  for (let percent = minInkPercent; percent < 100; percent++) {
     const color = rgbToHex(mixRgb(accent, ink, percent / 100));
     const luminance = toRelativeLuminance(parseHexRgb(color)!);
     if (contrastBetween(luminance, accentLuminance) >= minAccentContrast) {
