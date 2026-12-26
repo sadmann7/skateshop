@@ -31,6 +31,8 @@ function toSwitcherStore(item: SwitcherStore): SwitcherStore {
     slug: item.slug,
     name: item.name,
     canAcceptPayments: item.canAcceptPayments,
+    logo: item.logo,
+    accentColor: item.accentColor,
   };
 }
 
