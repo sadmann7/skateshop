@@ -92,18 +92,6 @@ export default function NewStorePage({
                     </div>
                   ))}
                 </div>
-                <div className="flex flex-col gap-2">
-                  <div className="h-4.5 w-32 rounded-sm bg-muted motion-safe:animate-pulse" />
-                  <div className="h-9 w-full rounded-lg bg-muted motion-safe:animate-pulse" />
-                  <div className="flex flex-col">
-                    <div className="flex h-5 items-center">
-                      <div className="h-3.5 w-76 max-w-full rounded-sm bg-muted motion-safe:animate-pulse" />
-                    </div>
-                    <div className="flex h-5 items-center sm:hidden">
-                      <div className="h-3.5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
-                    </div>
-                  </div>
-                </div>
                 <div className="h-9 w-28 rounded-lg bg-muted motion-safe:animate-pulse" />
               </div>
               <aside className="border-t border-border pt-6 lg:self-start lg:border-s lg:border-t-0 lg:ps-6 lg:pt-0">
