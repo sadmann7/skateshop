@@ -40,7 +40,7 @@ test("a store card opens the store's dashboard from anywhere outside its own lin
   await expect(card.locator("a a")).toHaveCount(0);
   await expect(card.getByRole("link", { name: "Open store" })).toHaveCount(0);
 
-  await card.getByText("Products live").click({ force: true });
+  await card.getByText(/live products$/).click({ force: true });
   await page.waitForURL(getPlatformUrl(`/dashboard/${store}`));
 
   await page.goto(getPlatformUrl("/dashboard"));
