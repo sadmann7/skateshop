@@ -1,12 +1,12 @@
 "use client";
 
-import { landingChoicesKey } from "@/lib/landing-choices";
+import { defaultLandingAccent, landingChoicesKey } from "@/lib/landing-choices";
 import { getStoreThemeStyle, storeAccentPresets } from "@/lib/store-branding";
 
 import { BeforePaintScript } from "./before-paint-script";
 
 export const darkAccentStyles: Record<string, Record<string, string>> = {
-  "#18181B": {
+  [defaultLandingAccent]: {
     "--landing-action": "var(--primary)",
     "--landing-action-foreground": "var(--primary-foreground)",
   },
@@ -32,7 +32,13 @@ function getDeclarations(style: Record<string, string>) {
 }
 
 function getAccentCss(accent: string) {
-  const light = getDeclarations(getStoreThemeStyle(accent));
+  const light = getDeclarations({
+    ...getStoreThemeStyle(accent),
+    ...(accent === defaultLandingAccent && {
+      "--landing-action-hover":
+        "color-mix(in oklch, var(--landing-action, var(--store-accent)) 80%, var(--muted-foreground))",
+    }),
+  });
   const dark = getDeclarations(darkAccentStyles[accent] ?? {});
   return `:root{${light}}.dark{${dark}}`;
 }

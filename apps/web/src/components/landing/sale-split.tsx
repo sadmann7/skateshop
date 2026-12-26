@@ -65,7 +65,7 @@ export function SaleSplit({ lead }: { lead: string }) {
           <div className="flex min-w-0 flex-col justify-between gap-8 lg:col-span-9">
             <div>
               <div aria-hidden="true" className="max-lg:mt-4">
-                <p className="landing-display text-7xl/[0.8] tracking-tighter tabular-nums sm:text-8xl/[0.8] xl:text-9xl/[0.8]">
+                <p className="landing-display text-7xl/[0.8] tracking-tighter sm:text-8xl/[0.8] xl:text-9xl/[0.8]">
                   {formatLandingPrice(kept)}
                 </p>
                 <div className="mt-8 flex h-10 gap-1 sm:mt-10 sm:h-14">
