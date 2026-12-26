@@ -101,7 +101,7 @@ test("a buyer can't put more of a size in the cart than the store's limit per or
   await quantity.fill("99");
   await Promise.all([waitForSave(page), quantity.press("Enter")]);
   await expect(quantity).toHaveValue("10");
-  await expect(page.getByText("Limit 10 per order")).toBeVisible();
+  await expect(page.getByText("· Limit 10 per order")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Increase quantity" }),
   ).toBeDisabled();
