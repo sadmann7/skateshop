@@ -57,7 +57,7 @@ export function SettingsNav({ role }: { role: StoreRole }) {
                   aria-current={isCurrent ? "page" : undefined}
                   onFocus={(event) => scrollIntoNav(event.currentTarget)}
                   className={cn(
-                    "flex h-10 items-center border-b-2 px-2.5 text-sm leading-4.5 font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset md:px-0",
+                    "flex h-10 items-center border-b-2 px-2.5 text-sm leading-4.5 font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:-outline-offset-2 focus-visible:outline-none focus-visible:ring-inset md:px-0",
                     isCurrent
                       ? "border-foreground text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground",

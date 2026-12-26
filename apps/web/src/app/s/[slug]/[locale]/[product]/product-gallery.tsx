@@ -51,6 +51,7 @@ const ringClassName =
 const stepClassName = cn(
   "absolute top-1/2 z-10 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-(--s-background)/85 text-(--s-foreground) shadow-(--s-tile-shadow) backdrop-blur-sm transition-opacity hover:bg-(--s-background) data-disabled:cursor-default data-disabled:opacity-40",
   ringClassName,
+  "focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background)",
 );
 
 export function ProductGallery({
@@ -149,7 +150,7 @@ export function ProductGallery({
                     ref={(element) => {
                       triggerRefs.current[index] = element;
                     }}
-                    className="relative block h-100 w-full cursor-zoom-in overflow-hidden bg-(--s-tile) after:pointer-events-none after:absolute after:inset-0 focus-visible:-outline-offset-2 focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--s-ring)] lg:aspect-19/20 lg:h-auto"
+                    className="relative block h-100 w-full cursor-zoom-in overflow-hidden bg-(--s-tile) after:pointer-events-none after:absolute after:inset-0 after:outline-transparent focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--s-ring)] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 lg:aspect-19/20 lg:h-auto"
                   >
                     <Image
                       src={image.url}

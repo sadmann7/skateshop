@@ -29,11 +29,12 @@ async function getHiddenFocusStops(page: Page, stopCount: number) {
     await focused.evaluate((node) => node.blur());
     const withoutFocus = await page.screenshot({ animations: "disabled" });
     await focused.evaluate((node) => node.focus({ preventScroll: true }));
-    if (withFocus.equals(withoutFocus)) {
+    const withFocusAgain = await page.screenshot({ animations: "disabled" });
+    if (withFocus.equals(withoutFocus) || withFocusAgain.equals(withoutFocus)) {
       hidden.push(await focused.evaluate((node) => node.outerHTML));
     }
   }
-  return hidden;
+  return hidden.filter((markup) => !markup.startsWith("<nextjs-portal"));
 }
 
 test.describe("in Windows High Contrast", () => {
@@ -47,20 +48,26 @@ test.describe("in Windows High Contrast", () => {
     test(`every keyboard stop on ${path} shows its focus`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
-      await expect(page.getByRole("main")).toBeVisible();
+      await page.waitForLoadState("networkidle");
       expect(await getHiddenFocusStops(page, stopCount)).toEqual([]);
     });
   }
 
-  test("the chosen size looks different from the others", async ({ page }) => {
-    await page.goto(`/s/${slug}/curb-wax`);
-    const getFill = (size: string) =>
-      page
-        .locator("label", { hasText: size })
-        .evaluate((label) => getComputedStyle(label).backgroundColor);
-    await expect(page.getByRole("radio", { name: "Original" })).toBeChecked();
-    expect(await getFill("Original")).not.toBe(await getFill("Coconut"));
-  });
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`the chosen size looks different from the others in the ${colorScheme} theme`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(`/s/${slug}/curb-wax`);
+      await expect(page.getByRole("radio", { name: "Original" })).toBeChecked();
+      const chosen = page.locator("label", { hasText: "Original" });
+      const highlight = await page.evaluate(() => {
+        document.body.style.backgroundColor = "Highlight";
+        return getComputedStyle(document.body).backgroundColor;
+      });
+      await expect(chosen).toHaveCSS("background-color", highlight);
+    });
+  }
 });
 
 function getRingContrast(control: Locator) {

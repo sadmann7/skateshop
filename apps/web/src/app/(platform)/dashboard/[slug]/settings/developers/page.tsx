@@ -51,7 +51,7 @@ async function DeveloperLinks({ params }: { params: DevelopersParams }) {
         <li key={link.href}>
           <Link
             href={link.href}
-            className="flex items-center gap-4 px-5 py-3.5 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            className="flex items-center gap-4 px-5 py-3.5 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:-outline-offset-2 focus-visible:ring-inset"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-sm leading-4.5 font-medium text-foreground">
