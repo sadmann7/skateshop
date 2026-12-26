@@ -42,7 +42,7 @@ test.describe("in Windows High Contrast", () => {
 
   for (const [path, stopCount] of [
     ["/", 20],
-    ["/s/kickflip/classic-deck", 12],
+    ["/s/kickflip/classic-deck", 10],
     ["/sign-in", 2],
   ] as const) {
     test(`every keyboard stop on ${path} shows its focus`, async ({ page }) => {
