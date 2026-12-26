@@ -49,10 +49,16 @@ interface MobileNavDialogProps {
   account: DashboardAccount;
 }
 
-function HomeLink({ className }: { className: string }) {
+interface HomeLinkProps {
+  className: string;
+  onClick?: () => void;
+}
+
+function HomeLink({ className, onClick }: HomeLinkProps) {
   return (
     <Link
       href="/"
+      onClick={onClick}
       aria-label="skateshop"
       className={cn(
         "w-fit items-center rounded-sm px-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
@@ -154,7 +160,7 @@ function MobileNavDialog({
               account={account}
               onManageAccount={() => setIsOpen(false)}
             />
-            <HomeLink className="flex h-11" />
+            <HomeLink className="flex h-11" onClick={() => setIsOpen(false)} />
           </div>
         </div>
       </DialogContent>
