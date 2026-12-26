@@ -7,6 +7,7 @@ import { Main } from "@skateshop/ui/components/main";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/back-link";
 import { getDb } from "@/lib/db";
 import { getLanguageName } from "@/lib/format";
 import { locales } from "@/lib/locales";
@@ -26,20 +27,7 @@ export default function NewStorePage({
   return (
     <Main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-12">
       <div className="flex flex-col gap-1.5">
-        <nav
-          aria-label="Breadcrumb"
-          className="text-[0.8125rem] leading-4.5 text-muted-foreground"
-        >
-          <Link
-            href="/dashboard"
-            className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            Your stores
-          </Link>
-          <span aria-hidden="true" className="px-1.5">
-            /
-          </span>
-        </nav>
+        <BackLink href="/dashboard">Your stores</BackLink>
         <h1 className="text-2xl leading-7.5 font-semibold tracking-tight text-foreground">
           New store
         </h1>

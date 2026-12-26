@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { BackLink } from "@/components/back-link";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getGiftCardStatus, giftCardStatusLabels } from "@/lib/gift-cards";
@@ -61,18 +62,9 @@ export default function GiftCardPage({ params }: GiftCardPageProps) {
           className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8"
         >
           <div className="flex flex-col gap-3">
-            <nav
-              aria-label="Breadcrumb"
-              className="flex h-8 items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
-            >
-              <Link
-                href="../gift-cards"
-                className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                Gift cards
-              </Link>
-              <span aria-hidden="true">/</span>
-            </nav>
+            <div className="flex h-8 items-center">
+              <BackLink href="../gift-cards">Gift cards</BackLink>
+            </div>
             <Skeleton className="h-7 w-40" />
           </div>
           <Skeleton className="h-48 w-full rounded-xl" />
@@ -103,18 +95,11 @@ async function GiftCardDetailView({
   return (
     <Main className="mx-auto flex w-full max-w-5xl flex-col gap-6 md:gap-8">
       <div className="flex flex-col gap-3">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex h-8 min-w-0 items-center gap-1.5 text-[0.8125rem] leading-4 text-muted-foreground"
-        >
-          <Link
-            href={`/dashboard/${store.slug}/gift-cards`}
-            className="rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
+        <div className="flex h-8 items-center">
+          <BackLink href={`/dashboard/${store.slug}/gift-cards`}>
             Gift cards
-          </Link>
-          <span aria-hidden="true">/</span>
-        </nav>
+          </BackLink>
+        </div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col items-start gap-1">
             <h1 className="font-mono text-xl leading-7 font-medium tracking-[-0.02em] text-foreground">
