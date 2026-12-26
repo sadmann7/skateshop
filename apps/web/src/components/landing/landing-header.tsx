@@ -4,12 +4,12 @@ import Link from "next/link";
 import { Wordmark } from "@/components/wordmark";
 
 import { AccountLink } from "./account-link";
-import { demoStorePath, focusClassName, linkClassName } from "./landing-links";
+import { demoStorePath, focusClassName } from "./landing-links";
 import { SignedInScript } from "./signed-in-script";
 
 const navLinkClassName = cn(
-  linkClassName,
-  "inline-flex min-h-11 items-center decoration-transparent",
+  focusClassName,
+  "inline-flex min-h-11 items-center rounded-lg px-2 transition-[background-color,translate] hover:bg-current/5 active:translate-y-px sm:px-3",
 );
 
 export function LandingHeader() {
@@ -29,7 +29,7 @@ export function LandingHeader() {
         </Link>
         <nav
           aria-label="Main"
-          className="flex items-center gap-5 text-[15px] sm:gap-7"
+          className="-me-2 flex items-center gap-1 text-[15px] sm:-me-3"
         >
           <a href="#included" className={cn(navLinkClassName, "max-md:hidden")}>
             What’s included
