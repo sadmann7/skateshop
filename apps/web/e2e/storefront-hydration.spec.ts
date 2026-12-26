@@ -30,7 +30,18 @@ function collectErrors(page: Page) {
 }
 
 async function expectCheckedLanguage(page: Page, name: string) {
-  await page.getByRole("banner").locator('[data-slot="menu-trigger"]').click();
+  const banner = page.getByRole("banner");
+  await expect
+    .poll(() =>
+      banner
+        .locator('[data-slot="menu-radio-item"]')
+        .last()
+        .evaluate((element) =>
+          Object.keys(element).some((key) => key.startsWith("__reactProps")),
+        ),
+    )
+    .toBe(true);
+  await banner.locator('[data-slot="menu-trigger"]').click();
   const items = page.getByRole("menuitemradio");
   await expect(items).toHaveCount(2);
   const current = page.getByRole("menuitemradio", { name });
