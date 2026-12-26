@@ -6,6 +6,7 @@ import { AccountLink } from "./account-link";
 import { CreateStoreButton } from "./create-store-button";
 import { demoStorePath, githubUrl, linkClassName } from "./landing-links";
 import { useLandingStore } from "./landing-store";
+import { StoreTile } from "./store-tile";
 
 const footerLinkClassName = cn(
   linkClassName,
@@ -17,26 +18,27 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
   const trimmed = name.trim();
 
   return (
-    <footer className="closing landing-accent">
+    <footer className="closing border-t">
       <div className="wrap gap-16">
         <div>
+          <StoreTile className="mb-6 size-14 rounded-xl text-3xl sm:mb-8 sm:size-20 sm:rounded-2xl sm:text-5xl" />
           <h2 className="landing-display max-w-[16ch] text-5xl/[1] text-balance wrap-anywhere sm:text-7xl/[0.98] xl:text-8xl/[0.96]">
             {verb} <bdi>{trimmed || "your store"}</bdi> today
           </h2>
-          <p className="mt-6 max-w-[46ch] text-lg/7 text-pretty sm:text-xl/8">
+          <p className="mt-6 max-w-[46ch] text-lg/7 text-pretty text-soft-foreground sm:text-xl/8">
             {lead}
           </p>
           <CreateStoreButton className="mt-8 max-sm:w-full" />
         </div>
-        <div className="grid grid-cols-1 gap-x-6 gap-y-10 border-t border-current/25 pt-8 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 border-t pt-8 lg:grid-cols-12">
           <div id="developers" className="scroll-mt-8 lg:col-span-7">
             <h3 className="text-xl/7 font-medium">For developers</h3>
-            <p className="mt-2 max-w-[58ch] text-base/6 text-pretty">
+            <p className="mt-2 max-w-[58ch] text-base/6 text-pretty text-soft-foreground">
               The storefronts, the dashboard and the checkout are one open
               source app under the MIT license. Run your own copy, or read how
               it keeps many stores apart.
             </p>
-            <pre className="mt-4 w-fit max-w-full rounded-lg border border-current/40 px-4 py-3 font-mono text-sm/5 wrap-anywhere whitespace-pre-wrap">
+            <pre className="mt-4 w-fit max-w-full rounded-lg bg-muted px-4 py-3 font-mono text-sm/5 wrap-anywhere whitespace-pre-wrap">
               <code>
                 git clone https://
                 <wbr />

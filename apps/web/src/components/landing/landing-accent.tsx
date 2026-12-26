@@ -1,22 +1,40 @@
 "use client";
 
 import { landingChoicesKey } from "@/lib/landing-choices";
-import {
-  getAccentPlaceholderColor,
-  getStoreThemeStyle,
-  storeAccentPresets,
-} from "@/lib/store-branding";
+import { getStoreThemeStyle, storeAccentPresets } from "@/lib/store-branding";
 
 import { BeforePaintScript } from "./before-paint-script";
 
-function getAccentCss(accent: string) {
-  const variables = Object.entries({
-    ...getStoreThemeStyle(accent),
-    "--landing-placeholder": getAccentPlaceholderColor(accent),
-  })
+export const darkAccentStyles: Record<string, Record<string, string>> = {
+  "#18181B": {
+    "--landing-action": "var(--primary)",
+    "--landing-action-foreground": "var(--primary-foreground)",
+  },
+  "#FDC700": getStoreThemeStyle("#F0B100"),
+  "#1447E6": {
+    ...getStoreThemeStyle("#193CB8"),
+    "--store-accent-foreground": "#EFF6FF",
+  },
+  "#008236": {
+    ...getStoreThemeStyle("#016630"),
+    "--store-accent-foreground": "#F0FDF4",
+  },
+  "#C10007": {
+    ...getStoreThemeStyle("#9F0712"),
+    "--store-accent-foreground": "#FEF2F2",
+  },
+};
+
+function getDeclarations(style: Record<string, string>) {
+  return Object.entries(style)
     .map(([name, value]) => `${name}:${value};`)
     .join("");
-  return `:root{${variables}background-color:var(--store-accent);}`;
+}
+
+function getAccentCss(accent: string) {
+  const light = getDeclarations(getStoreThemeStyle(accent));
+  const dark = getDeclarations(darkAccentStyles[accent] ?? {});
+  return `:root{${light}}.dark{${dark}}`;
 }
 
 const accentCss = Object.fromEntries(
@@ -34,20 +52,10 @@ function applySavedAccent(key: string, css: typeof accentCss) {
 
 const savedAccentScript = `(${applySavedAccent.toString()})(${JSON.stringify(landingChoicesKey)}, ${JSON.stringify(accentCss)})`;
 
-// Next.js keeps the page in the document, hidden, after a visitor leaves it.
-function enableWhileVisible(style: HTMLStyleElement) {
-  style.media = "";
-  return () => {
-    style.media = "not all";
-  };
-}
-
 export function LandingAccent({ accent }: { accent: string }) {
   return (
     <>
-      <style ref={enableWhileVisible} suppressHydrationWarning>
-        {getAccentCss(accent)}
-      </style>
+      <style suppressHydrationWarning>{getAccentCss(accent)}</style>
       <BeforePaintScript code={savedAccentScript} />
     </>
   );
