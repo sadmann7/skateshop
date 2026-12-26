@@ -108,7 +108,7 @@ export function PagesListPane({
                     key={page.id}
                     href={`${basePath}/${page.id}`}
                     className={cn(
-                      "flex min-h-14 items-center gap-2 border-t border-border px-3 py-2 transition-colors hover:bg-secondary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                      "flex min-h-14 items-center gap-2 border-t border-border px-3 py-2 transition-colors hover:bg-secondary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:-outline-offset-2 focus-visible:outline-none focus-visible:ring-inset",
                       !page.isVisible && "opacity-65",
                     )}
                   >
