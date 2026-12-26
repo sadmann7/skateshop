@@ -153,6 +153,23 @@ test("the style preview switches theme, size and language without errors", async
   await expectCleanPreview(page, errors);
 });
 
+test("an accent picked in the editor keeps faded text readable in the preview", async ({
+  page,
+}) => {
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
+
+  await page.getByRole("radio", { name: "Green" }).click();
+  await page.getByRole("combobox", { name: "Strength" }).click();
+  await page.getByRole("option", { name: /^Bold/ }).click();
+
+  const html = page
+    .frameLocator('iframe[title="Store preview"]')
+    .locator("html");
+  await expect(html).toHaveCSS("--s-cover-body", "#F0F8F3");
+  await expect(html).toHaveCSS("--s-header-soft", "#F0F8F3");
+});
+
 test("the style preview keeps the page on screen while a language loads", async ({
   page,
 }) => {

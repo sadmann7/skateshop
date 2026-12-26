@@ -52,6 +52,8 @@ const accentProperties = [
   "--store-accent-foreground",
   "--store-accent-edge-light",
   "--store-accent-edge-dark",
+  "--store-cover-body",
+  "--store-header-muted",
 ];
 
 export function usePreviewSettings({
