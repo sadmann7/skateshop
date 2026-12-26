@@ -14,7 +14,7 @@ import {
 import { Button } from "@skateshop/ui/components/button";
 import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
-import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon } from "lucide-react";
 import { headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -182,7 +182,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
     <li
       className={cn(
         storeCardClassName,
-        "group transition-colors has-[[data-slot=store-card-link]:focus-visible]:border-ring has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50 has-[[data-slot=store-card-link]:hover]:bg-muted",
+        "transition-colors has-[[data-slot=store-card-link]:focus-visible]:border-ring has-[[data-slot=store-card-link]:focus-visible]:ring-3 has-[[data-slot=store-card-link]:focus-visible]:ring-ring/50 has-[[data-slot=store-card-link]:hover]:bg-muted",
       )}
     >
       <div className="flex items-start gap-3">
@@ -212,46 +212,29 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
           </a>
         </div>
         <StoreRoleBadge role={store.role} />
-        <ChevronRightIcon
-          aria-hidden="true"
-          className="mt-0.5 size-5 shrink-0 text-muted-foreground transition-colors group-has-[[data-slot=store-card-link]:hover]:text-foreground rtl:rotate-180"
-        />
       </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-4">
-          {canSeeSales ? (
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
-                {formatPrice(sales, store.currency, "en")}
-              </span>
-              <span className="text-[0.8125rem] leading-4 text-muted-foreground">
-                {hasSales
-                  ? "Net sales, 30 days"
-                  : "No sales in the last 30 days"}
-              </span>
-            </div>
-          ) : null}
-          <div
-            className={cn(
-              "flex shrink-0 flex-col gap-1",
-              canSeeSales && "ms-auto items-end text-end",
-            )}
-          >
-            <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
-              {liveProducts}
-            </span>
-            <span className="text-[0.8125rem] leading-4 text-muted-foreground">
-              {liveProducts === 1 ? "Product live" : "Products live"}
-            </span>
-          </div>
+      <div className="flex items-center gap-4">
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+            {canSeeSales
+              ? formatPrice(sales, store.currency, "en")
+              : liveProducts}
+          </span>
+          <span className="text-[0.8125rem] leading-4 text-muted-foreground">
+            {canSeeSales
+              ? hasSales
+                ? "Net sales, 30 days"
+                : "No sales in the last 30 days"
+              : liveProducts === 1
+                ? "Product live"
+                : "Products live"}
+          </span>
         </div>
-        {!canSeeSales ? null : hasSales ? (
-          <Sparkline values={activity?.daily ?? []} className="h-8" />
-        ) : (
-          <div aria-hidden="true" className="flex h-8 items-end pb-0.5">
-            <div className="w-full border-t border-dashed border-muted-foreground/40" />
+        {canSeeSales && hasSales ? (
+          <div className="min-w-0 flex-1">
+            <Sparkline values={activity?.daily ?? []} className="h-10" />
           </div>
-        )}
+        ) : null}
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-3">
         {canStoreRole(store.role, "payments") ? (
@@ -277,18 +260,22 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
         ) : (
           <StoredPaymentStatus canAcceptPayments={store.canAcceptPayments} />
         )}
-        {toShip > 0 ? (
-          <Link
-            href={`/dashboard/${store.slug}/orders?status=paid`}
-            className="relative z-10 rounded-sm text-xs leading-4 font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <bdi>{toShip} to ship</bdi>
-          </Link>
-        ) : (
-          <span className="text-xs leading-4 text-muted-foreground">
-            Nothing to ship
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-muted-foreground">
+          {canSeeSales ? (
+            <bdi>
+              {liveProducts} live {liveProducts === 1 ? "product" : "products"}
+            </bdi>
+          ) : null}
+          {canSeeSales && toShip > 0 ? <span aria-hidden="true">·</span> : null}
+          {toShip > 0 ? (
+            <Link
+              href={`/dashboard/${store.slug}/orders?status=paid`}
+              className="relative z-10 rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            >
+              <bdi>{toShip} to ship</bdi>
+            </Link>
+          ) : null}
+        </div>
       </div>
     </li>
   );
@@ -316,32 +303,22 @@ function StoreCardSkeleton() {
             <div className="h-3 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
           </div>
         </div>
-        <div className="mt-0.5 size-5 shrink-0 rounded-sm bg-muted motion-safe:animate-pulse" />
+        <div className="mt-0.5 h-5.5 w-14 shrink-0 rounded-full bg-muted motion-safe:animate-pulse" />
       </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <div className="flex h-7 items-center">
-              <div className="h-5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
-            </div>
-            <div className="flex h-4 items-center">
-              <div className="h-3 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
-            </div>
+      <div className="flex items-center gap-4">
+        <div className="flex flex-col gap-1">
+          <div className="flex h-7 items-center">
+            <div className="h-5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <div className="flex h-7 items-center">
-              <div className="h-5 w-8 rounded-sm bg-muted motion-safe:animate-pulse" />
-            </div>
-            <div className="flex h-4 items-center">
-              <div className="h-3 w-20 rounded-sm bg-muted motion-safe:animate-pulse" />
-            </div>
+          <div className="flex h-4 items-center">
+            <div className="h-3 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
           </div>
         </div>
-        <div className="h-8 rounded-sm bg-muted motion-safe:animate-pulse" />
+        <div className="h-10 flex-1 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t pt-3">
-        <div className="h-5.5 w-28 rounded-full bg-muted motion-safe:animate-pulse" />
-        <div className="h-4 w-16 rounded-sm bg-muted motion-safe:animate-pulse" />
+        <div className="h-5.5 w-32.5 rounded-full bg-muted motion-safe:animate-pulse" />
+        <div className="h-4 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>
     </li>
   );
