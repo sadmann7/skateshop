@@ -262,14 +262,11 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
         )}
         <div className="flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-muted-foreground">
           {canSeeSales ? (
-            <>
-              <bdi>
-                {liveProducts} live{" "}
-                {liveProducts === 1 ? "product" : "products"}
-              </bdi>
-              <span aria-hidden="true">·</span>
-            </>
+            <bdi>
+              {liveProducts} live {liveProducts === 1 ? "product" : "products"}
+            </bdi>
           ) : null}
+          {canSeeSales && toShip > 0 ? <span aria-hidden="true">·</span> : null}
           {toShip > 0 ? (
             <Link
               href={`/dashboard/${store.slug}/orders?status=paid`}
@@ -277,9 +274,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
             >
               <bdi>{toShip} to ship</bdi>
             </Link>
-          ) : (
-            <span>Nothing to ship</span>
-          )}
+          ) : null}
         </div>
       </div>
     </li>
