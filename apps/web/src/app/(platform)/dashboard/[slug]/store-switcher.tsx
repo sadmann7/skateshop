@@ -18,13 +18,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { StoreTile } from "./store-tile";
+import { StoreTile } from "@/components/store-tile";
 
 export interface SwitcherStore {
   id: string;
   slug: string;
   name: string;
   canAcceptPayments: boolean;
+  logo: string | null;
+  accentColor: string | null;
 }
 
 interface StoreSwitcherProps {
@@ -51,7 +53,7 @@ export function StoreSwitcher({
           aria-label={`Switch store, currently ${currentStore.name}`}
           className="flex h-12 w-full items-center gap-2.5 rounded-[10px] px-2 text-start transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-open:bg-muted"
         >
-          <StoreTile name={currentStore.name} size="md" />
+          <StoreTile store={currentStore} size="md" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="truncate text-sm leading-4.5 font-semibold text-foreground">
               {currentStore.name}
@@ -73,7 +75,7 @@ export function StoreSwitcher({
           aria-label={`Switch store, currently ${currentStore.name}`}
           className="flex min-w-0 items-center gap-2 rounded-lg py-1 pe-1.5 text-start transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none data-open:bg-muted"
         >
-          <StoreTile name={currentStore.name} size="sm" />
+          <StoreTile store={currentStore} size="sm" />
           <span className="truncate text-[0.9375rem] leading-4.5 font-semibold text-foreground">
             {currentStore.name}
           </span>
@@ -104,7 +106,7 @@ export function StoreSwitcher({
                 }
                 className={cn("h-10 gap-2.5", isCurrent && "bg-muted")}
               >
-                <StoreTile name={store.name} size="sm" />
+                <StoreTile store={store} size="sm" />
                 <span className="min-w-0 flex-1 truncate">{store.name}</span>
                 {isCurrent ? (
                   <CheckIcon

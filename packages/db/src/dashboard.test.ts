@@ -22,6 +22,7 @@ import {
   updateStoreSettings,
   updateStoreStyle,
 } from "./dashboard.ts";
+import { getStoreOverview } from "./overview.ts";
 import {
   orders,
   products,
@@ -210,6 +211,53 @@ describe("owner stores", () => {
     });
     assert.equal(activity.has(other.id), false);
     assert.equal(activity.has(archived.id), false);
+  });
+
+  test("agrees with the overview's net sales in the owner's time zone", async () => {
+    await ensureUser(db, "user_zone");
+    const [store] = await db
+      .insert(stores)
+      .values({
+        slug: "activity-zone",
+        name: "Activity Zone",
+        ownerId: "user_zone",
+      })
+      .returning();
+    assert.ok(store);
+    const now = new Date("2026-12-06T15:00:00Z");
+    await db
+      .insert(orders)
+      .values([
+        activityOrder(store.id, "zone-1", "paid", now, 1000),
+        activityOrder(
+          store.id,
+          "zone-2",
+          "paid",
+          new Date("2026-11-06T20:00:00Z"),
+          200,
+        ),
+        activityOrder(
+          store.id,
+          "zone-3",
+          "paid",
+          new Date("2026-11-07T02:00:00Z"),
+          30,
+        ),
+      ]);
+
+    for (const [timeZone, sales] of [
+      ["UTC", 1030],
+      ["Asia/Dhaka", 1230],
+      ["America/Los_Angeles", 1000],
+    ] as const) {
+      const activity = await getMemberStoresActivity(db, "user_zone", {
+        now,
+        timeZone,
+      });
+      const overview = await getStoreOverview(db, store, { now, timeZone });
+      assert.equal(activity.get(store.id)?.sales, sales, timeZone);
+      assert.equal(overview.sales, sales, timeZone);
+    }
   });
 
   test("won't load another owner's store", async () => {

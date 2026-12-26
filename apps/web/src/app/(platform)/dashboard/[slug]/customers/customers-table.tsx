@@ -12,12 +12,12 @@ import Link from "next/link";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import * as React from "react";
 
+import { useTimeZoneCookie } from "@/hooks/use-time-zone-cookie";
 import { formatPrice } from "@/lib/format";
 
 import { denseTableClassName } from "../dense-table";
 import { ExportMenu } from "../export-menu";
 import { OrderDate } from "../orders/order-date";
-import { useTimeZoneCookie } from "../use-time-zone-cookie";
 import { customersTableConfig } from "./customers-table-config";
 
 type CustomersResult = Awaited<ReturnType<typeof listStoreCustomers>>;

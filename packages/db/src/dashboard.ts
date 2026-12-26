@@ -104,9 +104,13 @@ export async function listMemberStores(db: Database, userId: string) {
 export async function getMemberStoresActivity(
   db: Database,
   userId: string,
-  options: { now?: Date } = {},
+  options: { now?: Date; timeZone?: string } = {},
 ) {
-  const salesWindow = getSalesWindow("30d", options.now ?? new Date());
+  const salesWindow = getSalesWindow(
+    "30d",
+    options.now ?? new Date(),
+    options.timeZone,
+  );
   const dayExpr = orderDateBucket(salesWindow);
   const memberStoreIds = db
     .select({ id: stores.id })
