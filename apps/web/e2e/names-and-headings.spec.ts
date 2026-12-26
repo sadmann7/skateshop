@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import {
   createStoreWithProduct,
+  getE2ePort,
   getOwnerId,
   getPlatformUrl,
   removeStore,
@@ -41,7 +42,7 @@ test("an owner's screens have an orderly outline and spoken names that match the
   expect(await getHeadingLevels(page)).toEqual([1, 2]);
   await expect(
     page.getByRole("button", {
-      name: `Translation Test ${slug}.localhost, switch store`,
+      name: `Translation Test ${slug}.localhost:${getE2ePort()}, switch store`,
     }),
   ).toBeVisible();
 
