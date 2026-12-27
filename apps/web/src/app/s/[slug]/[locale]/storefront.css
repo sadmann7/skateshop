@@ -228,11 +228,7 @@
   --s-header-fg: var(--store-accent-foreground);
   --s-header-muted: var(--store-header-muted);
   --s-header-soft: var(--s-header-muted);
-  --s-header-hover: color-mix(
-    in srgb,
-    var(--store-accent-foreground) 8%,
-    var(--store-accent)
-  );
+  --s-header-hover: var(--store-header-hover);
   --s-header-ring: var(--store-accent-foreground);
   --s-header-logo-edge: none;
   --s-brand-tile-bg: var(--store-accent-foreground);

@@ -30,6 +30,7 @@ export const minAccentContrast = 4.5;
 export const minAccentEdgeContrast = 3;
 const coverBodyInkPercent = 88;
 const headerMutedInkPercent = 76;
+const headerHoverPercent = 8;
 
 const darkInk = "#0A0A0A";
 const lightInk = "#FFFFFF";
@@ -169,6 +170,7 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
       "--store-accent-foreground": defaultStoreAccentForeground,
       "--store-cover-body": `color-mix(in srgb, ${defaultStoreAccentForeground} ${coverBodyInkPercent}%, ${defaultStoreAccent})`,
       "--store-header-muted": `color-mix(in srgb, ${defaultStoreAccentForeground} ${headerMutedInkPercent}%, ${defaultStoreAccent})`,
+      "--store-header-hover": `color-mix(in srgb, ${defaultStoreAccentForeground} ${headerHoverPercent}%, ${defaultStoreAccent})`,
     } as Record<string, string>;
   }
   const rgb = parseHexRgb(contrast.hex);
@@ -181,6 +183,24 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
     contrastBetween(luminance, darkGroundLuminance) < minAccentEdgeContrast
       ? darkAccentEdge
       : noAccentEdge;
+  const otherInk = contrast.foreground === darkInk ? lightInk : darkInk;
+  const headerHover = [contrast.foreground, otherInk]
+    .map((ink) =>
+      rgbToHex(
+        mixRgb(
+          parseHexRgb(contrast.hex)!,
+          parseHexRgb(ink)!,
+          headerHoverPercent / 100,
+        ),
+      ),
+    )
+    .find(
+      (hex) =>
+        contrastBetween(
+          toRelativeLuminance(parseHexRgb(hex)!),
+          toRelativeLuminance(parseHexRgb(contrast.foreground)!),
+        ) >= minAccentContrast,
+    );
 
   return {
     "--store-accent": contrast.hex,
@@ -192,6 +212,7 @@ export function getStoreThemeStyle(accentColor: string | null | undefined) {
       contrast.hex,
       headerMutedInkPercent,
     ),
+    "--store-header-hover": headerHover ?? contrast.hex,
   } as Record<string, string>;
 }
 

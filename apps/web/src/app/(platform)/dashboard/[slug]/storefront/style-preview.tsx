@@ -54,6 +54,7 @@ const accentProperties = [
   "--store-accent-edge-dark",
   "--store-cover-body",
   "--store-header-muted",
+  "--store-header-hover",
 ];
 
 export function usePreviewSettings({

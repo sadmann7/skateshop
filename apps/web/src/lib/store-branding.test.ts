@@ -76,6 +76,8 @@ describe("getStoreThemeStyle", () => {
         "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
       "--store-header-muted":
         "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
+      "--store-header-hover":
+        "color-mix(in srgb, var(--primary-foreground) 8%, var(--primary))",
     });
     assert.deepEqual(getStoreThemeStyle("#787878"), {
       "--store-accent": "var(--primary)",
@@ -84,6 +86,8 @@ describe("getStoreThemeStyle", () => {
         "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
       "--store-header-muted":
         "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
+      "--store-header-hover":
+        "color-mix(in srgb, var(--primary-foreground) 8%, var(--primary))",
     });
   });
 
@@ -95,6 +99,7 @@ describe("getStoreThemeStyle", () => {
       "--store-accent-edge-dark": "0 0 #0000",
       "--store-cover-body": "#272109",
       "--store-header-muted": "#453808",
+      "--store-header-hover": "#EBB901",
     });
     assert.deepEqual(getStoreThemeStyle("#1D4ED8"), {
       "--store-accent": "#1D4ED8",
@@ -103,6 +108,7 @@ describe("getStoreThemeStyle", () => {
       "--store-accent-edge-dark": "inset 0 0 0 1px oklch(1 0 0 / 14%)",
       "--store-cover-body": "#E4EAFA",
       "--store-header-muted": "#C9D5F6",
+      "--store-header-hover": "#2F5CDB",
     });
     assert.equal(hasStoreAccent("#FFC800"), true);
     assert.equal(hasStoreAccent("#787878"), false);
@@ -154,6 +160,18 @@ describe("getFadedAccentInk", () => {
         const ratio = getContrast(style[name]!, hex);
         assert.ok(ratio >= minAccentContrast, `${name} on ${hex}: ${ratio}:1.`);
       }
+    }
+  });
+
+  test("keeps the header's language button at 4.5:1 while hovered on every accent", () => {
+    for (const hex of sampledAccents) {
+      if (!hasStoreAccent(hex)) continue;
+      const style = getStoreThemeStyle(hex);
+      const ratio = getContrast(
+        style["--store-accent-foreground"]!,
+        style["--store-header-hover"]!,
+      );
+      assert.ok(ratio >= minAccentContrast, `Hover on ${hex}: ${ratio}:1.`);
     }
   });
 
