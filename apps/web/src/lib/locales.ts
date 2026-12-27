@@ -20,7 +20,12 @@ export function getDirection(locale: Locale) {
 }
 
 export function getNameDirection(name: string) {
-  return /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(name) ? "rtl" : "ltr";
+  const letterCount = name.match(/\p{L}/gu)?.length ?? 0;
+  const rtlLetterCount =
+    name.match(/[\p{Script=Arabic}\p{Script=Hebrew}]/gu)?.length ?? 0;
+  return rtlLetterCount > 0 && rtlLetterCount * 2 >= letterCount
+    ? "rtl"
+    : "ltr";
 }
 
 export function getTextLanguage(textLocale: string, pageLocale: string) {
