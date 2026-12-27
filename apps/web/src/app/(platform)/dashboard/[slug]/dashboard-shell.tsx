@@ -197,9 +197,11 @@ export function DashboardShell({
   return (
     <div className="flex min-h-svh flex-col bg-background md:flex-row">
       <aside className="hidden w-60 shrink-0 flex-col justify-between border-e border-border bg-card p-3 md:sticky md:top-0 md:flex md:h-svh">
-        <div className="flex flex-col gap-4">{sidebar}</div>
+        <div className="-mx-3 -mt-3 flex min-h-0 flex-col gap-4 overflow-y-auto p-3 *:shrink-0">
+          {sidebar}
+        </div>
         <HomeLink className="mt-auto mb-2 hidden h-7 shrink-0 [@media(min-height:44rem)]:flex" />
-        {account}
+        <div className="shrink-0">{account}</div>
       </aside>
 
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-background ps-4 pe-3 md:hidden">
