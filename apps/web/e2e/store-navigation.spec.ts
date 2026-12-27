@@ -64,6 +64,9 @@ test("an owner writes translated pages, configures navigation and social links, 
   await page.getByLabel("Header link 3 URL").fill("/search");
   await page.getByRole("button", { name: "Hide Hidden Promo" }).click();
 
+  await expect(
+    page.getByRole("button", { name: "Pick link target" }).first(),
+  ).toBeVisible();
   await page.getByLabel("Instagram").fill("instagram.com/skateshopdemo");
   await page.getByRole("button", { name: "Publish" }).first().click();
   await expect(
@@ -79,10 +82,9 @@ test("an owner writes translated pages, configures navigation and social links, 
   ).toHaveCount(0);
 
   const footer = page.locator("footer");
-  await expect(footer.getByRole("link", { name: "Instagram" })).toHaveAttribute(
-    "href",
-    "https://instagram.com/skateshopdemo",
-  );
+  await expect(
+    footer.getByRole("link", { name: "IG, Instagram" }),
+  ).toHaveAttribute("href", "https://instagram.com/skateshopdemo");
   await expect(footer.getByRole("link", { name: "Shipping" })).toBeVisible();
 
   await headerNav.getByRole("link", { name: "Shipping" }).click();
