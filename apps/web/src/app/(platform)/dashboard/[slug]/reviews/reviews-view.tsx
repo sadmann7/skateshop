@@ -56,7 +56,7 @@ export async function ReviewsView({ slug, reviewId }: ReviewsViewProps) {
         </div>
       ) : (
         <div className="hidden flex-1 flex-col items-start justify-center gap-2 p-10 lg:flex">
-          <h1 className="text-base/6 font-medium">No reviews yet</h1>
+          <h2 className="text-base/6 font-medium">No reviews yet</h2>
           <p className="max-w-md text-sm/5 text-muted-foreground">
             Once you ship an order, its buyer can rate each item from their
             order page or the shipped email. Reviews show on your product pages,

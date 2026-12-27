@@ -101,7 +101,7 @@ export async function StoreFooter({ storefront }: { storefront: Storefront }) {
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={social.label}
+                    aria-label={`${social.shortLabel}, ${social.label}`}
                     className="s-ui inline-flex size-8 items-center justify-center rounded-(--s-radius-button) text-[11px]/4 font-semibold text-(--s-foreground) shadow-(--s-panel-ring) transition-colors hover:bg-(--s-tile) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:outline-none"
                   >
                     <span aria-hidden="true">{social.shortLabel}</span>
