@@ -33,7 +33,6 @@ function toSwitcherStore(item: SwitcherStore): SwitcherStore {
     canAcceptPayments: item.canAcceptPayments,
     logo: item.logo,
     accentColor: item.accentColor,
-    baseColor: item.baseColor,
   };
 }
 

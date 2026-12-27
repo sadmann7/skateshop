@@ -8,13 +8,28 @@ import {
   getBaseColorHex,
   getBaseColorTones,
   getFadedAccentInk,
+  getStoreBaseColor,
   getStoreThemeStyle,
   hasStoreAccent,
   minAccentContrast,
   normalizeHexColor,
   resolveAccentContrast,
+  storeBaseColors,
 } from "./store-branding.ts";
-import { storeBaseColors } from "./store-styles.ts";
+
+const formerPresets = [
+  "#0A0A0A",
+  "#18181B",
+  "#FFC800",
+  "#FDC700",
+  "#1D4ED8",
+  "#1447E6",
+  "#059669",
+  "#008236",
+  "#E11D48",
+  "#C10007",
+  "#F97316",
+];
 
 describe("normalizeHexColor", () => {
   test("normalizes 3-digit and 6-digit hex inputs to uppercase", () => {
@@ -58,7 +73,7 @@ describe("resolveAccentContrast", () => {
 
 describe("getStoreThemeStyle", () => {
   test("falls back to the theme primary tokens when no accessible accent is set", () => {
-    assert.deepEqual(getStoreThemeStyle(null, null), {
+    assert.deepEqual(getStoreThemeStyle(null), {
       ...getBaseColorTones(null),
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
@@ -71,7 +86,7 @@ describe("getStoreThemeStyle", () => {
       "--store-header-muted":
         "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
     });
-    assert.deepEqual(getStoreThemeStyle("#787878", null), {
+    assert.deepEqual(getStoreThemeStyle("#787878"), {
       ...getBaseColorTones(null),
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
@@ -87,7 +102,7 @@ describe("getStoreThemeStyle", () => {
   });
 
   test("returns the accent, ink and per-mode edge for accessible colors", () => {
-    assert.deepEqual(getStoreThemeStyle("#FFC800", null), {
+    assert.deepEqual(getStoreThemeStyle("#FFC800"), {
       ...getBaseColorTones(null),
       "--store-accent": "#FFC800",
       "--store-accent-foreground": "#0A0A0A",
@@ -97,7 +112,7 @@ describe("getStoreThemeStyle", () => {
       "--store-header-hover": "#EBB901",
       "--store-header-muted": "#453808",
     });
-    assert.deepEqual(getStoreThemeStyle("#1D4ED8", null), {
+    assert.deepEqual(getStoreThemeStyle("#1D4ED8"), {
       ...getBaseColorTones(null),
       "--store-accent": "#1D4ED8",
       "--store-accent-foreground": "#FFFFFF",
@@ -133,11 +148,7 @@ const accents = channels.flatMap((r) =>
   channels.flatMap((g) => channels.map((b) => [r, g, b])),
 );
 const sampledAccents = [
-  "#18181B",
-  "#FDC700",
-  "#1447E6",
-  "#008236",
-  "#C10007",
+  ...formerPresets,
   ...accents.map(
     (rgb) =>
       `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`,
@@ -168,13 +179,16 @@ describe("getBaseColorTones", () => {
     }
   });
 
-  test("tells a picked base color from the same hex typed by hand", () => {
-    const zinc = getBaseColorHex("zinc");
-    assert.equal(
-      getStoreThemeStyle(zinc, "zinc")["--store-accent"],
-      "var(--primary)",
-    );
-    assert.equal(getStoreThemeStyle(zinc, null)["--store-accent"], zinc);
+  test("reads a base color from its hex, and never from a former preset", () => {
+    for (const baseColor of storeBaseColors) {
+      const hex = getBaseColorHex(baseColor);
+      assert.equal(getStoreBaseColor(hex), baseColor);
+      assert.equal(getStoreThemeStyle(hex)["--store-accent"], "var(--primary)");
+    }
+    for (const hex of formerPresets) {
+      assert.equal(getStoreBaseColor(hex), null);
+      assert.equal(getStoreThemeStyle(hex)["--store-accent"], hex);
+    }
   });
 });
 
@@ -190,7 +204,7 @@ describe("getFadedAccentInk", () => {
   test("keeps the cover tagline and header links at 4.5:1 on every accent", () => {
     for (const hex of sampledAccents) {
       if (!hasStoreAccent(hex)) continue;
-      const style = getStoreThemeStyle(hex, null);
+      const style = getStoreThemeStyle(hex);
       for (const name of ["--store-cover-body", "--store-header-muted"]) {
         const ratio = getContrast(style[name]!, hex);
         assert.ok(ratio >= minAccentContrast, `${name} on ${hex}: ${ratio}:1.`);
@@ -202,7 +216,7 @@ describe("getFadedAccentInk", () => {
     for (const hex of sampledAccents) {
       const contrast = resolveAccentContrast(hex);
       if (!contrast?.isAccessible) continue;
-      const hover = getStoreThemeStyle(hex, null)["--store-header-hover"]!;
+      const hover = getStoreThemeStyle(hex)["--store-header-hover"]!;
       const ratio = getContrast(contrast.foreground, hover);
       assert.ok(ratio >= minAccentContrast, `${hex} gets ${ratio}:1.`);
     }

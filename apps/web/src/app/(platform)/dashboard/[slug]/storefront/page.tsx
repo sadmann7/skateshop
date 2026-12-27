@@ -176,7 +176,6 @@ async function StorefrontEditor({ params }: { params: StorefrontParams }) {
       locales={locales}
       initialValues={{
         accentColor: store.accentColor,
-        baseColor: store.baseColor,
         style: store.style,
         colorMode: store.colorMode,
         accentStrength: store.accentStrength,

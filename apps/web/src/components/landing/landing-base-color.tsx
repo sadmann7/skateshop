@@ -1,8 +1,11 @@
 "use client";
 
 import { landingChoicesKey } from "@/lib/landing-choices";
-import { getBaseColorTones } from "@/lib/store-branding";
-import { type StoreBaseColor, storeBaseColors } from "@/lib/store-styles";
+import {
+  getBaseColorTones,
+  type StoreBaseColor,
+  storeBaseColors,
+} from "@/lib/store-branding";
 
 import { BeforePaintScript } from "./before-paint-script";
 

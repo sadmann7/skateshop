@@ -4,15 +4,13 @@ import { cn } from "@skateshop/ui/lib/utils";
 import Image from "next/image";
 
 import {
+  getStoreBaseColor,
   getStoreBrandInitial,
   resolveAccentContrast,
 } from "@/lib/store-branding";
 
 interface StoreTileProps {
-  store: Pick<
-    OwnerStore,
-    "name" | "slug" | "logo" | "accentColor" | "baseColor"
-  >;
+  store: Pick<OwnerStore, "name" | "slug" | "logo" | "accentColor">;
   size?: "sm" | "md" | "lg";
   className?: string;
 }
@@ -25,7 +23,7 @@ const sizeClassNames = {
 
 export function StoreTile({ store, size = "md", className }: StoreTileProps) {
   const contrast =
-    !store.logo && store.accentColor && !store.baseColor
+    !store.logo && store.accentColor && !getStoreBaseColor(store.accentColor)
       ? resolveAccentContrast(store.accentColor)
       : null;
 

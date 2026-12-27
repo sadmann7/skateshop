@@ -198,10 +198,10 @@ test("the pickers under the preview change the whole page by keyboard", async ({
   ).toBeFocused();
 
   const stage = page.locator(".hero-stage");
-  await expect(stage).toHaveCSS("background-color", "rgb(24, 24, 27)");
+  await expect(stage).toHaveCSS("background-color", "rgb(23, 23, 23)");
   await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowRight");
-  await expect(stage).not.toHaveCSS("background-color", "rgb(24, 24, 27)");
+  await expect(stage).not.toHaveCSS("background-color", "rgb(23, 23, 23)");
 });
 
 for (const width of [1280, 390]) {
@@ -264,7 +264,7 @@ for (const width of [320, 390, 440, 768, 1024, 1280]) {
     await expect(hero.getByText("Sold: Striped mug")).toBeVisible();
     expect(await getPickersTop()).toBe(top);
 
-    for (const name of ["Plants", "Skateboards", "Olive", "Stone", "Pottery"]) {
+    for (const name of ["Plants", "Skateboards", "Olive", "Mist", "Pottery"]) {
       const radio = hero.getByRole("radio", { name });
       await radio.click();
       await expect(radio).toBeChecked();

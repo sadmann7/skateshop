@@ -1,2 +1,0 @@
-CREATE TYPE "skateshop"."store_base_color" AS ENUM('neutral', 'stone', 'zinc', 'mauve', 'olive', 'mist', 'taupe');--> statement-breakpoint
-ALTER TABLE "skateshop"."stores" ADD COLUMN "base_color" "skateshop"."store_base_color";

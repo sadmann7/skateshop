@@ -19,7 +19,7 @@ test("saved landing choices come back", () => {
 
 test("unknown landing choices are dropped one by one", () => {
   assert.deepEqual(
-    parse({ name: "Fern", baseColor: "blue", goodsId: "cars" }),
+    parse({ name: "Fern", baseColor: "zinc", goodsId: "cars" }),
     { name: "Fern" },
   );
   assert.deepEqual(parse({ name: 4, baseColor: null, goodsId: "plants" }), {

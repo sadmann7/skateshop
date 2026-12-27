@@ -1,4 +1,4 @@
-import { isStoreBaseColor, type StoreBaseColor } from "./store-styles.ts";
+import { isStoreBaseColor, type StoreBaseColor } from "./store-branding.ts";
 
 export interface LandingChoices {
   name: string;
@@ -8,7 +8,7 @@ export interface LandingChoices {
 
 export const landingChoicesKey = "landing-choices";
 export const maxLandingNameLength = 60;
-export const defaultLandingBaseColor: StoreBaseColor = "zinc";
+export const defaultLandingBaseColor: StoreBaseColor = "neutral";
 
 export function parseLandingChoices(
   text: string | null,

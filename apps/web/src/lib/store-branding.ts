@@ -1,14 +1,9 @@
-import type { StoreBaseColor } from "./store-styles.ts";
-
 const toneSteps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
 // shadcn/ui's base colors, from https://ui.shadcn.com/r/colors/<name>.json.
-const baseColorTones: Record<StoreBaseColor, string> = {
+const baseColorTones = {
   neutral:
     "#FAFAFA #F5F5F5 #E5E5E5 #D4D4D4 #A1A1A1 #737373 #525252 #404040 #262626 #171717 #0A0A0A",
-  stone:
-    "#FAFAF9 #F5F5F4 #E7E5E4 #D6D3D1 #A6A09B #79716B #57534D #44403B #292524 #1C1917 #0C0A09",
-  zinc: "#FAFAFA #F4F4F5 #E4E4E7 #D4D4D8 #9F9FA9 #71717B #52525C #3F3F46 #27272A #18181B #09090B",
   mauve:
     "#FAFAFA #F3F1F3 #E7E4E7 #D7D0D7 #A89EA9 #79697B #594C5B #463947 #2A212C #1D161E #0C090C",
   olive:
@@ -17,6 +12,14 @@ const baseColorTones: Record<StoreBaseColor, string> = {
   taupe:
     "#FBFAF9 #F3F1F1 #E8E4E3 #D8D2D0 #ABA09C #7C6D67 #5B4F4B #473C39 #2B2422 #1D1816 #0C0A09",
 };
+
+export type StoreBaseColor = keyof typeof baseColorTones;
+
+export const storeBaseColors = Object.keys(baseColorTones) as StoreBaseColor[];
+
+export function isStoreBaseColor(value: unknown): value is StoreBaseColor {
+  return storeBaseColors.includes(value as StoreBaseColor);
+}
 
 export function getBaseColorTones(baseColor: StoreBaseColor | null) {
   const tones = baseColor ? baseColorTones[baseColor].split(" ") : [];
@@ -30,6 +33,14 @@ export function getBaseColorTones(baseColor: StoreBaseColor | null) {
 
 export function getBaseColorHex(baseColor: StoreBaseColor) {
   return getBaseColorTones(baseColor)["--tone-900"]!;
+}
+
+export function getStoreBaseColor(accentColor: string | null | undefined) {
+  return (
+    storeBaseColors.find(
+      (baseColor) => getBaseColorHex(baseColor) === accentColor,
+    ) ?? null
+  );
 }
 
 export const baseSwatchClassName =
@@ -186,10 +197,8 @@ export function hasStoreAccent(accentColor: string | null | undefined) {
   );
 }
 
-export function getStoreThemeStyle(
-  accentColor: string | null | undefined,
-  baseColor: StoreBaseColor | null,
-) {
+export function getStoreThemeStyle(accentColor: string | null | undefined) {
+  const baseColor = getStoreBaseColor(accentColor);
   const tones = getBaseColorTones(baseColor);
   const contrast =
     accentColor && !baseColor ? resolveAccentContrast(accentColor) : null;

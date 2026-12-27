@@ -2,7 +2,6 @@ import type { Store } from "@skateshop/db/schema";
 
 export type StoreStyle = Store["style"];
 export type StoreColorMode = Store["colorMode"];
-export type StoreBaseColor = NonNullable<Store["baseColor"]>;
 export type StoreAccentStrength = NonNullable<Store["accentStrength"]>;
 export type StoreHeadingFont = NonNullable<Store["headingFont"]>;
 export type StoreBodyFont = NonNullable<Store["bodyFont"]>;
@@ -19,16 +18,6 @@ export const storeColorModes = [
   "light",
   "dark",
 ] as const satisfies readonly StoreColorMode[];
-
-export const storeBaseColors = [
-  "neutral",
-  "stone",
-  "zinc",
-  "mauve",
-  "olive",
-  "mist",
-  "taupe",
-] as const satisfies readonly StoreBaseColor[];
 
 export const storeAccentStrengths = [
   "subtle",
@@ -140,10 +129,6 @@ export function isStoreStyle(value: unknown): value is StoreStyle {
 
 export function isStoreColorMode(value: unknown): value is StoreColorMode {
   return storeColorModes.includes(value as StoreColorMode);
-}
-
-export function isStoreBaseColor(value: unknown): value is StoreBaseColor {
-  return storeBaseColors.includes(value as StoreBaseColor);
 }
 
 export function isStoreAccentStrength(

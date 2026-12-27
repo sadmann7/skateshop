@@ -11,7 +11,7 @@ import {
 
 const slug = "base-color-e2e";
 const savedColorsSql =
-  "select base_color, accent_color from skateshop.stores where slug = $1";
+  "select accent_color from skateshop.stores where slug = $1";
 
 test.beforeAll(async () => {
   await createStoreWithProduct(slug, await getOwnerId(), ["en"]);
@@ -61,13 +61,12 @@ test("a published base color tones the store in light and dark", async ({
   await page.getByRole("button", { name: "Publish 1 change" }).click();
   await expect(page.getByRole("status")).toHaveText("Published");
   expect(await queryStore(savedColorsSql)).toEqual({
-    base_color: "olive",
     accent_color: "#1D1D16",
   });
 
   await page.reload();
   await expect(page.getByRole("radio", { name: "Olive" })).toBeChecked();
-  await expect(page.getByLabel("Custom color hex")).toHaveValue("");
+  await expect(page.getByLabel("Custom color hex")).toHaveValue("#1D1D16");
 
   for (const [colorScheme, backgroundColor, color] of [
     ["light", "rgb(232, 232, 227)", "rgb(29, 29, 22)"],
@@ -84,7 +83,6 @@ test("a published base color tones the store in light and dark", async ({
   await page.getByRole("button", { name: "Publish 1 change" }).click();
   await expect(page.getByRole("status")).toHaveText("Published");
   expect(await queryStore(savedColorsSql)).toEqual({
-    base_color: null,
     accent_color: null,
   });
 });
@@ -92,7 +90,7 @@ test("a published base color tones the store in light and dark", async ({
 for (const hex of ["#1447E6", "#18181B"]) {
   test(`a saved ${hex} stays a custom color`, async ({ page }) => {
     await queryStore(
-      "update skateshop.stores set accent_color = $2, base_color = null where slug = $1",
+      "update skateshop.stores set accent_color = $2 where slug = $1",
       [hex],
     );
     await openEditor(page);
@@ -105,6 +103,34 @@ for (const hex of ["#1447E6", "#18181B"]) {
     ).toHaveCount(0);
     await expect(getPreview(page)).toHaveCSS("--store-accent", hex);
     await expect(page.getByRole("button", { name: /^Publish/ })).toBeDisabled();
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`High Contrast shows the base colors, the choices and focus on a ${colorScheme} page`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await openEditor(page);
+
+    const olive = page.getByRole("radio", { name: "Olive" });
+    const label = page.locator("label", { has: olive });
+    const swatch = label.locator("span[aria-hidden]");
+    await expect(swatch).toHaveCSS("background-image", /gradient/);
+    await olive.click();
+    await expect(swatch.locator("svg")).toBeVisible();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowRight");
+    await expect(label).toHaveCSS("outline-style", "solid");
+
+    const [dot, background] = await page
+      .getByRole("radio", { name: /^Plain/ })
+      .locator("span span")
+      .evaluate((node) => [
+        getComputedStyle(node).backgroundColor,
+        getComputedStyle(document.body).backgroundColor,
+      ]);
+    expect(dot).not.toBe(background);
   });
 }
 

@@ -50,20 +50,21 @@ import {
   describeAccent,
   getBaseColorHex,
   getBaseColorTones,
+  getStoreBaseColor,
   getStoreThemeStyle,
   hasStoreAccent,
+  isStoreBaseColor,
   normalizeHexColor,
   resolveAccentContrast,
+  type StoreBaseColor,
+  storeBaseColors,
 } from "@/lib/store-branding";
 import {
   followsStoreStyle,
   getStoreStyleAttributes,
-  isStoreBaseColor,
   normalizeStoreStyle,
   resolveStoreStyle,
   storeAccentStrengths,
-  type StoreBaseColor,
-  storeBaseColors,
   storeBodyFonts,
   storeColorModes,
   storeHeadingFonts,
@@ -108,14 +109,8 @@ function countChanges(draft: StyleSaveInput, saved: StyleSaveInput) {
   const next = normalizeStoreStyle(draft);
   const current = normalizeStoreStyle(saved);
   return (Object.keys(current) as (keyof StyleSaveInput)[]).filter(
-    (key) =>
-      next[key] !== current[key] &&
-      (key !== "accentColor" || next.baseColor === current.baseColor),
+    (key) => next[key] !== current[key],
   ).length;
-}
-
-function getCustomHex({ accentColor, baseColor }: StyleSaveInput) {
-  return baseColor ? "" : (accentColor ?? "");
 }
 
 function describePicks(
@@ -147,7 +142,7 @@ export function StyleEditor({
   const [isPending, startTransition] = useTransition();
   const [saved, setSaved] = useState(() => normalizeStoreStyle(initialValues));
   const [draft, setDraft] = useState(saved);
-  const [hexInput, setHexInput] = useState(getCustomHex(initialValues));
+  const [hexInput, setHexInput] = useState(initialValues.accentColor ?? "");
   const [error, setError] = useState("");
   const [pendingStyle, setPendingStyle] = useState<StoreStyle | null>(null);
 
@@ -155,16 +150,13 @@ export function StyleEditor({
   const accent = trimmedHex ? describeAccentHex(trimmedHex) : null;
   const isAccentValid = !trimmedHex || Boolean(accent?.contrast.isAccessible);
   const isHexPending =
-    (normalizeHexColor(trimmedHex) ?? trimmedHex) !== getCustomHex(draft);
+    (normalizeHexColor(trimmedHex) ?? trimmedHex) !== (draft.accentColor ?? "");
   const changeCount =
     countChanges(draft, saved) +
-    (isHexPending &&
-    draft.accentColor === saved.accentColor &&
-    draft.baseColor === saved.baseColor
-      ? 1
-      : 0);
+    (isHexPending && draft.accentColor === saved.accentColor ? 1 : 0);
   const hasChanges = changeCount > 0;
-  const selectedAccent = draft.baseColor ?? (trimmedHex ? null : "none");
+  const baseColor = getStoreBaseColor(draft.accentColor);
+  const selectedAccent = baseColor ?? (trimmedHex ? null : "none");
   const defaults = storeStyleDefaults[draft.style];
   const styleName = styleOptions[draft.style].name;
 
@@ -188,7 +180,7 @@ export function StyleEditor({
         resolveStoreStyle(draft),
         hasStoreAccent(draft.accentColor),
       ),
-      themeStyle: getStoreThemeStyle(draft.accentColor, draft.baseColor),
+      themeStyle: getStoreThemeStyle(draft.accentColor),
     }),
     [draft],
   );
@@ -234,26 +226,16 @@ export function StyleEditor({
     setError("");
     const trimmed = value.trim();
     if (!trimmed) {
-      if (!draft.baseColor) update({ accentColor: null });
+      update({ accentColor: null });
       return;
     }
     const contrast = resolveAccentContrast(trimmed);
-    if (contrast?.isAccessible) {
-      update({ accentColor: contrast.hex, baseColor: null });
-    }
-  }
-
-  function pickBaseColor(baseColor: StoreBaseColor | null) {
-    setHexInput("");
-    update({
-      accentColor: baseColor && getBaseColorHex(baseColor),
-      baseColor,
-    });
+    if (contrast?.isAccessible) update({ accentColor: contrast.hex });
   }
 
   function handleDiscard() {
     setDraft(saved);
-    setHexInput(getCustomHex(saved));
+    setHexInput(saved.accentColor ?? "");
     setError("");
   }
 
@@ -371,7 +353,7 @@ export function StyleEditor({
                   key={style}
                   style={style}
                   accentColor={draft.accentColor}
-                  baseColor={draft.baseColor}
+                  baseColor={baseColor}
                 />
               ))}
             </RadioGroup>
@@ -386,9 +368,9 @@ export function StyleEditor({
               aria-labelledby={`${id}-accent`}
               value={selectedAccent}
               onValueChange={(value) =>
-                pickBaseColor(isStoreBaseColor(value) ? value : null)
+                updateHex(isStoreBaseColor(value) ? getBaseColorHex(value) : "")
               }
-              className="grid grid-cols-4 gap-1.5"
+              className="grid grid-cols-3 gap-1.5"
             >
               {([...storeBaseColors, "none"] as const).map((option) => (
                 <label
@@ -396,7 +378,7 @@ export function StyleEditor({
                   style={
                     option === "none" ? undefined : getBaseColorTones(option)
                   }
-                  className="relative flex cursor-pointer flex-col items-center gap-1 rounded-md py-2 text-xs/4 text-muted-foreground capitalize shadow-[0_0_0_1px_oklch(0_0_0/8%)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:font-medium has-data-checked:text-foreground has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:not-has-data-checked:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
+                  className="relative flex cursor-pointer flex-col items-center gap-1 rounded-md py-2 text-xs/4 text-muted-foreground capitalize shadow-[0_0_0_1px_oklch(0_0_0/8%)] outline-transparent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:outline-2 has-data-checked:font-medium has-data-checked:text-foreground has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:not-has-data-checked:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
                 >
                   <RadioGroupItem
                     value={option}
@@ -443,7 +425,7 @@ export function StyleEditor({
 
             <AccentNote
               hex={trimmedHex}
-              baseColor={draft.baseColor}
+              baseColor={baseColor}
               accent={accent}
               onUseSuggestion={updateHex}
             />
@@ -707,8 +689,10 @@ function AccentNote({
   accent: ReturnType<typeof describeAccentHex>;
   onUseSuggestion: (hex: string) => void;
 }) {
+  if (baseColor && accent?.contrast.hex === getBaseColorHex(baseColor)) {
+    return null;
+  }
   if (!hex) {
-    if (baseColor) return null;
     return (
       <p className="text-xs/4 text-muted-foreground">
         No accent. Buttons and the cover use neutral ink.

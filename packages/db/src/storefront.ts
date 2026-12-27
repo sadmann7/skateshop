@@ -54,7 +54,6 @@ export async function getStoreBySlug(db: Database, slug: string) {
       isDemo: true,
       logo: true,
       accentColor: true,
-      baseColor: true,
       style: true,
       colorMode: true,
       accentStrength: true,

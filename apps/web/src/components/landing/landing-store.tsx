@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import type { StoreBaseColor } from "@/lib/store-styles";
+import type { StoreBaseColor } from "@/lib/store-branding";
 
 import { formatPrice } from "@/lib/format";
 import { toSlug } from "@/lib/slug";

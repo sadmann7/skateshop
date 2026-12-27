@@ -60,7 +60,7 @@ export default async function StoreLayout({
 
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
-  const themeStyle = getStoreThemeStyle(store.accentColor, store.baseColor);
+  const themeStyle = getStoreThemeStyle(store.accentColor);
   const style = resolveStoreStyle(store);
   const forcedTheme = getStoreForcedTheme(style.colorMode);
 

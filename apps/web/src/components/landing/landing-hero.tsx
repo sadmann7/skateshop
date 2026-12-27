@@ -17,8 +17,12 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { maxLandingNameLength } from "@/lib/landing-choices";
-import { baseSwatchClassName, getBaseColorTones } from "@/lib/store-branding";
-import { isStoreBaseColor, storeBaseColors } from "@/lib/store-styles";
+import {
+  baseSwatchClassName,
+  getBaseColorTones,
+  isStoreBaseColor,
+  storeBaseColors,
+} from "@/lib/store-branding";
 
 import { CreateStoreButton, useCreateStoreHref } from "./create-store-button";
 import { getStripeFee, goodsPresets, ownPriceDefault } from "./goods";

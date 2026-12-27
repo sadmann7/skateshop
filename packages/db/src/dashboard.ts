@@ -62,7 +62,6 @@ const ownerStoreColumns = {
   logo: stores.logo,
   logoKey: stores.logoKey,
   accentColor: stores.accentColor,
-  baseColor: stores.baseColor,
   style: stores.style,
   colorMode: stores.colorMode,
   accentStrength: stores.accentStrength,
@@ -365,7 +364,6 @@ export async function createStore(
 export type StoreStyleInput = Pick<
   NewStore,
   | "accentColor"
-  | "baseColor"
   | "style"
   | "colorMode"
   | "accentStrength"
@@ -383,7 +381,6 @@ export async function updateStoreStyle(
     .update(stores)
     .set({
       accentColor: input.accentColor,
-      baseColor: input.baseColor,
       style: input.style,
       colorMode: input.colorMode,
       accentStrength: input.accentStrength,
