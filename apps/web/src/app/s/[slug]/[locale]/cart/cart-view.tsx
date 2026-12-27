@@ -85,6 +85,7 @@ interface CartViewProps {
     | "shipping"
     | "shipsTo"
     | "checkout"
+    | "openingCheckout"
     | "secure"
     | "email"
     | "emailHint"
@@ -448,6 +449,7 @@ export function CartView({
           {labels.summary}
         </h2>
         <div
+          role="status"
           className={cn(
             "flex items-baseline justify-between gap-4 text-sm/5",
             !isSheet && "lg:text-base/6",
@@ -517,6 +519,7 @@ export function CartView({
         ) : null}
         {discountAmount !== null ? (
           <div
+            role="status"
             className={cn(
               "flex items-baseline justify-between gap-4 border-t border-(--s-line) pt-3 text-sm/5 font-medium text-(--s-foreground)",
               !isSheet && "lg:text-base/6",
@@ -730,6 +733,7 @@ export function CartView({
             <Button
               type="submit"
               disabled={checkoutDisabled}
+              focusableWhenDisabled
               style={
                 !checkoutDisabled && hasAccent
                   ? {
@@ -743,14 +747,18 @@ export function CartView({
                 "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid forced-colors:border",
                 !isSheet && "lg:h-10 lg:text-base/6",
                 checkoutDisabled
-                  ? "bg-(--s-tile) text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)]"
+                  ? "bg-(--s-tile) text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)] hover:bg-(--s-tile) active:not-aria-[haspopup]:translate-y-0"
                   : hasAccent
                     ? "hover:brightness-95"
                     : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
+                isCheckingOut && "text-(--s-body)",
               )}
             >
-              {labels.checkout}
+              {isCheckingOut ? labels.openingCheckout : labels.checkout}
             </Button>
+            <p role="status" className="sr-only">
+              {isCheckingOut ? labels.openingCheckout : null}
+            </p>
             <p className="text-xs/4 text-(--s-soft)">{labels.secure}</p>
             {"signInHref" in account ? (
               <Link
