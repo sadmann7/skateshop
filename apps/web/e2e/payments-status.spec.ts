@@ -27,7 +27,9 @@ test("a store takes orders in the cart as soon as Stripe reports its account can
   await page.reload();
   await page.getByRole("radio", { name: '8.0"' }).check();
   await page.getByRole("button", { name: "Add to cart" }).click();
-  await expect(page.getByRole("status")).toContainText("Added to your cart.");
+  await expect(
+    page.getByRole("status").filter({ hasText: "Added to your cart." }),
+  ).toBeVisible();
 
   await page.goto(`${store}/cart`);
   const summary = page.getByRole("region", { name: "Summary" });
