@@ -109,7 +109,7 @@ export function StopReminders({
           <Button
             type="submit"
             disabled={isStopping}
-            className="h-11 rounded-(--s-radius-button) border-0 bg-(--s-action) px-5 text-[15px]/5 font-medium text-(--s-action-foreground) hover:bg-(--s-action-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) lg:h-10"
+            className="h-11 rounded-(--s-radius-button) border-0 bg-(--s-action) px-5 text-[15px]/5 font-medium text-(--s-action-foreground) hover:bg-(--s-action-hover) focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) lg:h-10 forced-colors:border"
           >
             {labels.action}
           </Button>

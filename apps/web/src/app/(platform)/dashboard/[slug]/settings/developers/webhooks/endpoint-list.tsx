@@ -80,7 +80,7 @@ export function EndpointList({
           <li key={endpoint.id}>
             <Link
               href={`/dashboard/${slug}/settings/developers/webhooks/${endpoint.id}`}
-              className="flex items-center gap-4 px-4 py-3 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+              className="flex items-center gap-4 px-4 py-3 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:-outline-offset-2 focus-visible:ring-inset"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span

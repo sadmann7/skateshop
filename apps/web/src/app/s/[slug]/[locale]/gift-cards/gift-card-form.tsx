@@ -119,7 +119,7 @@ export function GiftCardForm({
           {amounts.map((option) => (
             <label
               key={option.value}
-              className="relative flex h-14 cursor-pointer items-center justify-center rounded-(--s-radius-button) bg-(--s-background) text-base/6 font-medium text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] transition-shadow has-checked:shadow-[inset_0_0_0_2px_var(--s-foreground)] has-focus-visible:ring-2 has-focus-visible:ring-(--s-ring)"
+              className="relative flex h-14 cursor-pointer items-center justify-center rounded-(--s-radius-button) bg-(--s-background) text-base/6 font-medium text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] outline-transparent transition-shadow has-checked:shadow-[inset_0_0_0_2px_var(--s-foreground)] has-focus-visible:ring-2 has-focus-visible:ring-(--s-ring) has-focus-visible:outline-2 forced-colors:border forced-colors:has-checked:bg-[Highlight] forced-colors:has-checked:text-[HighlightText] forced-colors:has-checked:forced-color-adjust-none"
             >
               <input
                 type="radio"
@@ -230,7 +230,7 @@ export function GiftCardForm({
               : undefined
           }
           className={cn(
-            "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid lg:h-11 lg:text-base/6",
+            "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid lg:h-11 lg:text-base/6 forced-colors:border",
             hasAccent
               ? "hover:brightness-95"
               : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",

@@ -60,7 +60,7 @@ export function OrderTimeline({ items, now }: OrderTimelineProps) {
                   : item.tone === "done"
                     ? "bg-cobalt"
                     : item.tone === "info"
-                      ? "bg-ring"
+                      ? "bg-neutral-500"
                       : "bg-muted-foreground",
               )}
             />

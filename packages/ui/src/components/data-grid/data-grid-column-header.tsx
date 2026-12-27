@@ -119,7 +119,7 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
         <MenuTrigger
           tabIndex={-1}
           className={cn(
-            "flex size-full items-center justify-between gap-2 p-2 text-sm outline-none hover:bg-accent/40 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-open:bg-accent/40 [&_svg]:size-4",
+            "flex size-full items-center justify-between gap-2 p-2 text-sm outline-none hover:bg-accent/40 focus-visible:ring-1 focus-visible:ring-ring focus-visible:-outline-offset-2 focus-visible:ring-inset data-open:bg-accent/40 [&_svg]:size-4",
             isAnyColumnResizing && "pointer-events-none",
             className,
           )}

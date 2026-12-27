@@ -203,7 +203,7 @@ export function ReviewForm({
         type="submit"
         disabled={isPending}
         focusableWhenDisabled
-        className="h-11 self-start rounded-(--s-radius-button) border-0 bg-(--s-action) px-5 text-[15px]/5 font-medium text-(--s-action-foreground) transition-colors hover:bg-(--s-action-hover) focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid aria-disabled:opacity-50 lg:h-10"
+        className="h-11 self-start rounded-(--s-radius-button) border-0 bg-(--s-action) px-5 text-[15px]/5 font-medium text-(--s-action-foreground) transition-colors hover:bg-(--s-action-hover) focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid aria-disabled:opacity-50 lg:h-10 forced-colors:border"
       >
         {isPending ? labels.submitting : labels.submit}
         <span className="sr-only"> · {productName}</span>

@@ -372,7 +372,7 @@ export function StyleEditor({
                   <label
                     key={preset.hex}
                     style={{ backgroundColor: preset.hex }}
-                    className="relative flex size-6 shrink-0 cursor-pointer rounded-full shadow-[0_0_0_1px_oklch(0_0_0/8%)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
+                    className="relative flex size-6 shrink-0 cursor-pointer rounded-full shadow-[0_0_0_1px_oklch(0_0_0/8%)] outline-transparent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:outline-2 has-data-checked:shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
                   >
                     <RadioGroupItem
                       value={preset.hex}
