@@ -169,6 +169,7 @@ interface ProductFormProps {
   collections?: ReactNode;
   hasShippingRates?: boolean;
   canAcceptPayments?: boolean;
+  canManagePayments?: boolean;
   isJustCreated?: boolean;
   archiveAction?: () => Promise<void>;
   restoreAction?: () => Promise<void>;
@@ -315,6 +316,7 @@ function CreatedNotice({
   isActive,
   hasStock,
   canAcceptPayments,
+  canManagePayments,
   storeSlug,
   storeProductUrl,
   onShowStatus,
@@ -323,6 +325,7 @@ function CreatedNotice({
   isActive: boolean;
   hasStock: boolean;
   canAcceptPayments: boolean;
+  canManagePayments: boolean;
   storeSlug: string;
   storeProductUrl?: string;
   onShowStatus: () => void;
@@ -342,7 +345,9 @@ function CreatedNotice({
         {isActive ? (
           <p className="text-muted-foreground">
             It&apos;s in your store now.{" "}
-            {!canAcceptPayments ? (
+            {!canAcceptPayments && !canManagePayments ? (
+              "Buyers can't order it until the store's owner sets up payments. "
+            ) : !canAcceptPayments ? (
               <>
                 Buyers can&apos;t order it until you{" "}
                 <Link
@@ -411,6 +416,7 @@ export function ProductForm({
   collections,
   hasShippingRates = true,
   canAcceptPayments = true,
+  canManagePayments = false,
   isJustCreated = false,
   archiveAction,
   restoreAction,
@@ -1436,6 +1442,7 @@ export function ProductForm({
                   (variant) => Number.parseInt(variant.inventory, 10) > 0,
                 )}
                 canAcceptPayments={canAcceptPayments}
+                canManagePayments={canManagePayments}
                 storeSlug={storeSlug}
                 storeProductUrl={storeProductUrl}
                 onShowStatus={() => {

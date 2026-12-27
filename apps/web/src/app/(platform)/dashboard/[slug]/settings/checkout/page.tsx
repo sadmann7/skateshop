@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { listStorePolicies } from "@skateshop/db/policies";
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Suspense } from "react";
 
 import { getDb } from "@/lib/db";
@@ -80,6 +81,7 @@ async function Tax({ store }: { store: StoreAccess }) {
   return (
     <TaxForm
       slug={store.slug}
+      canManagePayments={canStoreRole(store.role, "payments")}
       status={status}
       stripeTaxUrl={getStripeTaxDashboardUrl()}
       isTaxIncluded={getTaxBehavior(store.currency) === "inclusive"}

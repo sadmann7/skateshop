@@ -21,6 +21,7 @@ import { useSettingsSection } from "./settings-save-form";
 
 interface TaxFormProps {
   slug: string;
+  canManagePayments: boolean;
   status: StripeTaxStatus | "noAccount";
   stripeTaxUrl: string;
   isTaxIncluded: boolean;
@@ -56,6 +57,7 @@ const statusCopy: Record<
 
 export function TaxForm({
   slug,
+  canManagePayments,
   status,
   stripeTaxUrl,
   isTaxIncluded,
@@ -91,7 +93,9 @@ export function TaxForm({
               {copy.label}
             </p>
             <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-              {copy.description}
+              {status === "noAccount" && !canManagePayments
+                ? "Tax runs through the store's Stripe account, and only its owner can connect it."
+                : copy.description}
             </p>
           </div>
           {status === "needsSetup" || status === "ready" ? (
@@ -105,7 +109,7 @@ export function TaxForm({
               {status === "ready" ? "Open in Stripe" : "Finish in Stripe"}
               <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
             </Button>
-          ) : status === "noAccount" ? (
+          ) : status === "noAccount" && canManagePayments ? (
             <Button
               variant="outline"
               size="sm"

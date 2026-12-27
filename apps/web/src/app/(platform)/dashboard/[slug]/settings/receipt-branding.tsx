@@ -15,6 +15,7 @@ import {
 
 interface ReceiptBrandingProps {
   slug: string;
+  canManagePayments: boolean;
   branding: ReceiptBrandingStatus;
   stripeDashboardUrl: string | null;
 }
@@ -60,6 +61,7 @@ const statusCopy: Record<
 
 export function ReceiptBranding({
   slug,
+  canManagePayments,
   branding,
   stripeDashboardUrl,
 }: ReceiptBrandingProps) {
@@ -95,7 +97,9 @@ export function ReceiptBranding({
             {copy.label}
           </p>
           <p className="text-[0.8125rem] leading-4.5 text-muted-foreground">
-            {copy.description}
+            {branding.status === "noAccount" && !canManagePayments
+              ? "Receipts come from the store's Stripe account, and only its owner can connect it."
+              : copy.description}
           </p>
         </div>
         {branding.status === "ready" ? (
@@ -113,7 +117,7 @@ export function ReceiptBranding({
             Open in Stripe
             <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
           </Button>
-        ) : branding.status === "noAccount" ? (
+        ) : branding.status === "noAccount" && canManagePayments ? (
           <Button
             variant="outline"
             size="sm"

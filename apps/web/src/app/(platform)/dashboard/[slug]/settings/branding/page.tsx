@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Suspense } from "react";
 
 import { getStripeDashboardUrl } from "@/lib/payments";
@@ -60,6 +61,7 @@ async function Receipts({ params }: { params: BrandingParams }) {
   return (
     <ReceiptBranding
       slug={store.slug}
+      canManagePayments={canStoreRole(store.role, "payments")}
       branding={await loadReceiptBrandingStatus(store)}
       stripeDashboardUrl={
         store.stripeAccountId
