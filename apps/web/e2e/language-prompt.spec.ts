@@ -1,4 +1,31 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+
+async function getStopsUnderPrompt(page: Page, key: string) {
+  const covered: string[] = [];
+  for (let stop = 0; stop < 45; stop++) {
+    await page.keyboard.press(key);
+    covered.push(
+      ...(await page.evaluate(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const stop = document.activeElement!;
+        const prompt = document.querySelector("[data-language-prompt]")!;
+        const box = stop.getBoundingClientRect();
+        const over = prompt.getBoundingClientRect();
+        const isPhoto = box.height > innerHeight / 2;
+        if (stop === document.body || prompt.contains(stop) || isPhoto) {
+          return [];
+        }
+        const isCovered =
+          box.left < over.right &&
+          over.left < box.right &&
+          box.top < over.bottom &&
+          over.top < box.bottom;
+        return isCovered ? [stop.outerHTML] : [];
+      })),
+    );
+  }
+  return covered;
+}
 
 test.describe("a Spanish browser", () => {
   test.use({ locale: "es-ES" });
@@ -23,6 +50,18 @@ test.describe("a Spanish browser", () => {
       page.getByRole("link", { name: "Ver en español" }),
     ).toHaveCount(0);
   });
+
+  for (const path of ["/s/kickflip", "/s/kickflip/classic-deck"]) {
+    test(`never covers the focused element on ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 568 });
+      await page.goto(path, { waitUntil: "networkidle" });
+      await expect(
+        page.getByRole("link", { name: "Ver en español" }),
+      ).toBeVisible();
+      expect(await getStopsUnderPrompt(page, "Tab")).toEqual([]);
+      expect(await getStopsUnderPrompt(page, "Shift+Tab")).toEqual([]);
+    });
+  }
 
   test("stops asking once dismissed", async ({ page }) => {
     await page.goto("/s/kickflip");
@@ -51,6 +90,24 @@ test.describe("an English browser", () => {
   test("isn't asked on the English page", async ({ page }) => {
     await page.goto("/s/kickflip", { waitUntil: "networkidle" });
     await expect(page.getByRole("link", { name: /^Ver en/ })).toHaveCount(0);
+  });
+
+  test("leaves Add to cart uncovered on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/s/rayo/شريط-الجريب", { waitUntil: "networkidle" });
+    const button = page.locator("form").getByRole("button", {
+      name: "أضف إلى السلة",
+      exact: true,
+    });
+    await expect(button).toBeVisible();
+    const prompt = page.getByRole("link", { name: "View in English" });
+    await expect(prompt).toBeVisible();
+    const boxes = await Promise.all(
+      [button, page.locator("[data-language-prompt]")].map((item) =>
+        item.boundingBox(),
+      ),
+    );
+    expect(boxes[1]!.y + boxes[1]!.height).toBeLessThan(boxes[0]!.y);
   });
 
   test("is offered English on the Spanish page", async ({ page }) => {
