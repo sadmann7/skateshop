@@ -370,7 +370,7 @@ export function ProductImages({
                   key={image.id}
                   value={image.id}
                   className={cn(
-                    "group/tile relative aspect-square overflow-hidden rounded-lg bg-muted select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:ring-1 after:ring-border after:outline-transparent after:ring-inset has-[>button:focus-visible]:after:ring-3 has-[>button:focus-visible]:after:ring-ring/50 has-[>button:focus-visible]:after:outline-2 has-[>button:focus-visible]:after:-outline-offset-2 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:after:ring-2 data-moving:after:ring-ring",
+                    "group/tile relative aspect-square overflow-hidden rounded-lg bg-muted select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:ring-1 after:ring-border after:outline-transparent after:ring-inset has-[>button:focus-visible]:after:ring-3 has-[>button:focus-visible]:after:ring-ring has-[>button:focus-visible]:after:ring-offset-2 has-[>button:focus-visible]:after:ring-offset-background has-[>button:focus-visible]:after:outline-2 has-[>button:focus-visible]:after:-outline-offset-2 data-dragging:z-10 data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-dragging:shadow-lg data-moving:after:ring-2 data-moving:after:ring-ring",
                     isSelected && "after:ring-2 after:ring-foreground",
                   )}
                 >
