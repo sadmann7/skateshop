@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { listDiscountCodes } from "@skateshop/db/discounts";
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Button } from "@skateshop/ui/components/button";
 import { Main } from "@skateshop/ui/components/main";
 import Link from "next/link";
@@ -84,6 +85,7 @@ async function Discounts({ params }: Pick<DiscountsPageProps, "params">) {
   const discounts = await listDiscountCodes(db, store.id);
   const now = new Date();
   const canAddCodes = Boolean(store.stripeAccountId);
+  const canManagePayments = canStoreRole(store.role, "payments");
   const [language] = getStoreLanguages(store);
 
   return (
@@ -116,17 +118,20 @@ async function Discounts({ params }: Pick<DiscountsPageProps, "params">) {
               Set up payments first
             </h2>
             <p className="text-sm leading-5 text-muted-foreground">
-              Codes live in your store&apos;s Stripe account, so connect it
-              before you add one.
+              {canManagePayments
+                ? "Codes live in your store's Stripe account, so connect it before you add one."
+                : "Codes live in the store's Stripe account, and only its owner can connect it."}
             </p>
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            render={<Link href={`/dashboard/${slug}/payments`} />}
-          >
-            Set up payments
-          </Button>
+          {canManagePayments ? (
+            <Button
+              size="sm"
+              variant="outline"
+              render={<Link href={`/dashboard/${slug}/payments`} />}
+            >
+              Set up payments
+            </Button>
+          ) : null}
         </div>
       )}
     </>

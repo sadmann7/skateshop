@@ -6,6 +6,7 @@ import {
   listOwnerCollections,
 } from "@skateshop/db/collections";
 import { listShippingRates } from "@skateshop/db/shipping";
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Main } from "@skateshop/ui/components/main";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -95,6 +96,7 @@ async function ProductEditor({
       storeProductUrl={`${storeUrl}/${product.slug}`}
       hasShippingRates={hasShippingRates}
       canAcceptPayments={store.canAcceptPayments}
+      canManagePayments={canStoreRole(store.role, "payments")}
       isJustCreated={created === "1"}
       archiveAction={setProductArchivedAction.bind(
         null,
