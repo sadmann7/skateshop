@@ -702,7 +702,7 @@ export function PostEditor({
           : `Live since ${formatPostDate(new Date(publishedAt), timeZone)}.`;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col bg-card">
+    <div className="flex min-w-0 flex-1 flex-col bg-card max-lg:[:root:has(&)]:scroll-pb-18">
       <div className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 lg:hidden">
         <Link
           href={blogListHref}

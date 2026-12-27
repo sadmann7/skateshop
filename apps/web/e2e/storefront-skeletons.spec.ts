@@ -20,7 +20,8 @@ import {
 
 const maxPxShift = 2;
 const maxCls = 0.005;
-const storeSlug = "skeletons-storefront";
+// A failed test restarts the worker and seeds again, and the app still caches the first store by slug.
+const storeSlug = `skeletons-storefront-${process.env.TEST_WORKER_INDEX}`;
 
 const matrix = [
   { width: 390, theme: "light" as const },
@@ -39,12 +40,11 @@ async function seedFixtureStore(): Promise<FixtureRefs> {
   try {
     await ensureUser(db, placeholderOwnerId);
     await db.$client.query(
-      "delete from skateshop.orders where store_id in (select id from skateshop.stores where slug = $1)",
-      [storeSlug],
+      "delete from skateshop.orders where store_id in (select id from skateshop.stores where slug like 'skeletons-storefront-%')",
     );
-    await db.$client.query("delete from skateshop.stores where slug = $1", [
-      storeSlug,
-    ]);
+    await db.$client.query(
+      "delete from skateshop.stores where slug like 'skeletons-storefront-%'",
+    );
 
     const storeRes = await db.$client.query<{ id: string }>(
       `insert into skateshop.stores

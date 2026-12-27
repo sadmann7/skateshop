@@ -19,6 +19,15 @@ export function getDirection(locale: Locale) {
   return rtlLocales.has(locale) ? "rtl" : "ltr";
 }
 
+export function getNameDirection(name: string) {
+  const letterCount = name.match(/\p{L}/gu)?.length ?? 0;
+  const rtlLetterCount =
+    name.match(/[\p{Script=Arabic}\p{Script=Hebrew}]/gu)?.length ?? 0;
+  return rtlLetterCount > 0 && rtlLetterCount * 2 >= letterCount
+    ? "rtl"
+    : "ltr";
+}
+
 export function getTextLanguage(textLocale: string, pageLocale: string) {
   if (textLocale === pageLocale || !isLocale(textLocale)) return {};
   return { lang: textLocale, dir: getDirection(textLocale) };

@@ -465,6 +465,10 @@
   --s-accent-edge: var(--store-accent-edge-dark, 0 0 #0000);
 }
 
+[data-surface="store"]:has([data-language-prompt]) {
+  scroll-padding-bottom: 4.5rem;
+}
+
 [data-surface="store"] body:has([data-language-prompt]) footer {
   padding-bottom: 4.5rem;
 }
@@ -476,11 +480,5 @@
 
   [data-surface="store"] body:has([data-has-sticky-bar]) footer {
     padding-bottom: var(--s-sticky-bar-height);
-  }
-
-  [data-surface="store"]
-    body:has([data-has-sticky-bar]):has([data-language-prompt])
-    footer {
-    padding-bottom: 8rem;
   }
 }

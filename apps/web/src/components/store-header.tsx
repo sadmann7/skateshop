@@ -19,7 +19,7 @@ import { accountPath } from "@/lib/buyer-account";
 import { getCartCount } from "@/lib/cart-cookie";
 import { getTranslator, messages } from "@/lib/i18n";
 import { getLanguageLinks } from "@/lib/language-links";
-import { getDirection, getTextLanguage } from "@/lib/locales";
+import { getDirection, getNameDirection, getTextLanguage } from "@/lib/locales";
 import { getStoreBrandInitial, hasStoreAccent } from "@/lib/store-branding";
 import {
   collectionPath,
@@ -34,6 +34,7 @@ interface StoreHeaderProps {
   alternates: Partial<Record<Locale, string>>;
   hasCartSheet?: boolean;
   hasLanguagePrompt?: boolean;
+  isLanguagePromptUnderHeader?: boolean;
 }
 
 export async function StoreHeader({
@@ -41,6 +42,7 @@ export async function StoreHeader({
   alternates,
   hasCartSheet = true,
   hasLanguagePrompt = true,
+  isLanguagePromptUnderHeader,
 }: StoreHeaderProps) {
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
@@ -126,7 +128,10 @@ export async function StoreHeader({
                 {initial}
               </span>
             ) : null}
-            <span className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5">
+            <span
+              dir={getNameDirection(store.name)}
+              className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5"
+            >
               {store.name}
             </span>
           </Link>
@@ -197,6 +202,7 @@ export async function StoreHeader({
         <LanguagePrompt
           storeSlug={store.slug}
           locale={storefront.locale}
+          isUnderHeader={isLanguagePromptUnderHeader}
           options={languageLinks.map((link) => ({
             ...link,
             label: messages[link.locale].store.languagePrompt,

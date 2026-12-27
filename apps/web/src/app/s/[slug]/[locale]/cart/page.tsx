@@ -100,7 +100,7 @@ function CartPageSkeleton({ title }: { title: string }) {
           <Skeleton className="h-5 w-16 rounded-(--s-radius-badge) lg:h-6" />
         </div>
         <div className="lg:border-b lg:border-(--s-line) lg:pb-2">
-          <Skeleton className="h-4.5 w-48 rounded-(--s-radius-badge) lg:h-5" />
+          <Skeleton className="h-13.5 w-48 rounded-(--s-radius-badge) lg:h-15" />
         </div>
         <div className="flex flex-col gap-1.5">
           <Skeleton className="h-5 w-24 rounded-(--s-radius-badge)" />
@@ -120,6 +120,7 @@ function CartPageSkeleton({ title }: { title: string }) {
           </div>
           <Skeleton className="h-12 w-full rounded-(--s-radius-button) lg:h-10" />
           <Skeleton className="h-4 w-52 rounded-(--s-radius-badge)" />
+          <Skeleton className="h-4 w-48 rounded-(--s-radius-badge)" />
         </div>
       </div>
     </Main>
