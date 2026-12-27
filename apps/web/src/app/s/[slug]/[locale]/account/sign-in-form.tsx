@@ -116,7 +116,10 @@ export function SignInForm({
         <h2 className="text-base/6 font-semibold text-(--s-foreground)">
           {labels.codeHeading}
         </h2>
-        <p id={codeIntroId} className="text-sm/5 text-pretty text-(--s-body)">
+        <p
+          id={codeIntroId}
+          className="text-sm/5 text-pretty wrap-anywhere text-(--s-body)"
+        >
           {labels.codeIntro.replace("{email}", "⁨" + state.email + "⁩")}
         </p>
       </div>

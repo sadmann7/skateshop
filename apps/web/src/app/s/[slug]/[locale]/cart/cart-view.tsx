@@ -751,6 +751,7 @@ export function CartView({
                   : hasAccent
                     ? "hover:brightness-95"
                     : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
+                isCheckingOut && "text-(--s-body)",
               )}
             >
               {isCheckingOut ? labels.openingCheckout : labels.checkout}
