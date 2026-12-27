@@ -94,3 +94,17 @@ test("the buy bar doesn't cover the last footer link when the jump there brings 
   await expect(bar).toBeVisible();
   expect(await getCoveredStop(page)).toEqual([]);
 });
+
+test("leaving a product page takes the room for the buy bar with it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 568 });
+  await page.goto("/s/kickflip/classic-deck", { waitUntil: "networkidle" });
+  const root = page.locator("html");
+  await expect(root).toHaveCSS("scroll-padding-bottom", "72px");
+
+  await page.getByRole("link", { name: "All products" }).first().click();
+  await expect(page).toHaveURL(/\/s\/kickflip$/);
+  await expect(root).toHaveCSS("scroll-padding-bottom", "auto");
+  await expect(page.locator("footer")).toHaveCSS("padding-bottom", "0px");
+});
