@@ -76,13 +76,13 @@ function LanguagePromptCard({
 }: LanguagePromptCardProps) {
   return (
     <div
-      data-language-prompt={isUnderHeader ? "header" : ""}
+      data-language-prompt=""
       lang={option.locale}
       dir={getDirection(option.locale)}
       className={cn(
         "s-ui fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-1 rounded-(--s-radius-tile) bg-(--s-background) py-1 ps-3.5 pe-1 text-(--s-foreground) shadow-(--s-menu-shadow)",
         isUnderHeader &&
-          "max-lg:sticky max-lg:top-17 max-lg:bottom-auto max-lg:mt-3 max-lg:-mb-13 md:max-lg:top-19",
+          "max-lg:relative max-lg:bottom-auto max-lg:z-10 max-lg:mt-3 max-lg:-mb-13",
       )}
     >
       <LanguagesIcon

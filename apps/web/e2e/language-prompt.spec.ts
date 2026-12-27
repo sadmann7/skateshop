@@ -108,6 +108,12 @@ test.describe("an English browser", () => {
       ),
     );
     expect(boxes[1]!.y + boxes[1]!.height).toBeLessThan(boxes[0]!.y);
+
+    await button.evaluate((node) =>
+      window.scrollBy(0, node.getBoundingClientRect().top - 72),
+    );
+    await expect(prompt).not.toBeInViewport();
+    await expect(button).toBeInViewport({ ratio: 1 });
   });
 
   test("is offered English on the Spanish page", async ({ page }) => {

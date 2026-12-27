@@ -485,8 +485,4 @@
   [data-surface="store"] body:has([data-has-sticky-bar]) footer {
     padding-bottom: var(--s-sticky-bar-height);
   }
-
-  [data-surface="store"]:has([data-language-prompt="header"]) {
-    scroll-padding-top: 8.5rem;
-  }
 }
