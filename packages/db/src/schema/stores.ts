@@ -30,6 +30,16 @@ export const storeColorMode = skateshop.enum("store_color_mode", [
   "dark",
 ]);
 
+export const storeBaseColor = skateshop.enum("store_base_color", [
+  "neutral",
+  "stone",
+  "zinc",
+  "mauve",
+  "olive",
+  "mist",
+  "taupe",
+]);
+
 export const storeAccentStrength = skateshop.enum("store_accent_strength", [
   "subtle",
   "standard",
@@ -84,6 +94,7 @@ export const stores = skateshop.table(
     logo: text(),
     logoKey: text(),
     accentColor: text(),
+    baseColor: storeBaseColor(),
     style: storeStyle().notNull().default("plain"),
     colorMode: storeColorMode().notNull().default("system"),
     accentStrength: storeAccentStrength(),

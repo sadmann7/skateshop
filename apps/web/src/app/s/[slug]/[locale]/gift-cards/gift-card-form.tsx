@@ -230,9 +230,9 @@ export function GiftCardForm({
               : undefined
           }
           className={cn(
-            "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid lg:h-11 lg:text-base/6 forced-colors:border",
+            "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid lg:h-11 lg:text-base/6 forced-colors:border",
             hasAccent
-              ? "hover:bg-(--store-accent-hover)!"
+              ? "hover:brightness-95"
               : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
           )}
         >

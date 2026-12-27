@@ -1,14 +1,14 @@
-import { storeAccentPresets } from "./store-branding.ts";
+import { isStoreBaseColor, type StoreBaseColor } from "./store-styles.ts";
 
 export interface LandingChoices {
   name: string;
-  accent: string;
+  baseColor: StoreBaseColor;
   goodsId: string;
 }
 
 export const landingChoicesKey = "landing-choices";
 export const maxLandingNameLength = 60;
-export const defaultLandingAccent = "#18181B";
+export const defaultLandingBaseColor: StoreBaseColor = "zinc";
 
 export function parseLandingChoices(
   text: string | null,
@@ -27,9 +27,8 @@ export function parseLandingChoices(
   if ("name" in saved && typeof saved.name === "string") {
     choices.name = saved.name.slice(0, maxLandingNameLength);
   }
-  if ("accent" in saved) {
-    const preset = storeAccentPresets.find(({ hex }) => hex === saved.accent);
-    if (preset) choices.accent = preset.hex;
+  if ("baseColor" in saved && isStoreBaseColor(saved.baseColor)) {
+    choices.baseColor = saved.baseColor;
   }
   if ("goodsId" in saved) {
     const goodsId = goodsIds.find((id) => id === saved.goodsId);

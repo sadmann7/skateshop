@@ -6,18 +6,21 @@ import { revalidatePath, updateTag } from "next/cache";
 import { cacheTags } from "@/lib/cache-tags";
 import { getDb } from "@/lib/db";
 import { requireStoreAccess } from "@/lib/store-access";
-import { resolveAccentContrast } from "@/lib/store-branding";
+import { getBaseColorHex, resolveAccentContrast } from "@/lib/store-branding";
 import {
   isStoreAccentStrength,
+  isStoreBaseColor,
   isStoreBodyFont,
   isStoreColorMode,
   isStoreHeadingFont,
   isStoreStyle,
+  type StoreBaseColor,
   type StoreStyleSettings,
 } from "@/lib/store-styles";
 
 export interface StyleSaveInput extends StoreStyleSettings {
   accentColor: string | null;
+  baseColor: StoreBaseColor | null;
 }
 
 export interface StyleSaveResult {
@@ -41,6 +44,7 @@ export async function publishStoreStyleAction(
     (input.accentColor !== null && typeof input.accentColor !== "string") ||
     !isStoreStyle(input.style) ||
     !isStoreColorMode(input.colorMode) ||
+    !isOptional(input.baseColor, isStoreBaseColor) ||
     !isOptional(input.accentStrength, isStoreAccentStrength) ||
     !isOptional(input.headingFont, isStoreHeadingFont) ||
     !isOptional(input.bodyFont, isStoreBodyFont)
@@ -49,7 +53,9 @@ export async function publishStoreStyleAction(
   }
 
   let accentColor: string | null = null;
-  const rawColor = input.accentColor?.trim() ?? "";
+  const rawColor = input.baseColor
+    ? getBaseColorHex(input.baseColor)
+    : (input.accentColor?.trim() ?? "");
   if (rawColor) {
     const contrast = resolveAccentContrast(rawColor);
     if (!contrast) {
@@ -67,6 +73,7 @@ export async function publishStoreStyleAction(
 
   const saved: StyleSaveInput = {
     accentColor,
+    baseColor: input.baseColor,
     style: input.style,
     colorMode: input.colorMode,
     accentStrength: input.accentStrength,

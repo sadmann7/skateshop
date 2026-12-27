@@ -1,53 +1,42 @@
-import type * as React from "react";
+import type { StoreBaseColor } from "./store-styles.ts";
 
-export type AccentTheme = "light" | "dark";
+const toneSteps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
 
-interface AccentColors {
-  hex: string;
-  foreground: string;
+// shadcn/ui's base colors, from https://ui.shadcn.com/r/colors/<name>.json.
+const baseColorTones: Record<StoreBaseColor, string> = {
+  neutral:
+    "#FAFAFA #F5F5F5 #E5E5E5 #D4D4D4 #A1A1A1 #737373 #525252 #404040 #262626 #171717 #0A0A0A",
+  stone:
+    "#FAFAF9 #F5F5F4 #E7E5E4 #D6D3D1 #A6A09B #79716B #57534D #44403B #292524 #1C1917 #0C0A09",
+  zinc: "#FAFAFA #F4F4F5 #E4E4E7 #D4D4D8 #9F9FA9 #71717B #52525C #3F3F46 #27272A #18181B #09090B",
+  mauve:
+    "#FAFAFA #F3F1F3 #E7E4E7 #D7D0D7 #A89EA9 #79697B #594C5B #463947 #2A212C #1D161E #0C090C",
+  olive:
+    "#FBFBF9 #F4F4F0 #E8E8E3 #D8D8D0 #ABAB9C #7C7C67 #5B5B4B #474739 #2B2B22 #1D1D16 #0C0C09",
+  mist: "#F9FBFB #F1F3F3 #E3E7E8 #D0D6D8 #9CA8AB #67787C #4B585B #394447 #22292B #161B1D #090B0C",
+  taupe:
+    "#FBFAF9 #F3F1F1 #E8E4E3 #D8D2D0 #ABA09C #7C6D67 #5B4F4B #473C39 #2B2422 #1D1816 #0C0A09",
+};
+
+export function getBaseColorTones(baseColor: StoreBaseColor | null) {
+  const tones = baseColor ? baseColorTones[baseColor].split(" ") : [];
+  return Object.fromEntries(
+    toneSteps.map((step, index) => [
+      `--tone-${step}`,
+      tones[index] ?? "initial",
+    ]),
+  );
 }
 
-export interface AccentPreset extends AccentColors {
-  label: string;
-  dark: AccentColors;
+export function getBaseColorHex(baseColor: StoreBaseColor) {
+  return getBaseColorTones(baseColor)["--tone-900"]!;
 }
 
-// Each pair is a theme's primary colors from shadcn/ui's registry/themes.ts, where Black is Zinc.
-export const storeAccentPresets: readonly AccentPreset[] = [
-  {
-    label: "Black",
-    hex: "#18181B",
-    foreground: "#FAFAFA",
-    dark: { hex: "#E4E4E7", foreground: "#18181B" },
-  },
-  {
-    label: "Yellow",
-    hex: "#FDC700",
-    foreground: "#733E0A",
-    dark: { hex: "#F0B100", foreground: "#733E0A" },
-  },
-  {
-    label: "Blue",
-    hex: "#1447E6",
-    foreground: "#EFF6FF",
-    dark: { hex: "#193CB8", foreground: "#EFF6FF" },
-  },
-  {
-    label: "Green",
-    hex: "#008236",
-    foreground: "#F0FDF4",
-    dark: { hex: "#016630", foreground: "#F0FDF4" },
-  },
-  {
-    label: "Red",
-    hex: "#C10007",
-    foreground: "#FEF2F2",
-    dark: { hex: "#9F0712", foreground: "#FEF2F2" },
-  },
-];
+export const baseSwatchClassName =
+  "rounded-full border border-black/45 bg-linear-135 from-(--tone-900) from-50% to-(--tone-600) to-50% dark:border-white/40 forced-color-adjust-none forced-colors:border-[CanvasText] dark:forced-colors:border-[CanvasText] dark:from-(--tone-200) dark:to-(--tone-400)";
 
-const defaultStoreAccent = "var(--primary)";
-const defaultStoreAccentForeground = "var(--primary-foreground)";
+export const defaultStoreAccent = "var(--primary)";
+export const defaultStoreAccentForeground = "var(--primary-foreground)";
 
 export const storeLogoTypes = ["image/png", "image/jpeg"] as const;
 
@@ -65,7 +54,7 @@ export const minAccentContrast = 4.5;
 export const minAccentEdgeContrast = 3;
 const coverBodyInkPercent = 88;
 const headerMutedInkPercent = 76;
-const hoverMix = 0.08;
+const headerHoverMix = 0.08;
 
 const darkInk = "#0A0A0A";
 const lightInk = "#FFFFFF";
@@ -106,10 +95,6 @@ function contrastBetween(l1: number, l2: number) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function getHexLuminance(hex: string) {
-  return toRelativeLuminance(parseHexRgb(hex)!);
-}
-
 const darkInkLuminance = toRelativeLuminance([10, 10, 10]);
 const lightInkLuminance = 1;
 const darkGroundLuminance = toRelativeLuminance([9, 9, 11]);
@@ -128,7 +113,7 @@ export function normalizeHexColor(value: string): string | null {
 
 export interface AccentContrast {
   hex: string;
-  foreground: string;
+  foreground: "#0A0A0A" | "#FFFFFF";
   tone: "dark" | "light";
   ratio: number;
   isAccessible: boolean;
@@ -172,39 +157,23 @@ function findAccessibleSuggestion(rgb: [number, number, number]): string {
   return darkInk;
 }
 
-function getInk(hex: string) {
-  const luminance = getHexLuminance(hex);
-  return contrastBetween(luminance, darkInkLuminance) >=
-    contrastBetween(luminance, lightInkLuminance)
-    ? darkInk
-    : lightInk;
-}
+export function resolveAccentContrast(value: string): AccentContrast | null {
+  const hex = normalizeHexColor(value);
+  if (!hex) return null;
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return null;
 
-function findAccentPreset(hex: string) {
-  return storeAccentPresets.find((preset) => preset.hex === hex);
-}
-
-export function resolveAccentContrast(
-  value: string,
-  theme: AccentTheme = "light",
-): AccentContrast | null {
-  const savedHex = normalizeHexColor(value);
-  if (!savedHex) return null;
-  const preset = findAccentPreset(savedHex);
-  const { hex, foreground } = (theme === "dark" ? preset?.dark : preset) ?? {
-    hex: savedHex,
-    foreground: getInk(savedHex),
-  };
-  const rgb = parseHexRgb(hex)!;
   const luminance = toRelativeLuminance(rgb);
-  const inkLuminance = getHexLuminance(foreground);
-  const ratio = contrastBetween(luminance, inkLuminance);
+  const darkRatio = contrastBetween(luminance, darkInkLuminance);
+  const lightRatio = contrastBetween(luminance, lightInkLuminance);
+  const usesDarkInk = darkRatio >= lightRatio;
+  const ratio = usesDarkInk ? darkRatio : lightRatio;
   const isAccessible = ratio >= minAccentContrast;
 
   return {
     hex,
-    foreground,
-    tone: inkLuminance < luminance ? "dark" : "light",
+    foreground: usesDarkInk ? darkInk : lightInk,
+    tone: usesDarkInk ? "dark" : "light",
     ratio: Math.floor(ratio * 10) / 10,
     isAccessible,
     suggestion: isAccessible ? null : findAccessibleSuggestion(rgb),
@@ -219,100 +188,73 @@ export function hasStoreAccent(accentColor: string | null | undefined) {
 
 export function getStoreThemeStyle(
   accentColor: string | null | undefined,
-  theme: AccentTheme,
-): Record<string, string> {
-  const contrast = accentColor
-    ? resolveAccentContrast(accentColor, theme)
-    : null;
-  if (!accentColor || !contrast?.isAccessible) {
+  baseColor: StoreBaseColor | null,
+) {
+  const tones = getBaseColorTones(baseColor);
+  const contrast =
+    accentColor && !baseColor ? resolveAccentContrast(accentColor) : null;
+  if (!contrast?.isAccessible) {
     return {
+      ...tones,
       "--store-accent": defaultStoreAccent,
       "--store-accent-foreground": defaultStoreAccentForeground,
-      "--store-accent-hover": defaultStoreAccent,
-      "--store-accent-edge": noAccentEdge,
       "--store-cover-body": `color-mix(in srgb, ${defaultStoreAccentForeground} ${coverBodyInkPercent}%, ${defaultStoreAccent})`,
+      "--store-header-hover": `color-mix(in srgb, ${defaultStoreAccentForeground} ${headerHoverMix * 100}%, ${defaultStoreAccent})`,
       "--store-header-muted": `color-mix(in srgb, ${defaultStoreAccentForeground} ${headerMutedInkPercent}%, ${defaultStoreAccent})`,
-    };
+    } as Record<string, string>;
   }
-  const edges = getAccentEdges(accentColor);
-  const edge =
-    theme === "dark"
-      ? edges?.onDark && darkAccentEdge
-      : edges?.onLight && lightAccentEdge;
+  const rgb = parseHexRgb(contrast.hex);
+  const luminance = rgb ? toRelativeLuminance(rgb) : darkInkLuminance;
+  const lightEdge =
+    contrastBetween(luminance, lightInkLuminance) < minAccentEdgeContrast
+      ? lightAccentEdge
+      : noAccentEdge;
+  const darkEdge =
+    contrastBetween(luminance, darkGroundLuminance) < minAccentEdgeContrast
+      ? darkAccentEdge
+      : noAccentEdge;
 
   return {
+    ...tones,
     "--store-accent": contrast.hex,
     "--store-accent-foreground": contrast.foreground,
-    "--store-accent-hover": getAccentHover(contrast),
-    "--store-accent-edge": edge || noAccentEdge,
-    "--store-cover-body": getFadedAccentInk(
-      accentColor,
-      coverBodyInkPercent,
-      theme,
-    ),
+    "--store-accent-edge-light": lightEdge,
+    "--store-accent-edge-dark": darkEdge,
+    "--store-cover-body": getFadedAccentInk(contrast.hex, coverBodyInkPercent),
+    "--store-header-hover": getHeaderHover(contrast),
     "--store-header-muted": getFadedAccentInk(
-      accentColor,
+      contrast.hex,
       headerMutedInkPercent,
-      theme,
     ),
-  };
+  } as Record<string, string>;
 }
 
-function getDeclarations(style: Record<string, string>) {
-  return Object.entries(style)
-    .map(([name, value]) => `${name}:${value};`)
-    .join("");
-}
-
-export function getStoreAccentCss(accentColor: string | null | undefined) {
-  const light = getDeclarations(getStoreThemeStyle(accentColor, "light"));
-  const dark = getDeclarations(getStoreThemeStyle(accentColor, "dark"));
-  return `:root{${light}}.dark{${dark}}`;
-}
-
-export const accentSwatchClassName =
-  "bg-(--swatch) text-(--swatch-ink) dark:bg-(--swatch-dark) dark:text-(--swatch-dark-ink)";
-
-export function getAccentSwatchStyle(accentColor: string | null) {
-  const light = getStoreThemeStyle(accentColor, "light");
-  const dark = getStoreThemeStyle(accentColor, "dark");
-  return {
-    "--swatch": light["--store-accent"],
-    "--swatch-ink": light["--store-accent-foreground"],
-    "--swatch-dark": dark["--store-accent"],
-    "--swatch-dark-ink": dark["--store-accent-foreground"],
-  } as React.CSSProperties;
-}
-
-function getAccentHover({ hex, foreground, tone }: AccentContrast) {
+function getHeaderHover({ hex, foreground, tone }: AccentContrast) {
   const accent = parseHexRgb(hex)!;
   const ink = parseHexRgb(foreground)!;
-  const towardInk = rgbToHex(mixRgb(accent, ink, hoverMix));
-  const isReadable =
-    contrastBetween(getHexLuminance(towardInk), toRelativeLuminance(ink)) >=
-    minAccentContrast;
-  if (isReadable) return towardInk;
-  return rgbToHex(
-    mixRgb(accent, tone === "dark" ? [255, 255, 255] : [0, 0, 0], hoverMix),
+  const towardInk = rgbToHex(mixRgb(accent, ink, headerHoverMix));
+  const ratio = contrastBetween(
+    toRelativeLuminance(parseHexRgb(towardInk)!),
+    toRelativeLuminance(ink),
   );
+  if (ratio >= minAccentContrast) return towardInk;
+  const awayFromInk: [number, number, number] =
+    tone === "dark" ? [255, 255, 255] : [0, 0, 0];
+  return rgbToHex(mixRgb(accent, awayFromInk, headerHoverMix));
 }
 
-export function getFadedAccentInk(
-  accentColor: string,
-  minInkPercent: number,
-  theme: AccentTheme = "light",
-) {
-  const contrast = resolveAccentContrast(accentColor, theme);
-  if (!contrast?.isAccessible) return defaultStoreAccentForeground;
-  const accent = parseHexRgb(contrast.hex)!;
-  const ink = parseHexRgb(contrast.foreground)!;
+export function getFadedAccentInk(accentColor: string, minInkPercent: number) {
+  const contrast = resolveAccentContrast(accentColor);
+  const accent = parseHexRgb(accentColor);
+  const ink = contrast && parseHexRgb(contrast.foreground);
+  if (!contrast?.isAccessible || !accent || !ink) {
+    return defaultStoreAccentForeground;
+  }
   const accentLuminance = toRelativeLuminance(accent);
   for (let percent = minInkPercent; percent < 100; percent++) {
     const color = rgbToHex(mixRgb(accent, ink, percent / 100));
-    if (
-      contrastBetween(getHexLuminance(color), accentLuminance) >=
-      minAccentContrast
-    ) {
+    const luminance = toRelativeLuminance(parseHexRgb(color)!);
+    if (contrastBetween(luminance, accentLuminance) >= minAccentContrast) {
       return color;
     }
   }
@@ -324,18 +266,12 @@ export interface AccentEdges {
   onDark: number | null;
 }
 
-export function getAccentEdges(accentColor: string): AccentEdges | null {
-  const light = resolveAccentContrast(accentColor, "light");
-  const dark = resolveAccentContrast(accentColor, "dark");
-  if (!light || !dark) return null;
-  const onLight = contrastBetween(
-    getHexLuminance(light.hex),
-    lightInkLuminance,
-  );
-  const onDark = contrastBetween(
-    getHexLuminance(dark.hex),
-    darkGroundLuminance,
-  );
+export function getAccentEdges(hex: string): AccentEdges | null {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return null;
+  const luminance = toRelativeLuminance(rgb);
+  const onLight = contrastBetween(luminance, lightInkLuminance);
+  const onDark = contrastBetween(luminance, darkGroundLuminance);
   return {
     onLight:
       onLight < minAccentEdgeContrast ? Math.floor(onLight * 10) / 10 : null,
@@ -346,10 +282,7 @@ export function getAccentEdges(accentColor: string): AccentEdges | null {
 
 export function describeAccent(contrast: AccentContrast) {
   const edges = getAccentEdges(contrast.hex);
-  const preset = findAccentPreset(contrast.hex);
-  const text = preset
-    ? `Easy to read in both themes. Dark pages use ${preset.dark.hex}.`
-    : `${contrast.tone === "dark" ? "Black" : "White"} text is easy to read on it.`;
+  const text = `${contrast.tone === "dark" ? "Black" : "White"} text is easy to read on it.`;
   const pages = [
     edges?.onLight ? "light" : null,
     edges?.onDark ? "dark" : null,

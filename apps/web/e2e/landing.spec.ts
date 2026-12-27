@@ -264,7 +264,7 @@ for (const width of [320, 390, 440, 768, 1024, 1280]) {
     await expect(hero.getByText("Sold: Striped mug")).toBeVisible();
     expect(await getPickersTop()).toBe(top);
 
-    for (const name of ["Plants", "Skateboards", "Blue", "Yellow", "Pottery"]) {
+    for (const name of ["Plants", "Skateboards", "Olive", "Stone", "Pottery"]) {
       const radio = hero.getByRole("radio", { name });
       await radio.click();
       await expect(radio).toBeChecked();
@@ -373,16 +373,16 @@ test("a visitor's color, products and store name are kept when they come back", 
   const header = page.getByRole("banner");
 
   async function expectChoicesKept() {
-    await expect(page.getByRole("radio", { name: "Blue" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Olive" })).toBeChecked();
     await expect(page.getByRole("radio", { name: "Plants" })).toBeChecked();
     await expect(page.getByLabel("Name your store")).toHaveValue("Fern & Clay");
     await expect(page.locator(".hero-stage")).toHaveCSS(
       "background-color",
-      "rgb(20, 71, 230)",
+      "rgb(29, 29, 22)",
     );
   }
 
-  await page.getByRole("radio", { name: "Blue" }).click();
+  await page.getByRole("radio", { name: "Olive" }).click();
   await page.getByRole("radio", { name: "Plants" }).click();
   await page.getByLabel("Name your store").fill("Fern & Clay");
   await expectChoicesKept();
@@ -403,28 +403,28 @@ test("a visitor's color, products and store name are kept when they come back", 
 
 test("a saved color shows before the page's scripts load", async ({ page }) => {
   await openLanding(page);
-  await page.getByRole("radio", { name: "Blue" }).click();
+  await page.getByRole("radio", { name: "Olive" }).click();
 
   await page.route(/\/_next\/static\/.*\.js/, () => {});
   await page.reload({ waitUntil: "commit" });
 
   await expect(page.locator(".hero-stage")).toHaveCSS(
     "background-color",
-    "rgb(20, 71, 230)",
+    "rgb(29, 29, 22)",
   );
 });
 
-test("the dark theme shows a darker shade of the picked color", async ({
+test("the dark theme shows the light shade of the picked color", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await openLanding(page);
 
-  await page.getByRole("radio", { name: "Blue" }).click();
+  await page.getByRole("radio", { name: "Olive" }).click();
 
   await expect(
     page.getByRole("main").getByRole("link", { name: "Create my store" }),
-  ).toHaveCSS("background-color", "rgb(25, 60, 184)");
+  ).toHaveCSS("background-color", "rgb(232, 232, 227)");
 });
 
 test("the landing page's pickers work with storage blocked", async ({
@@ -439,11 +439,11 @@ test("the landing page's pickers work with storage blocked", async ({
   });
   await openLanding(page);
 
-  await page.getByRole("radio", { name: "Blue" }).click();
+  await page.getByRole("radio", { name: "Olive" }).click();
 
   await expect(page.locator(".hero-stage")).toHaveCSS(
     "background-color",
-    "rgb(20, 71, 230)",
+    "rgb(29, 29, 22)",
   );
 });
 

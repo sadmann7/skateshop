@@ -744,12 +744,12 @@ export function CartView({
                   : undefined
               }
               className={cn(
-                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid forced-colors:border",
+                "h-12 w-full rounded-(--s-radius-button) border-0 text-[15px]/5 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid forced-colors:border",
                 !isSheet && "lg:h-10 lg:text-base/6",
                 checkoutDisabled
                   ? "bg-(--s-tile) text-(--s-disabled-foreground) opacity-100 shadow-[inset_0_0_0_1px_var(--s-line)] hover:bg-(--s-tile) active:not-aria-[haspopup]:translate-y-0"
                   : hasAccent
-                    ? "hover:bg-(--store-accent-hover)!"
+                    ? "hover:brightness-95"
                     : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
                 isCheckingOut && "text-(--s-body)",
               )}
@@ -899,9 +899,9 @@ function CartEmpty({
                 : undefined
             }
             className={cn(
-              "inline-flex h-11 items-center justify-center rounded-(--s-radius-button) px-6 text-[15px]/5 font-medium transition-[background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid",
+              "inline-flex h-11 items-center justify-center rounded-(--s-radius-button) px-6 text-[15px]/5 font-medium transition-[background-color,filter] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid",
               hasAccent
-                ? "hover:bg-(--store-accent-hover)!"
+                ? "hover:brightness-95"
                 : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
             )}
           >

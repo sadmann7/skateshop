@@ -475,7 +475,8 @@ describe("store appearance", () => {
 
     assert.equal(
       await updateStoreStyle(db, store.id, {
-        accentColor: "#FFC800",
+        accentColor: "#1C1917",
+        baseColor: "stone",
         style: "workshop",
         colorMode: "dark",
         accentStrength: "standard",
@@ -485,6 +486,7 @@ describe("store appearance", () => {
       true,
     );
     const styled = await getMemberStore(db, "user_test", "kickflip");
+    assert.equal(styled?.baseColor, "stone");
     assert.equal(styled?.style, "workshop");
     assert.equal(styled?.colorMode, "dark");
     assert.equal(styled?.accentStrength, "standard");
@@ -493,6 +495,7 @@ describe("store appearance", () => {
 
     await updateStoreStyle(db, store.id, {
       accentColor: store.accentColor,
+      baseColor: null,
       style: "plain",
       colorMode: "system",
       accentStrength: null,
@@ -500,6 +503,7 @@ describe("store appearance", () => {
       bodyFont: null,
     });
     const reset = await getMemberStore(db, "user_test", "kickflip");
+    assert.equal(reset?.baseColor, null);
     assert.equal(reset?.style, "plain");
     assert.equal(reset?.headingFont, null);
   });

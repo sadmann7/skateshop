@@ -1,36 +1,36 @@
 [data-surface="store"] {
   --s-background: oklch(1 0 0);
-  --s-subtle: oklch(0.985 0 0);
-  --s-tile: oklch(0.967 0.001 286.375);
-  --s-tile-hover: oklch(0.967 0.001 286.375);
-  --s-foreground: oklch(0.21 0.006 285.885);
-  --s-body: oklch(0.442 0.015 285.786);
-  --s-soft: oklch(0.552 0.014 285.938);
-  --s-line: oklch(0.92 0.004 286.32);
-  --s-control-line: oklch(0.871 0.005 286.286);
-  --s-disabled-foreground: oklch(0.712 0.013 286.067);
-  --s-action: oklch(0 0 0);
-  --s-action-hover: oklch(0.278 0.03 256.848);
-  --s-action-foreground: oklch(1 0 0);
-  --s-ring: oklch(0.556 0 0);
+  --s-subtle: var(--tone-50, oklch(0.985 0 0));
+  --s-tile: var(--tone-100, oklch(0.967 0.001 286.375));
+  --s-tile-hover: var(--tone-100, oklch(0.967 0.001 286.375));
+  --s-foreground: var(--tone-950, oklch(0.21 0.006 285.885));
+  --s-body: var(--tone-700, oklch(0.442 0.015 285.786));
+  --s-soft: var(--tone-600, oklch(0.552 0.014 285.938));
+  --s-line: var(--tone-200, oklch(0.92 0.004 286.32));
+  --s-control-line: var(--tone-300, oklch(0.871 0.005 286.286));
+  --s-disabled-foreground: var(--tone-400, oklch(0.712 0.013 286.067));
+  --s-action: var(--tone-900, oklch(0 0 0));
+  --s-action-hover: var(--tone-800, oklch(0.278 0.03 256.848));
+  --s-action-foreground: var(--tone-50, oklch(1 0 0));
+  --s-ring: var(--tone-500, oklch(0.556 0 0));
   --s-error: oklch(0.577 0.215 27.325);
   --s-success: oklch(0.527 0.137 150.069);
   --s-warning: oklch(0.555 0.146 48.998);
 
-  --s-dark-background: oklch(0.141 0.004 285.823);
-  --s-dark-subtle: oklch(0.179 0.004 285.981);
-  --s-dark-tile: oklch(0.21 0.006 285.885);
-  --s-dark-tile-hover: oklch(0.228 0.006 285.935);
-  --s-dark-foreground: oklch(0.985 0 0);
-  --s-dark-body: oklch(0.871 0.005 286.286);
-  --s-dark-soft: oklch(0.712 0.013 286.067);
-  --s-dark-line: oklch(0.274 0.005 286.033);
-  --s-dark-control-line: oklch(0.37 0.012 285.805);
-  --s-dark-disabled-foreground: oklch(0.552 0.014 285.938);
-  --s-dark-action: oklch(1 0 0);
-  --s-dark-action-hover: oklch(0.92 0.004 286.32);
-  --s-dark-action-foreground: oklch(0 0 0);
-  --s-dark-ring: oklch(0.556 0 0);
+  --s-dark-background: var(--tone-950, oklch(0.141 0.004 285.823));
+  --s-dark-subtle: var(--tone-900, oklch(0.179 0.004 285.981));
+  --s-dark-tile: var(--tone-900, oklch(0.21 0.006 285.885));
+  --s-dark-tile-hover: var(--tone-800, oklch(0.228 0.006 285.935));
+  --s-dark-foreground: var(--tone-50, oklch(0.985 0 0));
+  --s-dark-body: var(--tone-300, oklch(0.871 0.005 286.286));
+  --s-dark-soft: var(--tone-400, oklch(0.712 0.013 286.067));
+  --s-dark-line: var(--tone-800, oklch(0.274 0.005 286.033));
+  --s-dark-control-line: var(--tone-700, oklch(0.37 0.012 285.805));
+  --s-dark-disabled-foreground: var(--tone-500, oklch(0.552 0.014 285.938));
+  --s-dark-action: var(--tone-200, oklch(1 0 0));
+  --s-dark-action-hover: var(--tone-300, oklch(0.92 0.004 286.32));
+  --s-dark-action-foreground: var(--tone-900, oklch(0 0 0));
+  --s-dark-ring: var(--tone-500, oklch(0.556 0 0));
   --s-dark-error: oklch(0.711 0.166 22.216);
   --s-dark-success: oklch(0.8 0.182 151.711);
   --s-dark-warning: oklch(0.837 0.164 84.429);
@@ -90,8 +90,8 @@
   --s-sticky-bar-height: 4rem;
   --s-sticky-bar-shadow: 0 -8px 24px oklch(0 0 0 / 6%);
   --s-badge-ring: 0 0 0 1px oklch(0 0 0 / 8%);
-  --s-sold-out-bg: oklch(0.92 0.004 286.32);
-  --s-sold-out-foreground: oklch(0.442 0.015 285.786);
+  --s-sold-out-bg: var(--tone-200, oklch(0.92 0.004 286.32));
+  --s-sold-out-foreground: var(--tone-700, oklch(0.442 0.015 285.786));
   --s-logo-edge: none;
 
   --font-sans: var(--s-font-body);
@@ -228,7 +228,7 @@
   --s-header-fg: var(--store-accent-foreground);
   --s-header-muted: var(--store-header-muted);
   --s-header-soft: var(--s-header-muted);
-  --s-header-hover: var(--store-accent-hover);
+  --s-header-hover: var(--store-header-hover);
   --s-header-ring: var(--store-accent-foreground);
   --s-header-logo-edge: none;
   --s-brand-tile-bg: var(--store-accent-foreground);
@@ -290,7 +290,7 @@
   --s-cover-bg: color-mix(
     in srgb,
     var(--store-accent) 14%,
-    oklch(0.141 0.004 285.823)
+    var(--s-dark-background)
   );
 }
 
@@ -458,7 +458,11 @@
 }
 
 [data-surface="store"] {
-  --s-accent-edge: var(--store-accent-edge, 0 0 #0000);
+  --s-accent-edge: var(--store-accent-edge-light, 0 0 #0000);
+}
+
+[data-surface="store"]:is(.dark, .dark *) {
+  --s-accent-edge: var(--store-accent-edge-dark, 0 0 #0000);
 }
 
 [data-surface="store"] body:has([data-language-prompt]) footer {

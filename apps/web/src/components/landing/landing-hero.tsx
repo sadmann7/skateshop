@@ -17,11 +17,8 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { maxLandingNameLength } from "@/lib/landing-choices";
-import {
-  accentSwatchClassName,
-  getAccentSwatchStyle,
-  storeAccentPresets,
-} from "@/lib/store-branding";
+import { baseSwatchClassName, getBaseColorTones } from "@/lib/store-branding";
+import { isStoreBaseColor, storeBaseColors } from "@/lib/store-styles";
 
 import { CreateStoreButton, useCreateStoreHref } from "./create-store-button";
 import { getStripeFee, goodsPresets, ownPriceDefault } from "./goods";
@@ -167,36 +164,41 @@ function GoodsField() {
 }
 
 function ColorField() {
-  const { accent, setAccent } = useLandingStore();
+  const { baseColor, setBaseColor } = useLandingStore();
   return (
     <FieldSet className="gap-0 xl:block">
       <FieldLegend className={legendClassName}>Store color</FieldLegend>
       <RadioGroup
         aria-label="Store color"
-        value={accent}
+        value={baseColor}
         onValueChange={(value) => {
-          if (typeof value === "string") setAccent(value);
+          if (isStoreBaseColor(value)) setBaseColor(value);
         }}
-        className="flex w-auto gap-2 xl:ms-40"
+        className="flex w-auto flex-wrap gap-x-2 gap-y-1 xl:ms-40"
       >
-        {storeAccentPresets.map((preset) => (
+        {storeBaseColors.map((item) => (
           <label
-            key={preset.hex}
-            style={getAccentSwatchStyle(preset.hex)}
+            key={item}
+            style={getBaseColorTones(item)}
             className={cn(
-              "relative flex size-11 cursor-pointer items-center justify-center rounded-full border border-black/40 dark:border-white/35 forced-colors:border-[CanvasText] forced-colors:forced-color-adjust-none",
-              accentSwatchClassName,
+              "relative flex w-13 cursor-pointer flex-col items-center gap-1 rounded-md text-sm/5 text-soft-foreground capitalize has-data-checked:font-medium has-data-checked:text-foreground",
               ringClassName,
             )}
           >
             <RadioGroupItem
-              value={preset.hex}
-              aria-label={preset.label}
+              value={item}
               className="absolute inset-0 aspect-auto size-full opacity-0"
             />
-            {accent === preset.hex ? (
-              <CheckIcon aria-hidden="true" className="size-5" />
-            ) : null}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "flex size-9 items-center justify-center text-(--tone-50) dark:text-(--tone-900)",
+                baseSwatchClassName,
+              )}
+            >
+              {baseColor === item ? <CheckIcon className="size-5" /> : null}
+            </span>
+            {item}
           </label>
         ))}
       </RadioGroup>
@@ -326,7 +328,7 @@ export function LandingHero({
         </div>
 
         <div className="hero-store">
-          <div className="hero-stage landing-accent landing-edge">
+          <div className="hero-stage landing-accent">
             <StoreFrame domain={domain} />
           </div>
           <div className="hero-options">

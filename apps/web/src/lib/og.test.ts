@@ -23,23 +23,17 @@ describe("getStoreOgPalette", () => {
   test("uses dark text and dark tile on yellow accent", () => {
     const palette = getStoreOgPalette("#FFC800");
     assert.equal(palette.background, "#FFC800");
-    assert.equal(palette.foreground, "#0A0A0A");
-    assert.equal(palette.tileBackground, "#0A0A0A");
+    assert.equal(palette.foreground, "#0a0a0a");
+    assert.equal(palette.tileBackground, "#0a0a0a");
     assert.equal(palette.tileForeground, "#FFC800");
   });
 
   test("uses white text and white tile on blue accent", () => {
     const palette = getStoreOgPalette("#1D4ED8");
     assert.equal(palette.background, "#1D4ED8");
-    assert.equal(palette.foreground, "#FFFFFF");
-    assert.equal(palette.tileBackground, "#FFFFFF");
+    assert.equal(palette.foreground, "#ffffff");
+    assert.equal(palette.tileBackground, "#ffffff");
     assert.equal(palette.tileForeground, "#1D4ED8");
-  });
-
-  test("uses a preset's own text color", () => {
-    const palette = getStoreOgPalette("#FDC700");
-    assert.equal(palette.background, "#FDC700");
-    assert.equal(palette.foreground, "#733E0A");
   });
 });
 

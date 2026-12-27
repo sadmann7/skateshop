@@ -25,7 +25,7 @@ import { getDirection, type Locale, localeNativeNames } from "@/lib/locales";
 
 export interface StylePreviewDraft {
   attributes: Record<string, string>;
-  themeStyle: Record<PreviewTheme, Record<string, string>>;
+  themeStyle: Record<string, string>;
 }
 
 type PreviewDevice = "desktop" | "phone";
@@ -382,7 +382,7 @@ function applyDraft(
     for (const [name, value] of Object.entries(draft.attributes)) {
       if (root.getAttribute(name) !== value) root.setAttribute(name, value);
     }
-    for (const [name, value] of Object.entries(draft.themeStyle[theme])) {
+    for (const [name, value] of Object.entries(draft.themeStyle)) {
       if (root.style.getPropertyValue(name) !== value) {
         root.style.setProperty(name, value);
       }

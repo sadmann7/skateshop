@@ -1,4 +1,6 @@
 .landing {
+  --store-accent: var(--tone-900);
+  --store-accent-foreground: var(--tone-50);
   --landing-width: 84rem;
   --landing-gutter: 1.5rem;
   --landing-header-height: 4rem;
@@ -7,6 +9,11 @@
     0 0 0 1px oklch(0 0 0 / 8%), 0 24px 48px -16px oklch(0 0 0 / 30%);
   --text-xs: 0.875rem;
   --text-sm: 1rem;
+}
+
+.dark .landing {
+  --store-accent: var(--tone-200);
+  --store-accent-foreground: var(--tone-900);
 }
 
 @media (min-width: 640px) {
@@ -140,9 +147,9 @@
       gap: 0.5rem;
     }
 
-    /* The rest of the hero is 37.5rem tall, so the photos take what's left. */
+    /* The rest of the hero is 38.5rem tall, so the photos take what's left. */
     .landing .hero-store {
-      --s-tile-max-height: max(8rem, 100svh - 37.5rem);
+      --s-tile-max-height: max(8rem, 100svh - 38.5rem);
     }
   }
 
@@ -219,11 +226,11 @@
 }
 
 .landing .landing-button:hover {
-  background-color: var(--store-accent-hover);
-}
-
-.landing-edge {
-  box-shadow: var(--store-accent-edge);
+  background-color: color-mix(
+    in oklch,
+    var(--store-accent) 80%,
+    var(--muted-foreground)
+  );
 }
 
 .landing-receipt-edge {

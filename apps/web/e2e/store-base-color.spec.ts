@@ -1,0 +1,116 @@
+import { expect, type Page, test } from "@playwright/test";
+import { createDb, getDatabaseUrl } from "@skateshop/db";
+
+import {
+  createStoreWithProduct,
+  getOwnerId,
+  getPlatformUrl,
+  removeStore,
+  signInAsOwner,
+} from "./helpers";
+
+const slug = "base-color-e2e";
+
+test.beforeAll(async () => {
+  await createStoreWithProduct(slug, await getOwnerId(), ["en"]);
+});
+
+test.afterAll(async () => {
+  await removeStore(slug);
+});
+
+async function queryStore(sql: string, values: string[] = []) {
+  const db = createDb(getDatabaseUrl());
+  try {
+    return (await db.$client.query(sql, [slug, ...values])).rows[0];
+  } finally {
+    await db.$client.end();
+  }
+}
+
+async function openEditor(page: Page) {
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
+  await expect(page.getByLabel("Custom color hex")).toBeVisible();
+}
+
+function getPreview(page: Page) {
+  return page.frameLocator('iframe[title="Store preview"]').locator("html");
+}
+
+function getBackground(page: Page) {
+  return page.locator("html").evaluate((html) => {
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "background:var(--background);color:var(--store-accent)";
+    html.append(probe);
+    const { backgroundColor, color } = getComputedStyle(probe);
+    probe.remove();
+    return { backgroundColor, color };
+  });
+}
+
+test("a published base color tones the store in light and dark", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await openEditor(page);
+  await page.getByRole("radio", { name: "Olive" }).click();
+  await expect(getPreview(page)).toHaveCSS("--tone-950", "#0C0C09");
+  await page.getByRole("button", { name: "Publish 1 change" }).click();
+  await expect(page.getByRole("status")).toHaveText("Published");
+  expect(
+    await queryStore(
+      "select base_color, accent_color from skateshop.stores where slug = $1",
+    ),
+  ).toEqual({ base_color: "olive", accent_color: "#1D1D16" });
+
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Olive" })).toBeChecked();
+  await expect(page.getByLabel("Custom color hex")).toHaveValue("");
+
+  for (const [colorScheme, backgroundColor, color] of [
+    ["light", "oklch(1 0 0)", "rgb(29, 29, 22)"],
+    ["dark", "rgb(12, 12, 9)", "rgb(232, 232, 227)"],
+  ] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(getPlatformUrl(`/s/${slug}`));
+    expect(await getBackground(page)).toEqual({ backgroundColor, color });
+  }
+});
+
+for (const hex of ["#1447E6", "#18181B"]) {
+  test(`a saved ${hex} stays a custom color`, async ({ page }) => {
+    await queryStore(
+      "update skateshop.stores set accent_color = $2, base_color = null where slug = $1",
+      [hex],
+    );
+    await openEditor(page);
+
+    await expect(page.getByLabel("Custom color hex")).toHaveValue(hex);
+    await expect(
+      page.getByRole("radiogroup", { name: "Accent" }).getByRole("radio", {
+        checked: true,
+      }),
+    ).toHaveCount(0);
+    await expect(getPreview(page)).toHaveCSS("--store-accent", hex);
+    await expect(page.getByRole("button", { name: /^Publish/ })).toBeDisabled();
+  });
+}
+
+test("the chosen style stands out in the dark theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openEditor(page);
+
+  const styles = page.getByRole("radiogroup", { name: "Style" });
+  const chosen = styles.locator("label", {
+    has: page.getByRole("radio", { checked: true }),
+  });
+  const other = styles
+    .locator("label", { has: page.getByRole("radio", { checked: false }) })
+    .first();
+  const ring = await other.evaluate(
+    (label) => getComputedStyle(label).boxShadow,
+  );
+  await expect(chosen).not.toHaveCSS("box-shadow", ring);
+});

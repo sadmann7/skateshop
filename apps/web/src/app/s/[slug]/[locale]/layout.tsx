@@ -16,7 +16,7 @@ import { fontArabic, fontMono, fontStore, storeStyleFonts } from "@/lib/fonts";
 import { getTranslator } from "@/lib/i18n";
 import { getDirection } from "@/lib/locales";
 import { ogSize } from "@/lib/og";
-import { getStoreAccentCss, hasStoreAccent } from "@/lib/store-branding";
+import { getStoreThemeStyle, hasStoreAccent } from "@/lib/store-branding";
 import {
   getStoreForcedTheme,
   getStoreStyleAttributes,
@@ -60,6 +60,7 @@ export default async function StoreLayout({
 
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
+  const themeStyle = getStoreThemeStyle(store.accentColor, store.baseColor);
   const style = resolveStoreStyle(store);
   const forcedTheme = getStoreForcedTheme(style.colorMode);
 
@@ -69,7 +70,9 @@ export default async function StoreLayout({
       dir={getDirection(storefront.locale)}
       data-surface="store"
       {...getStoreStyleAttributes(style, hasStoreAccent(store.accentColor))}
-      style={forcedTheme ? { colorScheme: forcedTheme } : undefined}
+      style={
+        forcedTheme ? { ...themeStyle, colorScheme: forcedTheme } : themeStyle
+      }
       suppressHydrationWarning
       className={cn(
         "font-sans antialiased",
@@ -81,7 +84,6 @@ export default async function StoreLayout({
       )}
     >
       <body>
-        <style>{getStoreAccentCss(store.accentColor)}</style>
         {forcedTheme ? null : <StoreSystemTheme />}
         <SkipNav>{t("store.skipToContent")}</SkipNav>
         <CartProvider opensSheetOnAdd={store.cartBehavior === "sheet"}>

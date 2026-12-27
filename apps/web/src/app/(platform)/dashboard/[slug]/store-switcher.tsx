@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import type { StoreBaseColor } from "@/lib/store-styles";
+
 import { StoreTile } from "@/components/store-tile";
 
 export interface SwitcherStore {
@@ -27,6 +29,7 @@ export interface SwitcherStore {
   canAcceptPayments: boolean;
   logo: string | null;
   accentColor: string | null;
+  baseColor: StoreBaseColor | null;
 }
 
 interface StoreSwitcherProps {

@@ -9,7 +9,11 @@ import type Stripe from "stripe";
 import type { Locale } from "@/lib/locales";
 
 import { sortDeliveryFirst } from "./shipping.ts";
-import { getAccentEdges, resolveAccentContrast } from "./store-branding.ts";
+import {
+  getAccentEdges,
+  hasStoreAccent,
+  normalizeHexColor,
+} from "./store-branding.ts";
 import { getTaxBehavior, shippingTaxCode } from "./tax.ts";
 
 const checkoutLocales: Partial<
@@ -38,11 +42,11 @@ export function getCheckoutBranding(
 ): Stripe.Checkout.SessionCreateParams.BrandingSettings {
   const name = store.name.trim();
   const ground = store.colorMode === "dark" ? "dark" : "light";
-  const contrast = store.accentColor
-    ? resolveAccentContrast(store.accentColor, ground)
-    : null;
-  const accent = contrast?.isAccessible ? contrast.hex : null;
-  const edges = getAccentEdges(store.accentColor ?? "");
+  const accent =
+    store.accentColor && hasStoreAccent(store.accentColor)
+      ? normalizeHexColor(store.accentColor)
+      : null;
+  const edges = accent ? getAccentEdges(accent) : null;
   const edge = ground === "dark" ? edges?.onDark : edges?.onLight;
   const button =
     accent && (edge ?? Infinity) >= minCheckoutButtonContrast ? accent : null;

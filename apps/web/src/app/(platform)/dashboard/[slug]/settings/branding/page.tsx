@@ -47,7 +47,7 @@ async function Appearance({ params }: { params: BrandingParams }) {
         slug: store.slug,
         name: store.name,
         logo: store.logo,
-        accentColor: store.accentColor,
+        accentColor: store.baseColor ? null : store.accentColor,
       }}
       displayHost={storeHost}
     />

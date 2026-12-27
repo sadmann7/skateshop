@@ -5,14 +5,16 @@ import {
   cleanLocalizedTextMap,
   describeAccent,
   getAccentEdges,
+  getBaseColorHex,
+  getBaseColorTones,
   getFadedAccentInk,
   getStoreThemeStyle,
   hasStoreAccent,
   minAccentContrast,
   normalizeHexColor,
   resolveAccentContrast,
-  storeAccentPresets,
 } from "./store-branding.ts";
+import { storeBaseColors } from "./store-styles.ts";
 
 describe("normalizeHexColor", () => {
   test("normalizes 3-digit and 6-digit hex inputs to uppercase", () => {
@@ -29,19 +31,6 @@ describe("normalizeHexColor", () => {
 });
 
 describe("resolveAccentContrast", () => {
-  test("every preset meets WCAG AA contrast", () => {
-    for (const preset of storeAccentPresets) {
-      const result = resolveAccentContrast(preset.hex);
-      assert.ok(result, `Expected ${preset.hex} to parse.`);
-      assert.equal(
-        result.isAccessible,
-        true,
-        `Expected ${preset.hex} to pass AA (${result.ratio}:1).`,
-      );
-      assert.ok(result.ratio >= minAccentContrast);
-    }
-  });
-
   test("picks dark ink for yellow and light ink for blue and red", () => {
     assert.equal(resolveAccentContrast("#FFC800")?.foreground, "#0A0A0A");
     assert.equal(resolveAccentContrast("#1D4ED8")?.foreground, "#FFFFFF");
@@ -69,43 +58,50 @@ describe("resolveAccentContrast", () => {
 
 describe("getStoreThemeStyle", () => {
   test("falls back to the theme primary tokens when no accessible accent is set", () => {
-    assert.deepEqual(getStoreThemeStyle(null, "light"), {
+    assert.deepEqual(getStoreThemeStyle(null, null), {
+      ...getBaseColorTones(null),
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
-      "--store-accent-hover": "var(--primary)",
-      "--store-accent-edge": "0 0 #0000",
       "--store-cover-body":
         "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
+      "--store-header-hover":
+        "color-mix(in srgb, var(--primary-foreground) 8%, var(--primary))",
       "--store-header-muted":
         "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
     });
-    assert.deepEqual(getStoreThemeStyle("#787878", "dark"), {
+    assert.deepEqual(getStoreThemeStyle("#787878", null), {
+      ...getBaseColorTones(null),
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
-      "--store-accent-hover": "var(--primary)",
-      "--store-accent-edge": "0 0 #0000",
       "--store-cover-body":
         "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
+      "--store-header-hover":
+        "color-mix(in srgb, var(--primary-foreground) 8%, var(--primary))",
       "--store-header-muted":
         "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
     });
   });
 
   test("returns the accent, ink and per-mode edge for accessible colors", () => {
-    const yellow = {
+    assert.deepEqual(getStoreThemeStyle("#FFC800", null), {
+      ...getBaseColorTones(null),
       "--store-accent": "#FFC800",
       "--store-accent-foreground": "#0A0A0A",
-      "--store-accent-hover": "#EBB901",
+      "--store-accent-edge-light": "inset 0 0 0 1px oklch(0 0 0 / 12%)",
+      "--store-accent-edge-dark": "0 0 #0000",
       "--store-cover-body": "#272109",
+      "--store-header-hover": "#EBB901",
       "--store-header-muted": "#453808",
-    };
-    assert.deepEqual(getStoreThemeStyle("#FFC800", "light"), {
-      ...yellow,
-      "--store-accent-edge": "inset 0 0 0 1px oklch(0 0 0 / 12%)",
     });
-    assert.deepEqual(getStoreThemeStyle("#FFC800", "dark"), {
-      ...yellow,
-      "--store-accent-edge": "0 0 #0000",
+    assert.deepEqual(getStoreThemeStyle("#1D4ED8", null), {
+      ...getBaseColorTones(null),
+      "--store-accent": "#1D4ED8",
+      "--store-accent-foreground": "#FFFFFF",
+      "--store-accent-edge-light": "0 0 #0000",
+      "--store-accent-edge-dark": "inset 0 0 0 1px oklch(1 0 0 / 14%)",
+      "--store-cover-body": "#E4EAFA",
+      "--store-header-hover": "#2F5CDB",
+      "--store-header-muted": "#C9D5F6",
     });
     assert.equal(hasStoreAccent("#FFC800"), true);
     assert.equal(hasStoreAccent("#787878"), false);
@@ -133,12 +129,50 @@ const accents = channels.flatMap((r) =>
   channels.flatMap((g) => channels.map((b) => [r, g, b])),
 );
 const sampledAccents = [
-  ...storeAccentPresets.map(({ hex }) => hex),
+  "#18181B",
+  "#FDC700",
+  "#1447E6",
+  "#008236",
+  "#C10007",
   ...accents.map(
     (rgb) =>
       `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`,
   ),
 ];
+
+describe("getBaseColorTones", () => {
+  test("keeps text at 4.5:1 on every base color, in light and dark", () => {
+    for (const baseColor of storeBaseColors) {
+      const tones = getBaseColorTones(baseColor);
+      for (const [text, ground] of [
+        [600, 50],
+        [600, 100],
+        [50, 900],
+        [400, 950],
+        [400, 900],
+        [900, 200],
+      ]) {
+        const ratio = getContrast(
+          tones[`--tone-${text}`]!,
+          tones[`--tone-${ground}`]!,
+        );
+        assert.ok(
+          ratio >= minAccentContrast,
+          `${baseColor} ${text} on ${ground}: ${ratio}:1.`,
+        );
+      }
+    }
+  });
+
+  test("tells a picked base color from the same hex typed by hand", () => {
+    const zinc = getBaseColorHex("zinc");
+    assert.equal(
+      getStoreThemeStyle(zinc, "zinc")["--store-accent"],
+      "var(--primary)",
+    );
+    assert.equal(getStoreThemeStyle(zinc, null)["--store-accent"], zinc);
+  });
+});
 
 describe("getFadedAccentInk", () => {
   test("keeps 4.5:1 on every accent that passes with full ink", () => {
@@ -149,24 +183,24 @@ describe("getFadedAccentInk", () => {
     }
   });
 
-  test("keeps text at 4.5:1 on every accent, in both themes and on hover", () => {
+  test("keeps the cover tagline and header links at 4.5:1 on every accent", () => {
     for (const hex of sampledAccents) {
       if (!hasStoreAccent(hex)) continue;
-      for (const theme of ["light", "dark"] as const) {
-        const style = getStoreThemeStyle(hex, theme);
-        for (const [text, background] of [
-          ["--store-accent-foreground", "--store-accent"],
-          ["--store-accent-foreground", "--store-accent-hover"],
-          ["--store-cover-body", "--store-accent"],
-          ["--store-header-muted", "--store-accent"],
-        ] as const) {
-          const ratio = getContrast(style[text]!, style[background]!);
-          assert.ok(
-            ratio >= minAccentContrast,
-            `${text} on ${background} for ${hex} in ${theme}: ${ratio}:1.`,
-          );
-        }
+      const style = getStoreThemeStyle(hex, null);
+      for (const name of ["--store-cover-body", "--store-header-muted"]) {
+        const ratio = getContrast(style[name]!, hex);
+        assert.ok(ratio >= minAccentContrast, `${name} on ${hex}: ${ratio}:1.`);
       }
+    }
+  });
+
+  test("keeps header links at 4.5:1 while hovered on every accent", () => {
+    for (const hex of sampledAccents) {
+      const contrast = resolveAccentContrast(hex);
+      if (!contrast?.isAccessible) continue;
+      const hover = getStoreThemeStyle(hex, null)["--store-header-hover"]!;
+      const ratio = getContrast(contrast.foreground, hover);
+      assert.ok(ratio >= minAccentContrast, `${hex} gets ${ratio}:1.`);
     }
   });
 
@@ -197,7 +231,7 @@ describe("cleanLocalizedTextMap", () => {
 describe("getAccentEdges", () => {
   test("reports the low contrast that earns an accent its edge", () => {
     assert.deepEqual(getAccentEdges("#FFC800"), { onLight: 1.5, onDark: null });
-    assert.deepEqual(getAccentEdges("#1A1A1A"), { onLight: null, onDark: 1.1 });
+    assert.deepEqual(getAccentEdges("#18181B"), { onLight: null, onDark: 1.1 });
     assert.deepEqual(getAccentEdges("#15803D"), {
       onLight: null,
       onDark: null,
@@ -218,12 +252,8 @@ describe("describeAccent", () => {
       "Black text is easy to read on it. On light pages, buttons get a thin outline so they stand out.",
     );
     assert.equal(
-      describeHex("#1A1A1A"),
-      "White text is easy to read on it. On dark pages, buttons get a thin outline so they stand out.",
-    );
-    assert.equal(
       describeHex("#18181B"),
-      "Easy to read in both themes. Dark pages use #E4E4E7.",
+      "White text is easy to read on it. On dark pages, buttons get a thin outline so they stand out.",
     );
     for (const hex of ["#FF6B35", "#18181B", "#15803D", "#1D4ED8"]) {
       assert.doesNotMatch(describeHex(hex), /\d:1|\d\.\d/);
