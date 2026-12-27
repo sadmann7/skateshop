@@ -89,7 +89,7 @@ function StoreHeaderNavInner({
               rel="noopener noreferrer"
               className={className}
             >
-              <span {...link.textLanguage} className="truncate">
+              <span {...link.textLanguage} dir="auto" className="truncate">
                 {link.label}
               </span>
             </a>
@@ -103,7 +103,7 @@ function StoreHeaderNavInner({
             aria-current={isCurrent ? "page" : undefined}
             className={className}
           >
-            <span {...link.textLanguage} className="truncate">
+            <span {...link.textLanguage} dir="auto" className="truncate">
               {link.label}
             </span>
           </Link>

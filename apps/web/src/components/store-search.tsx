@@ -336,7 +336,8 @@ function StoreSearchPanel({
                 </span>
                 <span
                   {...product.textLanguage}
-                  className="min-w-0 flex-1 truncate text-sm/5 font-medium text-(--s-foreground)"
+                  dir="auto"
+                  className="me-auto min-w-0 truncate text-sm/5 font-medium text-(--s-foreground)"
                 >
                   {product.name}
                 </span>

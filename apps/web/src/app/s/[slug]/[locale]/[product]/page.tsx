@@ -327,7 +327,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
                       <div className="flex flex-col gap-0.5 text-sm/5">
                         <span
                           {...getTextLanguage(item.locale, storefront.locale)}
-                          className="truncate text-(--s-foreground)"
+                          dir="auto"
+                          className="max-w-full self-start truncate text-(--s-foreground)"
                         >
                           {item.name}
                         </span>

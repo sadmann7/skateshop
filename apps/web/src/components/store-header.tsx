@@ -126,7 +126,10 @@ export async function StoreHeader({
                 {initial}
               </span>
             ) : null}
-            <span className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5">
+            <span
+              dir="auto"
+              className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5"
+            >
               {store.name}
             </span>
           </Link>

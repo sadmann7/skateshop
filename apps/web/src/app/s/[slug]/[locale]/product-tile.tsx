@@ -61,7 +61,8 @@ export function ProductTile({
       <div className="flex flex-col gap-0.5 text-sm/5 md:flex-row md:items-baseline md:justify-between md:gap-3 md:text-base/6">
         <span
           {...nameProps}
-          className="min-w-0 truncate text-(--s-foreground) transition-colors duration-150 md:text-(--s-body) md:group-hover:text-(--s-foreground)"
+          dir="auto"
+          className="max-w-full min-w-0 self-start truncate text-(--s-foreground) transition-colors duration-150 md:self-auto md:text-(--s-body) md:group-hover:text-(--s-foreground)"
         >
           {name}
         </span>

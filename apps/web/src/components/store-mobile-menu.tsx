@@ -169,12 +169,15 @@ function StoreMobileMenuInner({
             ) : hasAccent ? (
               <span
                 aria-hidden="true"
-                className="flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-(--s-brand-tile-bg) text-xs font-semibold text-(--s-brand-tile-fg) shadow-(--s-logo-edge)"
+                className="flex size-7 shrink-0 items-center justify-center rounded-[7px] bg-(--store-accent) text-xs font-semibold text-(--store-accent-foreground) shadow-(--s-logo-edge)"
               >
                 {storeInitial}
               </span>
             ) : null}
-            <span className="s-wordmark truncate text-base/6 text-(--s-foreground)">
+            <span
+              dir="auto"
+              className="s-wordmark truncate text-base/6 text-(--s-foreground)"
+            >
               {storeName}
             </span>
           </Link>
@@ -200,7 +203,11 @@ function StoreMobileMenuInner({
                     onClick={() => setIsOpen(false)}
                     className={rowClass}
                   >
-                    <span {...item.textLanguage} className="truncate">
+                    <span
+                      {...item.textLanguage}
+                      dir="auto"
+                      className="truncate"
+                    >
                       {item.label}
                     </span>
                     <ChevronRightIcon
@@ -221,7 +228,7 @@ function StoreMobileMenuInner({
                     isCurrent && "font-semibold text-(--s-foreground)",
                   )}
                 >
-                  <span {...item.textLanguage} className="truncate">
+                  <span {...item.textLanguage} dir="auto" className="truncate">
                     {item.label}
                   </span>
                   <ChevronRightIcon
