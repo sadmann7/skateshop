@@ -27,7 +27,7 @@ for (const path of ["navigation", "pages/new", "blog/new"]) {
   test(`the bottom bar never covers the focused field in storefront/${path} on a phone`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 390, height: 568 });
     await page.goto(`${dashboard}/storefront/${path}`, {
       waitUntil: "networkidle",
     });
@@ -35,8 +35,10 @@ for (const path of ["navigation", "pages/new", "blog/new"]) {
     const barTop = await save.evaluate(
       (button) => button.parentElement!.getBoundingClientRect().top,
     );
-    const fields = page.locator("input:visible, textarea:visible");
-    const covered: (string | null)[] = [];
+    const fields = page.locator(
+      ":is(input, textarea, button:enabled):not(.sticky *, #next-logo):visible",
+    );
+    const covered: string[] = [];
     for (const field of await fields.all()) {
       await field.evaluate((node) => {
         const { bottom } = node.getBoundingClientRect();
@@ -45,7 +47,7 @@ for (const path of ["navigation", "pages/new", "blog/new"]) {
       });
       const box = (await field.boundingBox())!;
       if (box.y + box.height > barTop - 3) {
-        covered.push(await field.getAttribute("id"));
+        covered.push(await field.evaluate((node) => node.outerHTML));
       }
     }
     expect(covered).toEqual([]);
