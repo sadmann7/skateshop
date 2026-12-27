@@ -8,7 +8,6 @@ test.beforeAll(async () => {
 
 function getCoveredStop(page: Page) {
   return page.evaluate(async () => {
-    // The bar mounts from an IntersectionObserver, shortly after the scroll.
     await new Promise((resolve) => setTimeout(resolve, 100));
     const stop = document.activeElement!;
     const bar = document.querySelector("[data-sticky-buy-bar]");
