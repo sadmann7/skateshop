@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
-import type { getTextLanguage } from "@/lib/locales";
+import { getNameDirection, type getTextLanguage } from "@/lib/locales";
 
 export interface HeaderNavLink {
   id: string;
@@ -89,7 +89,11 @@ function StoreHeaderNavInner({
               rel="noopener noreferrer"
               className={className}
             >
-              <span {...link.textLanguage} dir="auto" className="truncate">
+              <span
+                {...link.textLanguage}
+                dir={getNameDirection(link.label)}
+                className="truncate"
+              >
                 {link.label}
               </span>
             </a>
@@ -103,7 +107,11 @@ function StoreHeaderNavInner({
             aria-current={isCurrent ? "page" : undefined}
             className={className}
           >
-            <span {...link.textLanguage} dir="auto" className="truncate">
+            <span
+              {...link.textLanguage}
+              dir={getNameDirection(link.label)}
+              className="truncate"
+            >
               {link.label}
             </span>
           </Link>

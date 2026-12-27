@@ -19,6 +19,10 @@ export function getDirection(locale: Locale) {
   return rtlLocales.has(locale) ? "rtl" : "ltr";
 }
 
+export function getNameDirection(name: string) {
+  return /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(name) ? "rtl" : "ltr";
+}
+
 export function getTextLanguage(textLocale: string, pageLocale: string) {
   if (textLocale === pageLocale || !isLocale(textLocale)) return {};
   return { lang: textLocale, dir: getDirection(textLocale) };

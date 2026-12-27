@@ -19,7 +19,7 @@ import { accountPath } from "@/lib/buyer-account";
 import { getCartCount } from "@/lib/cart-cookie";
 import { getTranslator, messages } from "@/lib/i18n";
 import { getLanguageLinks } from "@/lib/language-links";
-import { getDirection, getTextLanguage } from "@/lib/locales";
+import { getDirection, getNameDirection, getTextLanguage } from "@/lib/locales";
 import { getStoreBrandInitial, hasStoreAccent } from "@/lib/store-branding";
 import {
   collectionPath,
@@ -127,7 +127,7 @@ export async function StoreHeader({
               </span>
             ) : null}
             <span
-              dir="auto"
+              dir={getNameDirection(store.name)}
               className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5"
             >
               {store.name}

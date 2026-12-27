@@ -15,7 +15,7 @@ import { getAlternates } from "@/lib/alternates";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { formatPrice, isolate } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
-import { getTextLanguage, type Locale } from "@/lib/locales";
+import { getNameDirection, getTextLanguage, type Locale } from "@/lib/locales";
 import {
   getProductMetadata,
   getProductStructuredData,
@@ -327,7 +327,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                       <div className="flex flex-col gap-0.5 text-sm/5">
                         <span
                           {...getTextLanguage(item.locale, storefront.locale)}
-                          dir="auto"
+                          dir={getNameDirection(item.name)}
                           className="max-w-full self-start truncate text-(--s-foreground)"
                         >
                           {item.name}

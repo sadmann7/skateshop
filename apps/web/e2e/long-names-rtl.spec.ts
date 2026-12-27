@@ -12,6 +12,7 @@ import {
 const slug = "long-names-rtl-e2e";
 const storeName = "Copenhagen Street Skateboarding Supply Company";
 const productName = "Limited Edition Seven Ply Canadian Maple Street Deck";
+const mixedName = "Vans حذاء تزلج للشارع";
 
 test.beforeAll(async () => {
   const { storeId, productId } = await createStoreWithProduct(
@@ -38,6 +39,7 @@ test.beforeAll(async () => {
   for (const [name, productSlug] of [
     [productName, "deck"],
     [`${productName} Two`, "deck-two"],
+    [mixedName, "shoes"],
   ] as const) {
     await addStoreProduct(storeId, {
       status: "active",
@@ -127,7 +129,7 @@ test("long English names keep their start in the desktop header and search", asy
   );
 });
 
-test("a long English name saved as Arabic text keeps its start on the English page", async ({
+test("long English names saved as Arabic text keep their start on the English page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -135,6 +137,26 @@ test("a long English name saved as Arabic text keeps its start on the English pa
   await expectStartVisible(
     page.getByRole("main").getByText(productName, { exact: true }),
   );
+  await page.getByRole("banner").getByRole("button").first().click();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expectStartVisible(
+    page.getByRole("dialog").getByText(/^Skateboarding workshops/),
+  );
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/s/${slug}/en`, { waitUntil: "networkidle" });
+  await expectStartVisible(
+    page.getByRole("banner").getByText(/^Skateboarding workshops/),
+  );
+});
+
+test("an Arabic name that starts with a brand still reads right to left", async ({
+  page,
+}) => {
+  await page.goto(`/s/${slug}`, { waitUntil: "networkidle" });
+  await expect(
+    page.getByRole("main").getByText(mixedName, { exact: true }),
+  ).toHaveCSS("direction", "rtl");
 });
 
 test("the logo tile in the phone menu shows the store's color", async ({

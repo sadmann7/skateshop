@@ -15,11 +15,15 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import type { HeaderNavLink } from "@/components/store-header-nav";
-import type { getTextLanguage, Locale } from "@/lib/locales";
 
 import { getLanguageName } from "@/lib/format";
 import { rememberLanguageChoice } from "@/lib/language-choice";
 import { type LanguageLink, withSearch } from "@/lib/language-links";
+import {
+  getNameDirection,
+  type getTextLanguage,
+  type Locale,
+} from "@/lib/locales";
 
 interface StoreMobileMenuProps {
   storeName: string;
@@ -175,7 +179,7 @@ function StoreMobileMenuInner({
               </span>
             ) : null}
             <span
-              dir="auto"
+              dir={getNameDirection(storeName)}
               className="s-wordmark truncate text-base/6 text-(--s-foreground)"
             >
               {storeName}
@@ -205,7 +209,7 @@ function StoreMobileMenuInner({
                   >
                     <span
                       {...item.textLanguage}
-                      dir="auto"
+                      dir={getNameDirection(item.label)}
                       className="truncate"
                     >
                       {item.label}
@@ -228,7 +232,11 @@ function StoreMobileMenuInner({
                     isCurrent && "font-semibold text-(--s-foreground)",
                   )}
                 >
-                  <span {...item.textLanguage} dir="auto" className="truncate">
+                  <span
+                    {...item.textLanguage}
+                    dir={getNameDirection(item.label)}
+                    className="truncate"
+                  >
                     {item.label}
                   </span>
                   <ChevronRightIcon

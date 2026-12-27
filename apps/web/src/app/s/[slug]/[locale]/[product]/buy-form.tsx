@@ -11,6 +11,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { isolate } from "@/lib/format";
+import { getNameDirection } from "@/lib/locales";
 import { resolveVariant } from "@/lib/variant-link";
 
 import type { AddToCartState } from "../cart/actions";
@@ -367,7 +368,7 @@ export function BuyForm({
               </Link>
             ) : (
               <span className="flex w-0 min-w-full text-xs/4 text-(--s-soft)">
-                <span dir="auto" className="truncate">
+                <span dir={getNameDirection(productName)} className="truncate">
                   {productName} · <bdi dir="ltr">{selected.name}</bdi>
                 </span>
               </span>
