@@ -158,7 +158,12 @@ export function BuyForm({
     );
 
     observer.observe(target);
-    return () => observer.disconnect();
+    // Set here because Next keeps visited pages hidden in the DOM, still matching `:has()`.
+    target.toggleAttribute("data-has-sticky-bar", true);
+    return () => {
+      observer.disconnect();
+      target.removeAttribute("data-has-sticky-bar");
+    };
   }, [canBuy, hasStickyBar]);
 
   const primaryButtonStyle = hasAccent
@@ -343,7 +348,7 @@ export function BuyForm({
       {canBuy && isStickyVisible && selected ? (
         <div
           data-sticky-buy-bar=""
-          className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-between gap-3 border-t border-(--s-line) bg-(--s-background) px-4 shadow-(--s-sticky-bar-shadow) lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex h-(--s-sticky-bar-height) items-center justify-between gap-3 border-t border-(--s-line) bg-(--s-background) px-4 shadow-(--s-sticky-bar-shadow) lg:hidden"
         >
           <div className="flex min-w-0 flex-col">
             <span className="text-lg/6 font-medium tracking-[-0.02em] text-(--s-foreground) tabular-nums rtl:tracking-normal">

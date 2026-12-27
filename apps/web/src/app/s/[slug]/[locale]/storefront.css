@@ -87,6 +87,7 @@
   --s-tile-ring-overlay-hover: none;
   --s-panel-ring: 0 0 0 1px oklch(0 0 0 / 8%);
   --s-menu-shadow: 0 0 0 1px oklch(0 0 0 / 8%), 0 8px 24px oklch(0 0 0 / 8%);
+  --s-sticky-bar-height: 4rem;
   --s-sticky-bar-shadow: 0 -8px 24px oklch(0 0 0 / 6%);
   --s-badge-ring: 0 0 0 1px oklch(0 0 0 / 8%);
   --s-sold-out-bg: oklch(0.92 0.004 286.32);
@@ -473,12 +474,16 @@
 }
 
 @media (width < 64rem) {
-  [data-surface="store"] body:has([data-sticky-buy-bar]) footer {
-    padding-bottom: 4rem;
+  [data-surface="store"]:has([data-has-sticky-bar]) {
+    scroll-padding-bottom: calc(var(--s-sticky-bar-height) + 0.5rem);
+  }
+
+  [data-surface="store"] body:has([data-has-sticky-bar]) footer {
+    padding-bottom: var(--s-sticky-bar-height);
   }
 
   [data-surface="store"]
-    body:has([data-sticky-buy-bar]):has([data-language-prompt])
+    body:has([data-has-sticky-bar]):has([data-language-prompt])
     footer {
     padding-bottom: 8rem;
   }
