@@ -7,7 +7,9 @@ test.beforeAll(async () => {
 });
 
 function getCoveredStop(page: Page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // The bar mounts from an IntersectionObserver, shortly after the scroll.
+    await new Promise((resolve) => setTimeout(resolve, 100));
     const stop = document.activeElement!;
     const bar = document.querySelector("[data-sticky-buy-bar]");
     if (!bar || bar.contains(stop)) return [];
@@ -73,5 +75,22 @@ test("the buy bar doesn't cover the focused element when it appears", async ({
   await page.keyboard.press("Tab");
   await expect(page.locator("summary")).toBeFocused();
   await expect(page.locator("[data-sticky-buy-bar]")).toBeVisible();
+  expect(await getCoveredStop(page)).toEqual([]);
+});
+
+test("the buy bar doesn't cover the last footer link when the jump there brings it up", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 568 });
+  await page.goto("/s/kickflip/classic-deck", { waitUntil: "networkidle" });
+  const bar = page.locator("[data-sticky-buy-bar]");
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Add to cart" })
+    .scrollIntoViewIfNeeded();
+  await expect(bar).toBeHidden();
+
+  await page.locator("footer a").last().focus();
+  await expect(bar).toBeVisible();
   expect(await getCoveredStop(page)).toEqual([]);
 });
