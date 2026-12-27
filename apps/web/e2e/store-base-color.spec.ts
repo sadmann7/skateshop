@@ -33,7 +33,7 @@ async function queryStore(sql: string, values: string[] = []) {
 async function openEditor(page: Page) {
   await signInAsOwner(page, await getOwnerId());
   await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
-  await expect(page.getByLabel("Custom color hex")).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Style" })).toBeVisible();
 }
 
 function getPreview(page: Page) {
