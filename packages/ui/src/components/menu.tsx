@@ -57,7 +57,7 @@ function MenuGroupLabel({
 }
 
 const menuItemClassName =
-  "relative flex cursor-default items-center gap-2.5 rounded-md py-2 text-sm text-foreground outline-hidden select-none focus:bg-muted data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "relative flex cursor-default items-center gap-2.5 rounded-md py-2 text-sm text-foreground outline-none select-none focus:bg-muted data-highlighted:bg-muted data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 function MenuItem({
   className,

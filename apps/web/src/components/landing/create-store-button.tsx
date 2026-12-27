@@ -29,7 +29,7 @@ export function CreateStoreButton({ className }: { className?: string }) {
   return (
     <Button
       className={cn(
-        "landing-button landing-action h-12 rounded-lg border-0 px-5 text-base outline-offset-2 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid",
+        "landing-button landing-action h-12 rounded-lg border-0 px-5 text-base outline-offset-2 focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid forced-colors:border",
         className,
       )}
       render={<Link href={href} />}

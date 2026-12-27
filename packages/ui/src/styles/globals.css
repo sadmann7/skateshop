@@ -78,7 +78,7 @@
   --destructive: oklch(0.541 0.192 25.101);
   --border: oklch(0 0 0 / 8%);
   --input: oklch(0 0 0 / 14%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.24 0 0);
   --edge: 0 0 0 1px oklch(0 0 0 / 8%), 0 2px 2px oklch(0 0 0 / 4%);
   --edge-popover: 0 0 0 1px oklch(0 0 0 / 8%), 0 8px 24px oklch(0 0 0 / 8%);
   --cobalt: oklch(0.5 0.2 266);
@@ -132,7 +132,7 @@
   --destructive: oklch(0.698 0.193 21.751);
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.8 0 0);
   --edge: inset 0 0 0 1px oklch(1 0 0 / 8%);
   --edge-popover:
     0 0 0 1px oklch(0 0 0 / 20%), inset 0 0 0 1px oklch(1 0 0 / 8%),
@@ -158,7 +158,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   html {
     scroll-padding-top: 6.5rem;
@@ -168,5 +168,12 @@
   }
   ::selection {
     @apply bg-cobalt text-white;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible,
+  [data-highlighted] {
+    outline: 2px solid Highlight;
   }
 }

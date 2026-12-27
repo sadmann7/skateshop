@@ -170,7 +170,7 @@ export function BuyForm({
     : undefined;
 
   const primaryButtonClassName = cn(
-    "rounded-(--s-radius-button) border-0 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid aria-disabled:opacity-50",
+    "rounded-(--s-radius-button) border-0 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid aria-disabled:opacity-50 forced-colors:border",
     hasAccent
       ? "hover:brightness-95"
       : isPending
@@ -256,7 +256,7 @@ export function BuyForm({
                       buyFormLayout.optionChip,
                       variant.isSoldOut
                         ? "cursor-not-allowed text-(--s-disabled-foreground) line-through after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-dashed after:border-(--s-control-line)"
-                        : "bg-(--s-background) text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] hover:bg-(--s-subtle) has-data-checked:text-(--s-foreground) has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] lg:text-(--s-body) lg:shadow-[inset_0_0_0_1px_var(--s-line)] lg:hover:text-(--s-foreground) lg:has-data-checked:bg-(--s-subtle) lg:has-data-checked:text-(--s-foreground) lg:has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] dark:lg:has-data-checked:bg-(--s-tile)",
+                        : "bg-(--s-background) text-(--s-foreground) shadow-[inset_0_0_0_1px_var(--s-control-line)] hover:bg-(--s-subtle) has-data-checked:text-(--s-foreground) has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] lg:text-(--s-body) lg:shadow-[inset_0_0_0_1px_var(--s-line)] lg:hover:text-(--s-foreground) lg:has-data-checked:bg-(--s-subtle) lg:has-data-checked:text-(--s-foreground) lg:has-data-checked:shadow-[inset_0_0_0_1.5px_var(--s-foreground)] dark:lg:has-data-checked:bg-(--s-tile) forced-colors:border forced-colors:has-data-checked:bg-[Highlight]! forced-colors:has-data-checked:text-[HighlightText] forced-colors:has-data-checked:forced-color-adjust-none",
                     )}
                   >
                     <RadioGroupItem

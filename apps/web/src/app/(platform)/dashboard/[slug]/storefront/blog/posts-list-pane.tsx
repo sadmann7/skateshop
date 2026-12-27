@@ -119,7 +119,7 @@ export function PostsListPane({
                 <Link
                   key={post.id}
                   href={`${basePath}/${post.id}`}
-                  className="flex min-h-14 items-center gap-2 border-t border-border px-3 py-2 transition-colors hover:bg-secondary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className="flex min-h-14 items-center gap-2 border-t border-border px-3 py-2 transition-colors hover:bg-secondary/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:-outline-offset-2 focus-visible:outline-none focus-visible:ring-inset"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="truncate text-sm/5 font-medium text-foreground">
