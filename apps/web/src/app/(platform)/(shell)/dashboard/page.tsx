@@ -15,24 +15,22 @@ import { Button } from "@skateshop/ui/components/button";
 import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ExternalLinkIcon } from "lucide-react";
-import { headers } from "next/headers";
-import Image from "next/image";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 
 import { Sparkline } from "@/components/sparkline";
+import { StoreTile } from "@/components/store-tile";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
-import {
-  getStoreBrandInitial,
-  resolveAccentContrast,
-} from "@/lib/store-branding";
 import { getRootDomain, getStoreUrl } from "@/lib/tenancy";
+import { parseTimeZone, timeZoneCookie } from "@/lib/time-zone";
 
 import {
   StoredPaymentStatus,
   StorePaymentStatus,
 } from "./store-payment-status";
+import { TimeZoneCookie } from "./time-zone-cookie";
 
 export const metadata: Metadata = { title: "Your stores" };
 
@@ -43,15 +41,16 @@ const getStores = cache(async () => {
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn();
 
-  const db = await getDb();
+  const [db, cookieStore] = await Promise.all([getDb(), cookies()]);
+  const timeZone = parseTimeZone(cookieStore.get(timeZoneCookie)?.value);
   const [stores, activity, requestHeaders] = await Promise.all([
     listMemberStores(db, userId),
-    getMemberStoresActivity(db, userId),
+    getMemberStoresActivity(db, userId, { timeZone }),
     headers(),
   ]);
   const host = requestHeaders.get("host") ?? "";
   const ownedCount = stores.filter((store) => store.role === "owner").length;
-  return { stores, activity, host, ownedCount };
+  return { stores, activity, host, ownedCount, timeZone };
 });
 
 export default function DashboardPage() {
@@ -125,10 +124,11 @@ async function NewStoreAction() {
 }
 
 async function StoreList() {
-  const { stores, activity, host } = await getStores();
+  const { stores, activity, host, timeZone } = await getStores();
 
   return (
     <>
+      <TimeZoneCookie timeZone={timeZone} />
       {stores.length > 0 ? (
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {stores.map((store) => (
@@ -186,7 +186,7 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
       )}
     >
       <div className="flex items-start gap-3">
-        <StoreTile store={store} />
+        <StoreTile store={store} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col">
           <Link
             href={`/dashboard/${store.slug}`}
@@ -215,11 +215,6 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
       </div>
       <div className="flex items-center gap-4">
         <div className="flex flex-col gap-1">
-          <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
-            {canSeeSales
-              ? formatPrice(sales, store.currency, "en")
-              : liveProducts}
-          </span>
           <span className="text-[0.8125rem] leading-4 text-muted-foreground">
             {canSeeSales
               ? hasSales
@@ -228,6 +223,11 @@ function StoreCard({ store, storeUrl, activity }: StoreCardProps) {
               : liveProducts === 1
                 ? "Product live"
                 : "Products live"}
+          </span>
+          <span className="font-mono text-xl leading-7 font-medium tracking-[-0.03em] text-foreground tabular-nums">
+            {canSeeSales
+              ? formatPrice(sales, store.currency, "en")
+              : liveProducts}
           </span>
         </div>
         {canSeeSales && hasSales ? (
@@ -307,11 +307,11 @@ function StoreCardSkeleton() {
       </div>
       <div className="flex items-center gap-4">
         <div className="flex flex-col gap-1">
-          <div className="flex h-7 items-center">
-            <div className="h-5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
-          </div>
           <div className="flex h-4 items-center">
             <div className="h-3 w-24 rounded-sm bg-muted motion-safe:animate-pulse" />
+          </div>
+          <div className="flex h-7 items-center">
+            <div className="h-5 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
           </div>
         </div>
         <div className="h-10 flex-1 rounded-sm bg-muted motion-safe:animate-pulse" />
@@ -321,43 +321,5 @@ function StoreCardSkeleton() {
         <div className="h-4 w-40 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>
     </li>
-  );
-}
-
-function StoreTile({ store }: { store: OwnerStore }) {
-  if (store.logo) {
-    return (
-      <span className="relative size-10 shrink-0 overflow-hidden rounded-lg">
-        <Image
-          src={store.logo}
-          alt=""
-          width={40}
-          height={40}
-          className="size-full object-cover"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-foreground/10 ring-inset"
-        />
-      </span>
-    );
-  }
-
-  const contrast = store.accentColor
-    ? resolveAccentContrast(store.accentColor)
-    : null;
-
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground ring-1 ring-foreground/10 ring-inset"
-      style={
-        contrast?.isAccessible
-          ? { backgroundColor: contrast.hex, color: contrast.foreground }
-          : undefined
-      }
-    >
-      {getStoreBrandInitial(store)}
-    </span>
   );
 }

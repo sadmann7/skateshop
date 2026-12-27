@@ -177,7 +177,14 @@ export function CoverSection({
         </>
       ) : null}
 
-      <div className="relative mx-auto flex min-h-55 max-w-360 items-center px-5 py-8 md:min-h-65 md:px-6 md:py-14 lg:px-12 lg:py-16">
+      <div
+        className={cn(
+          "relative mx-auto flex max-w-360 items-center px-5 md:px-6 lg:px-12",
+          hasPhotoCover
+            ? "min-h-55 py-8 md:min-h-65 md:py-14 lg:py-16"
+            : "py-6 md:py-8",
+        )}
+      >
         <div className="relative z-10 flex max-w-190 min-w-0 flex-col gap-3 md:gap-3.5 rtl:md:gap-3">
           <Heading
             {...headlineLanguage}

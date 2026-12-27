@@ -14,7 +14,7 @@ const navLinkClassName = cn(
 
 export function LandingHeader() {
   return (
-    <header className="landing-accent">
+    <header>
       <SignedInScript />
       <div className="wrap flex h-(--landing-header-height) items-center justify-between gap-4">
         <Link

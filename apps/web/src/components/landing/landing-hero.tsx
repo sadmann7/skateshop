@@ -21,20 +21,21 @@ import { storeAccentPresets } from "@/lib/store-branding";
 
 import { CreateStoreButton, useCreateStoreHref } from "./create-store-button";
 import { getStripeFee, goodsPresets, ownPriceDefault } from "./goods";
+import { darkAccentStyles } from "./landing-accent";
 import { landingHeadlineLines } from "./landing-links";
 import { formatLandingPrice, useLandingStore } from "./landing-store";
 import { StorePreview } from "./store-preview";
 
 const ringClassName =
-  "outline-offset-2 outline-(--store-accent-foreground) focus-visible:outline-2 focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-solid";
+  "outline-offset-2 outline-foreground focus-visible:outline-2 focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-solid";
 
 const chipClassName = cn(
-  "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-current px-4 text-[15px] font-medium transition-colors",
+  "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-muted-foreground px-4 text-[15px] font-medium transition-colors",
   ringClassName,
 );
 
 const inputClassName =
-  "h-12 border-current bg-transparent px-4 text-lg font-medium text-(--store-accent-foreground) shadow-none placeholder:font-normal placeholder:text-(--landing-placeholder) selection:bg-(--store-accent-foreground) selection:text-(--store-accent) autofill:shadow-[inset_0_0_0_3rem_var(--store-accent)] autofill:[-webkit-text-fill-color:var(--store-accent-foreground)] focus-visible:border-current focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--store-accent-foreground) focus-visible:outline-solid md:text-lg dark:bg-transparent";
+  "h-12 border-muted-foreground bg-card px-4 text-lg font-medium shadow-none placeholder:font-normal focus-visible:border-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:outline-solid md:text-lg dark:bg-card";
 
 const legendClassName =
   "mb-2 text-base leading-5 font-medium xl:float-start xl:mb-0 xl:w-40 xl:leading-11";
@@ -82,7 +83,7 @@ function GoodsField() {
           <span className="relative w-24 shrink-0">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 inset-s-4 flex items-center text-(--landing-placeholder)"
+              className="pointer-events-none absolute inset-y-0 inset-s-4 flex items-center text-muted-foreground"
             >
               $
             </span>
@@ -128,7 +129,7 @@ function GoodsField() {
                 key={preset.id}
                 className={cn(
                   chipClassName,
-                  "has-data-checked:border-(--store-accent-foreground) has-data-checked:bg-(--store-accent-foreground) has-data-checked:text-(--store-accent) forced-colors:has-data-checked:border-[Highlight] forced-colors:has-data-checked:bg-[Highlight] forced-colors:has-data-checked:text-[HighlightText] forced-colors:has-data-checked:forced-color-adjust-none",
+                  "has-data-checked:border-foreground has-data-checked:bg-foreground has-data-checked:text-background forced-colors:has-data-checked:border-[Highlight] forced-colors:has-data-checked:bg-[Highlight] forced-colors:has-data-checked:text-[HighlightText] forced-colors:has-data-checked:forced-color-adjust-none",
                 )}
               >
                 <RadioGroupItem
@@ -178,9 +179,16 @@ function ColorField() {
         {storeAccentPresets.map((preset) => (
           <label
             key={preset.hex}
-            style={{ backgroundColor: preset.hex }}
+            style={
+              {
+                "--swatch": preset.hex,
+                "--swatch-dark":
+                  darkAccentStyles[preset.hex]?.["--store-accent"] ??
+                  preset.hex,
+              } as React.CSSProperties
+            }
             className={cn(
-              "relative flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-(--store-accent-foreground)",
+              "relative flex size-11 cursor-pointer items-center justify-center rounded-full border border-black/40 bg-(--swatch) text-(--store-accent-foreground) dark:border-white/35 dark:bg-(--swatch-dark)",
               ringClassName,
             )}
           >
@@ -267,7 +275,7 @@ export function LandingHero({
   }, [setName]);
 
   return (
-    <section aria-labelledby="hero-heading" className="hero landing-accent">
+    <section aria-labelledby="hero-heading" className="hero">
       <div className="wrap hero-grid">
         <div>
           <h1
@@ -280,7 +288,7 @@ export function LandingHero({
               </span>
             ))}
           </h1>
-          <p className="mt-4 max-w-[46ch] text-[1.0625rem]/6 text-balance sm:mt-6 sm:text-xl/8">
+          <p className="mt-4 max-w-[46ch] text-[1.0625rem]/6 text-balance text-soft-foreground sm:mt-6 sm:text-xl/8">
             Sell anything you make, on your own site, with no monthly fee.
           </p>
 
@@ -313,7 +321,7 @@ export function LandingHero({
               </div>
             </Field>
             {note ? (
-              <p className="mt-3 text-[15px]/6 text-balance sm:text-base/6">
+              <p className="mt-3 text-[15px]/6 text-balance text-soft-foreground sm:text-base/6">
                 {note}
               </p>
             ) : null}
@@ -321,7 +329,9 @@ export function LandingHero({
         </div>
 
         <div className="hero-store">
-          <StoreFrame domain={domain} />
+          <div className="hero-stage landing-accent landing-edge">
+            <StoreFrame domain={domain} />
+          </div>
           <div className="hero-options">
             <GoodsField />
             <ColorField />
