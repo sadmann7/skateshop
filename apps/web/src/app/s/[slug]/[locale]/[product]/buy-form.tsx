@@ -180,7 +180,12 @@ export function BuyForm({
 
   return (
     <>
-      <form id={formId} action={formAction} className={buyFormLayout.form}>
+      <form
+        id={formId}
+        action={formAction}
+        data-has-sticky-bar={canBuy && hasStickyBar ? "" : undefined}
+        className={buyFormLayout.form}
+      >
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="locale" value={locale} />
 
@@ -343,7 +348,7 @@ export function BuyForm({
       {canBuy && isStickyVisible && selected ? (
         <div
           data-sticky-buy-bar=""
-          className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-between gap-3 border-t border-(--s-line) bg-(--s-background) px-4 shadow-(--s-sticky-bar-shadow) lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex h-(--s-sticky-bar-height) items-center justify-between gap-3 border-t border-(--s-line) bg-(--s-background) px-4 shadow-(--s-sticky-bar-shadow) lg:hidden"
         >
           <div className="flex min-w-0 flex-col">
             <span className="text-lg/6 font-medium tracking-[-0.02em] text-(--s-foreground) tabular-nums rtl:tracking-normal">
