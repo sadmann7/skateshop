@@ -479,7 +479,7 @@ export function NavigationEditor({
   return (
     <div
       ref={containerRef}
-      className="flex min-w-0 flex-1 flex-col bg-background"
+      className="flex min-w-0 flex-1 flex-col bg-background max-md:[:root:has(&)]:scroll-pb-18"
     >
       <div className="hidden h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-6 md:flex">
         <h1 className="text-base/6 font-medium tracking-[-0.012em]">
