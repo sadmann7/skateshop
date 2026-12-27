@@ -5,14 +5,31 @@ import {
   cleanLocalizedTextMap,
   describeAccent,
   getAccentEdges,
+  getBaseColorHex,
+  getBaseColorTones,
   getFadedAccentInk,
+  getStoreBaseColor,
   getStoreThemeStyle,
   hasStoreAccent,
   minAccentContrast,
   normalizeHexColor,
   resolveAccentContrast,
-  storeAccentPresets,
+  storeBaseColors,
 } from "./store-branding.ts";
+
+const formerPresets = [
+  "#0A0A0A",
+  "#18181B",
+  "#FFC800",
+  "#FDC700",
+  "#1D4ED8",
+  "#1447E6",
+  "#059669",
+  "#008236",
+  "#E11D48",
+  "#C10007",
+  "#F97316",
+];
 
 describe("normalizeHexColor", () => {
   test("normalizes 3-digit and 6-digit hex inputs to uppercase", () => {
@@ -29,19 +46,6 @@ describe("normalizeHexColor", () => {
 });
 
 describe("resolveAccentContrast", () => {
-  test("every preset meets WCAG AA contrast", () => {
-    for (const preset of storeAccentPresets) {
-      const result = resolveAccentContrast(preset.hex);
-      assert.ok(result, `Expected ${preset.hex} to parse.`);
-      assert.equal(
-        result.isAccessible,
-        true,
-        `Expected ${preset.hex} to pass AA (${result.ratio}:1).`,
-      );
-      assert.ok(result.ratio >= minAccentContrast);
-    }
-  });
-
   test("picks dark ink for yellow and light ink for blue and red", () => {
     assert.equal(resolveAccentContrast("#FFC800")?.foreground, "#0A0A0A");
     assert.equal(resolveAccentContrast("#1D4ED8")?.foreground, "#FFFFFF");
@@ -70,18 +74,28 @@ describe("resolveAccentContrast", () => {
 describe("getStoreThemeStyle", () => {
   test("falls back to the theme primary tokens when no accessible accent is set", () => {
     assert.deepEqual(getStoreThemeStyle(null), {
+      ...getBaseColorTones(null),
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
+      "--store-accent-edge-light": "0 0 #0000",
+      "--store-accent-edge-dark": "0 0 #0000",
       "--store-cover-body":
         "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
+      "--store-header-hover":
+        "color-mix(in srgb, var(--primary-foreground) 8%, var(--primary))",
       "--store-header-muted":
         "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
     });
     assert.deepEqual(getStoreThemeStyle("#787878"), {
+      ...getBaseColorTones(null),
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
+      "--store-accent-edge-light": "0 0 #0000",
+      "--store-accent-edge-dark": "0 0 #0000",
       "--store-cover-body":
         "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
+      "--store-header-hover":
+        "color-mix(in srgb, var(--primary-foreground) 8%, var(--primary))",
       "--store-header-muted":
         "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
     });
@@ -89,19 +103,23 @@ describe("getStoreThemeStyle", () => {
 
   test("returns the accent, ink and per-mode edge for accessible colors", () => {
     assert.deepEqual(getStoreThemeStyle("#FFC800"), {
+      ...getBaseColorTones(null),
       "--store-accent": "#FFC800",
       "--store-accent-foreground": "#0A0A0A",
       "--store-accent-edge-light": "inset 0 0 0 1px oklch(0 0 0 / 12%)",
       "--store-accent-edge-dark": "0 0 #0000",
       "--store-cover-body": "#272109",
+      "--store-header-hover": "#EBB901",
       "--store-header-muted": "#453808",
     });
     assert.deepEqual(getStoreThemeStyle("#1D4ED8"), {
+      ...getBaseColorTones(null),
       "--store-accent": "#1D4ED8",
       "--store-accent-foreground": "#FFFFFF",
       "--store-accent-edge-light": "0 0 #0000",
       "--store-accent-edge-dark": "inset 0 0 0 1px oklch(1 0 0 / 14%)",
       "--store-cover-body": "#E4EAFA",
+      "--store-header-hover": "#2F5CDB",
       "--store-header-muted": "#C9D5F6",
     });
     assert.equal(hasStoreAccent("#FFC800"), true);
@@ -130,12 +148,49 @@ const accents = channels.flatMap((r) =>
   channels.flatMap((g) => channels.map((b) => [r, g, b])),
 );
 const sampledAccents = [
-  ...storeAccentPresets.map(({ hex }) => hex),
+  ...formerPresets,
   ...accents.map(
     (rgb) =>
       `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`,
   ),
 ];
+
+describe("getBaseColorTones", () => {
+  test("keeps text at 4.5:1 on every base color, in light and dark", () => {
+    for (const baseColor of storeBaseColors) {
+      const tones = getBaseColorTones(baseColor);
+      for (const [text, ground] of [
+        [600, 50],
+        [600, 100],
+        [50, 900],
+        [400, 950],
+        [400, 800],
+        [900, 200],
+      ]) {
+        const ratio = getContrast(
+          tones[`--tone-${text}`]!,
+          tones[`--tone-${ground}`]!,
+        );
+        assert.ok(
+          ratio >= minAccentContrast,
+          `${baseColor} ${text} on ${ground}: ${ratio}:1.`,
+        );
+      }
+    }
+  });
+
+  test("reads a base color from its hex, and never from a former preset", () => {
+    for (const baseColor of storeBaseColors) {
+      const hex = getBaseColorHex(baseColor);
+      assert.equal(getStoreBaseColor(hex), baseColor);
+      assert.equal(getStoreThemeStyle(hex)["--store-accent"], "var(--primary)");
+    }
+    for (const hex of formerPresets) {
+      assert.equal(getStoreBaseColor(hex), null);
+      assert.equal(getStoreThemeStyle(hex)["--store-accent"], hex);
+    }
+  });
+});
 
 describe("getFadedAccentInk", () => {
   test("keeps 4.5:1 on every accent that passes with full ink", () => {
@@ -154,6 +209,16 @@ describe("getFadedAccentInk", () => {
         const ratio = getContrast(style[name]!, hex);
         assert.ok(ratio >= minAccentContrast, `${name} on ${hex}: ${ratio}:1.`);
       }
+    }
+  });
+
+  test("keeps header links at 4.5:1 while hovered on every accent", () => {
+    for (const hex of sampledAccents) {
+      const contrast = resolveAccentContrast(hex);
+      if (!contrast?.isAccessible) continue;
+      const hover = getStoreThemeStyle(hex)["--store-header-hover"]!;
+      const ratio = getContrast(contrast.foreground, hover);
+      assert.ok(ratio >= minAccentContrast, `${hex} gets ${ratio}:1.`);
     }
   });
 

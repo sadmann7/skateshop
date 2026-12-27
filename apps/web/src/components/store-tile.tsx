@@ -4,6 +4,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 import Image from "next/image";
 
 import {
+  getStoreBaseColor,
   getStoreBrandInitial,
   resolveAccentContrast,
 } from "@/lib/store-branding";
@@ -22,7 +23,7 @@ const sizeClassNames = {
 
 export function StoreTile({ store, size = "md", className }: StoreTileProps) {
   const contrast =
-    !store.logo && store.accentColor
+    !store.logo && store.accentColor && !getStoreBaseColor(store.accentColor)
       ? resolveAccentContrast(store.accentColor)
       : null;
 

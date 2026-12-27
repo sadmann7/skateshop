@@ -71,7 +71,7 @@ export function SaleSplit({ lead }: { lead: string }) {
                 <div className="mt-8 flex h-10 gap-1 sm:mt-10 sm:h-14">
                   <div
                     style={{ width: `${share}%` }}
-                    className="landing-action landing-edge rounded-s-lg"
+                    className="landing-action rounded-s-lg"
                   />
                   <div className="min-w-1 flex-1 rounded-e-lg bg-muted-foreground" />
                 </div>

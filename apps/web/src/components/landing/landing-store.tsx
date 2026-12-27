@@ -2,6 +2,8 @@
 
 import * as React from "react";
 
+import type { StoreBaseColor } from "@/lib/store-branding";
+
 import { formatPrice } from "@/lib/format";
 import { toSlug } from "@/lib/slug";
 
@@ -13,7 +15,7 @@ import {
   type LocalizedText,
   parseOwnPrice,
 } from "./goods";
-import { LandingAccent } from "./landing-accent";
+import { LandingBaseColor } from "./landing-base-color";
 import { updateLandingChoices, useLandingChoices } from "./use-landing-choices";
 
 const defaultStoreName = "Your store";
@@ -67,12 +69,12 @@ function setName(name: string) {
   updateLandingChoices({ name });
 }
 
-function setAccent(accent: string) {
-  updateLandingChoices({ accent });
+function setBaseColor(baseColor: StoreBaseColor) {
+  updateLandingChoices({ baseColor });
 }
 
 function useLandingStoreState() {
-  const { name, accent, goodsId } = useLandingChoices();
+  const { name, baseColor, goodsId } = useLandingChoices();
   const [own, setOwn] = React.useState<OwnProduct | null>(null);
   const [sales, setSales] = React.useState<Sale[]>([]);
 
@@ -127,8 +129,8 @@ function useLandingStoreState() {
     setName,
     storeName: name.trim() || defaultStoreName,
     slug: toSlug(name) || defaultSlug,
-    accent,
-    setAccent,
+    baseColor,
+    setBaseColor,
     goods,
     own,
     chooseGoods,
@@ -152,7 +154,7 @@ export function LandingStore({ children }: { children: React.ReactNode }) {
   const store = useLandingStoreState();
   return (
     <LandingStoreContext value={store}>
-      <LandingAccent accent={store.accent} />
+      <LandingBaseColor baseColor={store.baseColor} />
       {children}
     </LandingStoreContext>
   );

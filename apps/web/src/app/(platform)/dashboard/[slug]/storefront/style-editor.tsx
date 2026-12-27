@@ -37,7 +37,7 @@ import {
   SelectValue,
 } from "@skateshop/ui/components/select";
 import { cn } from "@skateshop/ui/lib/utils";
-import { XIcon } from "lucide-react";
+import { CheckIcon, XIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState, useTransition } from "react";
 
@@ -45,13 +45,19 @@ import type { Locale } from "@/lib/locales";
 
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
+  baseSwatchClassName,
   defaultStoreAccent,
   describeAccent,
+  getBaseColorHex,
+  getBaseColorTones,
+  getStoreBaseColor,
   getStoreThemeStyle,
   hasStoreAccent,
+  isStoreBaseColor,
   normalizeHexColor,
   resolveAccentContrast,
-  storeAccentPresets,
+  type StoreBaseColor,
+  storeBaseColors,
 } from "@/lib/store-branding";
 import {
   followsStoreStyle,
@@ -149,6 +155,10 @@ export function StyleEditor({
     countChanges(draft, saved) +
     (isHexPending && draft.accentColor === saved.accentColor ? 1 : 0);
   const hasChanges = changeCount > 0;
+  const baseColor = getStoreBaseColor(draft.accentColor);
+  const selectedAccent = isHexPending
+    ? null
+    : (baseColor ?? (trimmedHex ? null : "none"));
   const defaults = storeStyleDefaults[draft.style];
   const styleName = styleOptions[draft.style].name;
 
@@ -345,6 +355,7 @@ export function StyleEditor({
                   key={style}
                   style={style}
                   accentColor={draft.accentColor}
+                  baseColor={baseColor}
                 />
               ))}
             </RadioGroup>
@@ -353,37 +364,52 @@ export function StyleEditor({
           <Card
             titleId={`${id}-accent`}
             title="Accent"
-            description="Used on the cover, buttons and stock badges."
+            description="A base color tones the whole store. A custom color fills the cover, buttons and stock badges."
           >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <RadioGroup
-                aria-labelledby={`${id}-accent`}
-                value={
-                  storeAccentPresets.find(
-                    (preset) => preset.hex === draft.accentColor,
-                  )?.hex ?? null
-                }
-                onValueChange={(value) => {
-                  if (typeof value === "string") updateHex(value);
-                }}
-                className="flex w-auto items-center gap-2.5"
-              >
-                {storeAccentPresets.map((preset) => (
-                  <label
-                    key={preset.hex}
-                    style={{ backgroundColor: preset.hex }}
-                    className="relative flex size-6 shrink-0 cursor-pointer rounded-full shadow-[0_0_0_1px_oklch(0_0_0/8%)] outline-transparent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:outline-2 has-data-checked:shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
+            <RadioGroup
+              aria-labelledby={`${id}-accent`}
+              value={selectedAccent}
+              onValueChange={(value) =>
+                updateHex(isStoreBaseColor(value) ? getBaseColorHex(value) : "")
+              }
+              className="grid grid-cols-3 gap-1.5"
+            >
+              {([...storeBaseColors, "none"] as const).map((option) => (
+                <label
+                  key={option}
+                  style={
+                    option === "none" ? undefined : getBaseColorTones(option)
+                  }
+                  className="relative flex cursor-pointer flex-col items-center gap-1 rounded-md py-2 text-xs/4 text-muted-foreground capitalize shadow-[0_0_0_1px_oklch(0_0_0/8%)] outline-transparent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:outline-2 has-data-checked:font-medium has-data-checked:text-foreground has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:not-has-data-checked:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
+                >
+                  <RadioGroupItem
+                    value={option}
+                    className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "flex size-6 items-center justify-center",
+                      option === "none"
+                        ? "rounded-full border border-dashed border-muted-foreground"
+                        : [
+                            "text-(--tone-50) dark:text-(--tone-900)",
+                            baseSwatchClassName,
+                          ],
+                    )}
                   >
-                    <RadioGroupItem
-                      value={preset.hex}
-                      aria-label={`${preset.label} ${preset.hex}`}
-                      className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
-                    />
-                  </label>
-                ))}
-              </RadioGroup>
+                    {option === selectedAccent ? (
+                      <CheckIcon className="size-3.5" />
+                    ) : null}
+                  </span>
+                  {option}
+                </label>
+              ))}
+            </RadioGroup>
+            <div className="flex items-center justify-between gap-2.5">
+              <span className="text-[13px]/5 font-medium">Custom color</span>
               <Input
-                aria-label="Accent hex color"
+                aria-label="Custom color hex"
                 value={hexInput}
                 placeholder="#FFC800"
                 maxLength={7}
@@ -401,6 +427,7 @@ export function StyleEditor({
 
             <AccentNote
               hex={trimmedHex}
+              baseColor={baseColor}
               accent={accent}
               onUseSuggestion={updateHex}
             />
@@ -597,17 +624,19 @@ function Card({
 function StyleOption({
   style,
   accentColor,
+  baseColor,
 }: {
   style: StoreStyle;
   accentColor: string | null;
+  baseColor: StoreBaseColor | null;
 }) {
   const option = styleOptions[style];
   const contrast = accentColor ? resolveAccentContrast(accentColor) : null;
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 shadow-[0_0_0_1px_oklch(0_0_0/8%)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
+    <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 shadow-[0_0_0_1px_oklch(0_0_0/8%)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:not-has-data-checked:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
       <RadioGroupItem
         value={style}
-        className="border-[1.5px] border-[oklch(0.715_0_0)] after:hidden dark:border-[oklch(0.475_0_0)] dark:bg-transparent data-checked:border-foreground data-checked:bg-transparent dark:data-checked:border-foreground dark:data-checked:bg-transparent [&_span_span]:bg-foreground"
+        className="border-[1.5px] border-[oklch(0.715_0_0)] after:hidden dark:border-[oklch(0.475_0_0)] dark:bg-transparent data-checked:border-foreground data-checked:bg-transparent dark:data-checked:border-foreground dark:data-checked:bg-transparent [&_span_span]:bg-foreground forced-colors:[&_span_span]:bg-[CanvasText]"
       />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-1.5">
@@ -631,12 +660,17 @@ function StyleOption({
       >
         <span className="text-xl/6">Aa</span>
         <span
-          style={{
-            backgroundColor: contrast?.isAccessible
-              ? contrast.hex
-              : defaultStoreAccent,
-          }}
+          style={
+            baseColor
+              ? getBaseColorTones(baseColor)
+              : {
+                  backgroundColor: contrast?.isAccessible
+                    ? contrast.hex
+                    : defaultStoreAccent,
+                }
+          }
           className={cn(
+            baseColor && "bg-(--tone-900) dark:bg-(--tone-200)",
             "h-1.5 w-7 shadow-[inset_0_0_0_1px_oklch(0_0_0/12%)]",
             option.swatchClassName,
           )}
@@ -648,13 +682,18 @@ function StyleOption({
 
 function AccentNote({
   hex,
+  baseColor,
   accent,
   onUseSuggestion,
 }: {
   hex: string;
+  baseColor: StoreBaseColor | null;
   accent: ReturnType<typeof describeAccentHex>;
   onUseSuggestion: (hex: string) => void;
 }) {
+  if (baseColor && accent?.contrast.hex === getBaseColorHex(baseColor)) {
+    return null;
+  }
   if (!hex) {
     return (
       <p className="text-xs/4 text-muted-foreground">

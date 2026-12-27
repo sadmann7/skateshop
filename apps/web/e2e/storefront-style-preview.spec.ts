@@ -159,7 +159,7 @@ test("an accent picked in the editor keeps faded text readable in the preview", 
   await signInAsOwner(page, await getOwnerId());
   await page.goto(getPlatformUrl(`/dashboard/${slug}/storefront`));
 
-  await page.getByRole("radio", { name: "Green" }).click();
+  await page.getByLabel("Custom color hex").fill("#008236");
   await page.getByRole("combobox", { name: "Strength" }).click();
   await page.getByRole("option", { name: /^Bold/ }).click();
 

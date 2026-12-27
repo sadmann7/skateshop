@@ -4,6 +4,7 @@ import { canStoreRole } from "@skateshop/db/store-roles";
 import { Suspense } from "react";
 
 import { getStripeDashboardUrl } from "@/lib/payments";
+import { getStoreBaseColor } from "@/lib/store-branding";
 import { loadReceiptBrandingStatus } from "@/lib/stripe-branding";
 
 import { StoreAppearanceForm } from "../appearance-form";
@@ -48,7 +49,9 @@ async function Appearance({ params }: { params: BrandingParams }) {
         slug: store.slug,
         name: store.name,
         logo: store.logo,
-        accentColor: store.accentColor,
+        accentColor: getStoreBaseColor(store.accentColor)
+          ? null
+          : store.accentColor,
       }}
       displayHost={storeHost}
     />

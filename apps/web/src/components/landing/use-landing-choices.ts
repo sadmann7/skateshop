@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import {
-  defaultLandingAccent,
+  defaultLandingBaseColor,
   type LandingChoices,
   landingChoicesKey,
   parseLandingChoices,
@@ -13,7 +13,7 @@ import { goodsPresets } from "./goods";
 
 const defaultChoices: LandingChoices = {
   name: "",
-  accent: defaultLandingAccent,
+  baseColor: defaultLandingBaseColor,
   goodsId: goodsPresets[0].id,
 };
 

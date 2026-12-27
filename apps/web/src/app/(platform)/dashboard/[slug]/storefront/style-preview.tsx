@@ -47,15 +47,6 @@ const deviceWidths: Record<PreviewDevice, number> = {
   phone: 390,
 };
 
-const accentProperties = [
-  "--store-accent",
-  "--store-accent-foreground",
-  "--store-accent-edge-light",
-  "--store-accent-edge-dark",
-  "--store-cover-body",
-  "--store-header-muted",
-];
-
 export function usePreviewSettings({
   colorMode,
   defaultLocale,
@@ -391,11 +382,9 @@ function applyDraft(
     for (const [name, value] of Object.entries(draft.attributes)) {
       if (root.getAttribute(name) !== value) root.setAttribute(name, value);
     }
-    for (const name of accentProperties) {
-      const value = draft.themeStyle[name] ?? "";
+    for (const [name, value] of Object.entries(draft.themeStyle)) {
       if (root.style.getPropertyValue(name) !== value) {
-        if (value) root.style.setProperty(name, value);
-        else root.style.removeProperty(name);
+        root.style.setProperty(name, value);
       }
     }
   }

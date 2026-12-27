@@ -12,7 +12,7 @@ export function LandingStoreTile({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "landing-accent landing-edge flex items-center justify-center font-semibold",
+        "landing-accent flex items-center justify-center font-semibold",
         className,
       )}
     >
