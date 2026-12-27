@@ -5,7 +5,7 @@ import {
   cleanLocalizedTextMap,
   describeAccent,
   getAccentEdges,
-  getAccentPlaceholderColor,
+  getFadedAccentInk,
   getStoreThemeStyle,
   hasStoreAccent,
   minAccentContrast,
@@ -72,10 +72,18 @@ describe("getStoreThemeStyle", () => {
     assert.deepEqual(getStoreThemeStyle(null), {
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
+      "--store-cover-body":
+        "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
+      "--store-header-muted":
+        "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
     });
     assert.deepEqual(getStoreThemeStyle("#787878"), {
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
+      "--store-cover-body":
+        "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
+      "--store-header-muted":
+        "color-mix(in srgb, var(--primary-foreground) 76%, var(--primary))",
     });
   });
 
@@ -85,12 +93,16 @@ describe("getStoreThemeStyle", () => {
       "--store-accent-foreground": "#0A0A0A",
       "--store-accent-edge-light": "inset 0 0 0 1px oklch(0 0 0 / 12%)",
       "--store-accent-edge-dark": "0 0 #0000",
+      "--store-cover-body": "#272109",
+      "--store-header-muted": "#453808",
     });
     assert.deepEqual(getStoreThemeStyle("#1D4ED8"), {
       "--store-accent": "#1D4ED8",
       "--store-accent-foreground": "#FFFFFF",
       "--store-accent-edge-light": "0 0 #0000",
       "--store-accent-edge-dark": "inset 0 0 0 1px oklch(1 0 0 / 14%)",
+      "--store-cover-body": "#E4EAFA",
+      "--store-header-muted": "#C9D5F6",
     });
     assert.equal(hasStoreAccent("#FFC800"), true);
     assert.equal(hasStoreAccent("#787878"), false);
@@ -113,30 +125,42 @@ function getContrast(first: string, second: string) {
   return (lighter! + 0.05) / (darker! + 0.05);
 }
 
-describe("getAccentPlaceholderColor", () => {
+const channels = Array.from({ length: 18 }, (_, index) => index * 15);
+const accents = channels.flatMap((r) =>
+  channels.flatMap((g) => channels.map((b) => [r, g, b])),
+);
+const sampledAccents = [
+  ...storeAccentPresets.map(({ hex }) => hex),
+  ...accents.map(
+    (rgb) =>
+      `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`,
+  ),
+];
+
+describe("getFadedAccentInk", () => {
   test("keeps 4.5:1 on every accent that passes with full ink", () => {
-    const channels = Array.from({ length: 18 }, (_, index) => index * 15);
-    const accents = channels.flatMap((r) =>
-      channels.flatMap((g) => channels.map((b) => [r, g, b])),
-    );
-    const hexes = [
-      ...storeAccentPresets.map(({ hex }) => hex),
-      ...accents.map(
-        (rgb) =>
-          `#${rgb.map((value) => value.toString(16).padStart(2, "0")).join("")}`,
-      ),
-    ];
-    for (const hex of hexes) {
+    for (const hex of sampledAccents) {
       if (!hasStoreAccent(hex)) continue;
-      const ratio = getContrast(getAccentPlaceholderColor(hex), hex);
+      const ratio = getContrast(getFadedAccentInk(hex, 60), hex);
       assert.ok(ratio >= minAccentContrast, `${hex} gets ${ratio}:1.`);
+    }
+  });
+
+  test("keeps the cover tagline and header links at 4.5:1 on every accent", () => {
+    for (const hex of sampledAccents) {
+      if (!hasStoreAccent(hex)) continue;
+      const style = getStoreThemeStyle(hex);
+      for (const name of ["--store-cover-body", "--store-header-muted"]) {
+        const ratio = getContrast(style[name]!, hex);
+        assert.ok(ratio >= minAccentContrast, `${name} on ${hex}: ${ratio}:1.`);
+      }
     }
   });
 
   test("is clearly dimmer than typed text on black", () => {
     const typed = getContrast("#FFFFFF", "#18181B");
     const placeholder = getContrast(
-      getAccentPlaceholderColor("#18181B"),
+      getFadedAccentInk("#18181B", 60),
       "#18181B",
     );
     assert.ok(placeholder < typed / 2);
