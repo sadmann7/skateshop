@@ -372,7 +372,7 @@ export function StyleEditor({
                   <label
                     key={preset.hex}
                     style={{ backgroundColor: preset.hex }}
-                    className="relative flex size-6 shrink-0 cursor-pointer rounded-full shadow-[0_0_0_1px_oklch(0_0_0/8%)] outline-transparent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:outline-2 has-data-checked:shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
+                    className="relative flex size-6 shrink-0 cursor-pointer rounded-full shadow-[0_0_0_1px_oklch(0_0_0/8%)] outline-transparent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:outline-2 has-data-checked:shadow-[0_0_0_2px_var(--card),0_0_0_3.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)] forced-colors:shadow-[0_0_0_1px_CanvasText] forced-colors:forced-color-adjust-none forced-colors:has-focus-visible:outline-offset-5 forced-colors:has-focus-visible:outline-[Highlight] forced-colors:has-data-checked:shadow-[0_0_0_2px_Canvas,0_0_0_4px_CanvasText]"
                   >
                     <RadioGroupItem
                       value={preset.hex}
@@ -607,7 +607,7 @@ function StyleOption({
     <label className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 shadow-[0_0_0_1px_oklch(0_0_0/8%)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]">
       <RadioGroupItem
         value={style}
-        className="border-[1.5px] border-[oklch(0.715_0_0)] after:hidden dark:border-[oklch(0.475_0_0)] dark:bg-transparent data-checked:border-foreground data-checked:bg-transparent dark:data-checked:border-foreground dark:data-checked:bg-transparent [&_span_span]:bg-foreground"
+        className="border-[1.5px] border-[oklch(0.715_0_0)] after:hidden dark:border-[oklch(0.475_0_0)] dark:bg-transparent data-checked:border-foreground data-checked:bg-transparent dark:data-checked:border-foreground dark:data-checked:bg-transparent [&_span_span]:bg-foreground forced-colors:[&_span_span]:bg-[CanvasText]"
       />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-1.5">
