@@ -166,8 +166,8 @@ test("an accent picked in the editor keeps faded text readable in the preview", 
   const html = page
     .frameLocator('iframe[title="Store preview"]')
     .locator("html");
-  await expect(html).toHaveCSS("--s-cover-body", "#F0F8F3");
-  await expect(html).toHaveCSS("--s-header-soft", "#F0F8F3");
+  await expect(html).toHaveCSS("--s-cover-body", "#E9F9EE");
+  await expect(html).toHaveCSS("--s-header-soft", "#E9F9EE");
 });
 
 test("the style preview keeps the page on screen while a language loads", async ({
