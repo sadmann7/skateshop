@@ -102,6 +102,20 @@
     gap: 1.25rem;
   }
 
+  .landing .hero-stage {
+    margin-inline: -0.75rem;
+    overflow: clip;
+    padding: 0.75rem;
+    border-radius: 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .landing .hero-stage {
+      margin-inline: 0;
+      padding: 1.25rem;
+    }
+  }
+
   .landing .hero-options {
     display: flex;
     flex-direction: column;
@@ -126,17 +140,16 @@
       gap: 0.5rem;
     }
 
-    /* The rest of the hero is 35rem tall, so the photos take what's left. */
+    /* The rest of the hero is 37.5rem tall, so the photos take what's left. */
     .landing .hero-store {
-      --s-tile-max-height: max(8rem, 100svh - 35rem);
+      --s-tile-max-height: max(8rem, 100svh - 37.5rem);
     }
   }
 
   .landing-receipt {
     --tooth: 0.75rem;
     padding: 2.25rem 1.25rem;
-    background-color: var(--store-accent);
-    color: var(--store-accent-foreground);
+    background-color: var(--card);
     mask:
       conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg)
         top / var(--tooth) calc(var(--tooth) / 2) repeat-x,
@@ -153,7 +166,8 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .landing-accent {
+    .landing-accent,
+    .landing-action {
       transition: background-color 250ms ease-out;
     }
   }
@@ -168,29 +182,14 @@
   color: oklch(0.21 0 0);
 }
 
-.landing [data-surface="store"] {
-  --s-soft: var(--s-body);
+.dark .landing-frame {
+  --landing-frame-success: var(--success);
+  background-color: oklch(0.26 0 0);
+  color: var(--foreground);
 }
 
-/* The hero looks the same in both themes, so its store stays light. */
-.landing .landing-frame [data-surface="store"] {
-  --s-background: oklch(1 0 0);
-  --s-subtle: oklch(0.985 0 0);
-  --s-tile: oklch(0.967 0.001 286.375);
-  --s-tile-hover: var(--s-tile);
-  --s-foreground: oklch(0.21 0.006 285.885);
-  --s-body: oklch(0.37 0.013 285.805);
-  --s-line: oklch(0.92 0.004 286.32);
-  --s-action: oklch(0 0 0);
-  --s-action-foreground: oklch(1 0 0);
-  --s-ring: oklch(0.556 0 0);
-  --s-tile-shadow: 0 0 0 1px oklch(0 0 0 / 8%);
-  --s-tile-shadow-hover: 0 0 0 1px oklch(0 0 0 / 16%);
-  --s-tile-shadow-phone: var(--s-tile-shadow);
-  --s-tile-ring-overlay: none;
-  --s-tile-ring-overlay-hover: none;
-  --s-badge-ring: var(--s-tile-shadow);
-  --s-accent-edge: var(--store-accent-edge-light, 0 0 #0000);
+.landing [data-surface="store"] {
+  --s-soft: var(--s-body);
 }
 
 .landing-desk {
@@ -202,17 +201,27 @@
   line-height: 1.25rem;
 }
 
+.landing-action {
+  background-color: var(--landing-action, var(--store-accent));
+  color: var(--landing-action-foreground, var(--store-accent-foreground));
+}
+
+.dark .landing .hero-stage {
+  background-color: color-mix(
+    in oklab,
+    var(--store-accent) 30%,
+    var(--background)
+  );
+}
+
 .landing .landing-button {
-  background-color: var(--store-accent-foreground);
-  color: var(--store-accent);
-  outline-color: var(--store-accent-foreground);
+  outline-color: var(--foreground);
 }
 
 .landing .landing-button:hover {
-  background-color: color-mix(
-    in oklch,
-    var(--store-accent-foreground) 85%,
-    var(--store-accent)
+  background-color: var(
+    --landing-action-hover,
+    color-mix(in oklch, var(--store-accent) 88%, var(--foreground))
   );
 }
 
@@ -225,9 +234,12 @@
 }
 
 .landing-receipt-edge {
-  filter: drop-shadow(
-    0 0 0.5px color-mix(in oklch, var(--foreground) 45%, transparent)
-  );
+  filter: drop-shadow(0 0 0.75px oklch(0 0 0 / 40%))
+    drop-shadow(0 12px 20px oklch(0 0 0 / 8%));
+}
+
+.dark .landing-receipt-edge {
+  filter: drop-shadow(0 0 0.75px oklch(1 0 0 / 50%));
 }
 
 .landing-slider [data-slot="slider-track"] {

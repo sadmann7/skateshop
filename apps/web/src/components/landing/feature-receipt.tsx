@@ -1,6 +1,7 @@
 "use client";
 
 import { useLandingStore } from "./landing-store";
+import { LandingStoreTile } from "./landing-store-tile";
 
 const included = [
   {
@@ -34,6 +35,7 @@ export function FeatureReceipt({ domain }: { domain: string }) {
   return (
     <div className="landing-receipt-edge">
       <div className="landing-receipt font-mono text-base/6.5">
+        <LandingStoreTile className="mx-auto mb-4 size-12 rounded-lg font-sans text-2xl" />
         <p className="text-center text-base font-medium">
           <bdi className="wrap-anywhere">{storeName}</bdi>
         </p>
