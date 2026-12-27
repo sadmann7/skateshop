@@ -213,11 +213,7 @@
 [data-surface="store"]:is([data-accent="standard"], [data-accent="bold"]) {
   --s-cover-bg: var(--store-accent);
   --s-cover-fg: var(--store-accent-foreground);
-  --s-cover-body: color-mix(
-    in srgb,
-    var(--store-accent-foreground) 88%,
-    var(--store-accent)
-  );
+  --s-cover-body: var(--store-cover-body);
   --s-cover-line: transparent;
 }
 
@@ -229,11 +225,7 @@
     transparent
   );
   --s-header-fg: var(--store-accent-foreground);
-  --s-header-muted: color-mix(
-    in srgb,
-    var(--store-accent-foreground) 76%,
-    var(--store-accent)
-  );
+  --s-header-muted: var(--store-header-muted);
   --s-header-soft: var(--s-header-muted);
   --s-header-hover: color-mix(
     in srgb,
