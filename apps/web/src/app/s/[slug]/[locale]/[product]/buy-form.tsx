@@ -11,6 +11,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { isolate } from "@/lib/format";
+import { getNameDirection } from "@/lib/locales";
 import { resolveVariant } from "@/lib/variant-link";
 
 import type { AddToCartState } from "../cart/actions";
@@ -350,12 +351,12 @@ export function BuyForm({
           data-sticky-buy-bar=""
           className="fixed inset-x-0 bottom-0 z-30 flex h-(--s-sticky-bar-height) items-center justify-between gap-3 border-t border-(--s-line) bg-(--s-background) px-4 shadow-(--s-sticky-bar-shadow) lg:hidden"
         >
-          <div className="flex min-w-0 flex-col">
+          <div className="flex min-w-max flex-1 flex-col">
             <span className="text-lg/6 font-medium tracking-[-0.02em] text-(--s-foreground) tabular-nums rtl:tracking-normal">
               <bdi dir="ltr">{selected.price}</bdi>
             </span>
             {state && "error" in state ? (
-              <span className="line-clamp-2 text-xs/4 text-(--s-error)">
+              <span className="line-clamp-2 w-0 min-w-full text-xs/4 text-(--s-error)">
                 {errors[state.error]}
               </span>
             ) : isAdded ? (
@@ -366,8 +367,10 @@ export function BuyForm({
                 {labels.viewCart}
               </Link>
             ) : (
-              <span className="truncate text-xs/4 text-(--s-soft)">
-                {productName} · <bdi dir="ltr">{selected.name}</bdi>
+              <span className="flex w-0 min-w-full text-xs/4 text-(--s-soft)">
+                <span dir={getNameDirection(productName)} className="truncate">
+                  {productName} · <bdi dir="ltr">{selected.name}</bdi>
+                </span>
               </span>
             )}
           </div>
@@ -379,7 +382,7 @@ export function BuyForm({
             style={primaryButtonStyle}
             className={cn(
               primaryButtonClassName,
-              "h-11 shrink-0 px-5 text-[15px]/5",
+              "h-11 shrink px-[clamp(0.5rem,100vw-14rem,1.25rem)] text-[15px]/5 whitespace-normal",
             )}
           >
             {isPending ? labels.adding : labels.addToCart}
