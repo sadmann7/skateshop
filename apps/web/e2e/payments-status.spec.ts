@@ -30,7 +30,7 @@ test("a store takes orders in the cart as soon as Stripe reports its account can
   await expect(page.getByRole("status")).toContainText("Added to your cart.");
 
   await page.goto(`${store}/cart`);
-  const summary = page.getByRole("region", { name: "Subtotal" });
+  const summary = page.getByRole("region", { name: "Summary" });
   await expect(
     summary.getByRole("button", { name: "Check out" }),
   ).toBeVisible();

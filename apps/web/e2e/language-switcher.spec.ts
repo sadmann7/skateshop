@@ -8,9 +8,11 @@ test("switching language keeps the product and the query", async ({ page }) => {
     .getByRole("banner")
     .getByRole("button", { name: "Language: English" });
 
-  await trigger.focus();
-  await page.keyboard.press("Enter");
   const menu = page.getByRole("menu");
+  await expect(async () => {
+    await trigger.press("Enter");
+    await expect(menu).toBeVisible({ timeout: 1_000 });
+  }).toPass();
   await expect(
     menu.getByRole("menuitemradio", { name: "English" }),
   ).toHaveAttribute("aria-checked", "true");
@@ -33,11 +35,15 @@ test("an Arabic page lays the switcher out right to left", async ({ page }) => {
   await page.goto("/s/rayo");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
-  await page
+  const trigger = page
     .getByRole("banner")
-    .getByRole("button", { name: "اللغة: العربية" })
-    .click();
-  await page.getByRole("menuitemradio", { name: "English" }).click();
+    .getByRole("button", { name: "اللغة: العربية" });
+  const english = page.getByRole("menuitemradio", { name: "English" });
+  await expect(async () => {
+    await trigger.click();
+    await expect(english).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await english.click();
 
   await expect(page).toHaveURL(/\/s\/rayo\/en$/);
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");

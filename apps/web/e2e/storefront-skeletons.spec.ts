@@ -20,7 +20,8 @@ import {
 
 const maxPxShift = 2;
 const maxCls = 0.005;
-const storeSlug = "skeletons-storefront";
+// A failed test restarts the worker and seeds again, and the app still caches the first store by slug.
+const storeSlug = `skeletons-storefront-${process.env.TEST_WORKER_INDEX}`;
 
 const matrix = [
   { width: 390, theme: "light" as const },
