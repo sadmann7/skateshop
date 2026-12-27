@@ -24,6 +24,7 @@ export interface CartViewLine {
   unitPrice: number;
   available: number;
   stockNote: string | null;
+  limitNote: string;
   quantity: number;
 }
 
@@ -237,6 +238,7 @@ function LineQuantity({
   isCompact,
   onCommit,
 }: LineQuantityProps) {
+  const limitNoteId = React.useId();
   const [draft, setDraft] = React.useState<number | null>(null);
   const committedEventRef = React.useRef<Event | null>(null);
 
@@ -290,6 +292,7 @@ function LineQuantity({
         />
         <NumberInputControl
           aria-label={`${labels.quantity}, ${line.productName} ${line.variantName}`}
+          aria-describedby={limitNoteId}
           className={cn(
             "w-6 text-[13px] font-medium text-(--s-foreground)",
             !isCompact && "lg:w-7 lg:text-sm lg:font-normal",
@@ -303,6 +306,9 @@ function LineQuantity({
           )}
         />
       </NumberInputGroup>
+      <span id={limitNoteId} hidden>
+        {line.limitNote}
+      </span>
     </NumberInput>
   );
 }

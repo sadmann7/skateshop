@@ -161,6 +161,7 @@
     "summary": "Übersicht",
     "subtotal": "Zwischensumme",
     "checkout": "Zur Kasse",
+    "openingCheckout": "Kasse wird geöffnet…",
     "secure": "Sicher bezahlen mit Stripe. Kein Konto nötig.",
     "limit": "Dein Warenkorb enthält schon den ganzen Bestand.",
     "orderLimit": "Pro Bestellung kannst du höchstens {count} Stück eines Artikels kaufen. Für mehr schreib dem Shop.",

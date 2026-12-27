@@ -161,6 +161,7 @@
     "summary": "Summary",
     "subtotal": "Subtotal",
     "checkout": "Check out",
+    "openingCheckout": "Opening checkout…",
     "secure": "Secure checkout by Stripe. No account needed.",
     "limit": "Your cart already holds all the stock there is.",
     "orderLimit": "You can buy up to {count} of an item per order. Contact the store for more.",

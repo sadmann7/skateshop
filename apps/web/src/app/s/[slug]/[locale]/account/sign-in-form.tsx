@@ -61,6 +61,7 @@ export function SignInForm({
   const codeFormRef = React.useRef<HTMLFormElement>(null);
   const error = state?.error ?? null;
   const errorId = `${id}-error`;
+  const codeIntroId = `${id}-code-intro`;
 
   React.useEffect(() => {
     if (state?.step === "email") emailRef.current?.focus();
@@ -115,7 +116,10 @@ export function SignInForm({
         <h2 className="text-base/6 font-semibold text-(--s-foreground)">
           {labels.codeHeading}
         </h2>
-        <p className="text-sm/5 text-pretty text-(--s-body)">
+        <p
+          id={codeIntroId}
+          className="text-sm/5 text-pretty wrap-anywhere text-(--s-body)"
+        >
           {labels.codeIntro.replace("{email}", "⁨" + state.email + "⁩")}
         </p>
       </div>
@@ -141,7 +145,7 @@ export function SignInForm({
             readOnly={isPending}
             onValueCommit={() => codeFormRef.current?.requestSubmit()}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={cn(error && errorId, codeIntroId)}
           >
             <InputOTPGroup className="w-full" dir="ltr">
               {Array.from({ length: codeLength }, (_, index) => (
