@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@skateshop/ui/lib/utils";
 import { LanguagesIcon, XIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useSyncExternalStore } from "react";
@@ -24,6 +25,7 @@ interface LanguagePromptProps {
   storeSlug: string;
   locale: Locale;
   options: LanguagePromptOption[];
+  isUnderHeader?: boolean;
 }
 
 export function LanguagePrompt(props: LanguagePromptProps) {
@@ -70,13 +72,18 @@ function LanguagePromptCard({
   storeSlug,
   option,
   search,
+  isUnderHeader = false,
 }: LanguagePromptCardProps) {
   return (
     <div
       data-language-prompt=""
       lang={option.locale}
       dir={getDirection(option.locale)}
-      className="s-ui fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-1 rounded-(--s-radius-tile) bg-(--s-background) py-1 ps-3.5 pe-1 text-(--s-foreground) shadow-(--s-menu-shadow) max-lg:[:root:has([data-sticky-buy-bar])_&]:bottom-20"
+      className={cn(
+        "s-ui fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-1 rounded-(--s-radius-tile) bg-(--s-background) py-1 ps-3.5 pe-1 text-(--s-foreground) shadow-(--s-menu-shadow)",
+        isUnderHeader &&
+          "max-lg:relative max-lg:bottom-auto max-lg:z-10 max-lg:mt-3 max-lg:-mb-13",
+      )}
     >
       <LanguagesIcon
         aria-hidden="true"

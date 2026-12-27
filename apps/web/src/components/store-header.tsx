@@ -34,6 +34,7 @@ interface StoreHeaderProps {
   alternates: Partial<Record<Locale, string>>;
   hasCartSheet?: boolean;
   hasLanguagePrompt?: boolean;
+  isLanguagePromptUnderHeader?: boolean;
 }
 
 export async function StoreHeader({
@@ -41,6 +42,7 @@ export async function StoreHeader({
   alternates,
   hasCartSheet = true,
   hasLanguagePrompt = true,
+  isLanguagePromptUnderHeader,
 }: StoreHeaderProps) {
   const t = getTranslator(storefront.locale);
   const { store } = storefront;
@@ -197,6 +199,7 @@ export async function StoreHeader({
         <LanguagePrompt
           storeSlug={store.slug}
           locale={storefront.locale}
+          isUnderHeader={isLanguagePromptUnderHeader}
           options={languageLinks.map((link) => ({
             ...link,
             label: messages[link.locale].store.languagePrompt,
