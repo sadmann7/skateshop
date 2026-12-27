@@ -51,6 +51,33 @@ for (const { width, height, fontSize } of [
   });
 }
 
+for (const { path, width, fontSize } of [
+  { path: "/s/kickflip/es/tabla-clasica", width: 320, fontSize: "150%" },
+  { path: "/s/kickflip/es/tabla-clasica", width: 213, fontSize: "100%" },
+  { path: "/s/kickflip/classic-deck", width: 320, fontSize: "150%" },
+  { path: "/s/rayo/لوح-كروزر-27", width: 320, fontSize: "150%" },
+]) {
+  test(`the price and the button fit side by side on ${path} at ${width}px with ${fontSize} text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 568 });
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.addStyleTag({ content: `html { font-size: ${fontSize} }` });
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    const bar = page.locator("[data-sticky-buy-bar]");
+    const price = (await bar.locator("bdi").first().boundingBox())!;
+    const button = (await bar.getByRole("button").boundingBox())!;
+    const [first, second] = [price, button].sort((a, b) => a.x - b.x);
+    expect(first!.x + first!.width).toBeLessThanOrEqual(second!.x);
+    expect(second!.x + second!.width).toBeLessThanOrEqual(width);
+    expect(
+      await bar
+        .getByRole("button")
+        .evaluate((node) => node.scrollHeight <= node.clientHeight),
+    ).toBe(true);
+  });
+}
+
 test("the buy bar doesn't cover the focused element when it appears", async ({
   page,
 }) => {

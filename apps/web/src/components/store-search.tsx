@@ -31,9 +31,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import type { getTextLanguage } from "@/lib/locales";
-
 import { useDelayedFlag } from "@/hooks/use-delayed-flag";
+import { getNameDirection, type getTextLanguage } from "@/lib/locales";
 
 export interface SearchSuggestion {
   id: string;
@@ -336,11 +335,12 @@ function StoreSearchPanel({
                 </span>
                 <span
                   {...product.textLanguage}
-                  className="min-w-0 flex-1 truncate text-sm/5 font-medium text-(--s-foreground)"
+                  dir={getNameDirection(product.name)}
+                  className="min-w-0 truncate text-sm/5 font-medium text-(--s-foreground)"
                 >
                   {product.name}
                 </span>
-                <span className="shrink-0 text-sm/5 text-(--s-soft) tabular-nums">
+                <span className="ms-auto shrink-0 text-sm/5 text-(--s-soft) tabular-nums">
                   {product.hasMultiplePrices ? `${labels.fromLabel} ` : null}
                   {product.price}
                 </span>
