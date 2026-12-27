@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { listStoreOrders } from "@skateshop/db/orders";
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Button } from "@skateshop/ui/components/button";
 import { DataTableSkeleton } from "@skateshop/ui/components/data-table/data-table-skeleton";
 import { Main } from "@skateshop/ui/components/main";
@@ -131,6 +132,7 @@ async function OrdersSummary(props: OrdersPageProps) {
 async function OrdersList(props: OrdersPageProps) {
   const { store, result, storeUrl, timeZone, isStatusFiltered } =
     await loadOrders(props);
+  const canManagePayments = canStoreRole(store.role, "payments");
 
   if (result.storeOrderCount === 0) {
     return (
@@ -159,7 +161,9 @@ async function OrdersList(props: OrdersPageProps) {
             <p className="max-w-100 text-sm leading-5 text-muted-foreground">
               {store.canAcceptPayments
                 ? `Share ${store.name}'s link to get your first order. Every paid order shows up here.`
-                : `${store.name} can't take orders until payments are on. Once they are, every paid order shows up here.`}
+                : canManagePayments
+                  ? `${store.name} can't take orders until payments are on. Once they are, every paid order shows up here.`
+                  : `${store.name} can't take orders until its owner sets up payments. Once they do, every paid order shows up here.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -172,11 +176,13 @@ async function OrdersList(props: OrdersPageProps) {
               </>
             ) : (
               <>
-                <Button
-                  render={<Link href={`/dashboard/${store.slug}/payments`} />}
-                >
-                  Set up payments
-                </Button>
+                {canManagePayments ? (
+                  <Button
+                    render={<Link href={`/dashboard/${store.slug}/payments`} />}
+                  >
+                    Set up payments
+                  </Button>
+                ) : null}
                 <CopyStoreLinkButton url={storeUrl} />
               </>
             )}
