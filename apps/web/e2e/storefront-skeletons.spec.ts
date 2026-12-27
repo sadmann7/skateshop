@@ -40,12 +40,11 @@ async function seedFixtureStore(): Promise<FixtureRefs> {
   try {
     await ensureUser(db, placeholderOwnerId);
     await db.$client.query(
-      "delete from skateshop.orders where store_id in (select id from skateshop.stores where slug = $1)",
-      [storeSlug],
+      "delete from skateshop.orders where store_id in (select id from skateshop.stores where slug like 'skeletons-storefront-%')",
     );
-    await db.$client.query("delete from skateshop.stores where slug = $1", [
-      storeSlug,
-    ]);
+    await db.$client.query(
+      "delete from skateshop.stores where slug like 'skeletons-storefront-%'",
+    );
 
     const storeRes = await db.$client.query<{ id: string }>(
       `insert into skateshop.stores
