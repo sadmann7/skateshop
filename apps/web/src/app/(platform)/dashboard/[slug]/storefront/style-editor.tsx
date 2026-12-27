@@ -156,7 +156,9 @@ export function StyleEditor({
     (isHexPending && draft.accentColor === saved.accentColor ? 1 : 0);
   const hasChanges = changeCount > 0;
   const baseColor = getStoreBaseColor(draft.accentColor);
-  const selectedAccent = baseColor ?? (trimmedHex ? null : "none");
+  const selectedAccent = isHexPending
+    ? null
+    : (baseColor ?? (trimmedHex ? null : "none"));
   const defaults = storeStyleDefaults[draft.style];
   const styleName = styleOptions[draft.style].name;
 

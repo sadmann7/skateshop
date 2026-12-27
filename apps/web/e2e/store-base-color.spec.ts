@@ -78,6 +78,12 @@ test("a published base color tones the store in light and dark", async ({
   }
 
   await openEditor(page);
+  await expect(getPreview(page)).toHaveCSS("--tone-950", "#0C0C09");
+  const olive = page.getByRole("radio", { name: "Olive" });
+  await page.getByLabel("Custom color hex").fill("#1D1D1");
+  await expect(olive).not.toBeChecked();
+  await olive.click();
+  await expect(page.getByLabel("Custom color hex")).toHaveValue("#1D1D16");
   await page.getByRole("radio", { name: "None" }).click();
   await expect(getPreview(page)).toHaveCSS("--tone-950", "");
   await page.getByRole("button", { name: "Publish 1 change" }).click();
