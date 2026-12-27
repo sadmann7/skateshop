@@ -62,6 +62,8 @@ describe("getStoreThemeStyle", () => {
       ...getBaseColorTones(null),
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
+      "--store-accent-edge-light": "0 0 #0000",
+      "--store-accent-edge-dark": "0 0 #0000",
       "--store-cover-body":
         "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
       "--store-header-hover":
@@ -73,6 +75,8 @@ describe("getStoreThemeStyle", () => {
       ...getBaseColorTones(null),
       "--store-accent": "var(--primary)",
       "--store-accent-foreground": "var(--primary-foreground)",
+      "--store-accent-edge-light": "0 0 #0000",
+      "--store-accent-edge-dark": "0 0 #0000",
       "--store-cover-body":
         "color-mix(in srgb, var(--primary-foreground) 88%, var(--primary))",
       "--store-header-hover":
@@ -149,7 +153,7 @@ describe("getBaseColorTones", () => {
         [600, 100],
         [50, 900],
         [400, 950],
-        [400, 900],
+        [400, 800],
         [900, 200],
       ]) {
         const ratio = getContrast(

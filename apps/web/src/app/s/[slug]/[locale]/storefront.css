@@ -19,7 +19,7 @@
 
   --s-dark-background: var(--tone-950, oklch(0.141 0.004 285.823));
   --s-dark-subtle: var(--tone-900, oklch(0.179 0.004 285.981));
-  --s-dark-tile: var(--tone-900, oklch(0.21 0.006 285.885));
+  --s-dark-tile: var(--tone-800, oklch(0.21 0.006 285.885));
   --s-dark-tile-hover: var(--tone-800, oklch(0.228 0.006 285.935));
   --s-dark-foreground: var(--tone-50, oklch(0.985 0 0));
   --s-dark-body: var(--tone-300, oklch(0.871 0.005 286.286));
@@ -281,8 +281,8 @@
     0 8px 24px oklch(0 0 0 / 45%);
   --s-sticky-bar-shadow: 0 -8px 24px oklch(0 0 0 / 40%);
   --s-badge-ring: inset 0 0 0 1px oklch(1 0 0 / 8%);
-  --s-sold-out-bg: oklch(0.274 0.005 286.033);
-  --s-sold-out-foreground: oklch(0.871 0.005 286.286);
+  --s-sold-out-bg: var(--s-dark-line);
+  --s-sold-out-foreground: var(--s-dark-body);
   --s-logo-edge: inset 0 0 0 1px oklch(1 0 0 / 14%);
 }
 

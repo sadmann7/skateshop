@@ -158,8 +158,13 @@ export function StyleEditor({
     (normalizeHexColor(trimmedHex) ?? trimmedHex) !== getCustomHex(draft);
   const changeCount =
     countChanges(draft, saved) +
-    (isHexPending && draft.accentColor === saved.accentColor ? 1 : 0);
+    (isHexPending &&
+    draft.accentColor === saved.accentColor &&
+    draft.baseColor === saved.baseColor
+      ? 1
+      : 0);
   const hasChanges = changeCount > 0;
+  const selectedAccent = draft.baseColor ?? (trimmedHex ? null : "none");
   const defaults = storeStyleDefaults[draft.style];
   const styleName = styleOptions[draft.style].name;
 
@@ -229,7 +234,7 @@ export function StyleEditor({
     setError("");
     const trimmed = value.trim();
     if (!trimmed) {
-      update({ accentColor: null, baseColor: null });
+      if (!draft.baseColor) update({ accentColor: null });
       return;
     }
     const contrast = resolveAccentContrast(trimmed);
@@ -238,9 +243,12 @@ export function StyleEditor({
     }
   }
 
-  function pickBaseColor(baseColor: StoreBaseColor) {
+  function pickBaseColor(baseColor: StoreBaseColor | null) {
     setHexInput("");
-    update({ accentColor: getBaseColorHex(baseColor), baseColor });
+    update({
+      accentColor: baseColor && getBaseColorHex(baseColor),
+      baseColor,
+    });
   }
 
   function handleDiscard() {
@@ -376,34 +384,41 @@ export function StyleEditor({
           >
             <RadioGroup
               aria-labelledby={`${id}-accent`}
-              value={draft.baseColor}
-              onValueChange={(value) => {
-                if (isStoreBaseColor(value)) pickBaseColor(value);
-              }}
+              value={selectedAccent}
+              onValueChange={(value) =>
+                pickBaseColor(isStoreBaseColor(value) ? value : null)
+              }
               className="grid grid-cols-4 gap-1.5"
             >
-              {storeBaseColors.map((baseColor) => (
+              {([...storeBaseColors, "none"] as const).map((option) => (
                 <label
-                  key={baseColor}
-                  style={getBaseColorTones(baseColor)}
+                  key={option}
+                  style={
+                    option === "none" ? undefined : getBaseColorTones(option)
+                  }
                   className="relative flex cursor-pointer flex-col items-center gap-1 rounded-md py-2 text-xs/4 text-muted-foreground capitalize shadow-[0_0_0_1px_oklch(0_0_0/8%)] has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-checked:font-medium has-data-checked:text-foreground has-data-checked:shadow-[inset_0_0_0_1.5px_var(--foreground)] dark:not-has-data-checked:shadow-[inset_0_0_0_1px_oklch(1_0_0/8%)]"
                 >
                   <RadioGroupItem
-                    value={baseColor}
+                    value={option}
                     className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden"
                   />
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "flex size-6 items-center justify-center text-(--tone-50) dark:text-(--tone-900)",
-                      baseSwatchClassName,
+                      "flex size-6 items-center justify-center",
+                      option === "none"
+                        ? "rounded-full border border-dashed border-muted-foreground"
+                        : [
+                            "text-(--tone-50) dark:text-(--tone-900)",
+                            baseSwatchClassName,
+                          ],
                     )}
                   >
-                    {draft.baseColor === baseColor ? (
+                    {option === selectedAccent ? (
                       <CheckIcon className="size-3.5" />
                     ) : null}
                   </span>
-                  {baseColor}
+                  {option}
                 </label>
               ))}
             </RadioGroup>

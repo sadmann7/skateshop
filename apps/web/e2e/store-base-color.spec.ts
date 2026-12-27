@@ -10,6 +10,8 @@ import {
 } from "./helpers";
 
 const slug = "base-color-e2e";
+const savedColorsSql =
+  "select base_color, accent_color from skateshop.stores where slug = $1";
 
 test.beforeAll(async () => {
   await createStoreWithProduct(slug, await getOwnerId(), ["en"]);
@@ -38,11 +40,10 @@ function getPreview(page: Page) {
   return page.frameLocator('iframe[title="Store preview"]').locator("html");
 }
 
-function getBackground(page: Page) {
+function getStoreColors(page: Page) {
   return page.locator("html").evaluate((html) => {
     const probe = document.createElement("div");
-    probe.style.cssText =
-      "background:var(--background);color:var(--store-accent)";
+    probe.style.cssText = "background:var(--border);color:var(--store-accent)";
     html.append(probe);
     const { backgroundColor, color } = getComputedStyle(probe);
     probe.remove();
@@ -59,24 +60,33 @@ test("a published base color tones the store in light and dark", async ({
   await expect(getPreview(page)).toHaveCSS("--tone-950", "#0C0C09");
   await page.getByRole("button", { name: "Publish 1 change" }).click();
   await expect(page.getByRole("status")).toHaveText("Published");
-  expect(
-    await queryStore(
-      "select base_color, accent_color from skateshop.stores where slug = $1",
-    ),
-  ).toEqual({ base_color: "olive", accent_color: "#1D1D16" });
+  expect(await queryStore(savedColorsSql)).toEqual({
+    base_color: "olive",
+    accent_color: "#1D1D16",
+  });
 
   await page.reload();
   await expect(page.getByRole("radio", { name: "Olive" })).toBeChecked();
   await expect(page.getByLabel("Custom color hex")).toHaveValue("");
 
   for (const [colorScheme, backgroundColor, color] of [
-    ["light", "oklch(1 0 0)", "rgb(29, 29, 22)"],
-    ["dark", "rgb(12, 12, 9)", "rgb(232, 232, 227)"],
+    ["light", "rgb(232, 232, 227)", "rgb(29, 29, 22)"],
+    ["dark", "rgb(43, 43, 34)", "rgb(232, 232, 227)"],
   ] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto(getPlatformUrl(`/s/${slug}`));
-    expect(await getBackground(page)).toEqual({ backgroundColor, color });
+    expect(await getStoreColors(page)).toEqual({ backgroundColor, color });
   }
+
+  await openEditor(page);
+  await page.getByRole("radio", { name: "None" }).click();
+  await expect(getPreview(page)).toHaveCSS("--tone-950", "");
+  await page.getByRole("button", { name: "Publish 1 change" }).click();
+  await expect(page.getByRole("status")).toHaveText("Published");
+  expect(await queryStore(savedColorsSql)).toEqual({
+    base_color: null,
+    accent_color: null,
+  });
 });
 
 for (const hex of ["#1447E6", "#18181B"]) {

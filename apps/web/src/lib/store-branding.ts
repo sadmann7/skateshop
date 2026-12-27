@@ -198,6 +198,8 @@ export function getStoreThemeStyle(
       ...tones,
       "--store-accent": defaultStoreAccent,
       "--store-accent-foreground": defaultStoreAccentForeground,
+      "--store-accent-edge-light": noAccentEdge,
+      "--store-accent-edge-dark": noAccentEdge,
       "--store-cover-body": `color-mix(in srgb, ${defaultStoreAccentForeground} ${coverBodyInkPercent}%, ${defaultStoreAccent})`,
       "--store-header-hover": `color-mix(in srgb, ${defaultStoreAccentForeground} ${headerHoverMix * 100}%, ${defaultStoreAccent})`,
       "--store-header-muted": `color-mix(in srgb, ${defaultStoreAccentForeground} ${headerMutedInkPercent}%, ${defaultStoreAccent})`,
