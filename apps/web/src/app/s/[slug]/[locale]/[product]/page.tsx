@@ -128,6 +128,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <StoreHeader
         storefront={storefront}
         alternates={mapLocalePaths(localePaths, storefront.href)}
+        isLanguagePromptUnderHeader
       />
       <script
         type="application/ld+json"
