@@ -231,6 +231,7 @@ export function QuickView({
                         <Skeleton className={buyFormLayout.optionChip} />
                         <Skeleton className={buyFormLayout.optionChip} />
                       </div>
+                      <Skeleton className="h-4 w-28 rounded-(--s-radius-badge)" />
                     </div>
                     <Skeleton
                       className={cn(
