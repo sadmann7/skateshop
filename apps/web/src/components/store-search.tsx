@@ -336,11 +336,11 @@ function StoreSearchPanel({
                 <span
                   {...product.textLanguage}
                   dir={getNameDirection(product.name)}
-                  className="me-auto min-w-0 truncate text-sm/5 font-medium text-(--s-foreground)"
+                  className="min-w-0 truncate text-sm/5 font-medium text-(--s-foreground)"
                 >
                   {product.name}
                 </span>
-                <span className="shrink-0 text-sm/5 text-(--s-soft) tabular-nums">
+                <span className="ms-auto shrink-0 text-sm/5 text-(--s-soft) tabular-nums">
                   {product.hasMultiplePrices ? `${labels.fromLabel} ` : null}
                   {product.price}
                 </span>

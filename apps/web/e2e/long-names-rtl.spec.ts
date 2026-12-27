@@ -123,10 +123,18 @@ test("long English names keep their start in the desktop header and search", asy
   await page.keyboard.press("/");
   const search = page.getByRole("dialog");
   await search.getByRole("combobox").fill("deck");
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expectStartVisible(
-    search.getByRole("option").getByText(productName, { exact: true }),
+  const name = search
+    .getByRole("option")
+    .getByText(productName, { exact: true });
+  await expect(name).toBeVisible();
+  const gapToThumbnail = await name.evaluate(
+    (node) =>
+      node.previousElementSibling!.getBoundingClientRect().left -
+      node.getBoundingClientRect().right,
   );
+  expect(gapToThumbnail).toBeLessThan(20);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectStartVisible(name);
 });
 
 test("long English names saved as Arabic text keep their start on the English page", async ({
