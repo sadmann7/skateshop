@@ -202,8 +202,8 @@
 }
 
 .landing-action {
-  background-color: var(--landing-action, var(--store-accent));
-  color: var(--landing-action-foreground, var(--store-accent-foreground));
+  background-color: var(--store-accent);
+  color: var(--store-accent-foreground);
 }
 
 .dark .landing .hero-stage {
@@ -219,18 +219,11 @@
 }
 
 .landing .landing-button:hover {
-  background-color: var(
-    --landing-action-hover,
-    color-mix(in oklch, var(--store-accent) 88%, var(--foreground))
-  );
+  background-color: var(--store-accent-hover);
 }
 
 .landing-edge {
-  box-shadow: var(--store-accent-edge-light);
-}
-
-.dark .landing-edge {
-  box-shadow: var(--store-accent-edge-dark);
+  box-shadow: var(--store-accent-edge);
 }
 
 .landing-receipt-edge {

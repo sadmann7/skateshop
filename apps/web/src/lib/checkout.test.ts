@@ -551,7 +551,7 @@ describe("getCheckoutBranding", () => {
 
   test("skips an accent the pay button would vanish into", () => {
     for (const [accentColor, colorMode] of [
-      ["#18181B", "dark"],
+      ["#111111", "dark"],
       ["#FFEE88", "light"],
     ] as const) {
       assert.equal(

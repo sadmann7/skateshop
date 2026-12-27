@@ -1,4 +1,5 @@
 import {
+  getFadedAccentInk,
   getStoreBrandInitial,
   resolveAccentContrast,
 } from "./store-branding.ts";
@@ -138,14 +139,14 @@ export function getStoreOgPalette(
     };
   }
 
-  const usesDarkInk = contrast.tone === "dark";
   return {
     background: contrast.hex,
-    foreground: usesDarkInk ? "#0a0a0a" : "#ffffff",
-    mutedForeground: usesDarkInk
-      ? "rgba(10, 10, 10, 0.72)"
-      : "rgba(255, 255, 255, 0.8)",
-    tileBackground: usesDarkInk ? "#0a0a0a" : "#ffffff",
+    foreground: contrast.foreground,
+    mutedForeground: getFadedAccentInk(
+      contrast.hex,
+      contrast.tone === "dark" ? 72 : 80,
+    ),
+    tileBackground: contrast.foreground,
     tileForeground: contrast.hex,
   };
 }

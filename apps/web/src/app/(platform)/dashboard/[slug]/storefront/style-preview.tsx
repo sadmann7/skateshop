@@ -25,7 +25,7 @@ import { getDirection, type Locale, localeNativeNames } from "@/lib/locales";
 
 export interface StylePreviewDraft {
   attributes: Record<string, string>;
-  themeStyle: Record<string, string>;
+  themeStyle: Record<PreviewTheme, Record<string, string>>;
 }
 
 type PreviewDevice = "desktop" | "phone";
@@ -46,15 +46,6 @@ const deviceWidths: Record<PreviewDevice, number> = {
   desktop: 1440,
   phone: 390,
 };
-
-const accentProperties = [
-  "--store-accent",
-  "--store-accent-foreground",
-  "--store-accent-edge-light",
-  "--store-accent-edge-dark",
-  "--store-cover-body",
-  "--store-header-muted",
-];
 
 export function usePreviewSettings({
   colorMode,
@@ -391,11 +382,9 @@ function applyDraft(
     for (const [name, value] of Object.entries(draft.attributes)) {
       if (root.getAttribute(name) !== value) root.setAttribute(name, value);
     }
-    for (const name of accentProperties) {
-      const value = draft.themeStyle[name] ?? "";
+    for (const [name, value] of Object.entries(draft.themeStyle[theme])) {
       if (root.style.getPropertyValue(name) !== value) {
-        if (value) root.style.setProperty(name, value);
-        else root.style.removeProperty(name);
+        root.style.setProperty(name, value);
       }
     }
   }

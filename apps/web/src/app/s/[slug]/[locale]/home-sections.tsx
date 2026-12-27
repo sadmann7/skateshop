@@ -502,9 +502,9 @@ export function ImageWithTextSection({
               storefront={storefront}
               href={section.link}
               className={cn(
-                "s-ui inline-flex h-10 items-center justify-center self-start rounded-(--s-radius-button) px-4.5 text-[15px]/10 font-medium transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) focus-visible:outline-none",
+                "s-ui inline-flex h-10 items-center justify-center self-start rounded-(--s-radius-button) px-4.5 text-[15px]/10 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-(--s-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-background) focus-visible:outline-none",
                 usesAccent
-                  ? "bg-(--store-accent) text-(--store-accent-foreground) shadow-(--s-accent-edge)"
+                  ? "bg-(--store-accent) text-(--store-accent-foreground) shadow-(--s-accent-edge) hover:bg-(--store-accent-hover)"
                   : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
               )}
             >

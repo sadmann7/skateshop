@@ -228,11 +228,7 @@
   --s-header-fg: var(--store-accent-foreground);
   --s-header-muted: var(--store-header-muted);
   --s-header-soft: var(--s-header-muted);
-  --s-header-hover: color-mix(
-    in srgb,
-    var(--store-accent-foreground) 8%,
-    var(--store-accent)
-  );
+  --s-header-hover: var(--store-accent-hover);
   --s-header-ring: var(--store-accent-foreground);
   --s-header-logo-edge: none;
   --s-brand-tile-bg: var(--store-accent-foreground);
@@ -462,11 +458,7 @@
 }
 
 [data-surface="store"] {
-  --s-accent-edge: var(--store-accent-edge-light, 0 0 #0000);
-}
-
-[data-surface="store"]:is(.dark, .dark *) {
-  --s-accent-edge: var(--store-accent-edge-dark, 0 0 #0000);
+  --s-accent-edge: var(--store-accent-edge, 0 0 #0000);
 }
 
 [data-surface="store"] body:has([data-language-prompt]) footer {

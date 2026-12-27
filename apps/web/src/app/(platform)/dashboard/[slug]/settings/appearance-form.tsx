@@ -7,6 +7,7 @@ import {
   FileInputTrigger,
   type FileRejection,
 } from "@skateshop/ui/components/file-input";
+import { cn } from "@skateshop/ui/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,11 +15,10 @@ import { useState, useTransition } from "react";
 
 import { FileUploadRow } from "@/components/file-upload-status";
 import {
-  defaultStoreAccent,
-  defaultStoreAccentForeground,
+  accentSwatchClassName,
+  getAccentSwatchStyle,
   getStoreBrandInitial,
   maxStoreLogoBytes,
-  resolveAccentContrast,
   storeLogoTypes,
 } from "@/lib/store-branding";
 import { uploadFiles } from "@/lib/uploadthing";
@@ -83,15 +83,6 @@ export function StoreAppearanceForm({
   const { uploads: logoUploads, isUploading: isUploadingLogo } =
     useFileUploads(logoScope);
 
-  const savedContrast = store.accentColor
-    ? resolveAccentContrast(store.accentColor)
-    : null;
-  const previewAccent = savedContrast?.isAccessible
-    ? savedContrast.hex
-    : defaultStoreAccent;
-  const previewInk = savedContrast?.isAccessible
-    ? savedContrast.foreground
-    : defaultStoreAccentForeground;
   const initial = getStoreBrandInitial(store);
 
   async function uploadLogo(file: File) {
@@ -200,8 +191,11 @@ export function StoreAppearanceForm({
             ) : (
               <div
                 aria-hidden="true"
-                style={{ backgroundColor: previewAccent, color: previewInk }}
-                className="flex size-11 shrink-0 items-center justify-center rounded-[10px] text-[22px] font-extrabold font-stretch-expanded"
+                style={getAccentSwatchStyle(store.accentColor)}
+                className={cn(
+                  "flex size-11 shrink-0 items-center justify-center rounded-[10px] text-[22px] font-extrabold font-stretch-expanded",
+                  accentSwatchClassName,
+                )}
               >
                 {initial}
               </div>

@@ -17,11 +17,14 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { maxLandingNameLength } from "@/lib/landing-choices";
-import { storeAccentPresets } from "@/lib/store-branding";
+import {
+  accentSwatchClassName,
+  getAccentSwatchStyle,
+  storeAccentPresets,
+} from "@/lib/store-branding";
 
 import { CreateStoreButton, useCreateStoreHref } from "./create-store-button";
 import { getStripeFee, goodsPresets, ownPriceDefault } from "./goods";
-import { darkAccentStyles } from "./landing-accent";
 import { landingHeadlineLines } from "./landing-links";
 import { formatLandingPrice, useLandingStore } from "./landing-store";
 import { StorePreview } from "./store-preview";
@@ -179,16 +182,10 @@ function ColorField() {
         {storeAccentPresets.map((preset) => (
           <label
             key={preset.hex}
-            style={
-              {
-                "--swatch": preset.hex,
-                "--swatch-dark":
-                  darkAccentStyles[preset.hex]?.["--store-accent"] ??
-                  preset.hex,
-              } as React.CSSProperties
-            }
+            style={getAccentSwatchStyle(preset.hex)}
             className={cn(
-              "relative flex size-11 cursor-pointer items-center justify-center rounded-full border border-black/40 bg-(--swatch) text-(--store-accent-foreground) dark:border-white/35 dark:bg-(--swatch-dark)",
+              "relative flex size-11 cursor-pointer items-center justify-center rounded-full border border-black/40 dark:border-white/35 forced-colors:border-[CanvasText] forced-colors:forced-color-adjust-none",
+              accentSwatchClassName,
               ringClassName,
             )}
           >

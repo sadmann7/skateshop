@@ -175,9 +175,9 @@ export function BuyForm({
     : undefined;
 
   const primaryButtonClassName = cn(
-    "rounded-(--s-radius-button) border-0 font-medium transition-[background-color,opacity,filter] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid aria-disabled:opacity-50 forced-colors:border",
+    "rounded-(--s-radius-button) border-0 font-medium transition-[background-color,opacity] duration-150 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--s-ring) focus-visible:outline-solid aria-disabled:opacity-50 forced-colors:border",
     hasAccent
-      ? "hover:brightness-95"
+      ? "hover:bg-(--store-accent-hover)!"
       : isPending
         ? "bg-(--s-action-hover) text-(--s-action-foreground)"
         : "bg-(--s-action) text-(--s-action-foreground) hover:bg-(--s-action-hover)",
