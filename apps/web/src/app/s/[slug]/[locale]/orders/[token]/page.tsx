@@ -148,10 +148,10 @@ function OrderStatusSkeleton() {
         </div>
       </div>
 
-      <Skeleton
-        aria-hidden="true"
-        className="h-5 w-28 rounded-(--s-radius-badge)"
-      />
+      <div aria-hidden="true" className="flex items-center gap-5">
+        <Skeleton className="h-9 w-23 rounded-(--s-radius-button)" />
+        <Skeleton className="h-5 w-28 rounded-(--s-radius-badge)" />
+      </div>
     </Main>
   );
 }

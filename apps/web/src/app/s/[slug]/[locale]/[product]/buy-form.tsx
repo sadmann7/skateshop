@@ -214,6 +214,10 @@ export function BuyForm({
                   </Skeleton>
                 ))}
               </div>
+              <Skeleton
+                aria-hidden="true"
+                className="h-4 w-28 rounded-(--s-radius-badge)"
+              />
             </div>
             <Button
               type="button"
