@@ -21,7 +21,9 @@ export function LandingFooter({ verb, lead }: { verb: string; lead: string }) {
     <footer className="closing border-t">
       <div className="wrap gap-16">
         <div>
-          <LandingStoreTile className="mb-6 size-14 rounded-xl text-3xl sm:mb-8 sm:size-20 sm:rounded-2xl sm:text-5xl" />
+          {trimmed ? (
+            <LandingStoreTile className="mb-6 size-14 rounded-xl text-3xl sm:mb-8 sm:size-20 sm:rounded-2xl sm:text-5xl" />
+          ) : null}
           <h2 className="landing-display max-w-[16ch] text-5xl/[1] text-balance wrap-anywhere sm:text-7xl/[0.98] xl:text-8xl/[0.96]">
             {verb} <bdi>{trimmed || "your store"}</bdi> today
           </h2>
