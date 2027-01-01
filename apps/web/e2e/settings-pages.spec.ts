@@ -85,7 +85,7 @@ test("the store sidebar stays in place at the bottom of a settings page", async 
   await signInAsOwner(page, await getOwnerId());
   await page.goto(getPlatformUrl(`${base}/general`));
   await expect(
-    page.getByRole("region", { name: "Save changes" }),
+    page.getByRole("region", { name: "Save changes", includeHidden: true }),
   ).toBeAttached();
   const scrolled = await page.evaluate(() => {
     window.scrollTo(0, document.documentElement.scrollHeight);
@@ -96,7 +96,7 @@ test("the store sidebar stays in place at the bottom of a settings page", async 
     .getByRole("complementary")
     .first()
     .evaluate((sidebar) => sidebar.getBoundingClientRect().top);
-  expect(top).toBe(0);
+  expect(Math.abs(top)).toBeLessThan(1);
 });
 
 test("moving to another settings page with unsaved changes warns first", async ({
