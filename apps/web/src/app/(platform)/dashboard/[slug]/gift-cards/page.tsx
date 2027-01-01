@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { getGiftCardSettings, listGiftCards } from "@skateshop/db/gift-cards";
+import { canStoreRole } from "@skateshop/db/store-roles";
 import { Main } from "@skateshop/ui/components/main";
 import { Suspense } from "react";
 
@@ -75,6 +76,7 @@ async function GiftCards({ params }: Pick<GiftCardsPageProps, "params">) {
         hasGiftCards={settings?.hasGiftCards ?? false}
         amounts={settings?.amounts ?? []}
         canSell={Boolean(store.stripeAccountId)}
+        canManagePayments={canStoreRole(store.role, "payments")}
       />
       <GiftCardList slug={slug} cards={cards} now={new Date()} />
     </>
