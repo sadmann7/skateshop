@@ -78,6 +78,27 @@ test("the settings nav marks the current page and old links land on it", async (
   await expect(page.getByRole("heading", { name: "Policies" })).toBeVisible();
 });
 
+test("the store sidebar stays in place at the bottom of a settings page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await signInAsOwner(page, await getOwnerId());
+  await page.goto(getPlatformUrl(`${base}/general`));
+  await expect(
+    page.getByRole("region", { name: "Save changes" }),
+  ).toBeAttached();
+  const scrolled = await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return window.scrollY;
+  });
+  expect(scrolled).toBeGreaterThan(100);
+  const top = await page
+    .getByRole("complementary")
+    .first()
+    .evaluate((sidebar) => sidebar.getBoundingClientRect().top);
+  expect(top).toBe(0);
+});
+
 test("moving to another settings page with unsaved changes warns first", async ({
   page,
 }) => {
