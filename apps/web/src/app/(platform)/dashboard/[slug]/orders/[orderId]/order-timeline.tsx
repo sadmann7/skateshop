@@ -64,27 +64,29 @@ export function OrderTimeline({ items, now }: OrderTimelineProps) {
                       : "bg-muted-foreground",
               )}
             />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[0.8125rem] leading-4.5 wrap-anywhere text-muted-foreground">
-                {item.actor ? (
-                  <>
-                    <bdi className="font-medium text-foreground">
-                      {item.actor}
-                    </bdi>{" "}
-                  </>
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+                <span className="text-[0.8125rem] leading-4.5 wrap-anywhere text-muted-foreground">
+                  {item.actor ? (
+                    <>
+                      <bdi className="font-medium text-foreground">
+                        {item.actor}
+                      </bdi>{" "}
+                    </>
+                  ) : null}
+                  <span className={item.actor ? undefined : "text-foreground"}>
+                    {item.action}
+                  </span>
+                </span>
+                {item.detail ? (
+                  <span className="text-[0.8125rem] leading-4.5 wrap-anywhere whitespace-pre-line text-muted-foreground">
+                    {item.detail}
+                  </span>
                 ) : null}
-                <span className={item.actor ? undefined : "text-foreground"}>
-                  {item.action}
-                </span>
               </span>
-              {item.detail ? (
-                <span className="text-[0.8125rem] leading-4.5 wrap-anywhere whitespace-pre-line text-muted-foreground">
-                  {item.detail}
-                </span>
-              ) : null}
-            </span>
-            <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
-              <OrderDate date={item.time} now={now} withTime />
+              <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
+                <OrderDate date={item.time} now={now} withTime />
+              </span>
             </span>
           </li>
         ),

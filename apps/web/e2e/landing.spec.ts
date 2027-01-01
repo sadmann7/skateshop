@@ -169,6 +169,24 @@ for (const width of [1280, 390, 360, 320]) {
   });
 }
 
+test("the example order keeps its tracking number whole on a phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLanding(page);
+  await page.getByRole("button", { name: "Mark as shipped" }).click();
+  const lines = await page
+    .getByText("marked it shipped · tracking 1Z999AA10123456784")
+    .evaluate((node) => {
+      const text = node.firstChild!;
+      const range = document.createRange();
+      range.setStart(text, text.textContent!.indexOf("1Z999"));
+      range.setEnd(text, text.textContent!.length);
+      return range.getClientRects().length;
+    });
+  expect(lines).toBe(1);
+});
+
 test("the pickers under the preview change the whole page by keyboard", async ({
   page,
 }) => {
