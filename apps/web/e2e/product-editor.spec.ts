@@ -109,7 +109,6 @@ test("the URL handle follows the name until it's edited", async ({ page }) => {
 test("the header tracks unsaved changes and Discard reverts them", async ({
   page,
 }) => {
-  const status = page.getByRole("status");
   const discard = page.getByRole("button", { name: "Discard" });
 
   await expect(discard).toBeDisabled();
@@ -124,7 +123,9 @@ test("the header tracks unsaved changes and Discard reverts them", async ({
     "true",
   );
   await page.getByLabel("Name", { exact: true }).fill("Grip tape sheet");
-  await expect(status).toHaveText("Unsaved changes");
+  await expect(
+    page.getByRole("status").filter({ hasText: /^Unsaved changes$/ }),
+  ).toBeVisible();
 
   await discard.click();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");

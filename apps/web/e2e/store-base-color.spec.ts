@@ -59,7 +59,9 @@ test("a published base color tones the store in light and dark", async ({
   await page.getByRole("radio", { name: "Olive" }).click();
   await expect(getPreview(page)).toHaveCSS("--tone-950", "#0C0C09");
   await page.getByRole("button", { name: "Publish 1 change" }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(
+    page.getByRole("status").filter({ hasText: /^Published$/ }),
+  ).toBeVisible();
   expect(await queryStore(savedColorsSql)).toEqual({
     accent_color: "#1D1D16",
   });
@@ -87,7 +89,9 @@ test("a published base color tones the store in light and dark", async ({
   await page.getByRole("radio", { name: "None" }).click();
   await expect(getPreview(page)).toHaveCSS("--tone-950", "");
   await page.getByRole("button", { name: "Publish 1 change" }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(
+    page.getByRole("status").filter({ hasText: /^Published$/ }),
+  ).toBeVisible();
   expect(await queryStore(savedColorsSql)).toEqual({
     accent_color: null,
   });

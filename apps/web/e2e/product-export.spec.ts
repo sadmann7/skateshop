@@ -75,7 +75,9 @@ test("exports the filtered products as a CSV that imports back with nothing new 
     mimeType: "text/csv",
     buffer: file,
   });
-  await expect(page.getByRole("status")).toHaveText(/· 1 to update$/);
+  await expect(
+    page.getByRole("status").filter({ hasText: /· 1 to update$/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Import 1 product" }).click();
   await expect(page.getByText("Imported 1 product.")).toBeVisible();
 

@@ -54,7 +54,9 @@ function publishButton(page: Page) {
 
 async function publish(page: Page) {
   await publishButton(page).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(
+    page.getByRole("status").filter({ hasText: /^Published$/ }),
+  ).toBeVisible();
 }
 
 test("style picks follow the style until the owner changes them", async ({
