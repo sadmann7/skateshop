@@ -35,10 +35,6 @@ const previousSeedImageUrls = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  experimental: {
-    // A saved dev cache makes pages reload in a loop after a restart: https://github.com/vercel/next.js/issues/100267.
-    turbopackFileSystemCacheForDev: false,
-  },
   transpilePackages: ["@skateshop/db", "@skateshop/env", "@skateshop/ui"],
   images: {
     // The image optimizer replaces the global CSP with its own policy.

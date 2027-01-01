@@ -37,7 +37,7 @@
     "@vercel/speed-insights": "^2.1.1",
     "image-size": "2.0.2",
     "lucide-react": "^1.87.0",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "next-themes": "^0.4.6",
     "nuqs": "^2.10.3",
     "react": "19.3.1",

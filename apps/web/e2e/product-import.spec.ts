@@ -44,9 +44,11 @@ test("previews a Shopify CSV, then updates the matching product and adds the new
     buffer: Buffer.from(csv),
   });
 
-  await expect(page.getByRole("status")).toContainText(
-    "1 new · 1 to update · 1 with errors",
-  );
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "1 new · 1 to update · 1 with errors" }),
+  ).toBeVisible();
   const items = page.getByRole("list", { name: "Products in the file" });
   await expect(
     items.getByRole("listitem").filter({ hasText: "Curb Wax" }),
@@ -111,7 +113,9 @@ test("previews a file larger than a server action accepts", async ({
     mimeType: "text/csv",
     buffer: Buffer.from(file),
   });
-  await expect(page.getByRole("status")).toContainText("600 new");
+  await expect(
+    page.getByRole("status").filter({ hasText: "600 new" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Import 600 products" }),
   ).toBeEnabled();
