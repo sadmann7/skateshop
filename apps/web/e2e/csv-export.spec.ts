@@ -52,7 +52,7 @@ test("exports the filtered orders and customers as CSV", async ({ page }) => {
   await search(page, "Search order or email...", "e2e-options");
 
   const items = await download(page, async () => {
-    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("button", { name: "Export", exact: true }).click();
     await page.getByRole("menuitem", { name: "One row per line item" }).click();
   });
   expect(items.filename).toMatch(
@@ -76,7 +76,7 @@ test("exports the filtered orders and customers as CSV", async ({ page }) => {
   ]);
 
   const orders = await download(page, async () => {
-    await page.getByRole("button", { name: "Export" }).click();
+    await page.getByRole("button", { name: "Export", exact: true }).click();
     await page.getByRole("menuitem", { name: "One row per order" }).click();
   });
   expect(orders.rows).toHaveLength(3);
@@ -84,7 +84,7 @@ test("exports the filtered orders and customers as CSV", async ({ page }) => {
   await page.goto(getPlatformUrl(`/dashboard/${slug}/customers`));
   await search(page, "Search name or email...", "e2e-orders");
   const customers = await download(page, () =>
-    page.getByRole("button", { name: "Export" }).click(),
+    page.getByRole("button", { name: "Export", exact: true }).click(),
   );
   expect(customers.rows).toEqual([
     [
