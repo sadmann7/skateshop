@@ -57,7 +57,7 @@ for (const role of ["staff", "admin"] as const) {
       ).toHaveCount(0);
     }
     const item = await openStoreInSwitcher(page, ownSlug, slug);
-    await expect(item).toContainText("Payments not set up");
+    await expect(item).toContainText("Payments off");
   });
 }
 

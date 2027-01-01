@@ -119,7 +119,7 @@ export function StoreSwitcher({
                   <span className="shrink-0 text-xs text-amber-800 dark:text-warning">
                     {canStoreRole(store.role, "payments")
                       ? "Set up payments"
-                      : "Payments not set up"}
+                      : "Payments off"}
                   </span>
                 ) : null}
               </MenuItem>
