@@ -179,19 +179,7 @@ export function ProductImport({ slug }: { slug: string }) {
             {step.error}
           </p>
         ) : null}
-        <div className="flex flex-col gap-1.5 text-sm leading-5 text-muted-foreground">
-          <p>
-            Shopify's product export works as it is. Any other CSV needs a
-            Handle or Title column and a Price column. Option1 Name and Value
-            (up to Option3), Variant SKU, Variant Inventory Qty, Body (HTML),
-            SEO Title, SEO Description, Status, Published and Image Src are read
-            when present. The preview lists the columns it doesn't import.
-          </p>
-          <p>
-            A product whose handle or SKUs match one you have is updated instead
-            of added twice. Nothing is saved until you check the preview.
-          </p>
-        </div>
+        <ProductImportHelp />
       </div>
     );
   }
@@ -401,6 +389,24 @@ const statusLabels = {
   draft: "Draft",
   archived: "Archived",
 } as const;
+
+export function ProductImportHelp() {
+  return (
+    <div className="flex flex-col gap-1.5 text-sm leading-5 text-muted-foreground">
+      <p>
+        Shopify's product export works as it is. Any other CSV needs a Handle or
+        Title column and a Price column. Option1 Name and Value (up to Option3),
+        Variant SKU, Variant Inventory Qty, Body (HTML), SEO Title, SEO
+        Description, Status, Published and Image Src are read when present. The
+        preview lists the columns it doesn't import.
+      </p>
+      <p>
+        A product whose handle or SKUs match one you have is updated instead of
+        added twice. Nothing is saved until you check the preview.
+      </p>
+    </div>
+  );
+}
 
 function ImportPlanItem({ plan }: { plan: ImportPlan }) {
   const isImported = plan.importedAt !== null;

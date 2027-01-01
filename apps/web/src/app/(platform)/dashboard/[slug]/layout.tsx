@@ -153,7 +153,7 @@ export default function StoreDashboardLayout({
             <>
               <Skeleton className="h-12 rounded-[10px]" />
               <div className="flex flex-col gap-0.5">
-                {Array.from({ length: 13 }).map((_, index) => (
+                {Array.from({ length: 15 }).map((_, index) => (
                   <Skeleton key={index} className="h-8 rounded-lg" />
                 ))}
               </div>
