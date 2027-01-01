@@ -28,11 +28,13 @@ export default function StorefrontPage({
                     <div className="flex h-5 items-center">
                       <Skeleton className="h-4 w-14" />
                     </div>
-                    <div className="flex h-5 items-center">
-                      <Skeleton className="h-3.5 w-full" />
-                    </div>
-                    <div className="flex h-5 items-center">
-                      <Skeleton className="h-3.5 w-48" />
+                    <div className="flex flex-col">
+                      <div className="flex h-5 items-center">
+                        <Skeleton className="h-3.5 w-full" />
+                      </div>
+                      <div className="flex h-5 items-center">
+                        <Skeleton className="h-3.5 w-48" />
+                      </div>
                     </div>
                   </div>
                   <div className="flex flex-col gap-2">
@@ -49,17 +51,22 @@ export default function StorefrontPage({
                     <div className="flex h-5 items-center">
                       <Skeleton className="h-4 w-16" />
                     </div>
-                    <div className="flex h-5 items-center">
-                      <Skeleton className="h-3.5 w-56" />
+                    <div className="flex flex-col">
+                      <div className="flex h-5 items-center">
+                        <Skeleton className="h-3.5 w-full" />
+                      </div>
+                      <div className="flex h-5 items-center">
+                        <Skeleton className="h-3.5 w-56" />
+                      </div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <Skeleton
-                        key={index}
-                        className="size-6 shrink-0 rounded-full"
-                      />
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {Array.from({ length: 6 }).map((_, index) => (
+                      <Skeleton key={index} className="h-15 rounded-md" />
                     ))}
+                  </div>
+                  <div className="flex items-center justify-between gap-2.5">
+                    <Skeleton className="h-3.5 w-20" />
                     <Skeleton className="h-8 w-24 rounded-md" />
                   </div>
                   <div className="flex items-start gap-2.5">

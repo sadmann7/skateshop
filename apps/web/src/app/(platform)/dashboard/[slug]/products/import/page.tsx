@@ -7,7 +7,7 @@ import { requireStoreAccess } from "@/lib/store-access";
 
 import { PageHeader } from "../../page-header";
 import { Skeleton } from "../../skeleton";
-import { ProductImport } from "./product-import";
+import { ProductImport, ProductImportHelp } from "./product-import";
 
 export const metadata: Metadata = { title: "Import products" };
 
@@ -32,36 +32,7 @@ export default function ImportProductsPage({ params }: ImportPageProps) {
               </div>
               <Skeleton className="h-9 w-28 rounded-lg" />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex flex-col">
-                <div className="flex h-5 items-center">
-                  <Skeleton className="h-3.5 w-full" />
-                </div>
-                <div className="flex h-5 items-center">
-                  <Skeleton className="h-3.5 w-full" />
-                </div>
-                <div className="flex h-5 items-center">
-                  <Skeleton className="h-3.5 w-3/4" />
-                </div>
-                <div className="flex h-5 items-center sm:hidden">
-                  <Skeleton className="h-3.5 w-full" />
-                </div>
-                <div className="flex h-5 items-center sm:hidden">
-                  <Skeleton className="h-3.5 w-2/3" />
-                </div>
-              </div>
-              <div className="flex flex-col">
-                <div className="flex h-5 items-center">
-                  <Skeleton className="h-3.5 w-full" />
-                </div>
-                <div className="flex h-5 items-center">
-                  <Skeleton className="h-3.5 w-2/3" />
-                </div>
-                <div className="flex h-5 items-center sm:hidden">
-                  <Skeleton className="h-3.5 w-1/2" />
-                </div>
-              </div>
-            </div>
+            <ProductImportHelp />
           </div>
         }
       >
