@@ -41,11 +41,15 @@ test("a shopper browses a collection and searches the store", async ({
       .getByRole("link", { name: "Wheels" }),
   ).toHaveAttribute("aria-current", "page");
 
-  await page.getByRole("banner").getByRole("link", { name: "Search" }).click();
-  await expect(page).toHaveURL(/\/s\/kickflip\/search$/);
-  const search = page.getByRole("searchbox", { name: "Search the shop" });
-  await search.fill("wheel");
-  await search.press("Enter");
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: "Search", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  await dialog.getByRole("combobox", { name: "Search the shop" }).fill("wheel");
+  await dialog
+    .getByRole("option", { name: "See all results for “wheel”" })
+    .click();
 
   await expect(page).toHaveURL(/\/s\/kickflip\/search\?q=wheel$/);
   await expect(
@@ -54,11 +58,14 @@ test("a shopper browses a collection and searches the store", async ({
   await expect(
     page.getByRole("link", { name: /Street Wheels 52mm/ }),
   ).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Search the shop" });
   await expect(search).toHaveValue("wheel");
 
   await search.fill("zzzz");
   await search.press("Enter");
-  await expect(page.getByText("Nothing matches “zzzz”.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Nothing matches “zzzz”." }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "Decks" })).toBeVisible();
 });
 
@@ -78,7 +85,9 @@ test("collection and search pages follow the store's language", async ({
   await expect(page.getByRole("link", { name: /لوح البرق/ })).toBeVisible();
 
   await page.goto("/s/rayo/search?q=zzzz");
-  await expect(page.getByText("لا شيء يطابق «zzzz».")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "لا شيء يطابق «zzzz»." }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "ألواح" })).toBeVisible();
 });
 

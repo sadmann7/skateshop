@@ -310,6 +310,10 @@ export async function connectDemoStore() {
       stripeAccountId,
     );
     await setCanAcceptPayments(db, stripeAccountId, true);
+    await db.$client.query(
+      "delete from skateshop.rate_limits where key like $1",
+      [`checkout:${store.id}:%`],
+    );
 
     const classicDeck = await getStoreProduct(db, store, "en", "classic-deck");
     if (!classicDeck) throw new Error("Seeded classic-deck product not found.");
@@ -320,6 +324,24 @@ export async function connectDemoStore() {
       stripeAccountId,
       variants: classicDeck.variants,
     };
+  } finally {
+    await db.$client.end();
+  }
+}
+
+export async function setDemoStorePayments(
+  slug: string,
+  canAcceptPayments: boolean,
+) {
+  const db = createE2eDb();
+  try {
+    await db.$client.query(
+      `update skateshop.stores
+       set can_accept_payments = $2,
+         stripe_account_id = case when $2 then 'acct_e2e_' || slug end
+       where slug = $1`,
+      [slug, canAcceptPayments],
+    );
   } finally {
     await db.$client.end();
   }

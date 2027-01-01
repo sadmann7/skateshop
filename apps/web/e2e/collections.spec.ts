@@ -84,12 +84,11 @@ test("an owner makes a translated collection, fills it, orders it and picks it f
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Space");
   await expect(productRows(page)).toHaveText(["Ledge Wax", "Curb Wax"]);
-  await expect(async () => {
-    await page.reload();
-    await expect(productRows(page)).toHaveText(["Ledge Wax", "Curb Wax"], {
-      timeout: 2_000,
-    });
-  }).toPass();
+  await expect(
+    page.getByRole("list", { name: "Products in this collection" }),
+  ).not.toHaveAttribute("aria-busy");
+  await page.reload();
+  await expect(productRows(page)).toHaveText(["Ledge Wax", "Curb Wax"]);
   await expect(
     page.getByRole("tab", { name: /Spanish/ }),
   ).not.toHaveAccessibleName(/not translated/);

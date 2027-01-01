@@ -56,7 +56,7 @@ test("exports the filtered products as a CSV that imports back with nothing new 
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Export" }).click(),
+    page.getByRole("button", { name: "Export", exact: true }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(
     new RegExp(`^${slug}-products-\\d{4}-\\d{2}-\\d{2}\\.csv$`),

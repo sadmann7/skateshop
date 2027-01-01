@@ -1,9 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { connectDemoStore } from "./helpers";
+import { connectDemoStore, setDemoStorePayments } from "./helpers";
 
 test.beforeAll(async () => {
   await connectDemoStore();
+  await setDemoStorePayments("rayo", true);
+});
+
+test.afterAll(async () => {
+  await setDemoStorePayments("rayo", false);
 });
 
 function getCoveredStop(page: Page) {
@@ -55,7 +60,7 @@ for (const { path, width, fontSize } of [
   { path: "/s/kickflip/es/tabla-clasica", width: 320, fontSize: "150%" },
   { path: "/s/kickflip/es/tabla-clasica", width: 213, fontSize: "100%" },
   { path: "/s/kickflip/classic-deck", width: 320, fontSize: "150%" },
-  { path: "/s/rayo/لوح-كروزر-27", width: 320, fontSize: "150%" },
+  { path: "/s/rayo/لوح-البرق", width: 320, fontSize: "150%" },
 ]) {
   test(`the price and the button fit side by side on ${path} at ${width}px with ${fontSize} text`, async ({
     page,

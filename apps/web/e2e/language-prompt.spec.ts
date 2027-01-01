@@ -1,5 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { setDemoStorePayments } from "./helpers";
+
+test.afterAll(async () => {
+  await setDemoStorePayments("rayo", false);
+});
+
 async function getStopsUnderPrompt(page: Page, key: string) {
   const covered: string[] = [];
   for (let stop = 0; stop < 45; stop++) {
@@ -93,12 +99,14 @@ test.describe("an English browser", () => {
   });
 
   test("leaves Add to cart uncovered on a phone", async ({ page }) => {
+    await setDemoStorePayments("rayo", true);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/s/rayo/شريط-الجريب", { waitUntil: "networkidle" });
+    await page.goto("/s/rayo/محامل-سريعة", { waitUntil: "networkidle" });
     const button = page.locator("form").getByRole("button", {
       name: "أضف إلى السلة",
       exact: true,
     });
+    await expect(button).toBeEnabled();
     await expect(button).toBeVisible();
     const prompt = page.getByRole("link", { name: "View in English" });
     await expect(prompt).toBeVisible();
