@@ -111,6 +111,24 @@ test("long English names keep their start on an Arabic store's phone pages", asy
   );
 });
 
+for (const store of ["kickflip", "rayo"]) {
+  test(`${store}'s header shows its whole name at 320px with 150% text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/s/${store}`);
+    await page.addStyleTag({ content: "html { font-size: 150% !important }" });
+    const hiddenSize = await page
+      .getByRole("banner")
+      .getByText(/^(Kickflip Supply|Rayo Skate)$/)
+      .evaluate((name) => ({
+        width: name.scrollWidth - name.clientWidth,
+        height: name.scrollHeight - name.clientHeight,
+      }));
+    expect(hiddenSize).toEqual({ width: 0, height: 0 });
+  });
+}
+
 test("long English names keep their start in the desktop header and search", async ({
   page,
 }) => {
