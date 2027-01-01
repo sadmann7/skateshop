@@ -187,6 +187,39 @@ test("the example order keeps its tracking number whole on a phone", async ({
   expect(lines).toBe(1);
 });
 
+test("the focus ring on a store color clears every color's name", async ({
+  page,
+}) => {
+  await openLanding(page);
+  const radios = page
+    .getByRole("group", { name: "Store color" })
+    .getByRole("radio");
+  await radios.first().focus();
+  for (let index = 0; index < (await radios.count()); index++) {
+    await expect(radios.nth(index)).toBeFocused();
+    const crossedNames = await radios.nth(index).evaluate((radio) => {
+      const choice = radio.closest("label")!;
+      const { outlineOffset, outlineWidth } = getComputedStyle(choice);
+      const outer =
+        Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+      const box = choice.getBoundingClientRect();
+      const names = choice.parentElement!.querySelectorAll("label");
+      return Array.from(names)
+        .filter((label) => {
+          const range = document.createRange();
+          range.selectNodeContents(label.lastChild!);
+          const name = range.getBoundingClientRect();
+          return label === choice
+            ? name.left < box.left || name.right > box.right
+            : name.left < box.right + outer && name.right > box.left - outer;
+        })
+        .map((label) => label.textContent);
+    });
+    expect(crossedNames).toEqual([]);
+    await page.keyboard.press("ArrowRight");
+  }
+});
+
 test("the pickers under the preview change the whole page by keyboard", async ({
   page,
 }) => {

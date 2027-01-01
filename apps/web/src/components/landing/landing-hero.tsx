@@ -178,14 +178,14 @@ function ColorField() {
         onValueChange={(value) => {
           if (isStoreBaseColor(value)) setBaseColor(value);
         }}
-        className="flex w-auto flex-wrap gap-x-2 gap-y-1 xl:ms-40"
+        className="flex w-auto flex-wrap gap-x-1.5 gap-y-1 xl:ms-40"
       >
         {storeBaseColors.map((item) => (
           <label
             key={item}
             style={getBaseColorTones(item)}
             className={cn(
-              "relative flex w-13 cursor-pointer flex-col items-center gap-1 rounded-md text-sm/5 text-soft-foreground capitalize has-data-checked:font-medium has-data-checked:text-foreground",
+              "relative flex w-14 cursor-pointer flex-col items-center gap-1 rounded-md text-sm/5 text-soft-foreground capitalize has-data-checked:font-medium has-data-checked:text-foreground",
               ringClassName,
             )}
           >
