@@ -44,6 +44,7 @@ import {
   stockFilterOptions,
   untouchSettledRows,
 } from "@/lib/inventory-grid";
+import { getNameDirection } from "@/lib/locales";
 
 import { saveInventoryAction } from "./actions";
 
@@ -92,7 +93,10 @@ function getColumns(slug: string, currency: string) {
       size: 120,
       enableCellEditing: false,
       cell: ({ row }) => (
-        <div data-slot="data-grid-cell-content">
+        <div
+          dir={getNameDirection(row.original.name)}
+          data-slot="data-grid-cell-content"
+        >
           <VariantName name={row.original.name} />
         </div>
       ),
