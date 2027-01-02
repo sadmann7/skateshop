@@ -91,6 +91,11 @@ function getColumns(slug: string, currency: string) {
       header: "Variant",
       size: 120,
       enableCellEditing: false,
+      cell: ({ row }) => (
+        <div data-slot="data-grid-cell-content">
+          <VariantName name={row.original.name} />
+        </div>
+      ),
     }),
     columnHelper.accessor("sku", {
       id: "sku",

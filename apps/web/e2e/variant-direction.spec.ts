@@ -1,5 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
-import { render } from "@react-email/render";
+import { render, toPlainText } from "@react-email/render";
 import { createDb, getDatabaseUrl } from "@skateshop/db";
 import { createElement } from "react";
 
@@ -50,7 +50,7 @@ let ownerId = "";
 let storeId = "";
 
 function reverse(text: string) {
-  return Array.from(text).toReversed().join("");
+  return Array.from(text, (_, index) => text.at(-index - 1)).join("");
 }
 
 async function query<T>(text: string, values: unknown[]) {
@@ -156,6 +156,19 @@ test("the dashboard draws each variant whole, after its product name", async ({
     drawnNames.map((name, index) => `${name} ${drawnVariants[index]}`),
   );
 
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/inventory`));
+  await expectDrawn(
+    page.locator("[role=row]:has([role=gridcell]) [data-column-id=variant]"),
+    drawnVariants,
+  );
+
+  await page.goto(getPlatformUrl(`/dashboard/${slug}/analytics`));
+  await page.getByRole("radio", { name: "Variants" }).click();
+  await expectDrawn(page.locator("main ol > li").filter({ hasText: "99A" }), [
+    drawnVariants[1]!,
+    drawnVariants[4]!,
+  ]);
+
   await page.goto(getPlatformUrl(`/packing-slips/${slug}?orders=${orderId}`));
   await expectDrawn(page.locator("tbody td:first-child"), drawnVariants);
 
@@ -235,7 +248,11 @@ for (const [locale, direction] of [
       review: null,
       footer: "",
     };
-    await page.setContent(await render(createElement(OrderEmail, { content })));
+    const html = await render(createElement(OrderEmail, { content }));
+    if (direction === "rtl") {
+      expect(toPlainText(html)).toContain('\u20688.5"\u2069 · 1');
+    }
+    await page.setContent(html);
     await expectDrawn(
       page.locator("td > p").filter({ hasText: " · 1" }),
       drawnVariants,

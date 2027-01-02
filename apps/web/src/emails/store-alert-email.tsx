@@ -177,7 +177,10 @@ export function StoreAlertEmail({
                   </Text>
                   {item.variant ? (
                     <Text style={{ ...muted, margin: "2px 0 0", fontSize: 13 }}>
+                      {/* The plain-text part drops markup, so it needs isolate characters. */}
+                      {isRtl ? "\u2068" : null}
                       <VariantName name={item.variant} />
+                      {isRtl ? "\u2069" : null}
                     </Text>
                   ) : null}
                 </Column>

@@ -8,6 +8,7 @@ import {
 } from "@skateshop/ui/components/segmented-control";
 import { useState } from "react";
 
+import { VariantName } from "@/components/variant-name";
 import { formatPrice } from "@/lib/format";
 
 import { RankedList } from "./ranked-list";
@@ -54,7 +55,7 @@ export function BestSellers({ bestSellers, currency }: BestSellersProps) {
         items={rows.map((row) => ({
           key: row.key,
           label: row.name,
-          detail: row.detail,
+          detail: row.detail ? <VariantName name={row.detail} /> : null,
           value: measure === "revenue" ? row.revenue : row.units,
           valueText:
             measure === "revenue"
