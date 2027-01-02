@@ -73,8 +73,8 @@ export async function StoreHeader({
 
   return (
     <>
-      <header className="group/header sticky top-0 z-20 border-b border-(--s-header-line) bg-(--s-header-bg)">
-        <div className="mx-auto flex h-14 max-w-360 items-center gap-2 px-4 md:h-16 md:px-6 lg:gap-8 lg:px-12">
+      <header className="group/header @container/header sticky top-0 z-20 border-b border-(--s-header-line) bg-(--s-header-bg)">
+        <div className="mx-auto flex h-14 max-w-360 items-center gap-2 px-4 md:h-16 md:px-6 lg:gap-8 lg:px-12 @max-[18rem]/header:gap-1 @max-[18rem]/header:px-3">
           <StoreMobileMenu
             storeName={store.name}
             storeLogo={store.logo}
@@ -107,7 +107,7 @@ export async function StoreHeader({
             className="inline-flex min-w-0 shrink items-center gap-2 rounded-(--s-radius-badge) focus-visible:ring-2 focus-visible:ring-(--s-header-ring) focus-visible:ring-offset-2 focus-visible:ring-offset-(--s-header-bg) focus-visible:outline-none md:gap-2.5 lg:max-w-72 lg:shrink-0"
           >
             {store.logo ? (
-              <span className="relative size-6.5 shrink-0 overflow-hidden rounded-[6.5px] md:size-7 md:rounded-[8px]">
+              <span className="relative size-6.5 shrink-0 overflow-hidden rounded-[6.5px] md:size-7 md:rounded-[8px] @max-[18rem]/header:hidden">
                 <Image
                   src={store.logo}
                   alt=""
@@ -123,14 +123,14 @@ export async function StoreHeader({
             ) : hasAccent ? (
               <span
                 aria-hidden="true"
-                className="flex size-6.5 shrink-0 items-center justify-center rounded-[6.5px] bg-(--s-brand-tile-bg) text-xs font-semibold text-(--s-brand-tile-fg) shadow-(--s-header-logo-edge) md:size-7 md:rounded-[8px] md:text-sm"
+                className="flex size-6.5 shrink-0 items-center justify-center rounded-[6.5px] bg-(--s-brand-tile-bg) text-xs font-semibold text-(--s-brand-tile-fg) shadow-(--s-header-logo-edge) md:size-7 md:rounded-[8px] md:text-sm @max-[18rem]/header:hidden"
               >
                 {initial}
               </span>
             ) : null}
             <span
               dir={getNameDirection(store.name)}
-              className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5"
+              className="s-wordmark truncate text-[15px]/5 text-(--s-header-fg) md:text-lg/5 @max-[18rem]/header:line-clamp-2 @max-[18rem]/header:wrap-break-word @max-[18rem]/header:whitespace-normal rtl:@max-[18rem]/header:text-right"
             >
               {store.name}
             </span>
