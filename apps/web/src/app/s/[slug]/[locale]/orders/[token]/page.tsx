@@ -27,6 +27,7 @@ import type { Storefront } from "@/lib/storefront";
 import { BuyAgainButton } from "@/components/buy-again-button";
 import { Stars } from "@/components/product-rating";
 import { StoreHeader } from "@/components/store-header";
+import { VariantName } from "@/components/variant-name";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getDb } from "@/lib/db";
 import { formatPrice, isolate } from "@/lib/format";
@@ -307,7 +308,7 @@ async function OrderStatus({
                   <span className="text-(--s-soft)">
                     {item.variantName && item.variantName !== "Default" ? (
                       <>
-                        <bdi dir="ltr">{item.variantName}</bdi>
+                        <VariantName name={item.variantName} />
                         {" · "}
                       </>
                     ) : null}

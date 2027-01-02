@@ -263,7 +263,7 @@ export function getOrderEmailContent(
       name: isolate(item.productName),
       variant:
         item.variantName && item.variantName !== "Default"
-          ? isolate(item.variantName)
+          ? item.variantName
           : null,
       quantity: t("quantity", { count: item.quantity }),
       price: price(item.unitPrice * item.quantity),

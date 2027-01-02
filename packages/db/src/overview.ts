@@ -295,23 +295,21 @@ export async function getStoreOverview(
     store.id,
     recentItemRows.map((item) => item.variantId),
   );
-  const recentLabelsByOrder = new Map<string, string[]>();
+  const recentItemsByOrder = new Map<
+    string,
+    ReturnType<typeof getStoreItemName>[]
+  >();
   for (const item of recentItemRows) {
-    const labels = recentLabelsByOrder.get(item.orderId) ?? [];
-    const { productName, variantName } = getStoreItemName(
-      itemNames,
-      item,
-      item.locale,
-    );
-    labels.push(
-      variantName && variantName !== "Default"
-        ? `${productName} ${variantName}`
-        : productName,
-    );
-    recentLabelsByOrder.set(item.orderId, labels);
+    const items = recentItemsByOrder.get(item.orderId) ?? [];
+    items.push(getStoreItemName(itemNames, item, item.locale));
+    recentItemsByOrder.set(item.orderId, items);
   }
-  for (const labels of recentLabelsByOrder.values()) {
-    labels.sort((a, b) => a.localeCompare(b));
+  for (const items of recentItemsByOrder.values()) {
+    items.sort(
+      (a, b) =>
+        a.productName.localeCompare(b.productName) ||
+        a.variantName.localeCompare(b.variantName),
+    );
   }
 
   const soldByVariant = new Map<string, number>();
@@ -366,7 +364,7 @@ export async function getStoreOverview(
     series,
     recentOrders: recentOrderRows.map((row) => ({
       ...row,
-      itemSummary: recentLabelsByOrder.get(row.id)?.join(", ") ?? "",
+      items: recentItemsByOrder.get(row.id) ?? [],
     })),
     lowStockCount: lowStockCountRow?.count ?? 0,
     soldOutCount: soldOutCountRow?.count ?? 0,

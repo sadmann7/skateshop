@@ -9,7 +9,7 @@ import {
 } from "@skateshop/ui/components/file-input";
 import { ChevronDownIcon, FileSpreadsheetIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import type {
   IgnoredColumn,
@@ -18,6 +18,7 @@ import type {
   SkippedProduct,
 } from "@/lib/product-import";
 
+import { VariantName } from "@/components/variant-name";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
   getImportNotices,
@@ -459,7 +460,14 @@ function ImportPlanItem({ plan }: { plan: ImportPlan }) {
       ) : null}
       {!hasErrors && !isImported && plan.removedVariants.length > 0 ? (
         <p className="text-sm text-muted-foreground">
-          Removes {plan.removedVariants.join(", ")}, which the file leaves out.
+          Removes{" "}
+          {plan.removedVariants.map((name, index) => (
+            <Fragment key={name}>
+              {index > 0 ? ", " : null}
+              <VariantName name={name} />
+            </Fragment>
+          ))}
+          , which the file leaves out.
         </p>
       ) : null}
       {(isImported ? [] : plan.warnings).map((warning) => (

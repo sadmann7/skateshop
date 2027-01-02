@@ -25,6 +25,7 @@ import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { VariantName } from "@/components/variant-name";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import {
   applyInventoryEdits,
@@ -43,6 +44,7 @@ import {
   stockFilterOptions,
   untouchSettledRows,
 } from "@/lib/inventory-grid";
+import { getNameDirection } from "@/lib/locales";
 
 import { saveInventoryAction } from "./actions";
 
@@ -90,6 +92,14 @@ function getColumns(slug: string, currency: string) {
       header: "Variant",
       size: 120,
       enableCellEditing: false,
+      cell: ({ row }) => (
+        <div
+          dir={getNameDirection(row.original.name)}
+          data-slot="data-grid-cell-content"
+        >
+          <VariantName name={row.original.name} />
+        </div>
+      ),
     }),
     columnHelper.accessor("sku", {
       id: "sku",
@@ -376,14 +386,14 @@ export function InventoryGrid({
           {flaggedRows.map((row) => (
             <li
               key={row.id}
-              dir="auto"
               className={
                 row.error
                   ? "text-destructive"
                   : "text-amber-700 dark:text-warning"
               }
             >
-              {row.productName} · {row.name}: {row.error ?? row.notice}
+              <bdi>{row.productName}</bdi> · <VariantName name={row.name} />:{" "}
+              {row.error ?? row.notice}
             </li>
           ))}
         </ul>

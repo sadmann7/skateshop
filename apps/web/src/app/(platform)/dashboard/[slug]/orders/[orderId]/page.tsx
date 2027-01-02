@@ -19,6 +19,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { BackLink } from "@/components/back-link";
+import { VariantName } from "@/components/variant-name";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import {
@@ -221,23 +222,6 @@ async function OrderDetail({
           pendingRefunds.reduce((sum, refund) => sum + refund.amount, 0),
       )
     : 0;
-  const itemNames = new Map(
-    order.items.map((item) => [
-      item.id,
-      item.storeVariantName
-        ? `${item.storeProductName} · ${item.storeVariantName}`
-        : item.storeProductName,
-    ]),
-  );
-  const orderedNames = new Map(
-    order.items.map((item) => [
-      item.id,
-      item.variantName
-        ? `${item.productName} · ${item.variantName}`
-        : item.productName,
-    ]),
-  );
-
   const itemCount = totalQuantity === 1 ? "1 item" : `${totalQuantity} items`;
   const history: OrderTimelineItem[] = timeline.map((entry) => {
     if (entry.type === "email") {
@@ -408,7 +392,8 @@ async function OrderDetail({
                 hasShipping={order.shippingTotal > 0}
                 items={order.items.map((item) => ({
                   id: item.id,
-                  name: itemNames.get(item.id) ?? item.storeProductName,
+                  productName: item.storeProductName,
+                  variantName: item.storeVariantName,
                   unitPrice: item.unitPrice,
                   remaining: Math.max(
                     0,
@@ -507,18 +492,25 @@ async function OrderDetail({
                     )}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[0.8125rem] leading-4.5 font-medium text-foreground">
-                      {item.storeProductName}
+                    <span className="text-[0.8125rem] leading-4.5 font-medium wrap-anywhere text-foreground">
+                      <bdi>{item.storeProductName}</bdi>
                       {item.storeVariantName ? (
                         <span className="font-normal text-muted-foreground">
                           {" "}
-                          · {item.storeVariantName}
+                          · <VariantName name={item.storeVariantName} />
                         </span>
                       ) : null}
                     </span>
-                    {orderedNames.get(item.id) !== itemNames.get(item.id) ? (
-                      <span className="truncate text-xs leading-4 text-muted-foreground">
-                        Ordered as <bdi>{orderedNames.get(item.id)}</bdi>
+                    {item.productName !== item.storeProductName ||
+                    item.variantName !== item.storeVariantName ? (
+                      <span className="text-xs leading-4 wrap-anywhere text-muted-foreground">
+                        Ordered as <bdi>{item.productName}</bdi>
+                        {item.variantName ? (
+                          <>
+                            {" "}
+                            · <VariantName name={item.variantName} />
+                          </>
+                        ) : null}
                       </span>
                     ) : null}
                     {item.refundedQuantity > 0 ? (

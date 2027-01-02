@@ -85,6 +85,7 @@ import type { StoreLanguage } from "@/lib/locales";
 
 import { PendingImagePreview } from "@/components/file-upload-status";
 import { TooltipButton } from "@/components/tooltip-button";
+import { VariantName } from "@/components/variant-name";
 import { useLeaveGuard } from "@/hooks/use-leave-guard";
 import { formatPrice } from "@/lib/format";
 import {
@@ -1221,7 +1222,11 @@ export function ProductForm({
                     data-invalid={variantError ? true : undefined}
                   >
                     <FieldLabel htmlFor={fieldId(key)}>
-                      {variant.name || `Variant ${index + 1}`}
+                      {variant.name ? (
+                        <VariantName name={variant.name} />
+                      ) : (
+                        `Variant ${index + 1}`
+                      )}
                       <span className="sr-only"> in {item.label}</span>
                     </FieldLabel>
                     <Input
@@ -1686,7 +1691,9 @@ export function ProductForm({
                                 .join(",")}
                             />
                             <span className="flex h-7.5 min-w-0 items-center px-2 text-[0.8125rem]">
-                              <span className="truncate">{variant.name}</span>
+                              <span className="truncate">
+                                <VariantName name={variant.name} />
+                              </span>
                             </span>
                           </div>
                         ) : (

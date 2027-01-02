@@ -17,6 +17,7 @@ import {
   Text,
 } from "react-email";
 
+import { VariantName } from "@/components/variant-name";
 import {
   type OrderEmailContent,
   splitIsolates,
@@ -221,7 +222,14 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
                     {item.name}
                   </Text>
                   <Text style={{ ...muted, margin: "2px 0 0", fontSize: 13 }}>
-                    {item.variant ? `${item.variant} · ` : ""}
+                    {item.variant ? (
+                      <>
+                        {/* The plain-text part drops markup, so it needs isolate characters. */}
+                        {isRtl ? "\u2068" : null}
+                        <VariantName name={item.variant} />
+                        {isRtl ? "\u2069" : null} ·{" "}
+                      </>
+                    ) : null}
                     {item.quantity}
                   </Text>
                 </Column>

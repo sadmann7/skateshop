@@ -19,6 +19,7 @@ import { Suspense } from "react";
 import type { Storefront } from "@/lib/storefront";
 
 import { StoreHeader } from "@/components/store-header";
+import { VariantName } from "@/components/variant-name";
 import { syncCheckoutSession } from "@/lib/checkout-sync";
 import { getCurrentStorefront } from "@/lib/current-storefront";
 import { getDb } from "@/lib/db";
@@ -203,7 +204,7 @@ async function CheckoutSummary({
                   <span className="min-w-0 text-(--s-body)">
                     <bdi>{item.productName}</bdi>
                     {" / "}
-                    <bdi dir="ltr">{item.variantName}</bdi>
+                    <VariantName name={item.variantName} />
                     {` × ${item.quantity}`}
                   </span>
                   <span className="shrink-0 font-medium text-(--s-foreground) tabular-nums lg:font-normal">

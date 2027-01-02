@@ -105,10 +105,9 @@ export function getAbandonedCartEmailContent(
     heading: t("abandonedCart.heading"),
     intro,
     items: order.items.map((item) => {
-      const variant = getVariantLabel(item.variantName);
       return {
         name: isolate(item.productName),
-        variant: variant ? isolate(variant) : null,
+        variant: getVariantLabel(item.variantName),
         detail: t("quantity", { count: item.quantity }),
         imageUrl: item.image?.url.startsWith("https://")
           ? item.image.url
@@ -152,11 +151,10 @@ export function getLowStockEmailContent(
     heading: t("lowStock.heading"),
     intro,
     items: items.map((item) => {
-      const variant = getVariantLabel(item.variantName);
       const imageUrl = images.get(`${item.productName}\n${item.variantName}`);
       return {
         name: isolate(item.productName),
-        variant: variant ? isolate(variant) : null,
+        variant: getVariantLabel(item.variantName),
         detail: t("lowStock.left", { count: item.inventory }),
         imageUrl: imageUrl?.startsWith("https://") ? imageUrl : null,
       };
