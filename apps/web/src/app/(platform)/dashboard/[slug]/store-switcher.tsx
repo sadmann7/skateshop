@@ -1,5 +1,6 @@
 "use client";
 
+import { canStoreRole, type StoreRole } from "@skateshop/db/store-roles";
 import {
   Menu,
   MenuContent,
@@ -27,6 +28,7 @@ export interface SwitcherStore {
   canAcceptPayments: boolean;
   logo: string | null;
   accentColor: string | null;
+  role: StoreRole;
 }
 
 interface StoreSwitcherProps {
@@ -115,7 +117,9 @@ export function StoreSwitcher({
                   />
                 ) : !store.canAcceptPayments ? (
                   <span className="shrink-0 text-xs text-amber-800 dark:text-warning">
-                    Set up payments
+                    {canStoreRole(store.role, "payments")
+                      ? "Set up payments"
+                      : "Payments off"}
                   </span>
                 ) : null}
               </MenuItem>

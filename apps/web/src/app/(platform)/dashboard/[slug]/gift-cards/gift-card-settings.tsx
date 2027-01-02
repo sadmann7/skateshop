@@ -18,6 +18,7 @@ interface GiftCardSettingsProps {
   hasGiftCards: boolean;
   amounts: number[];
   canSell: boolean;
+  canManagePayments: boolean;
 }
 
 export function GiftCardSettings({
@@ -26,6 +27,7 @@ export function GiftCardSettings({
   hasGiftCards: initialHasGiftCards,
   amounts: initialAmounts,
   canSell,
+  canManagePayments,
 }: GiftCardSettingsProps) {
   const initialText = formatGiftCardAmountsInput(initialAmounts, currency);
   const [hasGiftCards, setHasGiftCards] = useState(initialHasGiftCards);
@@ -56,7 +58,9 @@ export function GiftCardSettings({
           >
             {canSell
               ? "Buyers pick an amount on your store's gift card page, and the recipient gets the code by email."
-              : "Set up payments first. Gift cards are paid for through your store's Stripe account."}
+              : canManagePayments
+                ? "Set up payments first. Gift cards are paid for through your store's Stripe account."
+                : "Gift cards are paid for through the store's Stripe account, and only its owner can connect it."}
           </p>
         </div>
         <input type="hidden" name="hasGiftCards" value={String(hasGiftCards)} />

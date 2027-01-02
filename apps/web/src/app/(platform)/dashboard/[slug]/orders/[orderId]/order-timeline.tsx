@@ -19,7 +19,7 @@ interface OrderTimelineProps {
 
 export function OrderTimeline({ items, now }: OrderTimelineProps) {
   return (
-    <ol className="relative flex flex-col before:absolute before:inset-y-3 before:inset-s-[0.21875rem] before:w-px before:bg-border">
+    <ol className="@container relative flex flex-col before:absolute before:inset-y-3 before:inset-s-[0.21875rem] before:w-px before:bg-border">
       {items.map((item) =>
         item.note !== undefined ? (
           <li key={item.id} className="relative flex gap-3 py-1.5">
@@ -64,27 +64,29 @@ export function OrderTimeline({ items, now }: OrderTimelineProps) {
                       : "bg-muted-foreground",
               )}
             />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-[0.8125rem] leading-4.5 wrap-anywhere text-muted-foreground">
-                {item.actor ? (
-                  <>
-                    <bdi className="font-medium text-foreground">
-                      {item.actor}
-                    </bdi>{" "}
-                  </>
+            <span className="flex min-w-0 flex-1 items-baseline justify-between gap-x-3 gap-y-0.5 @max-sm:flex-col">
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-[0.8125rem] leading-4.5 wrap-anywhere text-muted-foreground">
+                  {item.actor ? (
+                    <>
+                      <bdi className="font-medium text-foreground">
+                        {item.actor}
+                      </bdi>{" "}
+                    </>
+                  ) : null}
+                  <span className={item.actor ? undefined : "text-foreground"}>
+                    {item.action}
+                  </span>
+                </span>
+                {item.detail ? (
+                  <span className="text-[0.8125rem] leading-4.5 wrap-anywhere whitespace-pre-line text-muted-foreground">
+                    {item.detail}
+                  </span>
                 ) : null}
-                <span className={item.actor ? undefined : "text-foreground"}>
-                  {item.action}
-                </span>
               </span>
-              {item.detail ? (
-                <span className="text-[0.8125rem] leading-4.5 wrap-anywhere whitespace-pre-line text-muted-foreground">
-                  {item.detail}
-                </span>
-              ) : null}
-            </span>
-            <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
-              <OrderDate date={item.time} now={now} withTime />
+              <span className="shrink-0 font-mono text-xs leading-4 text-muted-foreground tabular-nums">
+                <OrderDate date={item.time} now={now} withTime />
+              </span>
             </span>
           </li>
         ),
