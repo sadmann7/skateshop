@@ -18,6 +18,7 @@ import {
 
 import type { StoreAlertEmailContent } from "@/lib/store-alert-email-content";
 
+import { VariantName } from "@/components/variant-name";
 import { splitIsolates } from "@/lib/order-email-content";
 
 const colors = {
@@ -176,7 +177,7 @@ export function StoreAlertEmail({
                   </Text>
                   {item.variant ? (
                     <Text style={{ ...muted, margin: "2px 0 0", fontSize: 13 }}>
-                      {item.variant}
+                      <VariantName name={item.variant} />
                     </Text>
                   ) : null}
                 </Column>

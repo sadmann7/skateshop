@@ -13,6 +13,8 @@ import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
 
+import { VariantName } from "@/components/variant-name";
+
 import { cartLayout } from "./cart-layout";
 
 export interface CartViewLine {
@@ -132,7 +134,7 @@ export function CartLine({
                       !isSheet && "lg:text-sm/5",
                     )}
                   >
-                    <bdi dir="ltr">{line.variantName}</bdi>
+                    <VariantName name={line.variantName} />
                   </span>
                   <span
                     className={cn(
@@ -150,7 +152,7 @@ export function CartLine({
                     !isSheet && "lg:text-sm/5",
                   )}
                 >
-                  <bdi dir="ltr">{line.variantName}</bdi>
+                  <VariantName name={line.variantName} />
                   {lineNote ? ` · ${lineNote}` : null}
                 </span>
               )}

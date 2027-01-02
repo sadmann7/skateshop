@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
+import { VariantName } from "@/components/variant-name";
 import { getDb } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { getTranslator } from "@/lib/i18n";
@@ -302,7 +303,7 @@ function PackingSlip({
                   <bdi className="font-medium">{item.productName}</bdi>
                   {item.variantName ? (
                     <span className="block text-neutral-600">
-                      <bdi>{item.variantName}</bdi>
+                      <VariantName name={item.variantName} />
                     </span>
                   ) : null}
                   {item.sku ? (

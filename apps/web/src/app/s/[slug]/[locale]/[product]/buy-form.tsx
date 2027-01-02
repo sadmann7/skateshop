@@ -10,6 +10,7 @@ import { cn } from "@skateshop/ui/lib/utils";
 import Link from "next/link";
 import * as React from "react";
 
+import { VariantName } from "@/components/variant-name";
 import { isolate } from "@/lib/format";
 import { getNameDirection } from "@/lib/locales";
 import { resolveVariant } from "@/lib/variant-link";
@@ -209,7 +210,7 @@ export function BuyForm({
                     className={buyFormLayout.optionChip}
                   >
                     <span className="invisible">
-                      <bdi dir="ltr">{variant.name}</bdi>
+                      <VariantName name={variant.name} />
                     </span>
                   </Skeleton>
                 ))}
@@ -274,7 +275,7 @@ export function BuyForm({
                       disabled={variant.isSoldOut}
                       className="absolute inset-0 aspect-auto size-auto border-0 opacity-0 after:hidden disabled:opacity-0"
                     />
-                    <bdi dir="ltr">{variant.name}</bdi>
+                    <VariantName name={variant.name} />
                   </label>
                 ))}
               </RadioGroup>
@@ -373,7 +374,7 @@ export function BuyForm({
             ) : (
               <span className="flex w-0 min-w-full text-xs/4 text-(--s-soft)">
                 <span dir={getNameDirection(productName)} className="truncate">
-                  {productName} · <bdi dir="ltr">{selected.name}</bdi>
+                  {productName} · <VariantName name={selected.name} />
                 </span>
               </span>
             )}

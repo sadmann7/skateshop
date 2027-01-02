@@ -41,6 +41,7 @@ import { Textarea } from "@skateshop/ui/components/textarea";
 import { cn } from "@skateshop/ui/lib/utils";
 import { useActionState, useId, useState } from "react";
 
+import { VariantName } from "@/components/variant-name";
 import { formatPrice } from "@/lib/format";
 import { maxRefundReasonLength } from "@/lib/refunds";
 
@@ -48,7 +49,8 @@ import { refundOrderAction, type RefundState } from "../refund-actions";
 
 interface RefundableItem {
   id: string;
-  name: string;
+  productName: string;
+  variantName: string;
   unitPrice: number;
   remaining: number;
 }
@@ -258,8 +260,14 @@ function RefundOrderDialog({
                     className="flex items-center gap-3 border-t border-border py-2.5 last:border-b"
                   >
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate text-sm leading-4.5">
-                        {item.name}
+                      <span className="text-sm leading-4.5 wrap-anywhere">
+                        <bdi>{item.productName}</bdi>
+                        {item.variantName ? (
+                          <>
+                            {" "}
+                            · <VariantName name={item.variantName} />
+                          </>
+                        ) : null}
                       </span>
                       <span className="font-mono text-xs leading-4 text-muted-foreground tabular-nums">
                         {formatPrice(item.unitPrice, currency, "en")} ·{" "}
@@ -284,7 +292,7 @@ function RefundOrderDialog({
                       <NumberInputGroup>
                         <NumberInputDecrement aria-label="Decrease" />
                         <NumberInputControl
-                          aria-label={`Quantity to refund, ${item.name}`}
+                          aria-label={`Quantity to refund, ${item.productName}${item.variantName ? ` · ${item.variantName}` : ""}`}
                         />
                         <NumberInputIncrement aria-label="Increase" />
                       </NumberInputGroup>

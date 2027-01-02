@@ -7,9 +7,10 @@ import { Main } from "@skateshop/ui/components/main";
 import { cn } from "@skateshop/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, type ReactNode, Suspense } from "react";
 
 import { Sparkline } from "@/components/sparkline";
+import { VariantName } from "@/components/variant-name";
 import { formatPrice } from "@/lib/format";
 import { formatOrderNumber } from "@/lib/orders";
 import { getAverageOrderNote, getChange, getSalesDelta } from "@/lib/overview";
@@ -83,27 +84,28 @@ export function OverviewDashboard({
   const attentionItems: {
     key: string;
     href: string;
-    title: string;
+    title: ReactNode;
     detail: string;
   }[] = [];
 
   for (const variant of overview.lowStockVariants) {
-    const label =
-      variant.variantName && variant.variantName !== "Default"
-        ? `${variant.productName} ${variant.variantName}`
-        : variant.productName;
+    const label = <ItemName {...variant} />;
     if (variant.inventory === 0) {
       attentionItems.push({
         key: `stock-${variant.variantId}`,
         href: `/dashboard/${store.slug}/products/${variant.productId}`,
-        title: `\u2068${label}\u2069 is sold out`,
+        title: <>{label} is sold out</>,
         detail: "Restock it or hide the size.",
       });
     } else {
       attentionItems.push({
         key: `stock-${variant.variantId}`,
         href: `/dashboard/${store.slug}/products/${variant.productId}`,
-        title: `\u2068${label}\u2069 has ${variant.inventory} left`,
+        title: (
+          <>
+            {label} has {variant.inventory} left
+          </>
+        ),
         detail:
           variant.sold30d > 0
             ? `Sold ${variant.sold30d} in the last 30 days.`
@@ -379,7 +381,14 @@ export function OverviewDashboard({
                               : "text-foreground",
                           )}
                         >
-                          <bdi>{order.itemSummary || "Order"}</bdi>
+                          {order.items.length === 0
+                            ? "Order"
+                            : order.items.map((item, index) => (
+                                <Fragment key={index}>
+                                  {index > 0 ? ", " : null}
+                                  <ItemName {...item} />
+                                </Fragment>
+                              ))}
                         </span>
                         <span className="shrink-0 sm:order-3 sm:w-24">
                           <OrderStatusDot status={order.status} />
@@ -429,6 +438,26 @@ export function OverviewDashboard({
         </section>
       </div>
     </Main>
+  );
+}
+
+function ItemName({
+  productName,
+  variantName,
+}: {
+  productName: string;
+  variantName: string;
+}) {
+  return (
+    <>
+      <bdi>{productName}</bdi>
+      {variantName !== "Default" ? (
+        <>
+          {" "}
+          <VariantName name={variantName} />
+        </>
+      ) : null}
+    </>
   );
 }
 

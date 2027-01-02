@@ -17,6 +17,7 @@ import {
   Text,
 } from "react-email";
 
+import { VariantName } from "@/components/variant-name";
 import {
   type OrderEmailContent,
   splitIsolates,
@@ -221,7 +222,11 @@ export function OrderEmail({ content }: { content: OrderEmailContent }) {
                     {item.name}
                   </Text>
                   <Text style={{ ...muted, margin: "2px 0 0", fontSize: 13 }}>
-                    {item.variant ? `${item.variant} · ` : ""}
+                    {item.variant ? (
+                      <>
+                        <VariantName name={item.variant} /> ·{" "}
+                      </>
+                    ) : null}
                     {item.quantity}
                   </Text>
                 </Column>
